@@ -31,6 +31,7 @@ rootProject.name = "MaiPanel"
 include(":app")
 include(":core:common")
 include(":core:contract")
+include(":core:network")
 include(":core:security")
 include(":core:testing")
 include(":tools:gen-endpoints")

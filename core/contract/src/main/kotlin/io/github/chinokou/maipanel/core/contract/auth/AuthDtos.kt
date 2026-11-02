@@ -1,5 +1,7 @@
 package io.github.chinokou.maipanel.core.contract.auth
 
+import io.github.chinokou.maipanel.core.contract.envelope.SuccessEnvelope
+import io.github.chinokou.maipanel.core.contract.envelope.ValidEnvelope
 import io.github.chinokou.maipanel.core.security.Secret
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -37,19 +39,19 @@ public data class VerifyRequestDto(
 /** 登录结果。 */
 @Serializable
 public data class VerifyResponseDto(
-    @SerialName("valid") public val valid: Boolean,
-    @SerialName("message") public val message: String? = null,
+    @SerialName("valid") override val valid: Boolean,
+    @SerialName("message") override val message: String? = null,
     @SerialName("is_first_setup") public val isFirstSetup: Boolean = false,
     @SerialName("token_source") public val tokenSource: String? = null,
     @SerialName("requires_custom_token") public val requiresCustomToken: Boolean? = null,
-)
+) : ValidEnvelope
 
 /** 登出结果。 */
 @Serializable
 public data class MessageResponseDto(
-    @SerialName("success") public val success: Boolean,
-    @SerialName("message") public val message: String? = null,
-)
+    @SerialName("success") override val success: Boolean,
+    @SerialName("message") override val message: String? = null,
+) : SuccessEnvelope
 
 /** 首次配置状态。 */
 @Serializable
