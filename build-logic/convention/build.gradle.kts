@@ -17,5 +17,9 @@ gradlePlugin {
             id = "maipanel.jvm.library"
             implementationClass = "io.github.chinokou.maipanel.convention.JvmLibraryConventionPlugin"
         }
+        register("jvmTool") {
+            id = "maipanel.jvm.tool"
+            implementationClass = "io.github.chinokou.maipanel.convention.JvmToolConventionPlugin"
+        }
     }
 }
