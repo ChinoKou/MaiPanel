@@ -50,6 +50,40 @@ public object EndpointDispositions {
             ),
         )
 
+    private val auth: List<DispositionEntry> =
+        listOf(
+            DispositionEntry(
+                method = EndpointMethod.GET,
+                pathTemplate = "/api/webui/auth/check",
+                disposition = EndpointDisposition.Typed,
+            ),
+            DispositionEntry(
+                method = EndpointMethod.POST,
+                pathTemplate = "/api/webui/auth/logout",
+                disposition = EndpointDisposition.Typed,
+            ),
+            DispositionEntry(
+                method = EndpointMethod.POST,
+                pathTemplate = "/api/webui/auth/verify",
+                disposition = EndpointDisposition.Typed,
+            ),
+            DispositionEntry(
+                method = EndpointMethod.GET,
+                pathTemplate = "/api/webui/health",
+                disposition = EndpointDisposition.Typed,
+            ),
+            DispositionEntry(
+                method = EndpointMethod.GET,
+                pathTemplate = "/api/webui/setup/status",
+                disposition = EndpointDisposition.Typed,
+            ),
+            DispositionEntry(
+                method = EndpointMethod.GET,
+                pathTemplate = "/api/webui/version-compatibility",
+                disposition = EndpointDisposition.Typed,
+            ),
+        )
+
     /** 全部领域登记的依次连接结果。 */
-    public val entries: List<DispositionEntry> = assetsStatisticsPage
+    public val entries: List<DispositionEntry> = assetsStatisticsPage + auth
 }

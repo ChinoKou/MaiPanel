@@ -1,0 +1,6 @@
+{
+  "is_first_setup": false,
+  "token_source": "configured",
+  "requires_custom_token": false,
+  "message": "已完成配置"
+}

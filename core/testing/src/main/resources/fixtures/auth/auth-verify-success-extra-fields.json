@@ -1,0 +1,14 @@
+{
+  "valid": true,
+  "message": "Token 验证成功",
+  "is_first_setup": true,
+  "token_source": "temporary",
+  "requires_custom_token": true,
+  "server_time": 1767225600,
+  "meta": {
+    "tags": ["alpha", "beta"],
+    "nested": {
+      "ok": true
+    }
+  }
+}

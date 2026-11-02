@@ -1,0 +1,5 @@
+{
+  "authenticated": true,
+  "token_source": "temporary",
+  "requires_custom_token": true
+}

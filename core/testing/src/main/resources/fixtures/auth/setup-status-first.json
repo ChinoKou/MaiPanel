@@ -1,0 +1,6 @@
+{
+  "is_first_setup": true,
+  "token_source": "temporary",
+  "requires_custom_token": true,
+  "message": "需要设置自定义 Token"
+}
