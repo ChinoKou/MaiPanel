@@ -1,0 +1,119 @@
+# 新增 feature 模块
+
+本文件是新增 feature 模块的施工模板。模块划分、依赖方向与能力归宿以 `docs/ARCHITECTURE.md` 为准：feature 模块在该能力区域的第一个页面施工时创建（§14），区域与服务端领域的对应见 §7.1，主要页面见 §10.2。
+
+## 1. 目录
+
+以 `feature/memory` 为例，包名为 `io.github.chinokou.maipanel.feature.memory`：
+
+- `feature/memory/build.gradle.kts`
+- `feature/memory/src/main/kotlin/io/github/chinokou/maipanel/feature/memory/`
+  - `domain/`：Repository 与领域模型
+  - `ui/<页面>/`：每个页面一个子包，含 `XxxRoute.kt`、`XxxScreen.kt`、`XxxViewModel.kt`、`XxxUiState.kt` 与页面私有组件
+  - `navigation/MemoryEntries.kt`：entry builder
+  - `di/MemoryModule.kt`：Hilt 模块，提供 entry builder 与 `AreaDescriptor`
+- `feature/memory/src/main/res/values/strings.xml`：中文文案
+- `feature/memory/src/main/res/values-en/strings.xml`：英文文案
+- `feature/memory/src/test/kotlin/io/github/chinokou/maipanel/feature/memory/`：Repository、ViewModel 与界面测试
+- `feature/memory/src/test/screenshots/`：截图基线
+
+## 2. 构建接线
+
+`settings.gradle.kts`：
+
+```kotlin
+include(":feature:memory")
+```
+
+`feature/memory/build.gradle.kts`：
+
+```kotlin
+plugins {
+    id("maipanel.android.feature")
+}
+```
+
+约定插件 `maipanel.android.feature` 已经提供 Android 库、Compose、依赖注入、namespace 与 §5.2 允许的 core 依赖，模块脚本只追加本模块特有的依赖（版本一律来自 `gradle/libs.versions.toml`）。`:app` 的依赖中加入 `project(":feature:memory")`。
+
+## 3. 导航与注册
+
+本区域的 NavKey 写在 `core:navigation`，作为 `Destination` 的子接口：
+
+```kotlin
+@Serializable
+sealed interface MemoryDestination : Destination {
+    @Serializable
+    data object Records : MemoryDestination
+
+    @Serializable
+    data class RecordDetail(val recordId: String) : MemoryDestination
+}
+```
+
+feature 内的 entry builder。窗格 metadata 用 `core:navigation` 提供的 `MaiPanes` 函数生成，feature 不直接使用自适应导航库：
+
+```kotlin
+fun EntryProviderScope<NavKey>.memoryEntries() {
+    entry<MemoryDestination.Records>(metadata = MaiPanes.list()) {
+        RecordsRoute()
+    }
+    entry<MemoryDestination.RecordDetail>(metadata = MaiPanes.detail()) { key ->
+        RecordDetailRoute(recordId = key.recordId)
+    }
+}
+```
+
+Hilt 模块以 multibinding 提供 entry builder 与功能目录条目，`EntryInstaller` 是 `core:navigation` 定义的 `EntryProviderScope<NavKey>.() -> Unit` 类型别名：
+
+```kotlin
+@Module
+@InstallIn(ActivityRetainedComponent::class)
+object MemoryModule {
+    @Provides
+    @IntoSet
+    fun entries(): EntryInstaller = { memoryEntries() }
+
+    @Provides
+    @IntoSet
+    fun area(): AreaDescriptor = AreaDescriptor(
+        group = AreaGroup.Data,
+        title = R.string.memory_area_title,
+        icon = MaiIcons.Memory,
+        keywords = R.array.memory_area_keywords,
+        entry = MemoryDestination.Records,
+    )
+}
+```
+
+## 4. 施工顺序
+
+1. 在 `core:navigation` 写本区域的 `Destination` 子接口与 NavKey。
+2. 本区域用到的 contract 尚未施工时，在 `core:contract` 的领域包中写类型化声明（Api 方法带信封注解；WebSocket、NDJSON、传输与图片端点用 ARCHITECTURE §2 规定的声明）、DTO、Parser 与 fixtures，并在 `EndpointDispositions.kt` 把这些端点标为 `Typed`。
+3. 写 `domain/` 的 Repository：经 `core:session` 取得当前会话，调用 contract 声明，把 DTO 映射为领域模型，`ApiResult` 原样向上传递。
+4. 写 ViewModel 与 UiState：只依赖 Repository，以 `StateFlow<UiState>` 发布状态。
+5. 为每个页面选择 ARCHITECTURE §11.2 的页面模板，写 Route、Screen 与组件：复用 `core:ui` 与 `core:form`；多个 feature 都会用到的界面能力放进 ARCHITECTURE §11.5 指定的归属位置。
+6. 写 entry builder 与 Hilt 模块。
+7. 写中英文字符串资源。
+8. 写测试（第 6 节），运行质量门。
+
+## 5. 页面清单
+
+1. 页面使用 ARCHITECTURE §11.2 的一个页面模板，状态用 `core:ui` 的状态容器，覆盖加载、空、错误、内容与部分可用。
+2. compact、medium 与 expanded 宽度、字号放大下都可用；预览覆盖 ARCHITECTURE §11.10 的矩阵。
+3. 写操作按 ARCHITECTURE §11.7 的风险等级确认，风险等级在领域层声明。
+4. 数据页面提供"查看原始数据"入口（ARCHITECTURE §7.4）。
+5. UiState 中不出现 contract DTO、`Secret` 与网络类型；凭证页面使用 `SecureWindow`（ARCHITECTURE §9.2）。
+6. 界面元素只来自设计令牌、`Mai*` 组件、`core:ui` 与 `core:form`，不直接使用 Material3 与图标库（ARCHITECTURE R10）；文案来自字符串资源；不写具体 Core 版本号。
+
+## 6. 测试
+
+1. Repository 测试：`core:testing` 的 `FakeMaiBotServer` 加 fixtures，覆盖成功、业务失败、422、401、429 与契约不符。
+2. ViewModel 测试：`core:testing` 的测试会话与 Store 替身，验证状态序列。
+3. 界面测试：Compose 语义测试覆盖主要交互；Roborazzi 截图覆盖浅色与深色主题、compact 与 expanded 宽度。
+4. 测试替身只来自 `core:testing`。
+
+## 7. 验收
+
+1. `AGENTS.md` 规定的三条质量门命令全部通过；模块依赖检查、架构测试与契约覆盖测试随之通过。
+2. 本区域在 ARCHITECTURE §7.1 中的全部 `Typed` 端点都有页面或任务流程。
+3. 新增的模块与依赖符合 ARCHITECTURE §5.1 与 §5.2。

@@ -1,0 +1,698 @@
+# MaiPanel 架构
+
+本文档是 MaiPanel 的架构基线：模块划分、依赖方向、硬性规则、契约施工机制、连接与会话、领域映射、安全边界、导航结构和数据格式都以本文档为准。架构变更直接修改本文档，演进过程以本文档的 Git 历史为准；施工依据是代码加本文档。
+
+## 1. 产品边界
+
+MaiPanel 是 MaiBot WebUI Dashboard 的 Android 原生替代品。它覆盖 MaiBot WebUI 服务端全部可适配的 HTTP、WebSocket、文件传输与插件扩展接口，按服务端领域组织。
+
+1. 各领域地位相同。聊天、配置、记忆、插件、日志、统计、系统管理、文件传输等都是平级的能力区域，导航、模块划分和施工顺序都不给任何领域特殊地位。
+2. 每个接口能力都有归宿：一个页面、一个任务流程，或专家模式里的一个入口。归宿的判定规则见 §7。
+3. 一个 BackendSession 的全部请求只发往该会话的 MaiBot 端点。服务端代理的外部资源（插件市场、市场图标、头像）经服务端访问；网页链接用系统浏览器（Custom Tabs）打开。
+4. Dashboard 前端直接访问的第三方服务（模型配置包市场与问卷使用的统计服务）不属于 MaiBot 服务端契约，不在覆盖范围内。
+5. 不变项：Kotlin + Jetpack Compose，minSdk 29，`applicationId` 与 `namespace` 均为 `io.github.chinokou.maipanel`。
+
+## 2. 事实来源与契约施工
+
+服务端行为的事实来源是 MaiBot 源码。维护者从源码整理出契约快照：每个服务端领域一份接口文档，加一份端点索引（方法 + 路径）。快照是维护者本机的施工输入，不入 git，位置由 `local.properties` 的 `maipanel.contractSnapshot` 键给出。
+
+```mermaid
+flowchart LR
+    Source[MaiBot 源码] -->|维护者整理| Snapshot[契约快照<br/>本机，不入 git]
+    Snapshot -->|tools:gen-endpoints| Endpoints[Endpoints.kt<br/>生成物，入 git]
+    Dispositions[EndpointDispositions.kt<br/>手写，入 git] --> Coverage[契约覆盖测试]
+    Endpoints --> Coverage
+    Decl[contract 类型化声明] --> Coverage
+    Snapshot -.->|维护者对照编写| Decl
+```
+
+1. `tools:gen-endpoints` 读取快照的端点索引，生成 `core/contract` 的 `Endpoints.kt`：全部端点的方法、路径模板与所属领域。方法取端点索引中的值：HTTP 端点为 HTTP 方法名，WebSocket 端点为 `WEBSOCKET`；所属领域取该条目所在的快照领域文档。生成物入 git，禁止手改，格式符合 spotless 规则；快照更新后由维护者重新生成。构建和测试只读取生成物，不读取快照。
+2. `EndpointDispositions.kt` 为已判定的端点登记处置，每个端点至多一个：
+   - `Typed`：由 `core:contract` 中的一个类型化声明实现，业务代码经该声明调用。
+   - `Alias`：旧路径别名，指向一个 `Typed` 主端点；客户端统一调用主端点。
+   - `Raw`：不建类型化声明（服务端渲染页、静态资源、SPA 回退），只经专家模式的原始请求访问。
+
+   没有登记的端点处于 `Pending`（尚未施工），与 `Raw` 一样只经专家模式访问；施工该端点所属的能力时，把它登记为上述三种之一。发布构建中没有 `Pending` 端点（§13）。
+
+类型化声明按传输形态分为五种，每种由固定的执行方使用：
+
+| 声明 | 适用端点 | 执行方 |
+|---|---|---|
+| Api 方法（Retrofit 注解） | JSON 请求与响应，以及小体积文本响应 | `core:network` 请求管线 |
+| `RealtimeEndpoint` | WebSocket | `core:network` 的 `RealtimeChannel`（§6.5） |
+| `StreamEndpoint` | NDJSON 流式响应 | `core:network` 的 `StreamReader`（§6.6） |
+| `TransferEndpoint` | multipart 上传、原始字节上传、下载、文件传输令牌 | `core:network` 的 `TransferChannel`（§6.6） |
+| `ImageEndpoint` | 返回图片或媒体字节的端点 | `app/platform/image`（§6.6、§12） |
+
+Api 方法以注解给出方法与路径；其余四种声明都是实现 `EndpointDeclaration` 的 Kotlin `object`，各自带方法与路径模板。方法的取值与 `Endpoints.kt` 相同（`RealtimeEndpoint` 为 `WEBSOCKET`），路径与 `Endpoints.kt` 的路径模板逐字相同；契约覆盖测试收集全部声明，按方法与路径模板和 `Endpoints.kt` 比对。
+
+3. 契约覆盖测试检查六件事：每个登记条目都在端点索引中且只登记一次；每个 `Typed` 端点恰好对应一个类型化声明（方法与路径一致）；每个类型化声明对应的端点登记为 `Typed`；每个 `Alias` 指向登记为 `Typed` 的端点；每个 Api 方法的返回类型属于 `ApiResult` 家族；每个 Api 方法带响应信封注解（§6.4 第 3 条）。测试同时按领域报告 `Pending` 端点的数量与列表。
+4. 快照里没有的领域不能施工契约：为它写的类型化声明找不到索引条目，覆盖测试不通过。先补齐快照，再施工该领域。
+5. 旧路径中没有主端点对应的条目按能力判定：提供独有能力的定为 `Typed`，归入所属领域；其余定为 `Raw`。
+6. DTO、Parser 与 fixtures 按快照文档和脱敏后的真实响应编写；fixtures 统一放在 `core/testing`。
+
+## 3. 服务端版本兼容
+
+兼容配置只有一处：`core/contract` 的 `compat/CoreCompatibility.kt`，含三个常量。
+
+| 常量 | 含义 | 使用方 |
+|---|---|---|
+| `LIVE_TEST_TARGET` | 实机测试针对的 Core 版本 | liveTest 套件开始前核对实例版本，不一致即终止并给出两边版本 |
+| `MIN_SUPPORTED` | 支持的最低 Core 版本（含） | 会话握手 |
+| `MAX_SUPPORTED` | 已验证的最高 Core 版本（含） | 会话握手 |
+
+1. 兼容判定只用下限与上限两个边界。版本按 PEP 440 规则排序（含 dev、pre、post 段），比较器 `CoreVersion` 与常量放在同一文件。
+2. 握手读取服务端主程序版本：低于下限，会话进入 `Incompatible`，界面给出服务端版本与支持范围，不进入功能页面；高于上限，会话照常就绪，全局显示"版本未经验证"提示；处于范围内为正常状态。
+3. Core 的具体版本号只出现在这三个常量里。架构文档、测试注释、默认值和界面文案都不写 Core 的具体版本号，需要展示时读取常量。比较器的单元测试可以使用任意构造的版本字符串，它们只验证排序规则。
+4. 支持范围变化时只修改这三个常量，并在同一次改动里更新受影响的契约与 fixtures。
+
+## 4. 仓库目录
+
+Gradle 模块与目录一一对应：模块路径 `:a:b` 对应目录 `a/b/`，包名是 `io.github.chinokou.maipanel` 加上模块路径（冒号换成点，去掉连字符）（`:core:designsystem` 对应 `io.github.chinokou.maipanel.core.designsystem`，`:app` 对应 `io.github.chinokou.maipanel`）。每个模块目录含 `build.gradle.kts` 与 `src/`，Kotlin 源码放在 `src/main/kotlin`，测试放在 `src/test/kotlin`。下面是完整的目标目录，模块的创建时机见 §14。
+
+- `settings.gradle.kts`、`build.gradle.kts`、`gradle.properties`：根构建配置
+- `gradle/libs.versions.toml`：版本目录（R9）
+- `gradle/wrapper/`、`gradlew`、`gradlew.bat`：Gradle Wrapper，禁止手改
+- `gradle/gradle-daemon-jvm.properties`：运行 Gradle 的 JDK 版本，由 `updateDaemonJvm` 任务生成，禁止手改
+- `build-logic/`：约定插件所在的 included build，由根 `settings.gradle.kts` 的 `pluginManagement` 接入（§5.3）
+  - `settings.gradle.kts`：导入根目录的版本目录
+  - `convention/`：约定插件模块 `:convention`，包名 `io.github.chinokou.maipanel.convention`
+- `app/`：`:app`
+  - `src/main/kotlin/io/github/chinokou/maipanel/`
+    - `MaiPanelApplication.kt`、`MainActivity.kt`
+    - `shell/`：应用外壳，含启动状态机、自适应导航框架、功能目录与全局搜索、应用锁界面、全局提示条
+    - `platform/security/`：基于 Android Keystore 的 TokenVault 实现
+    - `platform/webview/`：沙箱网页宿主，WebView 的唯一位置
+    - `platform/network/`：本地网络访问判定与权限状态
+    - `platform/transfer/`：长时传输的后台执行与通知
+    - `platform/image/`：按会话构建的图片加载器
+    - `platform/logging/`：`Logger` 实现
+    - `platform/storage/`：DataStore 文件位置
+    - `di/`：应用级依赖注入装配
+  - `src/main/res/`：应用资源，含 `xml/network_security_config.xml`、`xml/backup_rules.xml`、`xml/data_extraction_rules.xml`
+- `core/`
+  - `common/`、`contract/`、`security/`、`network/`、`data/`、`session/`：JVM 模块
+  - `designsystem/`、`ui/`、`form/`、`navigation/`：Android 模块
+  - `testing/`：测试替身与 fixtures
+- `feature/`：`connection/`、`overview/`、`statistics/`、`config/`、`plugins/`、`resources/`、`memory/`、`chat/`、`agent/`、`monitor/`、`transfer/`、`system/`、`expert/`、`settings/`
+- `tools/gen-endpoints/`：`:tools:gen-endpoints`
+- `benchmark/`：`:benchmark`
+- `docs/ARCHITECTURE.md`：本文档
+- `docs/construction/adding-a-feature.md`：新增 feature 模块的施工模板
+- `README.md`、`README.en.md`、`AGENTS.md`、`CLAUDE.md`、`.gitignore`、`.editorconfig`
+
+## 5. 模块
+
+### 5.1 模块职责
+
+| 模块 | 目录 | 类型 | 职责 |
+|---|---|---|---|
+| `:app` | `app/` | Android 应用 | 应用外壳、平台适配实现（`platform/*`）、依赖注入装配；唯一依赖全部 feature 的模块 |
+| `:core:common` | `core/common/` | JVM | `ApiResult` 家族、`Logger` 接口、协程调度器与 `Clock` 抽象、通用值类型 |
+| `:core:contract` | `core/contract/` | JVM | 按服务端领域分包的 DTO、Parser 与类型化声明（Api 接口可带 Retrofit 注解；`RealtimeEndpoint`、`StreamEndpoint`、`TransferEndpoint`、`ImageEndpoint`）、WebSocket 帧与事件类型、请求参数的客户端预设（如模型提供商模板）；`generated/Endpoints.kt`、`EndpointDispositions.kt`、`compat/CoreCompatibility.kt` |
+| `:core:security` | `core/security/` | JVM | `Secret`（含 `@ExposedSecretApi` 准入注解与 JSON 序列化器）、`CredentialRef`、`TokenVault` 接口 |
+| `:core:network` | `core/network/` | JVM | 连接值类型（`ServerEndpoint`、`TrustPolicy`）、`BackendSession` 与其工厂、请求管线、实时通道 `RealtimeChannel`、NDJSON 流读取 `StreamReader`、文件传输通道 `TransferChannel`、原始请求 `RawRequests`、错误建模、`AuthEvents` |
+| `:core:data` | `core/data/` | JVM | 本机持久化：实例档案、应用设置、编辑器草稿、传输记录；DataStore + kotlinx.serialization（§8） |
+| `:core:session` | `core/session/` | JVM | 当前实例、握手、登录与登出、实例切换、会话状态机；向 feature 提供当前 BackendSession |
+| `:core:designsystem` | `core/designsystem/` | Android | 主题、色彩、字体、间距、图标与基础组件（`Mai*`） |
+| `:core:ui` | `core/ui/` | Android | 与业务无关的复合界面能力（§11.5）、页面模板（§11.2）与 `MediaSource`（§6.6）；第三方界面库只在本模块内部使用 |
+| `:core:form` | `core/form/` | Android | 动态表单引擎，以及服务端两种配置 schema 方言到表单模型的适配 |
+| `:core:navigation` | `core/navigation/` | Android | 全部 NavKey、能力区域描述、导航器、场景策略 |
+| `:core:testing` | `core/testing/` | JVM | 测试替身（`FakeClock`、`FakeMaiBotServer`、各 Store 与 `TokenVault` 的替身）、fixtures、测试会话构建、契约声明扫描（契约覆盖测试与 liveTest 共用） |
+| `:feature:<name>` | `feature/<name>/` | Android | 一个能力区域的页面、ViewModel 与领域逻辑（§7.1） |
+| `:tools:gen-endpoints` | `tools/gen-endpoints/` | Kotlin JVM 应用 | 从契约快照生成 `Endpoints.kt` |
+| `:benchmark` | `benchmark/` | Android 测试 | Baseline Profile 生成与 Macrobenchmark |
+
+JVM 模块不依赖 Android SDK，单元测试直接在 JVM 上运行。Android 平台能力（Keystore、WebView、权限、前台任务、文件位置）在 JVM 模块中以接口表达，由 `:app` 的 `platform/*` 实现。
+
+### 5.2 依赖方向
+
+```mermaid
+flowchart TD
+    app[":app"] --> feature[":feature:*"]
+    feature --> session[":core:session"]
+    feature --> form[":core:form"]
+    feature --> navigation[":core:navigation"]
+    form --> ui[":core:ui"]
+    form --> contract[":core:contract"]
+    ui --> designsystem[":core:designsystem"]
+    session --> data[":core:data"]
+    data --> network[":core:network"]
+    network --> contract
+    network --> security[":core:security"]
+    contract --> common[":core:common"]
+    security --> common
+    ui --> common
+    navigation --> common
+```
+
+图中省略可由传递关系得出的边；直接依赖以下表为准，表外的依赖一律不允许。任何模块都可以用 `testImplementation` 依赖 `:core:testing`。
+
+| 模块 | 允许的直接依赖 |
+|---|---|
+| `:core:common` | 无 |
+| `:core:contract` | `common`、`security` |
+| `:core:security` | `common` |
+| `:core:network` | `common`、`contract`、`security` |
+| `:core:data` | `common`、`security`、`network` |
+| `:core:session` | `common`、`contract`、`security`、`network`、`data` |
+| `:core:designsystem` | 无 |
+| `:core:ui` | `common`、`designsystem` |
+| `:core:form` | `common`、`contract`、`designsystem`、`ui` |
+| `:core:navigation` | `common` |
+| `:core:testing` | `common`、`contract`、`security`、`network`、`data`、`session` |
+| `:feature:<name>` | `common`、`contract`、`network`、`data`、`session`、`designsystem`、`ui`、`form`、`navigation`；`:feature:connection` 另可依赖 `security` |
+| `:app` | `:core:testing` 以外的全部 `core` 模块与全部 `feature` 模块 |
+| `:tools:gen-endpoints` | 无 |
+| `:benchmark` | 以测试目标方式依赖 `:app` |
+
+本表只约束项目模块之间的依赖；第三方库的使用范围由 R4、R10 与 §5.1 的模块职责约束。
+
+### 5.3 约定插件
+
+| 插件 | 用途 |
+|---|---|
+| `maipanel.jvm.library` | JVM 模块：Kotlin JVM、Java 工具链、kotlinx.serialization、单元测试 |
+| `maipanel.jvm.tool` | `tools/*` 下的 Kotlin JVM 应用 |
+| `maipanel.android.library` | Android 库模块：SDK 级别、Java 版本、由模块路径推出的 namespace |
+| `maipanel.android.compose` | 在 Android 模块上启用 Compose 与 Compose BOM |
+| `maipanel.android.feature` | feature 模块：Android 库 + Compose + 依赖注入 + §5.2 规定的 core 依赖 |
+| `maipanel.android.application` | `:app`：应用配置、Baseline Profile 接入、架构测试的源码输入（§13） |
+| `maipanel.hilt` | 依赖注入：JVM 模块用 Dagger + KSP，Android 模块用 Hilt + KSP |
+
+1. SDK 级别（compileSdk、minSdk、targetSdk）与 Java 版本由约定插件统一设置，数值来自版本目录；模块脚本不重复声明。
+2. namespace 由约定插件按 §4 的规则推出；`:app` 的 namespace 保持 `io.github.chinokou.maipanel`。
+3. 依赖规则由 module-graph-assert 插件（`com.jraska.module.graph.assertion`）检查：插件应用在根项目上，对全部模块按 §5.2 的允许依赖表检查经 `api`、`implementation`、`compileOnly`、`runtimeOnly` 及其构建类型变体声明的模块依赖，并开启 `assertOnAnyBuild`，检查在构建的配置阶段执行。configuration cache 命中时配置阶段被跳过；模块依赖的任何变化都要修改构建脚本或约定插件，缓存随之失效，检查重新执行。
+4. `core` 模块使用的约定插件开启 Kotlin explicit API 模式（R13）；feature 与 `:app` 不开启。
+5. 应用的 `versionCode` 与 `versionName` 由 `maipanel.android.application` 从版本目录读取。
+
+### 5.4 硬性规则
+
+| 编号 | 规则 |
+|---|---|
+| R1 | feature 之间不互相依赖；跨能力区域跳转只经 `core:navigation` 的 NavKey |
+| R2 | JVM 模块不依赖 Android 模块 |
+| R3 | `core:designsystem`、`core:ui`、`core:navigation` 不依赖 `contract`、`network`、`data`、`session` |
+| R4 | contract Api 接口可以带 Retrofit 注解；`Call`、`Response`、`OkHttpClient`、`RequestBody` 等运行时类型不出现在任何业务公开 API 中；Api 方法返回 `ApiResult` 家族 |
+| R5 | Token、Cookie 值、设备凭证与网络密钥只以 `Secret` 表示，原值只在 `core:security` 的 `Secret` 内部可读；读取原值的 `@ExposedSecretApi` 准入只出现在 `core:security`、`core:network`、`core:session`、`app/platform/security` 与 §9.2 的凭证展示页面；凭证不进入日志、普通界面状态和业务持久化 |
+| R6 | API 与网络错误建模为 `ApiResult`；宽容解析只发生在 `core:contract` 的 DTO 与 Parser 层 |
+| R7 | 401、429、WS 4001 只经 `core:network` 的 `AuthEvents` 发出，由 `core:session` 消费；调用点不自行重试 |
+| R8 | WebView 只出现在 `app/platform/webview` |
+| R9 | 项目使用的版本号只写在四处：`gradle/libs.versions.toml`（依赖、插件、SDK 级别、Java 版本、应用版本）、`CoreCompatibility.kt`（Core 支持范围）、Gradle 启动配置（Gradle 与运行它的 JDK）、`settings.gradle.kts` 的 plugins 块（settings 插件）；其他代码、测试、注释、文档与默认值都不写这些版本号，§1 的不变项除外 |
+| R10 | feature 不直接使用 Material3 与图标库，界面元素只来自 `core:designsystem`、`core:ui` 与 `core:form`；其他第三方界面库（图表、Markdown、编辑器、媒体播放）只在 `core:ui` 内部使用；图片加载库由 `core:ui` 与 `app/platform/image` 使用（§12） |
+| R11 | 一个 BackendSession 的请求只发往该会话的端点；请求管线把目标不同源的请求当作编程错误，就地崩溃 |
+| R12 | 生成物禁止手改 |
+| R13 | `core` 模块开启 Kotlin explicit API 模式，公开声明都显式写出可见性与类型 |
+
+1. R1–R3 由模块依赖检查（§5.3）保证。
+2. R4 与 R6 中"Api 方法返回 `ApiResult` 家族"由契约覆盖测试（§2）保证；R4、R5、R6、R7、R8 另由架构测试检查：架构测试使用 Konsist，放在 `:app` 的单元测试中，随 `testDebugUnitTest` 运行。R6 的检查对象：kotlinx.serialization 的 `Json` 配置实例只在 `core:contract`（服务端数据）与 `core:data`（本机文件）定义。
+3. R5 的类型基础：凭证只以 `Secret` 表示，`toString` 输出掩码，读取原值的 API 需要 `@ExposedSecretApi` 准入；准入只出现在 `core:security`、`core:network`、`core:session`、`app/platform/security` 与 §9.2 的凭证展示页面。请求体以 `Secret` 为字段类型，由 `core:security` 的序列化器写出原值，调用方不需要准入。
+4. R9 的 Gradle 启动配置是 `gradle/wrapper/gradle-wrapper.properties` 与 `gradle/gradle-daemon-jvm.properties`：两者在构建脚本执行之前就被读取，无法引用版本目录，只经 `wrapper` 与 `updateDaemonJvm` 任务更新；settings 插件在版本目录可用之前解析，版本只能写在 plugins 块中。描述平台行为适用范围的 Android 版本（如"Android 13 及以上"）不属于 R9 所指的版本号。
+5. R10 的结构基础：Material3 与图标库只由 `core:designsystem`、`core:ui`、`core:form`、`core:navigation` 与 `:app` 声明，其他第三方界面库只由 `core:ui` 声明（图片加载库另由 `:app` 声明），一律用 `implementation`；`Mai*` 组件与 `core:ui` 组件的公开签名只使用 Compose 基础类型和本项目类型。feature 的编译类路径上因此看不到这些库。
+6. R12 的检查：生成物带内容校验值，校验值按端点数据计算，与代码格式无关；契约覆盖测试重新计算并比对，手改即失败。
+7. R13 由编译器保证（§5.3）。
+
+## 6. 连接与会话
+
+### 6.1 实例档案与会话
+
+```mermaid
+classDiagram
+    class BackendProfile {
+        ProfileId id
+        String displayName
+        ServerEndpoint endpoint
+        TrustPolicy trustPolicy
+        Boolean cleartextAcknowledged
+        CredentialRef credential
+    }
+    class ServerEndpoint {
+        Scheme scheme
+        String host
+        Int port
+        String basePath
+    }
+    class TrustPolicy {
+        <<sealed>>
+        System
+        PinnedCertificate(sha256)
+    }
+    class BackendSession {
+        SessionId id
+        ServerEndpoint endpoint
+        api(type) T
+        RealtimeChannel realtime
+        StreamReader streams
+        TransferChannel transfers
+        RawRequests raw
+        close()
+    }
+    BackendProfile --> ServerEndpoint
+    BackendProfile --> TrustPolicy
+    BackendSession --> ServerEndpoint
+```
+
+1. `BackendProfile`（`core:data`）是持久化的实例档案，只保存非敏感信息；凭证以 `CredentialRef` 引用 TokenVault 中的条目。
+2. `BackendSession`（`core:network`）是运行期会话，由 `BackendSessionFactory` 以端点、信任策略和凭证提供者构建，不依赖任何 Store。实例编辑页的"测试连接"与 liveTest 用同一个工厂处理未保存的输入。
+3. 一个 BackendSession 持有一套 OkHttp 客户端与 Retrofit 实例：普通请求、流式请求与 WebSocket 共用连接池；`api(type)` 按 contract Api 接口类型提供实现，`realtime`、`streams`、`transfers` 与 `raw` 分别是 `RealtimeChannel`（§6.5）、`StreamReader`、`TransferChannel` 与 `RawRequests`（§6.6）；`close()` 释放全部连接与订阅。
+4. `core:session` 持有当前会话，feature 通过它取得 BackendSession。实例切换时旧会话关闭，新会话的 id 改变，界面层据此重建（§10.3）。
+
+### 6.2 会话状态机
+
+```mermaid
+stateDiagram-v2
+    [*] --> NoProfile
+    NoProfile --> Connecting: 添加并选中实例
+    Connecting --> LocalNetworkPermissionRequired: 目标属于本地网络且未授权
+    LocalNetworkPermissionRequired --> Connecting: 授权后重试
+    Connecting --> Unreachable: 网络失败或超时
+    Connecting --> NotMaiBot: health 显示服务身份不符
+    Connecting --> Incompatible: 主程序版本低于下限
+    Connecting --> NeedsLogin: 无凭证或凭证失效
+    Connecting --> SetupRequired: 首次配置未完成
+    Connecting --> Ready
+    NeedsLogin --> Connecting: 登录成功
+    SetupRequired --> Ready: 向导完成
+    Ready --> NeedsLogin: AuthEvents 未授权或主动登出
+    Ready --> Connecting: 切换实例或重连
+    Unreachable --> Connecting: 重试
+```
+
+1. 状态由 `core:session` 以 `StateFlow<SessionState>` 发布，应用外壳按状态显示对应页面（§10.1）。
+2. `Ready` 携带兼容结论（范围内或未经验证）；`NeedsLogin` 携带限流信息（429 时为 Retry-After 给出的等待时间）。
+3. 状态转移只由 `core:session` 执行；feature 通过 `SessionController` 发起登录、登出、切换和重试。
+
+### 6.3 握手与登录
+
+```mermaid
+sequenceDiagram
+    participant S as core:session
+    participant G as LocalNetworkGate
+    participant M as MaiBot
+    S->>G: 目标地址是否属于本地网络、是否已授权
+    S->>M: GET health
+    S->>M: GET version-compatibility
+    S->>M: GET auth/check（带 Cookie）
+    S->>M: GET setup/status
+    S-->>S: Ready / NeedsLogin / SetupRequired
+```
+
+1. health 确认服务身份；version-compatibility 取得主程序版本并按 §3 判定。
+2. 登录：把用户输入的原始 Token 提交到 auth/verify；成功后写入 TokenVault，再重新握手。服务端返回 429 时进入带等待时间的 `NeedsLogin`，等待结束前不允许再次提交。
+3. 认证 Cookie 只有 `maibot_session` 一个。值按服务端规则编码：Token 含非 ASCII 字符时做百分号编码。
+4. 登出：调用 auth/logout，删除 TokenVault 条目，会话回到 `NeedsLogin`。
+
+### 6.4 请求管线与错误模型
+
+```mermaid
+flowchart LR
+    Call[Api 方法] --> Adapter[ApiResult CallAdapter<br/>信封与错误归一]
+    Adapter -->|请求| Origin[同源检查]
+    Origin --> Base[basePath 拼接]
+    Base --> UA[User-Agent]
+    UA --> Cookie[maibot_session 注入]
+    Cookie --> Http[OkHttp]
+    Http -->|响应| Auth[鉴权事件识别]
+    Auth --> Adapter
+    Adapter -->|ApiResult| Call
+```
+
+1. OkHttp 不使用 CookieJar，Cookie 只由注入环节写入；不跟随重定向，路径按服务端声明逐字使用（含末尾斜杠）。
+2. User-Agent 为 `MaiPanel/<应用版本>`，不含 bot、crawler、spider 等字样。
+3. 每个 Api 方法用注解声明响应信封：`success` 标志、`valid` 标志或无信封。CallAdapter 据此把"HTTP 200 + 失败标志"转为业务失败。
+4. "运行时未就绪"这类以成功形态返回的状态由 DTO 建模为就绪状态字段，页面显示进度，不按错误处理。
+5. 普通请求设连接与读取超时；流式请求与 WebSocket 不设读取超时，由心跳判定存活。
+
+`ApiResult<T>` 为 `Success(value)` 或 `Failure(error)`。`ApiError` 的分支如下，各分支在界面上的处理见 §11.6：
+
+| 分支 | 来源 |
+|---|---|
+| `Network` | 连接失败、DNS 失败、超时、TLS 失败 |
+| `Http` | 其他非 2xx 状态 |
+| `Validation` | 422 字段错误数组 |
+| `Business` | 200 + `success:false` 或 `valid:false` |
+| `Unauthorized` | 401 |
+| `RateLimited` | 429，携带 Retry-After |
+| `Contract` | 响应解析失败或形态不符 |
+
+6. `Unauthorized` 同时经 `AuthEvents` 发出，会话进入 `NeedsLogin`。
+7. 目标属于本地网络时，`Network` 超时由 `core:session` 重新检查本地网络授权。
+8. `Contract` 按错误返回，不导致崩溃。
+
+### 6.5 实时通道
+
+1. 每个会话一条 WebSocket（`/api/webui/ws`，以 `RealtimeEndpoint` 声明），复用于全部实时域；帧信封（`op`、`domain`、`event`、`topic`）的类型定义在 `core:contract`。
+2. 鉴权：每次建立连接前向 ws-token 换取一次性 token，以查询参数携带，同时携带 Cookie。关闭码 4001 经 `AuthEvents` 发出，不重连。
+3. 生命周期按订阅计数：第一个订阅或调用时建立连接，最后一个订阅结束后经过宽限期关闭。页面按生命周期收集，应用进入后台时连接随之关闭。
+4. 服务端不主动发心跳。客户端定时发送 ping，超时未收到 pong 即判定断开，按有上限的退避重连；重连后自动恢复全部订阅，并向订阅方发出"已重连"事件。
+5. 对外 API 是 `RealtimeChannel` 的 `subscribe(domain, topic): Flow<Event>` 与 `call(domain, method, payload): ApiResult<Response>`。`Event` 包含 contract 定义的域事件、"已重连"事件与 `Undecodable` 事件；应答是 contract 类型。
+6. 订阅域先收到快照，再收到增量事件。`maisaka_monitor` 的增量编码由 `core:network` 的域解码器还原为完整快照，feature 只接收完整状态。
+7. 断线后服务端清理该连接下的全部聊天逻辑会话；`feature:chat` 收到"已重连"事件后重新打开会话。语义恢复属于领域，通道只负责连接与订阅。
+8. 单个帧解码失败时，订阅方收到携带原始帧的 `Undecodable` 事件，订阅继续；feature 把它显示为可查看原始内容的条目，原始帧不写入日志。增量编码损坏时服务端主动关闭连接，按断线重连处理。
+
+### 6.6 流、传输、轮询与原始请求
+
+1. NDJSON 响应（自更新检查流、AI 文档搜索）以 `StreamEndpoint` 声明，声明给出方法、路径模板、请求类型与元素类型。`StreamReader` 执行它：`read(endpoint, request): Flow<ApiResult<T>>`，每行一个 JSON 对象，解码成功发出 `Success`；单行解码失败发出一次 `Failure(Contract)` 后继续读取；连接或 HTTP 错误发出 `Failure` 并结束流。
+2. 上传与下载以 `TransferEndpoint` 声明。上传：multipart（表情包、头像、用户表情、数据导入、插件包、扩展页面上传）与原始字节请求体（文件上传、聊天附件、桌宠皮肤压缩包）。下载：导出包与文件。两类都经 `TransferChannel`：上传从 `Source` 读取，下载向 `Sink` 写入；进度以 `Flow` 发布，结果以 `ApiResult` 返回，可取消。
+3. 文件传输令牌（`/api/files/transfers/{token}`）是短时有效、处于 Cookie 鉴权之外的凭证，只由 `TransferChannel` 使用。下载令牌在有效期内可重复使用，支持单段 Range，过期后重新调用下载准备端点换取新地址；上传令牌只能使用一次。
+4. 续传：下载从本机已写入数据的长度继续，并以开始时记录的 ETag 确认服务端文件未变，不一致时从头下载；不支持 Range 的下载（导出包）与全部上传在中断后从头开始。
+5. 图片与媒体端点以 `ImageEndpoint` 声明。`core:ui` 的 `MediaSource` 有两种形式：会话路径形式（相对当前会话端点的路径与查询）由 feature 从 `ImageEndpoint` 生成，`app/platform/image` 经当前会话加载（§12）；内联形式（字节或 data URI，附内容类型）承载消息内嵌的图片与语音、专家模式的响应字节，直接解码。两种形式都交给媒体组件。
+6. 服务端长任务（数据迁移、记忆导入、检索调优、插件安装、远程电脑操作）的任务列表与进度显示在所属能力区域的页面中，由该 feature 轮询任务状态或订阅对应实时域，随页面生命周期启停。本机发起的长时传输交给后台执行（§12），进度显示在 `feature:transfer` 的页面与系统通知中。
+7. 原始请求 `RawRequests`：对当前会话端点执行任意方法、路径、查询与请求体，供专家模式使用；不允许设置 `Cookie` 与 `Authorization` 头；响应以状态、头、原始字节和内容类型返回。
+
+### 6.7 可达性与连接方式
+
+1. 本地网络访问：应用以 Android 17 及以上为目标平台时，访问局域网地址需要运行时权限 `ACCESS_LOCAL_NETWORK`，未授权的 TCP 连接表现为超时。`LocalNetworkGate`（接口在 `core:session`，实现在 `app/platform/network`）依据系统网络信息判定目标地址是否属于本地网络、是否已授权；系统版本没有该权限时恒为已授权。目标属于本地网络且未授权时，会话进入 `LocalNetworkPermissionRequired`，由应用外壳请求系统授权后重试。
+2. 明文 HTTP：网络安全配置在 base-config 允许明文，是否使用由实例档案决定。`http://` 端点必须在实例编辑页经用户确认，确认结果存为 `cleartextAcknowledged`；`BackendSessionFactory` 拒绝为未确认的明文端点构建会话，视为编程错误。
+3. TLS：`TrustPolicy.System` 使用系统证书；`PinnedCertificate` 只信任指定证书指纹。首次连接自签名证书时显示指纹，用户确认后写入实例档案。
+4. 连接方式：直连时，目标连接信息就是实例档案的端点。其他连接方式（如 EasyTier）属于 BackendProfile 的连接方式与连接生命周期，解决的是 MaiBot 端点的可达性。新增一种连接方式时：BackendProfile 增加连接方式字段，默认值为直连；`core:session` 负责建立、观察和关闭这段网络连接，并向会话提供可用的目标连接信息；`core:network` 只接收目标连接信息，不感知连接方式。该连接方式的模块、配置字段、导航入口与页面随第一个真实任务一起创建。
+
+## 7. 服务端领域
+
+### 7.1 领域表
+
+能力归宿决定页面与任务流程放在哪个模块。feature 可以调用任何领域的 contract 声明：跨领域展示数据时直接调用，不依赖另一个 feature。路径模式中的 `**` 匹配零个或多个路径段；端点索引的每个条目只属于表中一行，每个端点的处置以 `EndpointDispositions.kt` 为准。
+
+| 服务端领域（路径） | contract 包 | 通道 | 能力归宿 |
+|---|---|---|---|
+| 认证与初始化（`/api/webui/` 下的 `auth/**`、`setup/**`、`health`、`version-compatibility`、`ws-token`） | `auth` | HTTP | 握手：`core:session`；ws-token：`core:network`；登录、首次配置向导、访问令牌管理：`feature:connection` |
+| 实时（`/api/webui/ws`） | `realtime` | WebSocket | 通道：`core:network`；各实时域见 §7.2 |
+| 本地聊天与聊天流（`/api/chat/**`，适配器策略除外） | `chat` | HTTP、WebSocket `chat` 域 | `feature:chat` |
+| 适配器策略（`/api/chat/adapters/**`） | `chat` | HTTP | `feature:plugins`（适配器管理） |
+| 表情包与头像（`/api/webui/emoji/**`、`/api/webui/avatar/**`、`/api/webui/user-emojis/**`） | `emoji` | HTTP、multipart、图片 | 表情包库：`feature:resources`；用户表情与 WebUI 用户头像：`feature:chat`；头像图片加载：`app/platform/image` |
+| 远程电脑（`/api/webui/computer/**`） | `computer` | HTTP、画面轮询、任务轮询 | `feature:agent` |
+| Agent（`/api/webui/agent/**`） | `agent` | HTTP、事件轮询 | `feature:agent` |
+| 配置（`/api/webui/config/**`、`/api/webui/mcp/**`） | `config` | HTTP | `feature:config`；首次配置向导读写 bot 与 model 配置：`feature:connection`；MaiSaka Prompt 预览（`config/maisaka-prompt-preview`）：`feature:monitor` |
+| 模型（`/api/webui/models/**`） | `models` | HTTP | `feature:config` |
+| 语料（`/api/webui/` 下的 `expression/**`、`jargon/**`、`person/**`、`learning/**`） | `corpus` | HTTP、multipart | `feature:resources` |
+| 数据迁移（`/api/webui/data-transfer/**`） | `datatransfer` | HTTP、multipart、下载、任务轮询 | `feature:transfer` |
+| 桌宠皮肤（`/api/webui/desktop-pet/**`） | `desktoppet` | HTTP、原始字节上传 | `feature:resources` |
+| 文件（`/api/webui/files/**`、`/api/files/transfers/{token}`） | `files` | HTTP、原始字节、传输令牌 | `feature:transfer`；聊天附件：`feature:chat` |
+| 记忆（`/api/webui/memory/**`） | `memory` | HTTP、multipart、任务轮询、带请求体的 DELETE | `feature:memory` |
+| 推理过程（`/api/webui/reasoning-process/**`） | `reasoning` | HTTP | `feature:monitor` |
+| 统计（`/api/webui/statistics/**`） | `statistics` | HTTP | `feature:statistics`；概览摘要：`feature:overview` |
+| 系统（`/api/webui/system/**`、`/api/webui/news`、`/api/webui/search/ai/stream`） | `system` | HTTP、NDJSON | `feature:system`；公告（`/api/webui/news`）与更新提示（`system/update-notice/**`）：`feature:overview`；推理监控媒体（`system/maisaka-monitor/media/**`）：`feature:monitor` |
+| Bot 账号（`/api/webui/bot-accounts/**`） | `system` | HTTP | `feature:config` |
+| 插件（`/api/webui/plugins/**`） | `plugins` | HTTP、multipart、WebSocket 进度 | `feature:plugins`；首页卡片：`feature:overview` |
+| 记忆旧前缀兼容族（`/api/` 下的 `config`、`config/auto_save`、`edge/**`、`episodes/**`、`graph/**`、`import/**`、`memory/**`、`node/**`、`person_profile/**`、`query/**`、`retrieval_tuning/**`、`runtime/**`、`save/**`、`source/**`、`timeline/**`） | 无 | 无 | `Alias`，主端点在 `/api/webui/memory/**`；没有主端点对应的条目按 §2 判定 |
+| 配置兼容族（`/api/config/raw`、`/api/config/schema`、`/api/config/schema/bot`） | 无 | 无 | `Alias`，主端点在 `/api/webui/config/**` |
+| 非 API 路由（`/maibot_statistics.html`、`/robots.txt`、SPA 回退） | 无 | 无 | `Raw`，经专家模式访问 |
+
+### 7.2 实时域
+
+| 域 | 形式 | 能力归宿 |
+|---|---|---|
+| `system` | 连接建立时下发 `ready` | `core:network`（连接就绪判定） |
+| `chat` | `call`：打开与关闭会话、发送消息、修改昵称；事件推送 | `feature:chat` |
+| `logs` | 订阅：快照 + 日志条目 | `feature:monitor` |
+| `plugin_progress` | 订阅：安装与更新进度 | `feature:plugins` |
+| `plugin_runtime` | 订阅：插件装载状态变更信号 | `feature:plugins`（刷新运行时信息与扩展页面注册表） |
+| `maisaka_monitor` | 订阅 + `call`（历史加载），增量编码 | `feature:monitor` |
+
+### 7.3 插件扩展
+
+1. 扩展页面注册表由 `feature:plugins` 读取，收到 `plugin_runtime` 信号时刷新；每个扩展页面作为动态条目进入功能目录（§10.2）。注册表声明的协议版本或能力超出客户端支持范围时，该页面显示不可用及原因。
+2. 声明式页面：服务端下发 WebUINode 树（布局、文本、统计、进度、图片、表格、图表、分页与输入控件），附带 query 与 action 绑定、确认与轮询设置。`feature:plugins` 用 `core:ui` 与 `core:form` 原生渲染并执行绑定。
+3. 自定义页面：HTML 文档由会话原生获取，放进沙箱网页宿主（§9.3）。页面与原生之间只有一条消息通道；`feature:plugins` 在这条通道上实现扩展 SDK 的 query、action、upload、navigate，遵守服务端规定的并发、超时与上传类型限制。
+4. 配置页运行时组件（二维码、状态、动作）由 `feature:plugins` 渲染；插件首页卡片的内容（文本、对象或对象数组）由 `feature:overview` 渲染。
+
+### 7.4 接口能力归宿
+
+1. `Typed` 端点的归宿是 §7.1 指定 feature 中的页面或任务流程。
+2. 全部端点（含 `Alias`、`Raw` 与 `Pending`）都可在专家模式（`feature:expert`）访问：端点目录来自 `Endpoints.kt`，按领域分组、可搜索；请求编辑器填写路径参数、查询与请求体，经 `RawRequests` 执行；响应以 JSON 树、文本、十六进制、图片或 NDJSON 逐条显示；实时域控制台订阅任意域并显示原始帧。
+3. 每个数据页面提供"查看原始数据"入口，打开专家模式并预填该页面使用的请求。
+4. 专家模式按 HTTP 方法确认：GET 直接执行；POST、PUT、PATCH 执行前确认；DELETE 需要输入路径确认。
+
+## 8. 本地数据
+
+`core:data` 的每个 Store 对应一个 DataStore 文件，内容是带版本字段的 kotlinx.serialization JSON，版本变化时按迁移函数升级。DataStore 每次写入都重写整个文件，因此 Store 只保存体积小、变化不频繁的数据，并只在下表的时机写入。
+
+| Store | 内容 | 写入时机 | 备份 |
+|---|---|---|---|
+| `ProfileStore` | 实例档案列表、当前实例 id | 用户编辑实例或切换实例 | 参与 |
+| `PreferencesStore` | 主题、动态色彩、应用锁开关与超时、概览固定入口 | 用户修改设置 | 参与 |
+| `DraftStore` | 编辑器草稿（§11.6） | 输入停顿、离开页面、应用进入后台；保存成功后删除 | 不参与 |
+| `TransferStore` | 后台传输记录：方向、目标、本机文件位置、ETag、状态与结果 | 状态变化：创建、开始、暂停、失败、完成、取消 | 不参与 |
+
+1. 传输进度只在内存中发布，供传输页面与通知显示，不写入 `TransferStore`；续传位置来自实际数据（§6.6）。
+2. 界面语言由系统的按应用语言设置保存，不进入 `PreferencesStore`。
+3. 服务端业务数据不保存本地副本：页面数据只在 ViewModel 内存中持有，随会话结束丢弃。图片使用图片加载器的磁盘缓存，按实例档案分目录。
+4. 删除实例档案时，同时删除它的 TokenVault 条目、草稿、图片缓存目录与传输记录。
+5. TokenVault 数据、草稿、传输记录与全部缓存不参与备份。恢复到新设备后，实例档案还在、凭证不在，会话按"无凭证"进入 `NeedsLogin`。
+6. DataStore 文件的位置由 `app/platform/storage` 提供。
+
+## 9. 安全边界
+
+### 9.1 凭证
+
+1. `Secret` 表示一切凭证，`toString` 输出掩码，读取原值需要 `@ExposedSecretApi` 准入（R5）。`CredentialRef` 是实例档案中保存的不透明引用。`TokenVault` 按 `CredentialRef` 存取 `Secret`。
+2. `app/platform/security` 用 Android Keystore 生成的 AES-GCM 密钥加密 vault 文件，文件位于应用私有目录。密钥不绑定用户身份验证，应用锁定时后台传输仍能读取凭证。Keystore 密钥失效时清空 vault，全部实例进入 `NeedsLogin`。
+3. 日志一律经 `core:common` 的 `Logger`：不写 Token、Cookie 与消息正文；请求日志只记录方法、路径模板、状态码与耗时。
+
+### 9.2 界面中的凭证
+
+1. 三类页面允许凭证出现在界面状态中：登录输入（`Secret` 只在该页面 ViewModel 的内存中持有，提交后立即清除）、凭证展示（如新生成的访问令牌）、专家模式的响应查看（任意响应都可能包含凭证）。
+2. 这三类页面强制 `FLAG_SECURE`，由 `core:ui` 的 `SecureWindow` 组件施加。复制凭证时剪贴板内容标记为敏感（Android 13 及以上）。预览样本、截图基线与错误详情不包含凭证。
+3. 应用锁是界面门禁：应用回到前台且超过超时时间时，应用外壳显示锁定页，经生物识别或设备凭据解锁；后台传输不受影响。
+
+### 9.3 网页宿主
+
+1. 沙箱网页宿主（`app/platform/webview`）使用独立的 WebView profile，不与其他网页共享 Cookie 与存储。
+2. 禁止 file、content、intent scheme；JS bridge 只有白名单内的一条消息通道。
+3. 页面没有网络访问：宿主拦截并拒绝全部网络请求，页面所需的数据只经消息通道获得。
+4. 永不注入 `maibot_session` 或任何 WebUI 凭证。
+
+## 10. 导航与应用外壳
+
+### 10.1 应用状态
+
+应用外壳按 `SessionState` 显示页面：无实例时显示添加实例页；连接中显示进度；`LocalNetworkPermissionRequired`、`Unreachable`、`NotMaiBot`、`Incompatible` 显示说明页与可执行的操作；`NeedsLogin` 显示登录页；`SetupRequired` 显示首次配置向导；`Ready` 显示主界面。应用锁覆盖在全部状态之上。
+
+### 10.2 主界面与功能目录
+
+顶层目的地有三个：概览（`feature:overview`）、功能目录（应用外壳）、设置（`feature:settings`）。窗口宽度为 compact 时用底部导航栏，medium 时用侧边导航栏，expanded 时用常驻抽屉并直接列出功能目录。顶栏显示当前实例，提供实例切换入口（`feature:connection` 的目的地，以底部面板显示）与全局搜索。
+
+功能目录由各 feature 以 Hilt multibinding 提供的 `AreaDescriptor`（分组、标题、图标、搜索关键词、入口 NavKey）生成，再加上插件扩展页面的动态条目。`AreaDescriptor` 的字段只使用 Compose 与资源类型：图标是 `ImageVector`，标题是字符串资源 id，关键词是字符串数组资源 id；feature 从 `core:designsystem` 的 `MaiIcons` 取得图标，`core:navigation` 因此不依赖 `core:designsystem`。动态条目由 `feature:plugins` 经 `core:navigation` 定义的 `DynamicAreaSource` 提供（标题与 NavKey 的流），应用外壳用统一的插件图标显示。分组按下表的固定顺序排列，组内按本地化标题排序。全局搜索覆盖区域描述、子目的地关键词与专家模式端点目录。
+
+| 分组 | 能力区域 | 主要页面 |
+|---|---|---|
+| 运行 | `feature:system` | 运行状态、重启与重载配置、自更新与更新历史、本地缓存清理、AI 文档搜索 |
+| 运行 | `feature:monitor` | 实时日志、推理过程与回放、推理监控 |
+| 运行 | `feature:statistics` | 统计看板、详细统计、模型用量、任务用量 |
+| 配置 | `feature:config` | Bot 配置、Bot 账号、模型提供商与模型、任务模型分配、模型配置版本、提示词与版本、适配器配置文件、MCP 状态 |
+| 扩展 | `feature:plugins` | 已安装插件、插件市场、安装更新卸载与进度、插件配置、运行时组件与命令、适配器管理、市场来源、扩展页面 |
+| 数据 | `feature:resources` | 人物、表达方式与审核、黑话、文本学习、表情包库、桌宠皮肤 |
+| 数据 | `feature:memory` | 记录检索与事实账本、记忆图谱、来源管理、Episode、人物画像、反馈纠错、模糊修正、运行时配置与状态、关系维护、删除与回收、记忆导入、记忆包、图片记忆、检索调优 |
+| 数据 | `feature:transfer` | 文件管理、文件传输、数据导出与导入 |
+| 交互 | `feature:chat` | 本地聊天室、聊天流管理（发言频率、私聊回复暂停、学习开关、会话提示词、适配器策略）、用户表情 |
+| 交互 | `feature:agent` | Agent 对话、远程电脑桌面 |
+| 工具 | `feature:expert` | 端点目录、原始请求、实时域控制台 |
+
+`feature:overview` 提供实例状态、版本与兼容提示、公告与更新提示、统计摘要、插件首页卡片与固定入口；`feature:settings` 提供主题与动态色彩、语言、应用锁、实例管理入口，以及"关于"（应用版本与支持的 Core 版本范围）；`feature:connection` 提供实例列表与编辑、实例切换、登录、首次配置向导、访问令牌管理与本地网络授权引导。
+
+### 10.3 导航实现
+
+1. 导航使用 Navigation 3。全部 NavKey 定义在 `core:navigation`：根为 `sealed interface Destination : NavKey`，每个能力区域一个子接口，kotlinx.serialization 覆盖整个层级，back stack 在进程重建后恢复。
+2. 每个 feature 以 Hilt multibinding 提供 entry builder，类型是 `core:navigation` 定义的 `EntryInstaller`（`EntryProviderScope<NavKey>.() -> Unit` 的类型别名），`:app` 汇总后交给 `NavDisplay`。
+3. 每个顶层目的地有自己的 back stack。列表-详情、对话框、底部面板的场景策略在 `core:navigation`；feature 用 `core:navigation` 的 `MaiPanes` 函数生成窗格 metadata，不直接使用自适应导航库。
+4. ViewModel 经 ViewModelStore entry decorator 绑定到 NavEntry。
+5. `NavDisplay` 以会话 id 为 key：切换实例时全部 back stack 与 ViewModel 重建，旧会话的状态不会进入新会话。
+
+## 11. 界面架构
+
+### 11.1 页面结构
+
+```mermaid
+flowchart LR
+    Route["XxxRoute<br/>取得 ViewModel，收集状态"] --> Screen["XxxScreen<br/>无状态：UiState + 回调"]
+    Screen --> Components[组件]
+    Route --> ViewModel["XxxViewModel<br/>StateFlow&lt;XxxUiState&gt;"]
+    ViewModel --> Repository["Repository<br/>feature 领域层"]
+    Repository --> Session["core:session<br/>BackendSession.api()"]
+```
+
+1. Route 用 `hiltViewModel()` 取得 ViewModel，按生命周期收集 `StateFlow<UiState>`。Screen 不持有 ViewModel，预览与测试直接传入 UiState。
+2. 一次性结果（导航、提示）写入 UiState，页面处理后通知 ViewModel 清除。
+3. Repository 调用 contract 声明，把 DTO 映射为领域模型；ViewModel 只依赖 Repository，用可测试的纯函数把领域模型映射为页面显示数据。
+4. UiState 中不出现 contract DTO、`Secret` 与网络类型。
+5. 页面先呈现用户当前要做的事，再呈现服务端的字段结构；复杂数据按摘要、列表、详情逐级展开，原始数据经"查看原始数据"进入专家模式（§7.4）。
+
+### 11.2 页面模板
+
+每个页面从下表选择一个模板。模板由 `core:ui` 提供，只负责布局与通用交互；内容与业务文案由 feature 提供。
+
+| 模板 | 结构 | 宽窗口 | 典型页面 |
+|---|---|---|---|
+| Overview | 摘要卡片、状态条、快捷操作、最近事件 | 卡片按列排布 | 概览、运行状态、统计看板 |
+| Collection | 筛选排序栏、分页列表、选择与批量操作、空状态 | 与 Detail 组成列表-详情 | 人物、表达方式、黑话、表情包库、已安装插件、插件市场、文件管理、聊天流、记忆记录、导入任务 |
+| Detail | 对象摘要、分组内容、主要操作 | 作为详情窗格 | 插件详情、人物详情、聊天流详情、Episode |
+| Editor | 字段或文本编辑、草稿、与服务端基线的差异、保存状态 | 编辑区与差异或预览并排 | Bot 配置、模型配置、提示词、插件配置、记忆配置、适配器配置文件 |
+| Monitor | 实时流、过滤器、暂停与跟随、条目详情 | 流与详情并排 | 实时日志、推理监控、插件安装进度 |
+| Workspace | 列表、编辑器、预览或详情的多窗格组合 | 两栏或三栏，compact 时逐级收起 | 本地聊天室、Agent 对话、远程电脑桌面、记忆图谱、检索调优、专家模式 |
+
+1. 每个页面有一个主要操作，放在底部可达区域或固定操作栏；次要操作进入上下文菜单或详情窗格。
+2. 编辑页面的保存、应用、取消位置固定。
+3. 筛选、排序与搜索栏可以随内容滚动，当前筛选状态始终可见。
+4. 底部面板有半展开与全展开两种状态，切换时不丢失选择。
+5. 重要操作不只通过滑动手势提供。
+
+### 11.3 自适应布局
+
+1. 应用以 Android 17 及以上为目标平台时，系统在大屏（sw ≥ 600dp）上忽略方向、可调整大小与宽高比限制，每个页面都必须适配全部窗口尺寸。
+2. 列表-详情类页面经 `core:navigation` 的场景策略在单窗格与双窗格之间切换；页面内的局部布局用 `core:ui` 的自适应框架，按窗口宽度类别、内容最小宽度与可用高度选择，不靠缩小字号适配。窗口高度为 compact 时（如手机横屏）减少顶部留白，主要操作保持可见。
+3. 界面采用 edge-to-edge，内边距一律来自 `WindowInsets`。
+
+### 11.4 设计系统
+
+1. 设计令牌：`MaiColor`（背景、内容、边框、状态与领域色）、`MaiTypography`（标题、正文、辅助文字、数字、代码）、`MaiSpacing`（页面边距、卡片与字段间距、列表密度）、`MaiShape`、`MaiElevation`、`MaiMotion`。
+2. 主题支持浅色、深色、Android 12 及以上的动态色彩、品牌色板，以及跟随系统对比度设置的高对比度方案。状态在颜色之外还以图标、文字或形状表达。
+3. `Mai*` 组件对 Material3 做项目级封装，按类别有框架与导航（`MaiScaffold`、`MaiTopBar`、`MaiNavigation`）、容器（`MaiCard`、`MaiSection`、`MaiStatusPill`）、输入（`MaiTextField`、`MaiNumberField`、`MaiSecretField`）、浮层（`MaiBottomSheet`、`MaiDialog`、`MaiConfirmPanel`）、列表与状态（`MaiListRow`、`MaiFilterBar`、`MaiEmptyState`、`MaiErrorState`、`MaiLoadingState`、`MaiProgress`）、文字与图标（`MaiText`、`MaiIcon`、`MaiIcons`）。每个组件提供语义属性、最小触摸尺寸与预览样本。
+4. feature 的界面元素只来自设计令牌、`Mai*` 组件、`core:ui` 与 `core:form`（R10），不写字面颜色与尺寸。
+
+### 11.5 共享界面能力
+
+| 能力 | 归属 | 主要使用方 |
+|---|---|---|
+| 设计令牌与基础组件 | `core:designsystem` | 全部界面模块 |
+| 页面状态容器 | `core:ui` 的 `state` 包 | 全部 feature |
+| 页面模板与自适应框架 | `core:ui` 的 `template` 包 | 全部 feature |
+| 集合 | `core:ui` 的 `collection` 包 | system、resources、memory、plugins、chat、transfer |
+| 日志查看器 | `core:ui` 的 `log` 包 | monitor、plugins |
+| 图表 | `core:ui` 的 `chart` 包 | statistics、overview、memory、plugins |
+| 关系图 | `core:ui` 的 `graph` 包 | memory |
+| 文本与代码编辑器 | `core:ui` 的 `editor` 包 | config、plugins、memory、expert |
+| 时间线 | `core:ui` 的 `timeline` 包 | memory、agent、system、monitor |
+| JSON 树 | `core:ui` 的 `json` 包 | expert |
+| Markdown | `core:ui` 的 `markdown` 包 | plugins、system、overview |
+| 媒体与 `MediaSource` | `core:ui` 的 `media` 包 | system、resources、chat、memory、agent、monitor、plugins、expert |
+| 风险确认 | `core:ui` 的 `risk` 包 | 全部写操作 |
+| 安全窗口 | `core:ui` 的 `secure` 包 | connection、expert |
+| 网页宿主接口 | `core:ui` 的 `webhost` 包定义，`app/platform/webview` 实现 | monitor、plugins |
+| 动态表单 | `core:form` | config、plugins、memory、connection |
+
+### 11.6 复杂能力的行为约束
+
+1. 页面状态容器：表达加载、内容、空、部分可用与错误；提交中与写入结果独立于已显示的内容。`ApiError` 到提示文案与恢复操作的映射只在 `core:ui` 的状态容器中，按下表处理：
+
+| 分支 | 界面处理 |
+|---|---|
+| `Network` | 显示连接错误与重试操作 |
+| `Http` | 显示状态码与服务端消息 |
+| `Validation` | 表单页面把字段错误显示在对应字段上（§11.8），容器显示错误数量；非表单页面显示错误列表 |
+| `Business` | 显示服务端消息 |
+| `Unauthorized` | 容器不显示错误；会话进入 `NeedsLogin`，应用外壳显示登录页（§10.1） |
+| `RateLimited` | 显示等待时间的倒计时，结束后重试操作可用 |
+| `Contract` | 显示"服务端响应与契约不符"，附端点信息与"查看原始数据" |
+
+2. 集合：分页加载、选择与批量操作、筛选排序栏；表格在 compact 宽度下变为卡片。
+3. 日志：容量受限的环形缓冲，接收与渲染分离；按级别、模块、关键词与时间范围过滤，过滤在后台调度器运行；用户滚动离开尾部时暂停跟随，显示新增条目数。快照与实时条目的 id 格式不同，重连后的回放快照按时间范围替换缓冲中同一时段的条目；快照条数达到回放上限时，在衔接处标出可能缺失的区间。解码失败的条目显示为可查看原始内容的条目，订阅不中断。
+4. 图表：输入是稳定的 `ChartSpec`（折线、柱状、饼图），数据由调用方提供；每个图表提供数据表格替代视图。
+5. 关系图：力导向布局与空间索引在后台调度器计算；只绘制当前视口与缩放级别需要的对象；支持缩放平移与节点、边选中，详情进入抽屉或侧窗格；搜索结果以列表提供，选择后定位画布；提供文本列表替代视图；大数据量按查询与邻域逐步载入，页面显示当前数据范围。
+6. 编辑器：TOML、JSON、纯文本高亮；编辑内容、服务端基线、语法错误、光标与选择范围分开保存；语法解析在后台调度器运行；保存前显示统一差异；版本列表、默认内容与当前草稿可以互相比较；超出手机处理能力的大文件进入只读分块模式并说明原因。
+7. 草稿：表单字段与长文本（如提示词）在输入停顿、离开页面、应用进入后台时写入 `DraftStore`，记录实例 id、编辑目标、修改过的字段路径与值、服务端基线指纹；密码类控件的值与原始配置文件文本不写入草稿。再次打开时基线指纹与服务端当前值不一致，逐字段显示草稿与服务端当前值的差异，由用户选择保留或放弃。
+8. 时间线：按时间分组，长内容默认收起，增量加载。
+9. JSON 树：懒展开、搜索、复制路径与值；凭证类键的值默认遮蔽。
+10. Markdown：外部图片不自动加载，链接用系统浏览器打开。
+11. 媒体：会话路径形式的 `MediaSource` 经当前会话加载鉴权图片，内联形式直接解码；服务端"无内容"与"生成中"状态显示占位；图片支持缩放查看，音频提供播放与进度控制。
+12. 安全窗口：`SecureWindow` 存在期间施加 `FLAG_SECURE`。
+13. 网页宿主接口：只承载文档与一条消息通道；实现的安全规则见 §9.3。
+
+### 11.7 写操作风险等级
+
+| 等级 | 适用 | 确认形式 |
+|---|---|---|
+| 只读 | 查询、预览 | 无 |
+| 可撤销写入 | 普通保存、开关切换 | 无确认，操作后提示 |
+| 不可撤销写入 | 删除单项、覆盖配置、停用账号 | 确认对话框 |
+| 破坏性或影响运行 | 重启、自更新、清空数据、重置配置、批量删除 | 列出后果并要求输入确认文字 |
+
+1. 每个写操作的风险等级由所属 feature 的领域层声明；风险确认组件只接收等级、变更摘要与文案资源，页面不自行编写确认规则。
+2. 应用锁开启时，"破坏性或影响运行"等级的操作先要求解锁，再进入确认。
+3. 由多个端点组成的操作，逐步显示每一步的结果与未确认状态；服务端没有事务语义，界面不提供服务端不支持的整体回滚。
+
+### 11.8 动态表单
+
+1. 表单值模型是服务端返回的原始 JSON 对象，由 contract DTO 以 `JsonObject` 携带；提交时保留客户端不识别的字段，提交形状与读取到的形状一致。
+2. 控件按 schema 的控件建议选择；不识别的控件建议按字段类型选择默认控件；schema 为空时页面提示后提供原始文本编辑。
+3. 每个字段的状态包含当前值、服务端基线值、是否修改、本地校验错误、服务端校验错误、是否可见与可编辑。校验错误与服务端 422 字段错误显示在对应字段上。
+4. 保存流程：重新读取服务端当前值并与基线比较，基线已变化时显示差异由用户决定；按 §11.7 确认；服务端提供分区写入端点时只提交修改过的分区；提交后读取验证结果。
+
+### 11.9 本地化与无障碍
+
+1. 界面文案中英双语，放在各模块的字符串资源中。服务端返回的多语言字段按当前界面语言、`zh_CN`、`en_US`、字段键的顺序取值。
+2. 时间、数量与文件大小使用本地化格式。
+3. 触摸目标不小于 48dp；纯图标控件有内容描述；自定义控件提供 role、stateDescription 与可执行动作。
+4. 动态错误、保存结果与连接状态以 live region 播报；颜色之外另有文字、图标或形状表达。
+5. 字号放大到 2.0 时不遮挡主要操作、不截断内容；图谱、图表、日志与复杂编辑器提供可读的替代视图。
+
+### 11.10 预览与界面验证
+
+1. 每个公共组件与页面的预览覆盖：浅色、深色与动态色彩；compact、medium、expanded 宽度；中文、英文与长文本；字号放大；状态容器的全部状态；大数据量、无数据与极端错误文案。
+2. 截图测试从该矩阵中选取组合录制基线（§13）。
+
+## 12. 平台适配
+
+| 位置 | 内容 |
+|---|---|
+| `MainActivity` | 唯一的 Activity，继承 `AppCompatActivity`：Android 12 及以下的按应用语言支持需要它，生物识别在所有版本都需要 `FragmentActivity` |
+| `platform/security` | Keystore 实现的 TokenVault（§9.1） |
+| `platform/webview` | 沙箱网页宿主（§9.3） |
+| `platform/network` | `LocalNetworkGate` 实现（§6.7） |
+| `platform/transfer` | 长时传输的后台执行：Android 14 及以上用 JobScheduler 的用户发起数据传输作业，Android 13 及以下用 WorkManager 长时 Worker（前台服务类型 `dataSync`）；进度在内存中发布并以通知显示，状态变化写入 `TransferStore`（§8） |
+| `platform/image` | 按会话构建的 Coil ImageLoader：执行 `ImageEndpoint`，把会话路径形式的 `MediaSource` 解析为当前会话端点上的地址，网络请求使用当前会话的 HTTP 客户端；处理服务端"无头像"与"缩略图生成中"响应；磁盘缓存按实例档案分目录 |
+| `platform/logging` | `Logger` 实现 |
+| `platform/storage` | DataStore 文件位置 |
+
+1. `core:network` 经 `@PlatformAdapterApi` 准入的入口向 `app/platform/image` 提供当前会话的 HTTP 调用工厂；该入口不属于业务 API，准入只出现在 `app/platform`，由架构测试检查。
+2. 语言切换用 `AppCompatDelegate.setApplicationLocales`；清单声明 `android:localeConfig`，Android 12 及以下由 AndroidX 自动保存语言设置。
+3. 应用锁用 androidx.biometric，允许设备凭据作为备选。
+4. 清单权限随使用它的能力一起声明，运行时权限在第一次需要时请求。
+
+## 13. 测试与质量
+
+| 层级 | 对象 | 运行方式 |
+|---|---|---|
+| JVM 单元测试 | contract 解析（fixtures）、请求管线、实时通道、流读取与传输通道（`FakeMaiBotServer`）、会话状态机、Store、Repository 与 ViewModel | `testDebugUnitTest` |
+| 契约覆盖测试 | §2 的六项检查、生成物校验值与 `Pending` 端点报告 | `:core:contract` 的单元测试 |
+| 架构测试 | §5.4 中由 Konsist 检查的规则 | `:app` 的单元测试，以全部模块的 Kotlin 源码为输入 |
+| 模块依赖检查 | §5.2 的允许依赖表 | 构建的配置阶段（§5.3） |
+| 界面测试 | Compose 语义测试与 Roborazzi 截图比对，在 Robolectric 上运行；截图基线入 git | 语义测试在 `testDebugUnitTest`；截图比对用 `verifyRoborazziDebug` |
+| 实机测试 | 连接真实 MaiBot 实例，按本节第 3 条执行不改变实例状态的请求 | `liveTest`，不属于质量门 |
+| 性能 | Baseline Profile 与 Macrobenchmark | `:benchmark`，发布质量检查 |
+
+1. 质量门是 `AGENTS.md` 规定的三条命令。JVM 模块的约定插件应用 Android Lint 插件（`com.android.lint`），并注册同名的 `lintDebug` 与 `testDebugUnitTest` 任务，分别依赖该模块的 `lint` 与 `test`，三条命令因此覆盖全部模块。
+2. 测试替身只来自 `core:testing`；fixtures 按服务端领域分目录放在 `core:testing` 的资源目录（`src/main/resources/fixtures/<领域>/`）中，各模块的测试经 `core:testing` 读取。
+3. `liveTest` 是 `:core:session` 的独立测试套件，实例地址与 Token 从环境变量读取，开始前按 `LIVE_TEST_TARGET` 核对实例版本。它只执行不改变实例状态、也不让服务端调用外部服务的请求，路径参数取自同一实例列表响应中的样本；各声明的判定标准：
+   - Api 方法（GET）：响应解析成功。
+   - `RealtimeEndpoint`：连接后收到 `ready`；依次订阅 §7.2 中的订阅类域，订阅应答成功，限定等待时间内收到的快照与事件全部解码成功，然后退订。
+   - `ImageEndpoint`：状态码与内容类型符合声明，含"无内容"与"生成中"状态。
+   - `StreamEndpoint` 与 `TransferEndpoint`：执行前需要写操作，或会让服务端调用外部服务（代码仓库、模型提供商），不在 `liveTest` 中执行，由单元测试以 `FakeMaiBotServer` 与 fixtures 覆盖。
+
+   按上述条件没有执行的声明（参数无法取得、会改变实例状态或会调用外部服务），在测试报告中列为未覆盖。
+4. 截图基线只在有意修改界面时重新录制，录制与比对用同一套测试代码。
+5. 性能预算在 Baseline Profile 与 Macrobenchmark 就位之后作为发布质量检查，不阻塞契约施工。
+6. 发布质量检查要求契约覆盖测试报告的 `Pending` 端点数为零。
+
+## 14. 按需创建
+
+模块、包与平台设施在第一个真实使用方的施工任务中创建；§4 的目录是目标形态，§7.1 的领域表是能力归宿，两者都不是一次建齐的指令。
+
+| 对象 | 创建时机 |
+|---|---|
+| `core` 模块 | 第一个使用它的施工任务 |
+| `feature` 模块 | 该能力区域的第一个页面，按 `docs/construction/adding-a-feature.md` |
+| `:core:form` | 第一个由 schema 驱动的表单页面 |
+| `:tools:gen-endpoints` 与契约覆盖测试 | 契约快照在维护者本机就位后的第一个契约施工任务 |
+| `app/platform/*` 的各个包 | 第一个需要该平台能力的功能 |
+| `:benchmark` | 发布质量工作开始时 |
+| 新的连接方式 | 第一个需要它的真实任务（§6.7） |
+
+1. 共享能力从第一次使用起就放在 §11.5 指定的归属位置。
+2. 新建模块时在同一次改动里完成：在 `settings.gradle.kts` 注册；目录与 namespace 按 §4 的规则；应用 §5.3 的约定插件；依赖符合 §5.2 的允许依赖表。
+3. 新增的模块或依赖关系不在 §5.2 时，先修改本文档的 §5.1、§5.2 与模块依赖检查配置，再施工。
+
+## 15. 架构变更
+
+1. 模块集合、依赖方向、领域映射、数据格式、认证边界或导航结构发生变化时，在同一次改动里修改本文档。
+2. 本文档描述目标架构与规则，不记录日期、状态与审批信息；变更经过由 Git 历史呈现。
+
