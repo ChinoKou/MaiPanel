@@ -1,0 +1,190 @@
+package io.github.chinokou.maipanel.architecture
+
+import com.lemonappdev.konsist.api.declaration.KoFileDeclaration
+import com.lemonappdev.konsist.api.verify.assertFalse
+import com.lemonappdev.konsist.api.verify.assertNotEmpty
+import io.github.chinokou.maipanel.architecture.SourceFiles.isAllowed
+import io.github.chinokou.maipanel.architecture.SourceFiles.module
+import io.github.chinokou.maipanel.architecture.SourceFiles.relativePath
+import org.junit.Test
+
+/**
+ * 架构规则的反向校验（docs/ARCHITECTURE.md §5.4、§13）。
+ *
+ * 每条规则以文件文本中的完整限定名判定引用：ktlint 禁止通配 import，跨包引用因此都以完整限定名出现。
+ */
+class ArchitectureRulesTest {
+    private val production: List<KoFileDeclaration> = SourceFiles.production
+
+    private val appSourceRoot: String = SourceFiles.APP_SOURCE_ROOT
+
+    /** 允许凭证出现在界面状态中的页面目录（docs/ARCHITECTURE.md §9.2）。 */
+    private val credentialPages: List<String> = emptyList()
+
+    private val uiStateForbiddenReferences: List<Regex> =
+        listOf(
+            Regex("\\bcore\\.contract\\.(?!generated\\.)"),
+            Regex("\\bcore\\.network\\."),
+            SourceFiles.okHttp3Reference,
+            SourceFiles.retrofit2Reference,
+        )
+
+    private val uiStateForbiddenSecretReferences: List<Regex> = listOf(SourceFiles.secretReference)
+
+    @Test
+    fun productionScopeIsAttributable() {
+        production.assertNotEmpty(additionalMessage = "架构测试的检查范围为空")
+        production
+            .filter { file ->
+                file.relativePath ==
+                    "core/common/src/main/kotlin/io/github/chinokou/maipanel/core/common/result/ApiResult.kt"
+            }.assertNotEmpty(additionalMessage = "检查范围必须包含 core/common 的 ApiResult 文件")
+        production.assertFalse(strict = true, additionalMessage = "每个 Kotlin 源文件都必须有模块归属") { file ->
+            file.module == null
+        }
+    }
+
+    @Test
+    fun okHttpTypesStayInNetworkLayer() {
+        production.assertFalse(
+            strict = true,
+            additionalMessage = "okhttp3 只能出现在 core/network、core/testing 与 app/platform",
+        ) { file ->
+            SourceFiles.referencesOutside(
+                file = file,
+                allowedPrefixes = listOf("core/network/", "core/testing/", "${appSourceRoot}platform/"),
+                patterns = listOf(SourceFiles.okHttp3Reference),
+            )
+        }
+    }
+
+    @Test
+    fun retrofitTypesStayInNetworkLayer() {
+        production.assertFalse(
+            strict = true,
+            additionalMessage = "retrofit2 只能出现在 core/network、core/contract 与 core/testing",
+        ) { file ->
+            SourceFiles.referencesOutside(
+                file = file,
+                allowedPrefixes = listOf("core/network/", "core/contract/", "core/testing/"),
+                patterns = listOf(SourceFiles.retrofit2Reference),
+            )
+        }
+        production.assertFalse(
+            strict = true,
+            additionalMessage = "retrofit2.http 以外的 Retrofit 类型只能出现在 core/network",
+        ) { file ->
+            SourceFiles.referencesOutside(
+                file = file,
+                allowedPrefixes = listOf("core/network/"),
+                patterns = listOf(Regex("\\bretrofit2\\.(?!http\\.)")),
+            )
+        }
+    }
+
+    @Test
+    fun exposedSecretApiStaysInCredentialModules() {
+        production.assertFalse(
+            strict = true,
+            additionalMessage = "读取凭证原值的准入只能出现在凭证相关模块与凭证展示页面",
+        ) { file ->
+            SourceFiles.referencesOutside(
+                file = file,
+                allowedPrefixes =
+                    listOf(
+                        "core/security/",
+                        "core/network/",
+                        "core/session/",
+                        "${appSourceRoot}platform/security/",
+                    ) + credentialPages,
+                patterns = listOf(Regex("\\bcore\\.security\\.ExposedSecretApi\\b")),
+            )
+        }
+    }
+
+    @Test
+    fun uiStateCarriesNoContractNetworkOrSecretTypes() {
+        production.assertFalse(
+            strict = true,
+            additionalMessage = "界面状态不得引用 contract、network、okhttp3、retrofit2 与 Secret 类型",
+        ) { file ->
+            if (!SourceFiles.declaresUiState(file)) {
+                false
+            } else {
+                val patterns: List<Regex> =
+                    if (SourceFiles.isAllowed(file, credentialPages)) {
+                        uiStateForbiddenReferences
+                    } else {
+                        uiStateForbiddenReferences + uiStateForbiddenSecretReferences
+                    }
+                patterns.any { pattern -> pattern.containsMatchIn(file.text) }
+            }
+        }
+    }
+
+    @Test
+    fun businessPersistenceCarriesNoSecret() {
+        production.assertFalse(
+            strict = true,
+            additionalMessage = "业务持久化不得引用 Secret（docs/ARCHITECTURE.md R5）",
+        ) { file ->
+            file.module == "core/data" && SourceFiles.secretReference.containsMatchIn(file.text)
+        }
+    }
+
+    @Test
+    fun jsonConfigurationStaysInContractAndData() {
+        production.assertFalse(
+            strict = true,
+            additionalMessage = "Json 配置实例只能定义在 core/contract 与 core/data（docs/ARCHITECTURE.md §5.4 第 2 条）",
+        ) { file ->
+            SourceFiles.referencesOutside(
+                file = file,
+                allowedPrefixes = listOf("core/contract/", "core/data/"),
+                patterns = listOf(Regex("\\bJson\\s*[({.]")),
+            )
+        }
+    }
+
+    @Test
+    fun authEventsStayInNetworkAndSession() {
+        production.assertFalse(
+            strict = true,
+            additionalMessage = "鉴权事件只能出现在 core/network 与 core/session",
+        ) { file ->
+            SourceFiles.referencesOutside(
+                file = file,
+                allowedPrefixes = listOf("core/network/", "core/session/"),
+                patterns = listOf(Regex("\\bcore\\.network\\.(\\w+\\.)*AuthEvents\\b")),
+            )
+        }
+    }
+
+    @Test
+    fun webViewStaysInPlatformWebView() {
+        production.assertFalse(
+            strict = true,
+            additionalMessage = "WebView 只能出现在 app/platform/webview",
+        ) { file ->
+            SourceFiles.referencesOutside(
+                file = file,
+                allowedPrefixes = listOf("${appSourceRoot}platform/webview/"),
+                patterns = listOf(Regex("\\bandroidx?\\.webkit\\.")),
+            )
+        }
+    }
+
+    @Test
+    fun platformAdapterApiStaysInPlatform() {
+        production.assertFalse(
+            strict = true,
+            additionalMessage = "平台适配接口只能出现在 core/network 与 app/platform",
+        ) { file ->
+            SourceFiles.referencesOutside(
+                file = file,
+                allowedPrefixes = listOf("core/network/", "${appSourceRoot}platform/"),
+                patterns = listOf(Regex("\\bcore\\.network\\.(\\w+\\.)*PlatformAdapterApi\\b")),
+            )
+        }
+    }
+}

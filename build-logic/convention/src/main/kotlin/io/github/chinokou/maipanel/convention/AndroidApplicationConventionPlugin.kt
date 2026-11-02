@@ -4,12 +4,16 @@ import com.android.build.api.dsl.ApplicationExtension
 import org.gradle.api.JavaVersion
 import org.gradle.api.Plugin
 import org.gradle.api.Project
-import org.gradle.api.artifacts.VersionCatalogsExtension
+import org.gradle.api.file.FileTree
+import org.gradle.api.tasks.PathSensitivity
+import org.gradle.api.tasks.testing.Test
 import org.gradle.kotlin.dsl.configure
-import org.gradle.kotlin.dsl.getByType
+import org.jetbrains.kotlin.gradle.dsl.KotlinAndroidProjectExtension
+import org.jetbrains.kotlin.gradle.dsl.KotlinJvmCompilerOptions
 
 /**
- * `:app` 的约定插件：SDK 级别、Java 版本与应用版本取自版本目录（docs/ARCHITECTURE.md §5.3、R9）。
+ * `:app` 的约定插件：SDK 级别、Java 版本、应用版本与架构测试的源码输入
+ * （docs/ARCHITECTURE.md §5.3、§13、R9）。
  */
 class AndroidApplicationConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) {
@@ -31,17 +35,29 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
                     targetCompatibility = javaVersion
                 }
             }
+            extensions.configure<KotlinAndroidProjectExtension> {
+                val options: KotlinJvmCompilerOptions = compilerOptions
+                configureKotlinJvmTarget(options)
+            }
+            registerArchitectureTestSources()
         }
     }
 }
 
-private fun Project.catalogVersion(alias: String): String {
-    val version: String =
-        extensions
-            .getByType<VersionCatalogsExtension>()
-            .named("libs")
-            .findVersion(alias)
-            .orElseThrow { IllegalStateException("版本目录缺少 versions.$alias") }
-            .requiredVersion
-    return version
+/**
+ * 架构测试的源码输入：各模块的 Kotlin 源码不在 `:app` 的编译输入中，登记后任何模块的源码变化
+ * 都让架构测试重新执行（docs/ARCHITECTURE.md §13）。
+ */
+private fun Project.registerArchitectureTestSources() {
+    val architectureSources: FileTree =
+        fileTree(rootDir) {
+            include("**/src/**/*.kt")
+            exclude("**/build/**", "build-logic/**", ".gradle/**", ".kotlin/**", ".idea/**", "docs/**")
+        }
+    tasks.withType(Test::class.java).configureEach {
+        inputs
+            .files(architectureSources)
+            .withPropertyName("architectureSources")
+            .withPathSensitivity(PathSensitivity.RELATIVE)
+    }
 }

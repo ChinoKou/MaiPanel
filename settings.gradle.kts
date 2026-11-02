@@ -29,3 +29,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "MaiPanel"
 include(":app")
+include(":core:common")
