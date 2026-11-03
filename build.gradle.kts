@@ -47,6 +47,32 @@ moduleGraphAssert {
     assertOnAnyBuild = true
 }
 
+// 测试源集的模块依赖检查（docs/ARCHITECTURE.md §5.3 第 6 条）：测试配置中的项目依赖只允许 :core:testing。
+// 与 module-graph-assert 一样在配置阶段执行；configuration cache 命中时配置阶段被跳过。
+gradle.projectsEvaluated {
+    val violations: List<String> =
+        rootProject.allprojects.flatMap { project ->
+            project.configurations
+                .filter { configuration -> configuration.name.contains("test", ignoreCase = true) }
+                .filterNot { configuration -> configuration.name.endsWith("Classpath") }
+                .flatMap { configuration ->
+                    configuration.dependencies
+                        .filterIsInstance<org.gradle.api.artifacts.ProjectDependency>()
+                        .mapNotNull { dependency ->
+                            val target: String = dependency.path
+                            if (project.path == ":benchmark" || target == ":core:testing" || target == project.path) {
+                                null
+                            } else {
+                                "${project.path}:${configuration.name} -> $target"
+                            }
+                        }
+                }
+        }
+    check(violations.isEmpty()) {
+        "测试源集的模块依赖只允许 :core:testing（docs/ARCHITECTURE.md §5.3 第 6 条）：$violations"
+    }
+}
+
 spotless {
     kotlin {
         target("**/*.kt")
