@@ -185,7 +185,7 @@ flowchart TD
 3. 依赖规则由 module-graph-assert 插件（`com.jraska.module.graph.assertion`）检查：插件应用在根项目上，对全部模块按 §5.2 的允许依赖表检查经 `api`、`implementation`、`compileOnly`、`runtimeOnly` 及其构建类型变体声明的模块依赖，并开启 `assertOnAnyBuild`，检查在构建的配置阶段执行。configuration cache 命中时配置阶段被跳过；模块依赖的任何变化都要修改构建脚本或约定插件，缓存随之失效，检查重新执行。
 4. `core` 模块使用的约定插件开启 Kotlin explicit API 模式（R13）；feature 与 `:app` 不开启。
 5. 应用的 `versionCode` 与 `versionName` 由 `maipanel.android.application` 从版本目录读取。
-6. 测试源集的模块依赖单独检查：根构建在配置阶段检查名字含 `test` 的配置（`testImplementation`、`testDebugImplementation`、`androidTestImplementation` 等）中的项目依赖，只允许 `:core:testing`；`:benchmark` 以测试目标方式依赖 `:app`，不受这条检查限制。
+6. 测试源集的模块依赖单独检查：根构建在配置阶段检查名字含 `test` 的配置（`testImplementation`、`testDebugImplementation`、`androidTestImplementation` 等）中直接声明的项目依赖，只允许 `:core:testing`；`:benchmark` 以测试目标方式依赖 `:app`，不受这条检查限制。
 
 ### 5.4 硬性规则
 
