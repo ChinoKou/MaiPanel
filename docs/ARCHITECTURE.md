@@ -178,7 +178,7 @@ flowchart TD
 | `maipanel.android.compose` | 在 Android 模块上启用 Compose 与 Compose BOM |
 | `maipanel.android.feature` | feature 模块：Android 库 + Compose + 依赖注入 + §5.2 规定的 core 依赖 |
 | `maipanel.android.application` | `:app`：应用配置、Baseline Profile 接入、架构测试的源码输入（§13） |
-| `maipanel.hilt` | 依赖注入：JVM 模块用 Dagger + KSP，Android 模块用 Hilt + KSP |
+| `maipanel.hilt` | 依赖注入：Android 库模块应用 KSP 与 Hilt 处理器；Hilt Gradle 插件只由 `:app` 应用，JVM 模块的 Dagger 分支随第一个使用方实现 |
 
 1. SDK 级别与 Java 版本由约定插件统一设置，数值来自版本目录；模块脚本不重复声明。`compileSdk` 与 `minSdk` 在全部 Android 模块生效；`targetSdk` 只由 `maipanel.android.application` 设置，Android 库模块没有这个字段。
 2. namespace 由约定插件按 §4 的规则推出；`:app` 的 namespace 保持 `io.github.chinokou.maipanel`。
@@ -278,12 +278,16 @@ stateDiagram-v2
     Ready --> NeedsLogin: AuthEvents 未授权或主动登出
     Ready --> Connecting: 切换实例或重连
     Unreachable --> Connecting: 重试
+    NeedsLogin --> NoProfile: 删除当前实例
+    SetupRequired --> NoProfile: 删除当前实例
+    Ready --> NoProfile: 删除当前实例
 ```
 
 1. 状态由 `core:session` 以 `StateFlow<SessionState>` 发布，应用外壳按状态显示对应页面（§10.1）。
-2. `Ready` 携带兼容结论（范围内或未经验证）；`NeedsLogin` 携带限流信息（429 时为 Retry-After 给出的等待时间）。
+2. `Ready` 携带兼容结论（范围内或未经验证）；`NeedsLogin` 携带限流信息（429 时为 Retry-After 给出的等待时间）；`Unreachable` 携带网络失败的类别（超时、域名、无法连接、证书不受信任、TLS），HTTP 失败与契约不符没有类别。
 3. 状态转移只由 `core:session` 执行；feature 通过 `SessionController` 发起登录、登出、切换和重试。
 4. `NeedsLogin`、`SetupRequired` 与 `Ready` 保留当前会话；其余状态关闭会话。登录与登出请求需要活动会话。
+5. 删除当前实例由 `SessionController.deleteProfile` 执行：有活动会话时先做不发状态事件的内部登出（auth/logout 与清凭证），再删除凭证与档案，随后 `handshake()` 因没有当前档案发布 `NoProfile` 并关闭会话；删除不经过 `NeedsLogin`，不产生要求会话却已没有会话的中间态。
 
 ### 6.3 握手与登录
 
@@ -304,6 +308,7 @@ sequenceDiagram
 2. 登录在 `NeedsLogin` 且存在活动会话时发起：把用户输入的原始 Token 提交到 auth/verify；成功后写入 TokenVault，再重新握手。服务端返回 429 时进入带等待时间的 `NeedsLogin`，等待结束前不允许再次提交。
 3. 认证 Cookie 只有 `maibot_session` 一个。值按服务端规则编码：Token 含非 ASCII 字符时做百分号编码。
 4. 登出要求存在活动会话：调用 auth/logout，删除 TokenVault 条目，清空内存凭证，会话回到 `NeedsLogin`；会话保留，登录页继续使用它。删除条目失败只记日志，状态转移不受影响。
+5. 令牌管理：`changeToken`、`regenerateToken`、`resetSetup` 只在 `Ready` 或 `SetupRequired` 时调用。auth/update 与 auth/regenerate 成功后旧令牌立即失效，客户端先写内存缓存再写本机存储，随后握手；握手失败只改变会话状态，本地写入失败按业务失败返回并保留内存中的新令牌供重试保存。regenerate 的新令牌在响应体中，由凭证展示页显示一次；重置首次配置并换新令牌时，新临时令牌只在响应的 `Set-Cookie` 中下发，请求期间进入接收状态、结束后取出，没有收到时返回契约失败并进入 `NeedsLogin`。删除当前实例的流程见 §6.2 第 5 条。
 
 ### 6.4 请求管线与错误模型
 
@@ -316,11 +321,13 @@ flowchart LR
     UA --> Cookie[maibot_session 注入]
     Cookie --> Http[OkHttp]
     Http -->|响应| Auth[鉴权事件识别]
+    Http -->|Set-Cookie| Issued[签发凭证接收]
+    Issued --> Auth
     Auth --> Adapter
     Adapter -->|ApiResult| Call
 ```
 
-1. OkHttp 不使用 CookieJar，Cookie 只由注入环节写入；不跟随重定向，路径按服务端声明逐字使用（含末尾斜杠）。
+1. OkHttp 不使用 CookieJar，Cookie 只由注入环节写入；不跟随重定向，路径按服务端声明逐字使用（含末尾斜杠）。响应中名为 `maibot_session`、持久且未过期的 Cookie 由签发凭证接收环节交给接收方（重置首次配置并换新令牌时使用），其余响应头不做处理。
 2. User-Agent 为 `MaiPanel/<应用版本>`，不含 bot、crawler、spider 等字样；`liveTest` 的诊断请求使用固定的套件标识，不读取应用版本（R9）。
 3. 每个 Api 方法用注解声明响应信封：`success` 标志、`valid` 标志或无信封。CallAdapter 据此把"HTTP 200 + 失败标志"转为业务失败。
 4. "运行时未就绪"这类以成功形态返回的状态由 DTO 建模为就绪状态字段，页面显示进度，不按错误处理。
