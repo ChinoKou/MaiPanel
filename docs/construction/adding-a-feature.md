@@ -31,9 +31,20 @@ include(":feature:memory")
 plugins {
     id("maipanel.android.feature")
 }
+
+dependencies {
+    // 只声明本模块特有的依赖；allowlist 之外的依赖不会由约定插件提供。
+}
+
+@OptIn(com.github.takahirom.roborazzi.ExperimentalRoborazziApi::class)
+roborazzi {
+    // 截图基线随源码入 git（docs/ARCHITECTURE.md §13 的界面测试行）。
+    outputDir.set(layout.projectDirectory.dir("src/test/screenshots"))
+    separateOutputDirs.set(true)
+}
 ```
 
-约定插件 `maipanel.android.feature` 已经提供 Android 库、Compose、依赖注入、namespace 与 §5.2 允许的 core 依赖，模块脚本只追加本模块特有的依赖（版本一律来自 `gradle/libs.versions.toml`）。`:app` 的依赖中加入 `project(":feature:memory")`。
+约定插件 `maipanel.android.feature` 已经提供 Android 库、Compose、依赖注入、namespace 与 §5.2 允许的 core 依赖，模块脚本只追加本模块特有的依赖（版本一律来自 `gradle/libs.versions.toml`）。截图基线写在模块的 `src/test/screenshots/`，录制用 `:feature:memory:recordRoborazziDebug`。`:app` 的依赖中加入 `project(":feature:memory")`。
 
 ## 3. 导航与注册
 
@@ -130,7 +141,7 @@ object MemoryModule {
 ## 5. 页面清单
 
 1. 页面使用 ARCHITECTURE §11.2 的一个页面模板，状态用 `core:ui` 的状态容器，覆盖加载、空、错误、内容与部分可用。
-2. compact、medium 与 expanded 宽度、字号放大下都可用；预览覆盖 ARCHITECTURE §11.10 的矩阵。
+2. compact、medium 与 expanded 宽度、字号放大下都可用；预览覆盖 ARCHITECTURE §11.10 的矩阵。页面预览里有破坏性操作的确认流程时，用 `core:ui` 的 `PreviewUnlockGate` 提供 `LocalUnlockGate`，预览不需要应用外壳。
 3. 写操作按 ARCHITECTURE §11.7 的风险等级确认，风险等级在领域层声明。
 4. 数据页面提供"查看原始数据"入口（ARCHITECTURE §7.4）。
 5. UiState 中不出现 contract DTO、`Secret` 与网络类型；凭证页面使用 `SecureWindow`（ARCHITECTURE §9.2）。
@@ -142,6 +153,7 @@ object MemoryModule {
 2. ViewModel 测试：`core:testing` 的测试会话与 Store 替身，验证状态序列。
 3. 界面测试：Compose 语义测试覆盖主要交互；Roborazzi 截图覆盖浅色与深色主题、compact 与 expanded 宽度。
 4. 测试替身只来自 `core:testing`。
+5. Robolectric 下主窗口与对话框同时存在文本输入时，同步等待会超时（`AppNotIdleException`）。含破坏性操作确认流程的页面，页面级测试用"解锁先于执行"的断言加 `core:ui` 的确认流程测试覆盖，完整破坏性流程放到 12 接入后的设备检查。
 
 ## 7. 验收
 
