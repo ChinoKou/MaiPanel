@@ -33,15 +33,12 @@ tasks.register<Test>("liveTest") {
     testClassesDirs = liveTestSourceSet.output.classesDirs
     classpath = liveTestSourceSet.runtimeClasspath
 
-    // 环境变量在配置阶段读取：缺失时不执行任务，变量变化会让配置缓存失效并重新判定。
-    val endpoint: String? = providers.environmentVariable("MAIPANEL_LIVE_ENDPOINT").orNull
-    val token: String? = providers.environmentVariable("MAIPANEL_LIVE_TOKEN").orNull
-    val missingVariables: List<String> =
-        listOfNotNull(
-            "MAIPANEL_LIVE_ENDPOINT".takeIf { endpoint.isNullOrEmpty() },
-            "MAIPANEL_LIVE_TOKEN".takeIf { token.isNullOrEmpty() },
-        )
+    // 只在执行阶段判断环境变量是否存在，不读取其中的值：Token 不进入配置缓存的输入记录（R5）。
+    // onlyIf 每次执行都会重新求值，变量出现或消失不需要让配置缓存失效。
     onlyIf { task ->
+        val missingVariables: List<String> =
+            listOf("MAIPANEL_LIVE_ENDPOINT", "MAIPANEL_LIVE_TOKEN")
+                .filter { name -> System.getenv(name).isNullOrEmpty() }
         if (missingVariables.isNotEmpty()) {
             task.logger.lifecycle("liveTest 跳过：缺少环境变量 ${missingVariables.joinToString(separator = "、")}")
         }
