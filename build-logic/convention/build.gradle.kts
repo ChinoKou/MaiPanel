@@ -13,6 +13,14 @@ gradlePlugin {
             id = "maipanel.android.application"
             implementationClass = "io.github.chinokou.maipanel.convention.AndroidApplicationConventionPlugin"
         }
+        register("androidLibrary") {
+            id = "maipanel.android.library"
+            implementationClass = "io.github.chinokou.maipanel.convention.AndroidLibraryConventionPlugin"
+        }
+        register("androidCompose") {
+            id = "maipanel.android.compose"
+            implementationClass = "io.github.chinokou.maipanel.convention.AndroidComposeConventionPlugin"
+        }
         register("jvmLibrary") {
             id = "maipanel.jvm.library"
             implementationClass = "io.github.chinokou.maipanel.convention.JvmLibraryConventionPlugin"

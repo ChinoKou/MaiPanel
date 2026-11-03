@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mai_action_back">Back</string>
+    <string name="mai_action_cancel">Cancel</string>
+    <string name="mai_action_retry">Retry</string>
+    <string name="mai_secret_show">Show</string>
+    <string name="mai_secret_hide">Hide</string>
+    <string name="mai_confirm_type_hint">Type “%1$s” to confirm</string>
+    <string name="mai_bottom_sheet_handle">Expand or collapse the panel</string>
+    <string name="mai_bottom_sheet_collapsed">Collapsed</string>
+    <string name="mai_bottom_sheet_expanded">Expanded</string>
+</resources>
