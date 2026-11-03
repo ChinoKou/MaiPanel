@@ -1,0 +1,129 @@
+package io.github.chinokou.maipanel.core.ui.state
+
+import android.content.res.Resources
+import io.github.chinokou.maipanel.core.common.result.ApiError
+import io.github.chinokou.maipanel.core.ui.R
+import java.time.Duration
+
+/** 状态容器为一条错误决定的显示内容（docs/ARCHITECTURE.md §11.6 第 1 条）。 */
+internal data class ErrorPresentation(
+    val title: String,
+    val message: String?,
+    val retryable: Boolean,
+    val showsRawData: Boolean,
+)
+
+/**
+ * 把 `ApiError` 映射为界面文案。
+ *
+ * `Unauthorized` 的标题为空：会话进入 `NeedsLogin` 后由应用外壳切换页面，容器不显示错误。
+ */
+internal fun ApiError.presentation(resources: Resources): ErrorPresentation =
+    when (this) {
+        is ApiError.Network -> {
+            ErrorPresentation(
+                title = resources.getString(R.string.mai_state_error_network_title),
+                message = resources.getString(R.string.mai_state_error_network_message),
+                retryable = true,
+                showsRawData = false,
+            )
+        }
+
+        is ApiError.Http -> {
+            ErrorPresentation(
+                title = resources.getString(R.string.mai_state_error_http_title),
+                message =
+                    if (message.isNullOrBlank()) {
+                        resources.getString(R.string.mai_state_error_http_status, status)
+                    } else {
+                        resources.getString(R.string.mai_state_error_http_status_message, status, message)
+                    },
+                retryable = false,
+                showsRawData = false,
+            )
+        }
+
+        is ApiError.Validation -> {
+            ErrorPresentation(
+                title = resources.getString(R.string.mai_state_error_validation_title),
+                message = validationMessage(resources),
+                retryable = false,
+                showsRawData = false,
+            )
+        }
+
+        is ApiError.Business -> {
+            ErrorPresentation(
+                title = resources.getString(R.string.mai_state_error_business_title),
+                message = message,
+                retryable = false,
+                showsRawData = false,
+            )
+        }
+
+        is ApiError.Unauthorized -> {
+            ErrorPresentation(
+                title = "",
+                message = null,
+                retryable = false,
+                showsRawData = false,
+            )
+        }
+
+        is ApiError.RateLimited -> {
+            ErrorPresentation(
+                title = resources.getString(R.string.mai_state_error_rate_limited_title),
+                message = null,
+                retryable = true,
+                showsRawData = false,
+            )
+        }
+
+        is ApiError.Contract -> {
+            ErrorPresentation(
+                title = resources.getString(R.string.mai_state_error_contract_title),
+                message = "${request.method} ${request.pathTemplate}",
+                retryable = false,
+                showsRawData = true,
+            )
+        }
+    }
+
+/** 倒计时文案由界面语言决定，秒数向上取整。 */
+internal fun countdownText(
+    resources: Resources,
+    duration: Duration,
+): String {
+    val totalSeconds: Long = (duration.toMillis() + 999L) / 1_000L
+    val minutes: Long = totalSeconds / 60L
+    val seconds: Long = totalSeconds % 60L
+    return if (minutes > 0L) {
+        resources.getString(R.string.mai_state_countdown_minutes, minutes, seconds)
+    } else {
+        resources.getString(R.string.mai_state_countdown_seconds, seconds)
+    }
+}
+
+private fun ApiError.Validation.validationMessage(resources: Resources): String {
+    val lines: List<String> =
+        buildList {
+            add(
+                resources.getQuantityString(
+                    R.plurals.mai_state_error_validation_count,
+                    fieldErrors.size,
+                    fieldErrors.size,
+                ),
+            )
+            fieldErrors.forEach { fieldError ->
+                val location: String = fieldError.location.joinToString(separator = ".")
+                add(
+                    if (location.isEmpty()) {
+                        fieldError.message
+                    } else {
+                        resources.getString(R.string.mai_state_error_validation_item, location, fieldError.message)
+                    },
+                )
+            }
+        }
+    return lines.joinToString(separator = "\n")
+}

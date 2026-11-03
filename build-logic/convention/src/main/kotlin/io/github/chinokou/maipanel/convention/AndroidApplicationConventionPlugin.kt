@@ -1,6 +1,7 @@
 package io.github.chinokou.maipanel.convention
 
 import com.android.build.api.dsl.ApplicationExtension
+import com.android.build.api.variant.ApplicationAndroidComponentsExtension
 import org.gradle.api.JavaVersion
 import org.gradle.api.Plugin
 import org.gradle.api.Project
@@ -8,6 +9,7 @@ import org.gradle.api.file.FileTree
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.testing.Test
 import org.gradle.kotlin.dsl.configure
+import org.gradle.kotlin.dsl.getByType
 import org.jetbrains.kotlin.gradle.dsl.KotlinAndroidProjectExtension
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmCompilerOptions
 
@@ -39,6 +41,7 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
                 val options: KotlinJvmCompilerOptions = compilerOptions
                 configureKotlinJvmTarget(options)
             }
+            configureRobolectricEnvironment(extensions.getByType<ApplicationAndroidComponentsExtension>())
             registerArchitectureTestSources()
         }
     }

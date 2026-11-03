@@ -69,6 +69,7 @@ public fun MaiEmptyState(
  * @param onRetry 重试回调。
  * @param modifier 修饰符。
  * @param retryLabel 重试操作文字。
+ * @param retryEnabled 重试操作是否可用；限流倒计时期间关闭。
  */
 @Composable
 public fun MaiErrorState(
@@ -77,6 +78,7 @@ public fun MaiErrorState(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
     retryLabel: String = stringResource(R.string.mai_action_retry),
+    retryEnabled: Boolean = true,
 ) {
     Column(
         modifier =
@@ -94,6 +96,7 @@ public fun MaiErrorState(
             text = retryLabel,
             onClick = onRetry,
             modifier = Modifier.testTag(MaiTestTags.ERROR_RETRY),
+            enabled = retryEnabled,
         )
     }
 }

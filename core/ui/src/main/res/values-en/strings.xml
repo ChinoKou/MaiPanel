@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mai_state_error_network_title">Can\'t connect</string>
+    <string name="mai_state_error_network_message">Check the network and the instance address, then try again.</string>
+    <string name="mai_state_error_http_title">Request failed</string>
+    <string name="mai_state_error_http_status">Status %1$d</string>
+    <string name="mai_state_error_http_status_message">Status %1$d: %2$s</string>
+    <string name="mai_state_error_validation_title">Invalid input</string>
+    <plurals name="mai_state_error_validation_count">
+        <item quantity="one">%1$d field error</item>
+        <item quantity="other">%1$d field errors</item>
+    </plurals>
+    <string name="mai_state_error_validation_item">%1$s: %2$s</string>
+    <string name="mai_state_error_business_title">Operation not completed</string>
+    <string name="mai_state_error_rate_limited_title">Too many requests</string>
+    <string name="mai_state_error_rate_limited_message">Try again in %1$s.</string>
+    <string name="mai_state_error_contract_title">The server response does not match the contract</string>
+    <string name="mai_state_error_raw_data">View raw data</string>
+    <string name="mai_state_countdown_seconds">%1$d s</string>
+    <string name="mai_state_countdown_minutes">%1$d min %2$d s</string>
+    <string name="mai_state_partial_title">Some content failed to load</string>
+    <string name="mai_state_partial_expand">Show details</string>
+    <string name="mai_state_partial_collapse">Hide details</string>
+    <string name="mai_state_partial_retry">Retry loading</string>
+    <string name="mai_submit_submitting">Submitting</string>
+    <string name="mai_submit_succeeded">Submitted</string>
+    <string name="mai_submit_dismiss">Dismiss result</string>
+</resources>

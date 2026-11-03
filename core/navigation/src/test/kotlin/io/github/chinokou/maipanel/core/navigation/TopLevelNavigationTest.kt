@@ -1,0 +1,192 @@
+package io.github.chinokou.maipanel.core.navigation
+
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.ui.NavDisplay
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import androidx.lifecycle.viewmodel.ViewModelStoreOwner as viewModelStoreOwnerOf
+
+/** 多顶层导航（docs/ARCHITECTURE.md §10.3 第 3、5 条）。 */
+@RunWith(AndroidJUnit4::class)
+class TopLevelNavigationTest {
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    private var navigator: TopLevelNavigation? = null
+
+    private val topLevels: List<Destination> = listOf(Home, Catalog, SettingsTop)
+
+    @Composable
+    private fun TopLevelContent(profileKey: () -> String) {
+        val owner: ViewModelStoreOwner = remember { viewModelStoreOwnerOf(ViewModelStore()) }
+        val navigation: TopLevelNavigation =
+            rememberTopLevelNavigation(profileKey = profileKey(), start = Home, topLevels = topLevels)
+        navigator = navigation
+        val provider =
+            entryProvider<NavKey> {
+                entry<Home> { Text(text = "Home") }
+                entry<Catalog> { Text(text = "Catalog") }
+                entry<SettingsTop> { Text(text = "Settings") }
+                entry<Detail> { key -> Text(text = "Detail-${key.id}") }
+            }
+        NavDisplay(
+            entries =
+                navigation.decoratedEntries(
+                    entryProvider = provider,
+                    viewModelStoreOwner = owner,
+                    viewModelScopeKey = "session",
+                ),
+            onBack = { navigation.goBack() },
+        )
+    }
+
+    private fun setContent(profileKey: () -> String = { "profile-1" }) {
+        composeRule.setContent { TopLevelContent(profileKey = profileKey) }
+        composeRule.waitForIdle()
+    }
+
+    private fun navigation(): TopLevelNavigation = checkNotNull(navigator)
+
+    @Test
+    fun eachTopLevelKeepsOwnBackStack() {
+        setContent()
+
+        composeRule.runOnIdle { navigation().navigate(Detail("1")) }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Detail-1").assertIsDisplayed()
+
+        composeRule.runOnIdle { navigation().select(Catalog) }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Catalog").assertIsDisplayed()
+
+        composeRule.runOnIdle { navigation().select(Home) }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Detail-1").assertIsDisplayed()
+
+        composeRule.runOnIdle { assertTrue(navigation().goBack()) }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Home").assertIsDisplayed()
+    }
+
+    @Test
+    fun repeatedSelectionKeepsCurrentTopLevel() {
+        setContent()
+
+        composeRule.runOnIdle {
+            navigation().select(Catalog)
+            navigation().select(Catalog)
+        }
+        composeRule.waitForIdle()
+
+        assertEquals(Catalog, navigation().current)
+        composeRule.runOnIdle { navigation().navigate(Detail("1")) }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Detail-1").assertIsDisplayed()
+
+        // 重复选择不重复加入 back stack：返回一次回到目录顶层本身。
+        composeRule.runOnIdle { assertTrue(navigation().goBack()) }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Catalog").assertIsDisplayed()
+    }
+
+    @Test
+    fun goBackSwitchesToStartTopLevel() {
+        setContent()
+
+        composeRule.runOnIdle { navigation().select(Catalog) }
+        composeRule.waitForIdle()
+
+        composeRule.runOnIdle { assertTrue(navigation().goBack()) }
+        composeRule.waitForIdle()
+
+        assertEquals(Home, navigation().current)
+        composeRule.onNodeWithText("Home").assertIsDisplayed()
+    }
+
+    @Test
+    fun lastGoBackReturnsFalse() {
+        setContent()
+
+        composeRule.runOnIdle { assertFalse(navigation().goBack()) }
+        assertEquals(Home, navigation().current)
+        composeRule.onNodeWithText("Home").assertIsDisplayed()
+    }
+
+    @Test
+    fun navigateToTopLevelKeySwitches() {
+        setContent()
+
+        composeRule.runOnIdle { navigation().navigate(Catalog) }
+        composeRule.waitForIdle()
+
+        assertEquals(Catalog, navigation().current)
+        composeRule.onNodeWithText("Catalog").assertIsDisplayed()
+    }
+
+    @Test
+    fun selectUnknownKeyThrows() {
+        setContent()
+
+        assertThrows(IllegalArgumentException::class.java) {
+            navigation().select(Detail("unknown"))
+        }
+    }
+
+    @Test
+    fun profileKeyChangeResetsToStartTopLevel() {
+        var profileKey: String by mutableStateOf("profile-1")
+        setContent(profileKey = { profileKey })
+
+        composeRule.runOnIdle { navigation().select(Catalog) }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Catalog").assertIsDisplayed()
+
+        composeRule.runOnIdle { profileKey = "profile-2" }
+        composeRule.waitForIdle()
+
+        assertEquals(Home, navigation().current)
+        composeRule.onNodeWithText("Home").assertIsDisplayed()
+    }
+
+    @Test
+    fun stateRestorationKeepsCurrentTopLevelAndBackStacks() {
+        val restorationTester = StateRestorationTester(composeRule)
+        restorationTester.setContent { TopLevelContent(profileKey = { "profile-1" }) }
+        composeRule.waitForIdle()
+
+        composeRule.runOnIdle { navigation().select(Catalog) }
+        composeRule.waitForIdle()
+        composeRule.runOnIdle { navigation().navigate(Detail("2")) }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Detail-2").assertIsDisplayed()
+
+        restorationTester.emulateSavedInstanceStateRestore()
+        composeRule.waitForIdle()
+
+        assertEquals(Catalog, navigation().current)
+        composeRule.onNodeWithText("Detail-2").assertIsDisplayed()
+
+        composeRule.runOnIdle { navigation().select(Home) }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Home").assertIsDisplayed()
+    }
+}

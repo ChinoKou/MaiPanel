@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mai_state_error_network_title">无法连接</string>
+    <string name="mai_state_error_network_message">检查网络与实例地址后重试。</string>
+    <string name="mai_state_error_http_title">请求失败</string>
+    <string name="mai_state_error_http_status">状态码 %1$d</string>
+    <string name="mai_state_error_http_status_message">状态码 %1$d：%2$s</string>
+    <string name="mai_state_error_validation_title">输入有误</string>
+    <plurals name="mai_state_error_validation_count">
+        <item quantity="other">共 %1$d 项字段错误</item>
+    </plurals>
+    <string name="mai_state_error_validation_item">%1$s：%2$s</string>
+    <string name="mai_state_error_business_title">操作未完成</string>
+    <string name="mai_state_error_rate_limited_title">请求过于频繁</string>
+    <string name="mai_state_error_rate_limited_message">请在 %1$s 后重试。</string>
+    <string name="mai_state_error_contract_title">服务端响应与契约不符</string>
+    <string name="mai_state_error_raw_data">查看原始数据</string>
+    <string name="mai_state_countdown_seconds">%1$d 秒</string>
+    <string name="mai_state_countdown_minutes">%1$d 分 %2$d 秒</string>
+    <string name="mai_state_partial_title">部分内容加载失败</string>
+    <string name="mai_state_partial_expand">展开详情</string>
+    <string name="mai_state_partial_collapse">收起详情</string>
+    <string name="mai_state_partial_retry">重试加载</string>
+    <string name="mai_submit_submitting">正在提交</string>
+    <string name="mai_submit_succeeded">提交成功</string>
+    <string name="mai_submit_dismiss">关闭结果提示</string>
+</resources>

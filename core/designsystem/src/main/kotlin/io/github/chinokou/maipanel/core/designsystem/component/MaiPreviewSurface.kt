@@ -12,7 +12,7 @@ import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 
 /** 预览样本的统一外壳：项目主题与页面底色，四周留出页面边距。 */
 @Composable
-internal fun MaiPreviewSurface(content: @Composable () -> Unit) {
+public fun MaiPreviewSurface(content: @Composable () -> Unit) {
     MaiTheme {
         Surface(
             modifier = Modifier.fillMaxSize(),
