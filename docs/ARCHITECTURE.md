@@ -180,7 +180,7 @@ flowchart TD
 | `maipanel.android.application` | `:app`：应用配置、Baseline Profile 接入、架构测试的源码输入（§13） |
 | `maipanel.hilt` | 依赖注入：JVM 模块用 Dagger + KSP，Android 模块用 Hilt + KSP |
 
-1. SDK 级别与 Java 版本由约定插件统一设置，数值来自版本目录；模块脚本不重复声明。`compileSdk` 与 `minSdk` 在全部模块生效；`targetSdk` 只由 `maipanel.android.application` 设置，Android 库模块没有这个字段。
+1. SDK 级别与 Java 版本由约定插件统一设置，数值来自版本目录；模块脚本不重复声明。`compileSdk` 与 `minSdk` 在全部 Android 模块生效；`targetSdk` 只由 `maipanel.android.application` 设置，Android 库模块没有这个字段。
 2. namespace 由约定插件按 §4 的规则推出；`:app` 的 namespace 保持 `io.github.chinokou.maipanel`。
 3. 依赖规则由 module-graph-assert 插件（`com.jraska.module.graph.assertion`）检查：插件应用在根项目上，对全部模块按 §5.2 的允许依赖表检查经 `api`、`implementation`、`compileOnly`、`runtimeOnly` 及其构建类型变体声明的模块依赖，并开启 `assertOnAnyBuild`，检查在构建的配置阶段执行。configuration cache 命中时配置阶段被跳过；模块依赖的任何变化都要修改构建脚本或约定插件，缓存随之失效，检查重新执行。
 4. `core` 模块使用的约定插件开启 Kotlin explicit API 模式（R13）；feature 与 `:app` 不开启。
@@ -302,7 +302,7 @@ sequenceDiagram
 1. health 确认服务身份；version-compatibility 取得主程序版本并按 §3 判定。
 2. 登录在 `NeedsLogin` 且存在活动会话时发起：把用户输入的原始 Token 提交到 auth/verify；成功后写入 TokenVault，再重新握手。服务端返回 429 时进入带等待时间的 `NeedsLogin`，等待结束前不允许再次提交。
 3. 认证 Cookie 只有 `maibot_session` 一个。值按服务端规则编码：Token 含非 ASCII 字符时做百分号编码。
-4. 登出要求存在活动会话：调用 auth/logout，删除 TokenVault 条目，清空内存凭证，会话回到 `NeedsLogin`；会话保留，登录页继续使用它。
+4. 登出要求存在活动会话：调用 auth/logout，删除 TokenVault 条目，清空内存凭证，会话回到 `NeedsLogin`；会话保留，登录页继续使用它。删除条目失败只记日志，状态转移不受影响。
 
 ### 6.4 请求管线与错误模型
 
