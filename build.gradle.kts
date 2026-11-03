@@ -2,9 +2,12 @@ plugins {
     alias(libs.plugins.android.application) apply false
     alias(libs.plugins.android.library) apply false
     alias(libs.plugins.android.lint) apply false
+    // Hilt 与 KSP 处在同一个 class loader 范围：都由根 plugins 声明后由约定插件应用（docs/ARCHITECTURE.md §5.3）。
+    alias(libs.plugins.hilt) apply false
     alias(libs.plugins.kotlin.compose) apply false
     alias(libs.plugins.kotlin.jvm) apply false
     alias(libs.plugins.kotlin.serialization) apply false
+    alias(libs.plugins.ksp) apply false
     alias(libs.plugins.module.graph.assert)
     alias(libs.plugins.roborazzi) apply false
     alias(libs.plugins.spotless)

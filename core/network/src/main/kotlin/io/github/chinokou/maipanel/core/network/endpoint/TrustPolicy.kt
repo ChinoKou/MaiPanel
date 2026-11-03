@@ -38,8 +38,6 @@ public sealed interface TrustPolicy {
 
         override fun hashCode(): Int = value.contentHashCode()
 
-        override fun toString(): String = "PinnedCertificate(${fingerprintText()})"
-
-        private fun fingerprintText(): String = value.joinToString(separator = ":") { byte -> "%02X".format(byte.toInt() and 0xFF) }
+        override fun toString(): String = "PinnedCertificate(${certificateFingerprintText(value)})"
     }
 }

@@ -15,6 +15,7 @@ import io.github.chinokou.maipanel.core.testing.FakeClock
 import io.github.chinokou.maipanel.core.testing.FakeMaiBotServer
 import io.github.chinokou.maipanel.core.testing.FakeResponse
 import io.github.chinokou.maipanel.core.testing.Fixtures
+import io.github.chinokou.maipanel.core.testing.RecordingIssuedSecretSink
 import io.github.chinokou.maipanel.core.testing.RecordingLogger
 import kotlinx.coroutines.test.runTest
 import okhttp3.tls.HandshakeCertificates
@@ -111,6 +112,7 @@ class TrustPolicyTest {
                 authEvents = AuthEvents(),
                 userAgent = "MaiPanel/test",
                 secretProvider = SecretProvider { null },
+                issuedSecretSink = RecordingIssuedSecretSink(),
             )
         val session: BackendSession = factory.create(endpoint, trustPolicy, cleartextAcknowledged = false)
         sessions += session

@@ -15,6 +15,7 @@ import io.github.chinokou.maipanel.core.network.session.BackendSession
 import io.github.chinokou.maipanel.core.network.session.BackendSessionFactory
 import io.github.chinokou.maipanel.core.network.session.SecretProvider
 import io.github.chinokou.maipanel.core.security.Secret
+import io.github.chinokou.maipanel.core.testing.RecordingIssuedSecretSink
 import io.github.chinokou.maipanel.core.testing.RecordingLogger
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
@@ -46,6 +47,7 @@ class AuthLiveTest {
                 authEvents = AuthEvents(),
                 userAgent = USER_AGENT,
                 secretProvider = SecretProvider { token },
+                issuedSecretSink = RecordingIssuedSecretSink(),
             )
         val session: BackendSession =
             factory.create(

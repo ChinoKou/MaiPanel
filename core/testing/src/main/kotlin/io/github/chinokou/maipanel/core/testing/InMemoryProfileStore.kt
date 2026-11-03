@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import java.io.IOException
 
 /**
  * 内存实现的 [ProfileStore]（docs/ARCHITECTURE.md §13 第 2 条）。
@@ -19,6 +20,12 @@ public class InMemoryProfileStore : ProfileStore {
 
     private val mutableCurrentProfileId: MutableStateFlow<ProfileId?> = MutableStateFlow<ProfileId?>(null)
 
+    /** 非空时 [upsert] 抛出该异常且不写入，用于验证调用方对本地写入失败的边界处理。 */
+    public var upsertFailure: IOException? = null
+
+    /** 非空时 [delete] 抛出该异常且不删除，用于验证调用方对本地写入失败的边界处理。 */
+    public var deleteFailure: IOException? = null
+
     override val profiles: Flow<List<BackendProfile>> = mutableProfiles.asStateFlow()
 
     override val currentProfileId: Flow<ProfileId?> = mutableCurrentProfileId.asStateFlow()
@@ -29,6 +36,7 @@ public class InMemoryProfileStore : ProfileStore {
     }
 
     override suspend fun upsert(profile: BackendProfile) {
+        upsertFailure?.let { failure -> throw failure }
         mutableProfiles.update { existing ->
             if (existing.any { candidate -> candidate.id == profile.id }) {
                 existing.map { candidate -> if (candidate.id == profile.id) profile else candidate }
@@ -39,6 +47,7 @@ public class InMemoryProfileStore : ProfileStore {
     }
 
     override suspend fun delete(id: ProfileId) {
+        deleteFailure?.let { failure -> throw failure }
         mutableProfiles.update { existing -> existing.filterNot { profile -> profile.id == id } }
         mutableCurrentProfileId.update { current -> if (current == id) null else current }
     }

@@ -3,6 +3,7 @@ package io.github.chinokou.maipanel.core.contract.auth
 import io.github.chinokou.maipanel.core.common.result.ApiResult
 import io.github.chinokou.maipanel.core.contract.EnvelopeKind
 import io.github.chinokou.maipanel.core.contract.ResponseEnvelope
+import io.github.chinokou.maipanel.core.contract.envelope.MessageResponseDto
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.POST
@@ -13,6 +14,7 @@ import retrofit2.http.Query
  *
  * 方法、路径与端点索引逐字一致；返回值全部属于 `ApiResult` 家族，响应信封按方法标注。
  * `health`、`versionCompatibility`、`authCheck`、`verify`、`logout` 免鉴权，`setupStatus` 需鉴权。
+ * `updateToken`、`regenerateToken`、`resetSetup` 三个方法需要鉴权。
  * 接口只有声明，Retrofit 实例的装配在 `core:network` 的请求管线。
  */
 public interface AuthApi {
@@ -44,6 +46,38 @@ public interface AuthApi {
     @ResponseEnvelope(EnvelopeKind.Success)
     @POST("/api/webui/auth/logout")
     public suspend fun logout(): ApiResult<MessageResponseDto>
+
+    /**
+     * 修改访问令牌（`POST /api/webui/auth/update`），需鉴权。
+     *
+     * 成功后旧令牌立即失效，响应同时清除 Cookie；长度不足由服务端返回 422，大小写与特殊符号不满足时
+     * 返回 200 加 `success:false`。
+     */
+    @ResponseEnvelope(EnvelopeKind.Success)
+    @POST("/api/webui/auth/update")
+    public suspend fun updateToken(
+        @Body request: UpdateTokenRequestDto,
+    ): ApiResult<MessageResponseDto>
+
+    /**
+     * 重新生成访问令牌（`POST /api/webui/auth/regenerate`），需鉴权。
+     *
+     * 新令牌只出现在响应体中，旧令牌立即失效。
+     */
+    @ResponseEnvelope(EnvelopeKind.Success)
+    @POST("/api/webui/auth/regenerate")
+    public suspend fun regenerateToken(): ApiResult<RegenerateTokenResponseDto>
+
+    /**
+     * 重置首次配置状态（`POST /api/webui/setup/reset`），需鉴权。
+     *
+     * `resetPassword` 为 true 时服务端同时换新临时令牌，新令牌只在响应的 `Set-Cookie` 中下发。
+     */
+    @ResponseEnvelope(EnvelopeKind.Success)
+    @POST("/api/webui/setup/reset")
+    public suspend fun resetSetup(
+        @Body request: ResetSetupRequestDto,
+    ): ApiResult<MessageResponseDto>
 
     /** 查询首次配置状态（`GET /api/webui/setup/status`），需鉴权。 */
     @ResponseEnvelope(EnvelopeKind.None)

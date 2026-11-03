@@ -95,11 +95,6 @@ public fun rememberRiskConfirmation(): RiskConfirmation {
     return remember(unlockGate, scope) { RiskConfirmation(unlockGate = unlockGate, scope = scope) }
 }
 
-/** 预览用解锁入口：预览环境没有外壳，提供固定结果的实现避免读取默认值时抛出。 */
-private object PreviewUnlockGate : UnlockGate {
-    override suspend fun unlock(): Boolean = true
-}
-
 @MaiPreviews
 @Composable
 private fun RiskConfirmationPreview() {

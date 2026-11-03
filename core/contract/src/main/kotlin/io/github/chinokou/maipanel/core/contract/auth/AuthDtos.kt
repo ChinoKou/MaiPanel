@@ -46,13 +46,6 @@ public data class VerifyResponseDto(
     @SerialName("requires_custom_token") public val requiresCustomToken: Boolean? = null,
 ) : ValidEnvelope
 
-/** 登出结果。 */
-@Serializable
-public data class MessageResponseDto(
-    @SerialName("success") override val success: Boolean,
-    @SerialName("message") override val message: String? = null,
-) : SuccessEnvelope
-
 /** 首次配置状态。 */
 @Serializable
 public data class SetupStatusDto(
@@ -60,4 +53,28 @@ public data class SetupStatusDto(
     @SerialName("token_source") public val tokenSource: String? = null,
     @SerialName("requires_custom_token") public val requiresCustomToken: Boolean? = null,
     @SerialName("message") public val message: String? = null,
+)
+
+/** 修改访问令牌的请求体；长度不足由服务端返回 422。 */
+@Serializable
+public data class UpdateTokenRequestDto(
+    @SerialName("new_token") public val newToken: Secret,
+)
+
+/**
+ * 重新生成访问令牌的结果。
+ *
+ * [token] 是新的 64 位十六进制令牌明文，只在这里出现一次，不进入日志与普通界面状态。
+ */
+@Serializable
+public data class RegenerateTokenResponseDto(
+    @SerialName("success") override val success: Boolean,
+    @SerialName("token") public val token: Secret,
+    @SerialName("message") override val message: String? = null,
+) : SuccessEnvelope
+
+/** 重置首次配置的请求体。 */
+@Serializable
+public data class ResetSetupRequestDto(
+    @SerialName("reset_password") public val resetPassword: Boolean,
 )

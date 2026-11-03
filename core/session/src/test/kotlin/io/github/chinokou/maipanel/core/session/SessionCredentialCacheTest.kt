@@ -36,4 +36,39 @@ class SessionCredentialCacheTest {
 
         assertNull(cache.currentSecret(), "清空后不应返回凭证")
     }
+
+    @Test
+    fun acceptIsIgnoredOutsideReceivingState() {
+        val cache: SessionCredentialCache = SessionCredentialCache()
+
+        cache.accept(Secret.of("issued-token"))
+
+        assertNull(cache.endReceiving(), "非接收状态下收到的值不应被保留")
+        assertNull(cache.currentSecret(), "接收签发值不应改变当前凭证")
+    }
+
+    @Test
+    fun acceptIsKeptUntilReceivingEnds() {
+        val cache: SessionCredentialCache = SessionCredentialCache()
+        val issued: Secret = Secret.of("issued-token")
+        cache.beginReceiving()
+
+        cache.accept(issued)
+
+        assertEquals(issued, cache.endReceiving(), "接收状态下收到的值应在结束时交付")
+        assertNull(cache.endReceiving(), "取出后不应再次交付")
+        assertNull(cache.currentSecret(), "接收签发值不应改变当前凭证")
+    }
+
+    @Test
+    fun beginReceivingDiscardsStaleValue() {
+        val cache: SessionCredentialCache = SessionCredentialCache()
+        cache.beginReceiving()
+        cache.accept(Secret.of("first-issued"))
+        cache.endReceiving()
+
+        cache.beginReceiving()
+
+        assertNull(cache.endReceiving(), "重新进入接收状态时应丢弃上一次的值")
+    }
 }

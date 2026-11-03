@@ -25,4 +25,6 @@
     <string name="mai_submit_submitting">Submitting</string>
     <string name="mai_submit_succeeded">Submitted</string>
     <string name="mai_submit_dismiss">Dismiss result</string>
+    <string name="mai_editor_discard">Discard</string>
+    <string name="mai_editor_diff_open">View changes</string>
 </resources>

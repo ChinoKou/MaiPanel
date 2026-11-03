@@ -18,8 +18,13 @@ class ArchitectureRulesTest {
 
     private val appSourceRoot: String = SourceFiles.APP_SOURCE_ROOT
 
-    /** 允许凭证出现在界面状态中的页面目录（docs/ARCHITECTURE.md §9.2）。 */
-    private val credentialPages: List<String> = emptyList()
+    /**
+     * 允许凭证出现在界面状态中的页面目录（docs/ARCHITECTURE.md §9.2）。
+     *
+     * 目前只有访问令牌管理的凭证展示：重新生成的令牌在整页展示一次，页面读取原值。
+     */
+    private val credentialPages: List<String> =
+        listOf("feature/connection/src/main/kotlin/io/github/chinokou/maipanel/feature/connection/ui/credential/")
 
     private val uiStateForbiddenReferences: List<Regex> =
         listOf(
@@ -150,11 +155,12 @@ class ArchitectureRulesTest {
     fun authEventsStayInNetworkAndSession() {
         production.assertFalse(
             strict = true,
-            additionalMessage = "鉴权事件只能出现在 core/network 与 core/session",
+            additionalMessage = "鉴权事件只能出现在 core/network、core/session 与 core/testing 的测试装配",
         ) { file ->
+            // core/testing 的测试装配构造控制器与工厂，需要直接创建通道；与 okhttp 规则对 core/testing 的例外一致。
             SourceFiles.referencesOutside(
                 file = file,
-                allowedPrefixes = listOf("core/network/", "core/session/"),
+                allowedPrefixes = listOf("core/network/", "core/session/", "core/testing/"),
                 patterns = listOf(Regex("\\bcore\\.network\\.(\\w+\\.)*AuthEvents\\b")),
             )
         }

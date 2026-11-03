@@ -1,5 +1,6 @@
 package io.github.chinokou.maipanel.core.session
 
+import io.github.chinokou.maipanel.core.common.result.NetworkFailure
 import io.github.chinokou.maipanel.core.contract.compat.CoreSupport
 import io.github.chinokou.maipanel.core.contract.compat.CoreVersion
 import java.time.Duration
@@ -19,8 +20,15 @@ public sealed interface SessionState {
     /** 目标属于本地网络且未授权（docs/ARCHITECTURE.md §6.7 第 1 条）。 */
     public data object LocalNetworkPermissionRequired : SessionState
 
-    /** 网络失败或服务不可用。 */
-    public data object Unreachable : SessionState
+    /**
+     * 网络失败或服务不可用。
+     *
+     * [failure] 是网络失败的类别，界面据此区分超时、域名、无法连接、证书不受信任与 TLS 失败；
+     * HTTP 失败与契约不符没有网络类别，取 null（docs/ARCHITECTURE.md §6.2 第 2 条）。
+     */
+    public data class Unreachable(
+        public val failure: NetworkFailure?,
+    ) : SessionState
 
     /** health 的服务身份不符。 */
     public data object NotMaiBot : SessionState

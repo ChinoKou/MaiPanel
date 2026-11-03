@@ -1,0 +1,421 @@
+package io.github.chinokou.maipanel.feature.connection.ui.editor
+
+import app.cash.turbine.ReceiveTurbine
+import app.cash.turbine.test
+import io.github.chinokou.maipanel.core.common.coroutines.DefaultAppDispatchers
+import io.github.chinokou.maipanel.core.contract.compat.CoreCompatibility
+import io.github.chinokou.maipanel.core.contract.compat.CoreSupport
+import io.github.chinokou.maipanel.core.data.profile.BackendProfile
+import io.github.chinokou.maipanel.core.navigation.connection.ConnectionDestination
+import io.github.chinokou.maipanel.core.network.endpoint.CertificateProbe
+import io.github.chinokou.maipanel.core.network.endpoint.ServerEndpoint
+import io.github.chinokou.maipanel.core.network.endpoint.TrustPolicy
+import io.github.chinokou.maipanel.core.security.Secret
+import io.github.chinokou.maipanel.core.session.SessionState
+import io.github.chinokou.maipanel.core.testing.FakeMaiBotServer
+import io.github.chinokou.maipanel.core.testing.FakeResponse
+import io.github.chinokou.maipanel.core.testing.Fixtures
+import io.github.chinokou.maipanel.core.testing.MainDispatcherRule
+import io.github.chinokou.maipanel.core.testing.TestSessionEnvironment
+import io.github.chinokou.maipanel.core.ui.state.SubmitState
+import io.github.chinokou.maipanel.feature.connection.domain.ConnectionTester
+import io.github.chinokou.maipanel.feature.connection.domain.ProfileRepository
+import io.github.chinokou.maipanel.feature.connection.ui.model.CertificateUi
+import io.github.chinokou.maipanel.feature.connection.ui.model.ConnectionTestUi
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import okhttp3.tls.HandshakeCertificates
+import okhttp3.tls.HeldCertificate
+import org.junit.Rule
+import org.junit.Test
+import java.io.IOException
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** 实例编辑页的 ViewModel（docs/ARCHITECTURE.md §6.1 第 2 条、§6.7）。 */
+@OptIn(ExperimentalCoroutinesApi::class) // TestScope 与协程调度器是协程库的实验 API。
+class ProfileEditorViewModelTest {
+    @get:Rule
+    val mainDispatcherRule: MainDispatcherRule = MainDispatcherRule()
+
+    @Test
+    fun plaintextEndpointRequiresConfirmationBeforeTest() =
+        runTest {
+            val environment = TestSessionEnvironment(this)
+            try {
+                environment.routeHealth()
+                environment.routeVersion()
+                val viewModel: ProfileEditorViewModel = newViewModel(environment, profileId = null)
+                viewModel.onAddressChange(environment.addressTextOf(environment.server))
+
+                viewModel.state.test {
+                    awaitItem()
+                    viewModel.testConnection()
+                    val pending: ProfileEditorUiState = awaitState { state -> state.pendingCleartext }
+
+                    assertTrue(pending.pendingCleartext, "明文端点测试前应要求确认")
+                    assertTrue(environment.requests().isEmpty(), "确认之前不应发出请求")
+
+                    viewModel.confirmCleartext()
+                    val result: ProfileEditorUiState = awaitState { state -> state.testResult != null }
+
+                    assertIs<ConnectionTestUi.Reachable>(result.testResult)
+                    cancelAndIgnoreRemainingEvents()
+                }
+            } finally {
+                environment.close()
+            }
+        }
+
+    @Test
+    fun plaintextEndpointRequiresConfirmationBeforeSave() =
+        runTest {
+            val environment = TestSessionEnvironment(this)
+            try {
+                environment.routeHandshake()
+                val viewModel: ProfileEditorViewModel = newViewModel(environment, profileId = null)
+                viewModel.onAddressChange(environment.addressTextOf(environment.server))
+
+                viewModel.state.test {
+                    awaitItem()
+                    viewModel.save()
+                    val pending: ProfileEditorUiState = awaitState { state -> state.pendingCleartext }
+                    assertTrue(pending.pendingCleartext, "明文端点保存前应要求确认")
+                    assertTrue(
+                        environment.profileStore.profiles
+                            .first()
+                            .isEmpty(),
+                        "确认之前不应写入档案",
+                    )
+
+                    viewModel.confirmCleartext()
+                    val saved: ProfileEditorUiState = awaitState { state -> state.finished }
+
+                    assertTrue(saved.dirty.not(), "保存成功后不再有未保存的修改")
+                    assertEquals(
+                        1,
+                        environment.profileStore.profiles
+                            .first()
+                            .size,
+                        "确认后应写入档案",
+                    )
+                    cancelAndIgnoreRemainingEvents()
+                }
+            } finally {
+                environment.close()
+            }
+        }
+
+    @Test
+    fun certificateConfirmationRetestsWithPinnedFingerprint() =
+        runTest {
+            val environment = TestSessionEnvironment(this)
+            val certificate: HeldCertificate = heldCertificate(includeIpAddress = true)
+            val tlsServer: FakeMaiBotServer = httpsServer(certificate)
+            try {
+                tlsServer.on("GET", "/api/webui/health") { FakeResponse(body = Fixtures.read("auth", "health-ok")) }
+                tlsServer.on("GET", "/api/webui/version-compatibility") {
+                    FakeResponse(body = """{"main_program_version": "${CoreCompatibility.MIN_SUPPORTED}"}""")
+                }
+                val viewModel = newViewModel(environment, profileId = null)
+                viewModel.onAddressChange("https://127.0.0.1:${tlsServer.url("/").port}")
+
+                viewModel.state.test {
+                    awaitItem()
+                    viewModel.testConnection()
+                    val untrusted: ProfileEditorUiState = awaitState { state -> state.testResult is ConnectionTestUi.UntrustedCertificate }
+                    val certificateUi: CertificateUi =
+                        assertIs<ConnectionTestUi.UntrustedCertificate>(untrusted.testResult).certificate
+                    assertTrue(certificateUi.hostMatches, "SAN 含目标主机时应允许确认")
+
+                    viewModel.confirmCertificate()
+                    val reachable: ProfileEditorUiState = awaitState { state -> state.testResult is ConnectionTestUi.Reachable }
+
+                    assertIs<ConnectionTestUi.Reachable>(reachable.testResult)
+
+                    viewModel.save()
+                    awaitState { state -> state.finished }
+                    val savedProfile: BackendProfile =
+                        environment.profileStore.profiles
+                            .first()
+                            .single()
+                    assertIs<TrustPolicy.PinnedCertificate>(savedProfile.trustPolicy, "确认后应以固定指纹保存")
+                    cancelAndIgnoreRemainingEvents()
+                }
+            } finally {
+                tlsServer.close()
+                environment.close()
+            }
+        }
+
+    @Test
+    fun certificateWithoutHostMatchHasNoConfirmation() =
+        runTest {
+            val environment = TestSessionEnvironment(this)
+            val certificate: HeldCertificate = heldCertificate(includeIpAddress = false)
+            val tlsServer: FakeMaiBotServer = httpsServer(certificate)
+            try {
+                val viewModel = newViewModel(environment, profileId = null)
+                viewModel.onAddressChange("https://127.0.0.1:${tlsServer.url("/").port}")
+
+                viewModel.state.test {
+                    awaitItem()
+                    viewModel.testConnection()
+                    val untrusted: ProfileEditorUiState = awaitState { state -> state.testResult is ConnectionTestUi.UntrustedCertificate }
+
+                    val certificateUi: CertificateUi =
+                        assertIs<ConnectionTestUi.UntrustedCertificate>(untrusted.testResult).certificate
+                    assertFalse(certificateUi.hostMatches, "SAN 不含目标主机时应禁止确认")
+
+                    viewModel.confirmCertificate()
+
+                    assertIs<ConnectionTestUi.UntrustedCertificate>(viewModel.state.value.testResult, "目标主机不匹配时确认不改变结论")
+                    cancelAndIgnoreRemainingEvents()
+                }
+            } finally {
+                tlsServer.close()
+                environment.close()
+            }
+        }
+
+    @Test
+    fun displayNameDefaultsToHostName() =
+        runTest {
+            val environment = TestSessionEnvironment(this)
+            try {
+                environment.routeHandshake()
+                val viewModel = newViewModel(environment, profileId = null)
+                viewModel.onAddressChange(environment.addressTextOf(environment.server))
+
+                viewModel.state.test {
+                    awaitItem()
+                    viewModel.save()
+                    awaitState { state -> state.pendingCleartext }
+                    viewModel.confirmCleartext()
+                    awaitState { state -> state.finished }
+
+                    assertEquals(
+                        environment.server.url("/").host,
+                        environment.profileStore.profiles
+                            .first()
+                            .single()
+                            .displayName,
+                        "显示名留空时使用主机名",
+                    )
+                    cancelAndIgnoreRemainingEvents()
+                }
+            } finally {
+                environment.close()
+            }
+        }
+
+    @Test
+    fun tooLongDisplayNameIsRejected() =
+        runTest {
+            val environment = TestSessionEnvironment(this)
+            try {
+                val viewModel = newViewModel(environment, profileId = null)
+                viewModel.onAddressChange(environment.addressTextOf(environment.server))
+                viewModel.onDisplayNameChange("名".repeat(41))
+
+                viewModel.state.test {
+                    awaitItem()
+                    viewModel.save()
+                    val invalid: ProfileEditorUiState = awaitState { state -> state.displayNameError != null }
+
+                    assertEquals(DisplayNameError.TooLong, invalid.displayNameError)
+                    assertTrue(
+                        environment.profileStore.profiles
+                            .first()
+                            .isEmpty(),
+                        "校验失败时不应写入档案",
+                    )
+                    cancelAndIgnoreRemainingEvents()
+                }
+            } finally {
+                environment.close()
+            }
+        }
+
+    @Test
+    fun editingCurrentProfileSelectsAndHandshakes() =
+        runTest {
+            val environment = TestSessionEnvironment(this)
+            try {
+                environment.routeHandshake()
+                val profile: BackendProfile = environment.seedProfile(id = "existing")
+                environment.tokenVault.write(ref = profile.credential, secret = Secret.of("token-1"))
+                val viewModel = newViewModel(environment, profileId = profile.id.value)
+
+                viewModel.state.test {
+                    val loaded: ProfileEditorUiState = awaitState { state -> !state.loading }
+                    assertEquals(environment.addressTextOf(environment.server), loaded.address, "编辑页应载入已有地址")
+                    assertEquals(profile.displayName, loaded.displayName, "编辑页应载入已有显示名")
+                    assertFalse(loaded.isNew, "编辑已有实例时不是新建")
+
+                    viewModel.onDisplayNameChange("新的显示名")
+                    viewModel.save()
+                    awaitState { state -> state.finished }
+
+                    assertEquals(
+                        "新的显示名",
+                        environment.profileStore.profiles
+                            .first()
+                            .single()
+                            .displayName,
+                    )
+                    assertEquals(
+                        SessionState.Ready(compatibility = CoreSupport.Supported),
+                        environment.controller.state.value,
+                        "编辑当前实例后应重新握手",
+                    )
+                    cancelAndIgnoreRemainingEvents()
+                }
+            } finally {
+                environment.close()
+            }
+        }
+
+    @Test
+    fun deletingCurrentProfileClosesSession() =
+        runTest {
+            val environment = TestSessionEnvironment(this)
+            try {
+                environment.routeHandshake()
+                environment.routeLogout()
+                val profile: BackendProfile = environment.seedProfile(id = "existing")
+                environment.tokenVault.write(ref = profile.credential, secret = Secret.of("token-1"))
+                val viewModel = newViewModel(environment, profileId = profile.id.value)
+
+                viewModel.state.test {
+                    awaitState { state -> !state.loading }
+                    viewModel.requestDelete()
+                    val confirming: ProfileEditorUiState = awaitState { state -> state.showDeleteConfirmation }
+                    assertTrue(confirming.showDeleteConfirmation)
+
+                    viewModel.confirmDelete()
+                    awaitState { state -> state.finished }
+
+                    assertEquals(SessionState.NoProfile, environment.controller.state.value, "删除当前实例后应发布 NoProfile")
+                    assertTrue(
+                        environment.profileStore.profiles
+                            .first()
+                            .isEmpty(),
+                        "档案应被删除",
+                    )
+                    cancelAndIgnoreRemainingEvents()
+                }
+            } finally {
+                environment.close()
+            }
+        }
+
+    @Test
+    fun saveFailureKeepsInput() =
+        runTest {
+            val environment = TestSessionEnvironment(this)
+            try {
+                environment.routeHandshake()
+                val viewModel = newViewModel(environment, profileId = null)
+                viewModel.onAddressChange(environment.addressTextOf(environment.server))
+                environment.profileStore.upsertFailure = IOException("档案文件无法写入")
+
+                viewModel.state.test {
+                    awaitItem()
+                    viewModel.save()
+                    awaitState { state -> state.pendingCleartext }
+                    viewModel.confirmCleartext()
+                    val failed: ProfileEditorUiState = awaitState { state -> state.localWriteFailed }
+
+                    assertTrue(failed.localWriteFailed, "本机写入失败时应显示提示")
+                    assertEquals(
+                        environment.addressTextOf(environment.server),
+                        failed.address,
+                        "写入失败时保留页面上的输入",
+                    )
+                    assertFalse(failed.finished, "写入失败时不应离开页面")
+                    cancelAndIgnoreRemainingEvents()
+                }
+            } finally {
+                environment.close()
+            }
+        }
+
+    @Test
+    fun testFailureIsShownAsSubmitFailure() =
+        runTest {
+            val environment = TestSessionEnvironment(this)
+            try {
+                environment.server.on("GET", "/api/webui/health") { FakeResponse(status = 500, body = """{"detail": "内部错误"}""") }
+                val viewModel = newViewModel(environment, profileId = null)
+                viewModel.onAddressChange(environment.addressTextOf(environment.server))
+
+                viewModel.state.test {
+                    awaitItem()
+                    viewModel.testConnection()
+                    awaitState { state -> state.pendingCleartext }
+                    viewModel.confirmCleartext()
+                    val failed: ProfileEditorUiState = awaitState { state -> state.testState is SubmitState.Failed }
+
+                    assertIs<SubmitState.Failed>(failed.testState)
+                    assertNull(failed.testResult, "请求失败时没有连接结论")
+                    cancelAndIgnoreRemainingEvents()
+                }
+            } finally {
+                environment.close()
+            }
+        }
+
+    private fun newViewModel(
+        environment: TestSessionEnvironment,
+        profileId: String?,
+    ): ProfileEditorViewModel =
+        ProfileEditorViewModel(
+            profileRepository = ProfileRepository(profileStore = environment.profileStore, sessionController = environment.controller),
+            connectionTester =
+                ConnectionTester(
+                    sessionFactory = environment.sessionFactory,
+                    certificateProbe = CertificateProbe(environment.logger, DefaultAppDispatchers),
+                    localNetworkGate = environment.localNetworkGate,
+                ),
+            destination = ConnectionDestination.ProfileEditor(profileId),
+        )
+
+    private suspend fun ReceiveTurbine<ProfileEditorUiState>.awaitState(
+        predicate: (ProfileEditorUiState) -> Boolean,
+    ): ProfileEditorUiState {
+        var item: ProfileEditorUiState = awaitItem()
+        while (!predicate(item)) {
+            item = awaitItem()
+        }
+        return item
+    }
+
+    private fun TestSessionEnvironment.addressTextOf(target: FakeMaiBotServer): String {
+        val endpoint: ServerEndpoint = endpointOf(target)
+        return "http://${endpoint.host}:${endpoint.port}"
+    }
+
+    private fun heldCertificate(includeIpAddress: Boolean): HeldCertificate {
+        val builder: HeldCertificate.Builder =
+            HeldCertificate
+                .Builder()
+                .commonName("localhost")
+                .addSubjectAlternativeName("localhost")
+        if (includeIpAddress) {
+            builder.addSubjectAlternativeName("127.0.0.1")
+        }
+        return builder.signedBy(null).build()
+    }
+
+    private fun httpsServer(certificate: HeldCertificate): FakeMaiBotServer {
+        val server = FakeMaiBotServer()
+        server.useHttps(HandshakeCertificates.Builder().heldCertificate(certificate).build())
+        server.start()
+        return server
+    }
+}

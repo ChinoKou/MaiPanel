@@ -10,6 +10,7 @@ import io.github.chinokou.maipanel.core.network.endpoint.TrustPolicy
 import io.github.chinokou.maipanel.core.network.pipeline.ApiResultCallAdapterFactory
 import io.github.chinokou.maipanel.core.network.pipeline.AuthEventInterceptor
 import io.github.chinokou.maipanel.core.network.pipeline.CONNECT_TIMEOUT
+import io.github.chinokou.maipanel.core.network.pipeline.IssuedCookieInterceptor
 import io.github.chinokou.maipanel.core.network.pipeline.READ_TIMEOUT
 import io.github.chinokou.maipanel.core.network.pipeline.SessionHeadersInterceptor
 import io.github.chinokou.maipanel.core.network.pipeline.WRITE_TIMEOUT
@@ -26,6 +27,7 @@ import java.security.SecureRandom
 import java.security.cert.CertificateException
 import java.security.cert.X509Certificate
 import java.util.UUID
+import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLContext
 import javax.net.ssl.TrustManager
 import javax.net.ssl.X509TrustManager
@@ -36,7 +38,8 @@ import kotlin.reflect.KClass
  *
  * 每个会话构建一套 OkHttp 客户端与 Retrofit 实例；[AuthEvents] 由调用方创建并传入，多个会话共用
  * 一个事件通道，任何时刻只有一个活动会话。[userAgent] 是完整字符串（由 `:app` 给出
- * `MaiPanel/<应用版本>`），不得包含 `bot`、`crawler`、`spider` 等字样。
+ * `MaiPanel/<应用版本>`），不得包含 `bot`、`crawler`、`spider` 等字样。[issuedSecretSink] 接收服务端
+ * 在响应中签发的新凭证。
  */
 public class BackendSessionFactory(
     private val logger: Logger,
@@ -44,6 +47,7 @@ public class BackendSessionFactory(
     private val authEvents: AuthEvents,
     private val userAgent: String,
     private val secretProvider: SecretProvider,
+    private val issuedSecretSink: IssuedSecretSink,
 ) {
     /**
      * 为 [endpoint] 构建会话。
@@ -74,6 +78,7 @@ public class BackendSessionFactory(
                 .writeTimeout(WRITE_TIMEOUT)
                 .addInterceptor(SessionHeadersInterceptor(endpoint, userAgent, secretProvider))
                 .addInterceptor(AuthEventInterceptor(clock, authEvents))
+                .addInterceptor(IssuedCookieInterceptor(clock, issuedSecretSink))
 
         if (trustPolicy is TrustPolicy.PinnedCertificate) {
             val trustManager: X509TrustManager = CertificateFingerprintTrustManager(trustPolicy.sha256)
@@ -99,9 +104,32 @@ public class BackendSessionFactory(
             connectionPool = connectionPool,
         )
     }
+
+    /**
+     * 为未保存的输入构建临时会话（docs/ARCHITECTURE.md §6.1 第 2 条）。
+     *
+     * 实例编辑页的"测试连接"用它处理尚未保存的端点：不携带当前凭证，401 与 429 不进入当前会话的
+     * 鉴权事件通道，服务端签发的凭证被忽略。返回的会话由调用方关闭。
+     */
+    public fun createAnonymous(
+        endpoint: ServerEndpoint,
+        trustPolicy: TrustPolicy,
+        cleartextAcknowledged: Boolean,
+    ): BackendSession =
+        BackendSessionFactory(
+            logger = logger,
+            clock = clock,
+            authEvents = AuthEvents(),
+            userAgent = userAgent,
+            secretProvider = SecretProvider { null },
+            issuedSecretSink = IssuedSecretSink { },
+        ).create(endpoint = endpoint, trustPolicy = trustPolicy, cleartextAcknowledged = cleartextAcknowledged)
 }
 
 private val JSON_MEDIA_TYPE = "application/json".toMediaType()
+
+/** 关闭会话时等待已取消调用交付回调的上限。 */
+private const val CLOSE_TIMEOUT_MILLIS: Long = 200
 
 private fun baseUrl(endpoint: ServerEndpoint): HttpUrl =
     HttpUrl
@@ -130,6 +158,11 @@ private class BackendSessionImpl(
         return retrofit.create(service.java)
     }
 
+    /**
+     * 关闭会话：取消全部调用、等待已取消调用的失败回调交付完，再释放连接池与调度器。
+     *
+     * 等待有上限：取消后的回调通常在毫秒级完成，超过上限继续关闭，不阻塞调用方。
+     */
     override fun close() {
         if (closed) {
             return
@@ -137,6 +170,11 @@ private class BackendSessionImpl(
         closed = true
         dispatcher.cancelAll()
         dispatcher.executorService.shutdown()
+        try {
+            dispatcher.executorService.awaitTermination(CLOSE_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+        }
         connectionPool.evictAll()
     }
 }

@@ -25,7 +25,7 @@ import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
  * 详情模板：对象摘要、分组内容与固定在底部的主要操作（docs/ARCHITECTURE.md §11.2）。
  *
  * @param title 页面标题。
- * @param onBack 返回回调。
+ * @param onBack 返回回调；为空时不显示返回按钮，用于没有上一页的状态说明页。
  * @param modifier 修饰符。
  * @param summary 对象摘要槽。
  * @param primaryAction 主要操作槽；为空时不显示。
@@ -34,8 +34,8 @@ import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 @Composable
 public fun MaiDetailTemplate(
     title: String,
-    onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onBack: (() -> Unit)? = null,
     summary: @Composable () -> Unit = {},
     primaryAction: (@Composable () -> Unit)? = null,
     sections: LazyListScope.() -> Unit,

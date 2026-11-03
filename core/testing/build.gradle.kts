@@ -17,6 +17,9 @@ dependencies {
     api(libs.okhttp.tls)
     // FakeAppDispatchers 的公开签名含 AppDispatchers，RecordingLogger 实现 Logger，因此用 api 暴露。
     api(project(":core:common"))
+    // TestSessionEnvironment 的公开签名含 TestScope，MainDispatcherRule 的公开属性是 TestDispatcher 与 TestWatcher。
+    api(libs.kotlinx.coroutines.test)
+    api(libs.junit)
     implementation(libs.classgraph)
     implementation(libs.retrofit)
     testImplementation(libs.kotlinx.coroutines.test)

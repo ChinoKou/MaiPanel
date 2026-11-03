@@ -17,12 +17,24 @@ public class FakeTokenVault : TokenVault {
      */
     public var deleteFailure: IOException? = null
 
+    /** 非空时 [write] 抛出该异常且不写入，用于验证调用方对凭证保存失败的边界处理。 */
+    public var writeFailure: IOException? = null
+
+    /**
+     * 写入条目之前调用，用来观察写入顺序。
+     *
+     * 调用方在回调里读取自己的内存缓存，可以断言"先写内存缓存、再写本机存储"的次序。
+     */
+    public var onWrite: ((CredentialRef) -> Unit)? = null
+
     override suspend fun read(ref: CredentialRef): Secret? = synchronized(lock) { stored[ref] }
 
     override suspend fun write(
         ref: CredentialRef,
         secret: Secret,
     ) {
+        writeFailure?.let { failure -> throw failure }
+        onWrite?.invoke(ref)
         synchronized(lock) { stored[ref] = secret }
     }
 

@@ -1,6 +1,9 @@
 package io.github.chinokou.maipanel.core.contract.auth
 
 import io.github.chinokou.maipanel.core.contract.ContractJson
+import io.github.chinokou.maipanel.core.contract.envelope.MessageResponseDto
+import io.github.chinokou.maipanel.core.contract.error.ParsedError
+import io.github.chinokou.maipanel.core.contract.error.parseErrorBody
 import io.github.chinokou.maipanel.core.security.Secret
 import io.github.chinokou.maipanel.core.testing.Fixtures
 import kotlinx.serialization.SerializationException
@@ -107,6 +110,75 @@ class AuthDtoTest {
     }
 
     @Test
+    fun updateTokenSuccess() {
+        val message: MessageResponseDto = decode("auth-update-success")
+
+        assertEquals(true, message.success)
+        assertEquals("Token 更新成功", message.message)
+    }
+
+    @Test
+    fun updateTokenRejected() {
+        val message: MessageResponseDto = decode("auth-update-rejected")
+
+        assertEquals(false, message.success)
+        assertEquals("Token 必须包含大写字母", message.message)
+    }
+
+    @Test
+    fun updateTokenRequestWritesRawToken() {
+        val request: UpdateTokenRequestDto = UpdateTokenRequestDto(newToken = Secret.of("Abcdefgh1!"))
+
+        val json: String = ContractJson.encodeToString(request)
+
+        assertTrue(json.contains(""""new_token":"Abcdefgh1!""""))
+    }
+
+    @Test
+    fun regenerateToken() {
+        val response: RegenerateTokenResponseDto = decode("auth-regenerate")
+
+        assertEquals(true, response.success)
+        assertEquals("Token 已重新生成", response.message)
+        assertEquals(REGENERATED_TOKEN, response.token.reveal())
+        assertEquals("Secret(***)", response.token.toString())
+        assertFalse(response.toString().contains(REGENERATED_TOKEN))
+    }
+
+    @Test
+    fun setupReset() {
+        val message: MessageResponseDto = decode("setup-reset")
+
+        assertEquals(true, message.success)
+        assertEquals("配置状态已重置", message.message)
+    }
+
+    @Test
+    fun setupResetFailed() {
+        val message: MessageResponseDto = decode("setup-reset-failed")
+
+        assertEquals(false, message.success)
+        assertEquals("重置失败", message.message)
+    }
+
+    @Test
+    fun resetSetupRequestWritesResetPassword() {
+        val json: String = ContractJson.encodeToString(ResetSetupRequestDto(resetPassword = true))
+
+        assertEquals("""{"reset_password":true}""", json)
+    }
+
+    @Test
+    fun updateTokenTooShortBodyIsValidationError() {
+        val parsed: ParsedError = parseErrorBody(Fixtures.read("auth", "auth-update-too-short"))
+
+        assertNull(parsed.message)
+        assertEquals(1, parsed.fieldErrors.size)
+        assertEquals(listOf("body", "new_token"), parsed.fieldErrors.single().location)
+        assertEquals("string_too_short", parsed.fieldErrors.single().type)
+    }
+
+    @Test
     fun setupStatusFirst() {
         val status: SetupStatusDto = decode("setup-status-first")
 
@@ -156,4 +228,9 @@ class AuthDtoTest {
     }
 
     private inline fun <reified T> decode(name: String): T = ContractJson.decodeFromString(Fixtures.read("auth", name))
+
+    private companion object {
+        private const val REGENERATED_TOKEN: String =
+            "3f9c1d7a52b84e60a1c9d3f70b26e85c4d18a7f902b6e3c5a01d8f47b29e63c0"
+    }
 }

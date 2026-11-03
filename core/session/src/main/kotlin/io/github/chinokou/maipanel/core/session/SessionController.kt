@@ -4,12 +4,15 @@ import io.github.chinokou.maipanel.core.common.coroutines.AppDispatchers
 import io.github.chinokou.maipanel.core.common.logging.Logger
 import io.github.chinokou.maipanel.core.common.result.ApiError
 import io.github.chinokou.maipanel.core.common.result.ApiResult
+import io.github.chinokou.maipanel.core.common.result.RequestSummary
 import io.github.chinokou.maipanel.core.common.time.Clock
 import io.github.chinokou.maipanel.core.contract.auth.AuthApi
 import io.github.chinokou.maipanel.core.contract.auth.AuthCheckDto
 import io.github.chinokou.maipanel.core.contract.auth.HealthDto
-import io.github.chinokou.maipanel.core.contract.auth.MessageResponseDto
+import io.github.chinokou.maipanel.core.contract.auth.RegenerateTokenResponseDto
+import io.github.chinokou.maipanel.core.contract.auth.ResetSetupRequestDto
 import io.github.chinokou.maipanel.core.contract.auth.SetupStatusDto
+import io.github.chinokou.maipanel.core.contract.auth.UpdateTokenRequestDto
 import io.github.chinokou.maipanel.core.contract.auth.VerifyRequestDto
 import io.github.chinokou.maipanel.core.contract.auth.VerifyResponseDto
 import io.github.chinokou.maipanel.core.contract.auth.VersionCompatibilityDto
@@ -21,6 +24,7 @@ import io.github.chinokou.maipanel.core.contract.compat.CoreCompatibility
 import io.github.chinokou.maipanel.core.contract.compat.CoreSupport
 import io.github.chinokou.maipanel.core.contract.compat.CoreVersion
 import io.github.chinokou.maipanel.core.contract.compat.classify
+import io.github.chinokou.maipanel.core.contract.envelope.MessageResponseDto
 import io.github.chinokou.maipanel.core.data.profile.BackendProfile
 import io.github.chinokou.maipanel.core.data.profile.ProfileId
 import io.github.chinokou.maipanel.core.data.profile.ProfileStore
@@ -28,7 +32,9 @@ import io.github.chinokou.maipanel.core.network.auth.AuthEvent
 import io.github.chinokou.maipanel.core.network.auth.AuthEvents
 import io.github.chinokou.maipanel.core.network.session.BackendSession
 import io.github.chinokou.maipanel.core.network.session.BackendSessionFactory
+import io.github.chinokou.maipanel.core.network.session.IssuedSecretSink
 import io.github.chinokou.maipanel.core.network.session.SecretProvider
+import io.github.chinokou.maipanel.core.security.CredentialRef
 import io.github.chinokou.maipanel.core.security.Secret
 import io.github.chinokou.maipanel.core.security.TokenVault
 import kotlinx.coroutines.CoroutineScope
@@ -38,6 +44,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -45,6 +52,7 @@ import java.io.IOException
 import java.security.GeneralSecurityException
 import java.time.Duration
 import java.time.Instant
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
 /**
@@ -53,29 +61,56 @@ import java.util.concurrent.atomic.AtomicReference
  * `SessionController` 是唯一的写者；请求管线经 [SecretProvider] 在每次请求时读取它。缓存与
  * `TokenVault` 是凭证仅有的保存处，凭证不进入日志与状态。
  *
- * 装配方把它同时交给 `BackendSessionFactory`（作为 `SecretProvider`）与 `SessionController`
- * （作为缓存），两者因此引用同一份凭证。
+ * 装配方把它同时交给 `BackendSessionFactory`（作为 `SecretProvider` 与 [IssuedSecretSink]）与
+ * `SessionController`（作为缓存），两者因此引用同一份凭证。平时 [accept] 忽略服务端签发的值；
+ * 重置首次配置并换新令牌的请求期间进入接收状态，请求结束后由控制器取出收到的值。
  */
-public class SessionCredentialCache : SecretProvider {
+public class SessionCredentialCache :
+    SecretProvider,
+    IssuedSecretSink {
     private val reference: AtomicReference<Secret?> = AtomicReference<Secret?>(null)
 
+    /** 是否在接收签发凭证；只有重置首次配置的请求期间为 true。 */
+    private val receiving: AtomicBoolean = AtomicBoolean(false)
+
+    private val issued: AtomicReference<Secret?> = AtomicReference<Secret?>(null)
+
     override fun currentSecret(): Secret? = reference.get()
+
+    override fun accept(secret: Secret) {
+        if (receiving.get()) {
+            issued.set(secret)
+        }
+    }
 
     internal fun replace(secret: Secret?) {
         reference.set(secret)
     }
+
+    /** 进入接收状态，丢弃之前可能残留的值。 */
+    internal fun beginReceiving() {
+        issued.set(null)
+        receiving.set(true)
+    }
+
+    /** 退出接收状态并取出收到的值；没有收到时为 null。 */
+    internal fun endReceiving(): Secret? {
+        receiving.set(false)
+        return issued.getAndSet(null)
+    }
 }
 
 /**
- * 会话状态机与握手、登录、登出、实例切换的唯一执行者（docs/ARCHITECTURE.md §6.2、§6.3）。
+ * 会话状态机与握手、登录、登出、实例切换与令牌管理的唯一执行者（docs/ARCHITECTURE.md §6.2、§6.3）。
  *
  * 状态与活动会话的存在性一致：[SessionState.NeedsLogin]、[SessionState.Ready] 与
  * [SessionState.SetupRequired] 有会话，其余状态没有会话，由状态转移统一维护。握手期间
  * （[SessionState.Connecting]）不发布新会话，请求结束后才按结果发布。
  *
- * `connect`、`retry`、`login`、`logout`、`selectProfile` 经内部互斥量串行执行，避免并发握手
- * 交叉关闭会话。[login] 要求状态为 [SessionState.NeedsLogin] 且存在活动会话，[logout] 要求
- * 存在活动会话；不满足前置条件属于调用方违约，就地抛出编程错误。
+ * `connect`、`retry`、`login`、`logout`、`selectProfile` 与令牌管理方法经内部互斥量串行执行，避免
+ * 并发握手交叉关闭会话。[login] 要求状态为 [SessionState.NeedsLogin] 且存在活动会话，[logout] 要求
+ * 存在活动会话，[changeToken]、[regenerateToken] 与 [resetSetup] 要求状态为 [SessionState.Ready]
+ * 或 [SessionState.SetupRequired]；不满足前置条件属于调用方违约，就地抛出编程错误。
  *
  * 401 与 429 只在 [SessionState.Ready] 与 [SessionState.SetupRequired] 时经 [AuthEvents] 进入
  * [SessionState.NeedsLogin]（docs/ARCHITECTURE.md R7）；握手请求自身的失败由握手失败映射统一
@@ -110,6 +145,21 @@ public class SessionController(
 
     /** 当前活动会话；存在性与 [state] 一致，[SessionState.Ready] 与 [SessionState.SetupRequired] 时供功能页面使用。 */
     public val activeSession: StateFlow<BackendSession?> = mutableActiveSession.asStateFlow()
+
+    private val mutableIssuedCredential: MutableStateFlow<Secret?> = MutableStateFlow<Secret?>(null)
+
+    /**
+     * 最近一次重新生成的令牌（docs/ARCHITECTURE.md §9.2）。
+     *
+     * 重新生成成功后写入，由凭证展示页显示一次；本地写入失败时该值仍然保留，界面提示重试保存。
+     * 页面在用户确认已保存或离开时调用 [clearIssuedCredential]。
+     */
+    public val issuedCredential: StateFlow<Secret?> = mutableIssuedCredential.asStateFlow()
+
+    /** 清除 [issuedCredential]；凭证展示页保存确认与页面结束时调用。 */
+    public fun clearIssuedCredential() {
+        mutableIssuedCredential.value = null
+    }
 
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + dispatchers.default)
 
@@ -173,6 +223,115 @@ public class SessionController(
         }
     }
 
+    /**
+     * 修改访问令牌（docs/ARCHITECTURE.md §6.3 第 5 条）。
+     *
+     * 前置条件：状态为 [SessionState.Ready] 或 [SessionState.SetupRequired]；不满足时抛出
+     * [IllegalStateException]。成功后服务端立即清除 Cookie 并让旧令牌失效，因此先写内存缓存（新令牌
+     * 立即生效）再写 `TokenVault`，随后重新握手。返回值只反映修改请求与本地写入：本地写入失败时返回
+     * 业务失败，缓存保留新值供重试保存；随后握手的失败只改变 [state]。
+     */
+    public suspend fun changeToken(newToken: Secret): ApiResult<Unit> =
+        mutex.withLock {
+            val api: AuthApi = authenticatedApi()
+            when (val result: ApiResult<MessageResponseDto> = api.updateToken(UpdateTokenRequestDto(newToken = newToken))) {
+                is ApiResult.Success -> {
+                    credentialCache.replace(newToken)
+                    val saved: ApiError.Business? = saveStoredCredential(newToken, AUTH_UPDATE_SUMMARY)
+                    handshake(preserveCachedCredential = saved != null)
+                    if (saved == null) ApiResult.Success(Unit) else ApiResult.Failure(saved)
+                }
+
+                is ApiResult.Failure -> {
+                    result
+                }
+            }
+        }
+
+    /**
+     * 重新生成访问令牌（docs/ARCHITECTURE.md §6.3 第 5 条）。
+     *
+     * 前置条件同 [changeToken]。新令牌只出现在响应体中：写入内存缓存后交给 [issuedCredential] 供凭证
+     * 展示页显示一次，再写 `TokenVault` 并重新握手。本地写入失败时返回业务失败，新令牌仍在缓存与
+     * [issuedCredential] 中；握手失败不改变返回值。
+     */
+    public suspend fun regenerateToken(): ApiResult<Secret> =
+        mutex.withLock {
+            val api: AuthApi = authenticatedApi()
+            when (val result: ApiResult<RegenerateTokenResponseDto> = api.regenerateToken()) {
+                is ApiResult.Success -> {
+                    val newToken: Secret = result.value.token
+                    credentialCache.replace(newToken)
+                    mutableIssuedCredential.value = newToken
+                    val saved: ApiError.Business? = saveStoredCredential(newToken, AUTH_REGENERATE_SUMMARY)
+                    handshake(preserveCachedCredential = saved != null)
+                    if (saved == null) ApiResult.Success(newToken) else ApiResult.Failure(saved)
+                }
+
+                is ApiResult.Failure -> {
+                    result
+                }
+            }
+        }
+
+    /**
+     * 重置首次配置状态（docs/ARCHITECTURE.md §6.3 第 5 条）。
+     *
+     * 前置条件同 [changeToken]。[resetToken] 为 true 时服务端同时换新临时令牌，新令牌只在响应的
+     * `Set-Cookie` 中下发：请求期间进入接收状态，请求结束后取出并先写内存缓存再写 `TokenVault`，
+     * 随后重新握手（进入 [SessionState.SetupRequired]）。返回值只反映重置请求、凭证接收与本地写入。
+     */
+    public suspend fun resetSetup(resetToken: Boolean): ApiResult<Unit> =
+        mutex.withLock {
+            val api: AuthApi = authenticatedApi()
+            if (resetToken) {
+                credentialCache.beginReceiving()
+            }
+            // 请求结束就退出接收状态：其他请求（含 auth/verify 成功时下发的同值 Cookie）不再被记录。
+            var received: Secret? = null
+            val result: ApiResult<MessageResponseDto> =
+                try {
+                    api.resetSetup(ResetSetupRequestDto(resetPassword = resetToken))
+                } finally {
+                    if (resetToken) {
+                        received = credentialCache.endReceiving()
+                    }
+                }
+            if (result is ApiResult.Failure) {
+                return@withLock result
+            }
+            val issued: Secret? = received
+            if (resetToken && issued == null) {
+                // 服务端已换新令牌但没有下发凭证：本地无法继续使用该实例。
+                transitionTo(SessionState.NeedsLogin())
+                return@withLock ApiResult.Failure(
+                    ApiError.Contract(RESET_SETUP_SUMMARY, "重置成功但响应没有下发新令牌"),
+                )
+            }
+            val saved: ApiError.Business? = issued?.let { token -> saveStoredCredential(token, RESET_SETUP_SUMMARY) }
+            handshake(preserveCachedCredential = saved != null)
+            if (saved == null) ApiResult.Success(Unit) else ApiResult.Failure(saved)
+        }
+
+    /**
+     * 删除实例档案（docs/ARCHITECTURE.md §8 第 4 条、§6.2 的状态转移）。
+     *
+     * 删除当前实例时有活动会话则先做不发状态事件的内部登出（`auth/logout` 与清凭证），随后删除凭证与
+     * 档案，再由 [handshake] 发布 [SessionState.NoProfile] 并关闭会话：`NoProfile` 不要求会话，避免经过
+     * [SessionState.NeedsLogin] 产生非法中间状态。删除其他实例只删除凭证与档案，状态不变。
+     * 凭证删除失败只记日志；[ProfileStore] 的 `IOException` 原样抛出，此时状态仍是删除前的值。
+     */
+    public suspend fun deleteProfile(id: ProfileId) {
+        mutex.withLock {
+            val current: BackendProfile? = profileStore.currentProfile()
+            if (current != null && current.id == id) {
+                deleteCurrentProfile(current)
+            } else {
+                deleteOtherProfile(id)
+            }
+        }
+    }
+
     /** 取消内部 scope、关闭会话并清空内存缓存；重复调用不报错，之后控制器不再可用。 */
     override fun close() {
         closed = true
@@ -181,21 +340,27 @@ public class SessionController(
         credentialCache.replace(null)
     }
 
-    private suspend fun handshake() {
+    /**
+     * 执行一次握手。
+     *
+     * [preserveCachedCredential] 为 true 时保留内存缓存中已有的凭证：令牌刚更换而本机写入失败时，
+     * 缓存中的新令牌是唯一可用的凭证，不能被 vault 里的旧值覆盖（docs/ARCHITECTURE.md §6.3 第 5 条）。
+     */
+    private suspend fun handshake(preserveCachedCredential: Boolean = false) {
         // 调用方必须持有 mutex。
         if (closed) {
             return
         }
         val startedAt: Instant = clock.now()
         try {
-            runHandshake()
+            runHandshake(preserveCachedCredential)
         } finally {
             val elapsedMillis: Long = Duration.between(startedAt, clock.now()).toMillis()
             logger.debug("握手处理结束，用时 $elapsedMillis 毫秒")
         }
     }
 
-    private suspend fun runHandshake() {
+    private suspend fun runHandshake(preserveCachedCredential: Boolean) {
         val profile: BackendProfile? = profileStore.currentProfile()
         if (profile == null) {
             transitionTo(SessionState.NoProfile)
@@ -207,7 +372,9 @@ public class SessionController(
             transitionTo(SessionState.LocalNetworkPermissionRequired)
             return
         }
-        credentialCache.replace(tokenVault.read(profile.credential))
+        if (!preserveCachedCredential) {
+            credentialCache.replace(tokenVault.read(profile.credential))
+        }
         // 关闭之后不再建立新会话，进行中的握手到此结束。
         if (closed) {
             return
@@ -347,12 +514,12 @@ public class SessionController(
                     if (isLocalNetworkBlocked(profile)) {
                         SessionState.LocalNetworkPermissionRequired
                     } else {
-                        SessionState.Unreachable
+                        SessionState.Unreachable(failure = error.failure)
                     }
                 }
 
                 else -> {
-                    SessionState.Unreachable
+                    SessionState.Unreachable(failure = null)
                 }
             }
         if (next.requiresSession()) {
@@ -401,22 +568,91 @@ public class SessionController(
         }
         credentialCache.replace(null)
         transitionTo(SessionState.NeedsLogin())
-        deleteStoredCredential()
+        val profile: BackendProfile = profileStore.currentProfile() ?: error("登出要求存在当前实例档案")
+        deleteStoredCredential(profile.credential)
     }
 
     /**
      * 删除本地凭证。删除失败只记日志：状态转移已经完成，本地登出不能因为 vault 故障而中止
      * （`TokenVault.delete` 的可靠性约定见该接口的 KDoc）。
      */
-    private suspend fun deleteStoredCredential() {
-        val profile: BackendProfile = profileStore.currentProfile() ?: error("登出要求存在当前实例档案")
+    private suspend fun deleteStoredCredential(ref: CredentialRef) {
         try {
-            tokenVault.delete(profile.credential)
+            tokenVault.delete(ref)
         } catch (error: IOException) {
             logger.error("删除本地凭证失败", error)
         } catch (error: GeneralSecurityException) {
             logger.error("删除本地凭证失败", error)
         }
+    }
+
+    /** 令牌管理方法与[changeToken]共用前置条件：状态为 Ready 或 SetupRequired 且存在活动会话。 */
+    private fun authenticatedApi(): AuthApi {
+        check(!closed) { "控制器已关闭，不能管理访问令牌" }
+        val current: SessionState = mutableState.value
+        check(current is SessionState.Ready || current is SessionState.SetupRequired) {
+            "令牌管理要求状态为 Ready 或 SetupRequired：当前状态 $current"
+        }
+        val session: BackendSession = mutableActiveSession.value ?: error("令牌管理要求存在活动会话")
+        return session.api(AuthApi::class)
+    }
+
+    /**
+     * 把已经生效的令牌写入 `TokenVault`（docs/ARCHITECTURE.md §6.3 第 5 条）。
+     *
+     * 写入失败返回业务失败，调用方保留内存缓存中的新令牌并提示重试保存：服务端已让旧令牌失效，
+     * 清掉新令牌会让本机彻底失去访问权限。
+     */
+    private suspend fun saveStoredCredential(
+        secret: Secret,
+        summary: RequestSummary,
+    ): ApiError.Business? {
+        val profile: BackendProfile = profileStore.currentProfile() ?: error("保存凭证要求存在当前实例档案")
+        return try {
+            tokenVault.write(ref = profile.credential, secret = secret)
+            null
+        } catch (error: IOException) {
+            logger.error("保存凭证失败", error)
+            credentialNotSaved(summary)
+        } catch (error: GeneralSecurityException) {
+            logger.error("保存凭证失败", error)
+            credentialNotSaved(summary)
+        }
+    }
+
+    private fun credentialNotSaved(summary: RequestSummary): ApiError.Business = ApiError.Business(summary, "令牌已生效，但未能保存到本机，请重试保存")
+
+    /**
+     * 删除当前实例：有活动会话先做不发状态事件的内部登出，随后删除凭证与档案，由 [handshake] 发布
+     * [SessionState.NoProfile]（docs/ARCHITECTURE.md §6.2 第 4 条）。
+     */
+    private suspend fun deleteCurrentProfile(profile: BackendProfile) {
+        val session: BackendSession? = mutableActiveSession.value
+        if (session != null) {
+            when (val result: ApiResult<MessageResponseDto> = session.api(AuthApi::class).logout()) {
+                is ApiResult.Success -> logger.info("删除实例前的登出请求完成")
+                is ApiResult.Failure -> logger.warn("删除实例前的登出请求失败：${result.error}")
+            }
+            credentialCache.replace(null)
+        }
+        deleteStoredCredential(profile.credential)
+        profileStore.delete(profile.id)
+        handshake()
+    }
+
+    /** 删除其他实例：只删除凭证与档案，当前会话与状态不变。 */
+    private suspend fun deleteOtherProfile(id: ProfileId) {
+        val profile: BackendProfile? =
+            profileStore
+                .profiles
+                .first()
+                .firstOrNull { candidate -> candidate.id == id }
+        if (profile == null) {
+            logger.warn("要删除的实例不在档案列表中：${id.value}")
+            return
+        }
+        deleteStoredCredential(profile.credential)
+        profileStore.delete(id)
     }
 
     private fun handleAuthEvent(event: AuthEvent) {
@@ -491,8 +727,8 @@ public class SessionController(
             SessionState.NoProfile,
             SessionState.Connecting,
             SessionState.LocalNetworkPermissionRequired,
-            SessionState.Unreachable,
             SessionState.NotMaiBot,
+            is SessionState.Unreachable,
             is SessionState.Incompatible,
             -> false
         }
@@ -510,3 +746,10 @@ public class SessionController(
         }
     }
 }
+
+/** 令牌管理请求的摘要；只在由客户端构造的失败（本地写入失败、凭证未下发）中使用（§9.1 第 3 条）。 */
+private val AUTH_UPDATE_SUMMARY: RequestSummary = RequestSummary(method = "POST", pathTemplate = "/api/webui/auth/update")
+
+private val AUTH_REGENERATE_SUMMARY: RequestSummary = RequestSummary(method = "POST", pathTemplate = "/api/webui/auth/regenerate")
+
+private val RESET_SETUP_SUMMARY: RequestSummary = RequestSummary(method = "POST", pathTemplate = "/api/webui/setup/reset")

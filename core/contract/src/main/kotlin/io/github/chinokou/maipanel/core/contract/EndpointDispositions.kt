@@ -64,12 +64,27 @@ public object EndpointDispositions {
             ),
             DispositionEntry(
                 method = EndpointMethod.POST,
+                pathTemplate = "/api/webui/auth/regenerate",
+                disposition = EndpointDisposition.Typed,
+            ),
+            DispositionEntry(
+                method = EndpointMethod.POST,
+                pathTemplate = "/api/webui/auth/update",
+                disposition = EndpointDisposition.Typed,
+            ),
+            DispositionEntry(
+                method = EndpointMethod.POST,
                 pathTemplate = "/api/webui/auth/verify",
                 disposition = EndpointDisposition.Typed,
             ),
             DispositionEntry(
                 method = EndpointMethod.GET,
                 pathTemplate = "/api/webui/health",
+                disposition = EndpointDisposition.Typed,
+            ),
+            DispositionEntry(
+                method = EndpointMethod.POST,
+                pathTemplate = "/api/webui/setup/reset",
                 disposition = EndpointDisposition.Typed,
             ),
             DispositionEntry(

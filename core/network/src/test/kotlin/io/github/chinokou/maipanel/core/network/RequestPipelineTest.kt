@@ -9,8 +9,8 @@ import io.github.chinokou.maipanel.core.contract.EnvelopeKind
 import io.github.chinokou.maipanel.core.contract.ResponseEnvelope
 import io.github.chinokou.maipanel.core.contract.auth.AuthApi
 import io.github.chinokou.maipanel.core.contract.auth.HealthDto
-import io.github.chinokou.maipanel.core.contract.auth.MessageResponseDto
 import io.github.chinokou.maipanel.core.contract.auth.VerifyRequestDto
+import io.github.chinokou.maipanel.core.contract.envelope.MessageResponseDto
 import io.github.chinokou.maipanel.core.network.auth.AuthEvent
 import io.github.chinokou.maipanel.core.network.auth.AuthEvents
 import io.github.chinokou.maipanel.core.network.endpoint.Scheme
@@ -25,6 +25,7 @@ import io.github.chinokou.maipanel.core.testing.FakeClock
 import io.github.chinokou.maipanel.core.testing.FakeMaiBotServer
 import io.github.chinokou.maipanel.core.testing.FakeResponse
 import io.github.chinokou.maipanel.core.testing.Fixtures
+import io.github.chinokou.maipanel.core.testing.RecordingIssuedSecretSink
 import io.github.chinokou.maipanel.core.testing.RecordingLogger
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -377,6 +378,7 @@ class RequestPipelineTest {
                 authEvents = authEvents,
                 userAgent = USER_AGENT,
                 secretProvider = SecretProvider { secret },
+                issuedSecretSink = RecordingIssuedSecretSink(),
             )
         val session: BackendSession = factory.create(endpoint, TrustPolicy.System, cleartextAcknowledged = true)
         sessions += session
