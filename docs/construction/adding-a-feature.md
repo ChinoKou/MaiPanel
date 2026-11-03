@@ -50,20 +50,48 @@ sealed interface MemoryDestination : Destination {
 }
 ```
 
-feature 内的 entry builder。窗格 metadata 用 `core:navigation` 提供的 `MaiPanes` 函数生成，feature 不直接使用自适应导航库：
+feature 内的 entry builder 用 `destination<K>` 注册；窗格 metadata 用 `core:navigation` 的 `MaiPanes` 函数生成，浮层用 `MaiOverlays`，feature 不直接使用自适应导航库：
 
 ```kotlin
 fun EntryProviderScope<NavKey>.memoryEntries() {
-    entry<MemoryDestination.Records>(metadata = MaiPanes.list()) {
+    destination<MemoryDestination.Records>(metadata = MaiPanes.list("memory-records")) {
         RecordsRoute()
     }
-    entry<MemoryDestination.RecordDetail>(metadata = MaiPanes.detail()) { key ->
+    destination<MemoryDestination.RecordDetail>(
+        metadata = MaiPanes.detail("memory-records"),
+    ) { key ->
         RecordDetailRoute(recordId = key.recordId)
     }
 }
 ```
 
-Hilt 模块以 multibinding 提供 entry builder 与功能目录条目，`EntryInstaller` 是 `core:navigation` 定义的 `EntryProviderScope<NavKey>.() -> Unit` 类型别名：
+列表条目与详情条目的 `sceneKey` 相同才组成同一个列表-详情场景；`sceneKey` 带能力区域前缀，同一个 `NavDisplay` 内两组列表-详情不能用同一个 key。
+
+浮层条目用 `MaiOverlays.dialog()` 或 `MaiOverlays.bottomSheet()`。浮层条目必须压在至少一个普通条目之上，不能作为顶层的起始 key；浮层本身显示敏感内容时传 `secure = true`：
+
+```kotlin
+fun EntryProviderScope<NavKey>.memoryOverlays() {
+    destination<MemoryDestination.ImportSheet>(metadata = MaiOverlays.bottomSheet()) {
+        ImportSheetRoute()
+    }
+    destination<MemoryDestination.TokenDialog>(metadata = MaiOverlays.dialog(secure = true)) {
+        TokenDialogRoute()
+    }
+}
+```
+
+导航在条目内容的 composable 中经 `LocalMaiNavigator` 读取，以回调参数交给 Route；Route 与 ViewModel 不接触导航器：
+
+```kotlin
+destination<MemoryDestination.Records>(metadata = MaiPanes.list("memory-records")) {
+    val navigator: MaiNavigator = LocalMaiNavigator.current
+    RecordsRoute(
+        onOpenRecord = { recordId -> navigator.navigate(MemoryDestination.RecordDetail(recordId)) },
+    )
+}
+```
+
+Hilt 模块以 multibinding 提供 entry builder 与功能目录条目。`EntryInstaller` 是 `core:navigation` 定义的 `fun interface`，唯一方法接收 `EntryProviderScope<NavKey>`：
 
 ```kotlin
 @Module
@@ -71,19 +99,22 @@ Hilt 模块以 multibinding 提供 entry builder 与功能目录条目，`EntryI
 object MemoryModule {
     @Provides
     @IntoSet
-    fun entries(): EntryInstaller = { memoryEntries() }
+    fun entries(): EntryInstaller = EntryInstaller { scope -> scope.memoryEntries() }
 
     @Provides
     @IntoSet
     fun area(): AreaDescriptor = AreaDescriptor(
+        id = "memory",
         group = AreaGroup.Data,
         title = R.string.memory_area_title,
-        icon = MaiIcons.Memory,
+        icon = MaiIcons.Domain.memory,
         keywords = R.array.memory_area_keywords,
         entry = MemoryDestination.Records,
     )
 }
 ```
+
+`AreaDescriptor` 的 `id` 是稳定标识，供固定入口保存；图标写 `MaiIcons.Domain.memory`。
 
 ## 4. 施工顺序
 
