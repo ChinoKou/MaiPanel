@@ -108,7 +108,7 @@ Gradle 模块与目录一一对应：模块路径 `:a:b` 对应目录 `a/b/`，�
 | 模块 | 目录 | 类型 | 职责 |
 |---|---|---|---|
 | `:app` | `app/` | Android 应用 | 应用外壳、平台适配实现（`platform/*`）、依赖注入装配；唯一依赖全部 feature 的模块 |
-| `:core:common` | `core/common/` | JVM | `ApiResult` 家族、`Logger` 接口、协程调度器与 `Clock` 抽象、通用值类型 |
+| `:core:common` | `core/common/` | JVM | `ApiResult` 家族、`Logger` 接口、协程调度器与 `Clock` 抽象、通用值类型；界面使用的平台能力接口（`platform` 包：解锁、应用锁可用性、应用语言），由 `:app` 的 `platform/*` 实现 |
 | `:core:contract` | `core/contract/` | JVM | 按服务端领域分包的 DTO、Parser 与类型化声明（Api 接口可带 Retrofit 注解；`RealtimeEndpoint`、`StreamEndpoint`、`TransferEndpoint`、`ImageEndpoint`）、WebSocket 帧与事件类型、请求参数的客户端预设（如模型提供商模板）；`generated/Endpoints.kt`、`EndpointDispositions.kt`、`compat/CoreCompatibility.kt` |
 | `:core:security` | `core/security/` | JVM | `Secret`（含 `@ExposedSecretApi` 准入注解与 JSON 序列化器）、`CredentialRef`、`TokenVault` 接口 |
 | `:core:network` | `core/network/` | JVM | 连接值类型（`ServerEndpoint`、`TrustPolicy`）、`BackendSession` 与其工厂、请求管线、实时通道 `RealtimeChannel`、NDJSON 流读取 `StreamReader`、文件传输通道 `TransferChannel`、原始请求 `RawRequests`、错误建模、`AuthEvents` |
@@ -186,6 +186,7 @@ flowchart TD
 4. `core` 模块使用的约定插件开启 Kotlin explicit API 模式（R13）；feature 与 `:app` 不开启。
 5. 应用的 `versionCode` 与 `versionName` 由 `maipanel.android.application` 从版本目录读取。
 6. 测试源集的模块依赖单独检查：根构建在配置阶段检查名字含 `test` 的配置（`testImplementation`、`testDebugImplementation`、`androidTestImplementation` 等）中直接声明的项目依赖，只允许 `:core:testing`；`:benchmark` 以测试目标方式依赖 `:app`，不受这条检查限制。
+7. Android 模块的 Robolectric 沙箱 SDK 与图形模式由约定插件生成为单元测试的 `robolectric.properties`，SDK 取值来自版本目录；模块不手写该文件，单个测试类可用 `@Config` 覆盖。
 
 ### 5.4 硬性规则
 
@@ -209,7 +210,7 @@ flowchart TD
 2. R4 与 R6 中"Api 方法返回 `ApiResult` 家族"由契约覆盖测试（§2）保证；R4、R5、R6、R7、R8 另由架构测试检查：架构测试使用 Konsist，放在 `:app` 的单元测试中，随 `testDebugUnitTest` 运行。R6 的检查对象：kotlinx.serialization 的 `Json` 配置实例只在 `core:contract`（服务端数据）与 `core:data`（本机文件）定义。
 3. R5 的类型基础：凭证只以 `Secret` 表示，`toString` 输出掩码，读取原值的 API 需要 `@ExposedSecretApi` 准入；准入只出现在 `core:security`、`core:network`、`core:session`、`app/platform/security` 与 §9.2 的凭证展示页面。请求体以 `Secret` 为字段类型，由 `core:security` 的序列化器写出原值，调用方不需要准入。
 4. R9 的 Gradle 启动配置是 `gradle/wrapper/gradle-wrapper.properties` 与 `gradle/gradle-daemon-jvm.properties`：两者在构建脚本执行之前就被读取，无法引用版本目录，只经 `wrapper` 与 `updateDaemonJvm` 任务更新；settings 插件在版本目录可用之前解析，版本只能写在 plugins 块中。描述平台行为适用范围的 Android 版本（如"Android 13 及以上"）不属于 R9 所指的版本号。
-5. R10 的结构基础：Material3 与图标库只由 `core:designsystem`、`core:ui`、`core:form`、`core:navigation` 与 `:app` 声明，其他第三方界面库只由 `core:ui` 声明（图片加载库另由 `:app` 声明），一律用 `implementation`；`Mai*` 组件与 `core:ui` 组件的公开签名只使用 Compose 基础类型和本项目类型。feature 的编译类路径上因此看不到这些库。
+5. R10 的结构基础：Material3 与图标库只由 `core:designsystem`、`core:ui`、`core:form`、`core:navigation` 与 `:app` 声明，其他第三方界面库只由 `core:ui` 声明（图片加载库另由 `:app` 声明），一律用 `implementation`；`core:navigation` 可以声明 `material3-adaptive-navigation3`（导航场景策略）与 `navigation3-ui`；`Mai*` 组件与 `core:ui` 组件的公开签名只使用 Compose 基础类型和本项目类型。feature 的编译类路径上因此看不到这些库。
 6. R12 的检查：生成物带内容校验值，校验值按端点数据计算，与代码格式无关；契约覆盖测试重新计算并比对，手改即失败。
 7. R13 由编译器保证（§5.3）。
 
@@ -474,7 +475,7 @@ flowchart LR
 
 顶层目的地有三个：概览（`feature:overview`）、功能目录（应用外壳）、设置（`feature:settings`）。窗口宽度为 compact 时用底部导航栏，medium 时用侧边导航栏，expanded 时用常驻抽屉并直接列出功能目录。顶栏显示当前实例，提供实例切换入口（`feature:connection` 的目的地，以底部面板显示）与全局搜索。
 
-功能目录由各 feature 以 Hilt multibinding 提供的 `AreaDescriptor`（分组、标题、图标、搜索关键词、入口 NavKey）生成，再加上插件扩展页面的动态条目。`AreaDescriptor` 的字段只使用 Compose 与资源类型：图标是 `ImageVector`，标题是字符串资源 id，关键词是字符串数组资源 id；feature 从 `core:designsystem` 的 `MaiIcons` 取得图标，`core:navigation` 因此不依赖 `core:designsystem`。动态条目由 `feature:plugins` 经 `core:navigation` 定义的 `DynamicAreaSource` 提供（标题与 NavKey 的流），应用外壳用统一的插件图标显示。分组按下表的固定顺序排列，组内按本地化标题排序。全局搜索覆盖区域描述、子目的地关键词与专家模式端点目录。
+功能目录由各 feature 以 Hilt multibinding 提供的 `AreaDescriptor`（稳定标识、分组、标题、图标、搜索关键词、入口 NavKey）生成，再加上插件扩展页面的动态条目。`AreaDescriptor` 的字段只使用 Compose 与资源类型：图标是 `ImageVector`，标题是字符串资源 id，关键词是字符串数组资源 id；feature 从 `core:designsystem` 的 `MaiIcons` 取得图标，`core:navigation` 因此不依赖 `core:designsystem`。动态条目由 `feature:plugins` 经 `core:navigation` 定义的 `DynamicAreaSource` 提供（标题与 NavKey 的流），应用外壳用统一的插件图标显示。分组按下表的固定顺序排列，组内按本地化标题排序。全局搜索覆盖区域描述、子目的地关键词与专家模式端点目录。
 
 | 分组 | 能力区域 | 主要页面 |
 |---|---|---|
@@ -494,11 +495,11 @@ flowchart LR
 
 ### 10.3 导航实现
 
-1. 导航使用 Navigation 3。全部 NavKey 定义在 `core:navigation`：根为 `sealed interface Destination : NavKey`，每个能力区域一个子接口，kotlinx.serialization 覆盖整个层级，back stack 在进程重建后恢复。
-2. 每个 feature 以 Hilt multibinding 提供 entry builder，类型是 `core:navigation` 定义的 `EntryInstaller`（`EntryProviderScope<NavKey>.() -> Unit` 的类型别名），`:app` 汇总后交给 `NavDisplay`。
+1. 导航使用 Navigation 3。全部 NavKey 定义在 `core:navigation`：根为 `interface Destination : NavKey`，每个能力区域一个子接口，kotlinx.serialization 覆盖整个层级，back stack 在进程重建后恢复。根接口不用 `sealed`：测试源集与后续模块都要实现它，sealed 禁止跨模块继承；具体 NavKey 的类型集合由各计划与工具检查维护。
+2. 每个 feature 以 Hilt multibinding 提供 entry builder，类型是 `core:navigation` 定义的 `EntryInstaller`（`fun interface`，唯一方法接收 `EntryProviderScope<NavKey>`），`:app` 汇总后交给 `NavDisplay`。feature 用 `core:navigation` 的注册函数声明条目与窗格、浮层 metadata，不直接构造 metadata。
 3. 每个顶层目的地有自己的 back stack。列表-详情、对话框、底部面板的场景策略在 `core:navigation`；feature 用 `core:navigation` 的 `MaiPanes` 函数生成窗格 metadata，不直接使用自适应导航库。
 4. ViewModel 经 ViewModelStore entry decorator 绑定到 NavEntry。
-5. `NavDisplay` 以会话 id 为 key：切换实例时全部 back stack 与 ViewModel 重建，旧会话的状态不会进入新会话。
+5. 导航状态以实例档案 id 为 key 保存，切换实例时全部 back stack 重建，同一实例在进程重建后恢复导航位置；entry 级 ViewModel 的存储由会话作用域持有，会话 id 改变时清除，旧会话的状态不会进入新会话。
 
 ## 11. 界面架构
 
@@ -567,7 +568,7 @@ flowchart LR
 | JSON 树 | `core:ui` 的 `json` 包 | expert |
 | Markdown | `core:ui` 的 `markdown` 包 | plugins、system、overview |
 | 媒体与 `MediaSource` | `core:ui` 的 `media` 包 | system、resources、chat、memory、agent、monitor、plugins、expert |
-| 风险确认 | `core:ui` 的 `risk` 包 | 全部写操作 |
+| 风险确认 | 确认流程在 `core:ui` 的 `risk` 包；等级类型 `MaiRiskLevel` 与确认面板在 `core:designsystem` | 全部写操作 |
 | 安全窗口 | `core:ui` 的 `secure` 包 | connection、expert |
 | 网页宿主接口 | `core:ui` 的 `webhost` 包定义，`app/platform/webview` 实现 | monitor、plugins |
 | 动态表单 | `core:form` | config、plugins、memory、connection |
