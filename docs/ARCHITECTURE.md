@@ -403,7 +403,7 @@ flowchart LR
 | 记忆（`/api/webui/memory/**`） | `memory` | HTTP、multipart、任务轮询、带请求体的 DELETE | `feature:memory` |
 | 推理过程（`/api/webui/reasoning-process/**`） | `reasoning` | HTTP | `feature:monitor` |
 | 统计（`/api/webui/statistics/**`） | `statistics` | HTTP | `feature:statistics`；概览摘要：`feature:overview` |
-| 系统（`/api/webui/system/**`、`/api/webui/news`、`/api/webui/search/ai/stream`） | `system` | HTTP、NDJSON | `feature:system`；公告（`/api/webui/news`）与更新提示（`system/update-notice/**`）：`feature:overview`；推理监控媒体（`system/maisaka-monitor/media/**`）：`feature:monitor` |
+| 系统（`/api/webui/system/**`、`/api/webui/news`、`/api/webui/search/ai/stream`） | `system` | HTTP、NDJSON | `feature:system`；公告（`/api/webui/news`）、实例状态（`system/status`）与更新提示（`system/update-notice/**`）：`feature:overview`；推理监控媒体（`system/maisaka-monitor/media/**`）：`feature:monitor` |
 | Bot 账号（`/api/webui/bot-accounts/**`） | `system` | HTTP | `feature:config` |
 | 插件（`/api/webui/plugins/**`） | `plugins` | HTTP、multipart、WebSocket 进度 | `feature:plugins`；首页卡片：`feature:overview` |
 | 记忆旧前缀兼容族（`/api/` 下的 `config`、`config/auto_save`、`edge/**`、`episodes/**`、`graph/**`、`import/**`、`memory/**`、`node/**`、`person_profile/**`、`query/**`、`retrieval_tuning/**`、`runtime/**`、`save/**`、`source/**`、`timeline/**`） | 无 | 无 | `Alias`，主端点在 `/api/webui/memory/**`；没有主端点对应的条目按 §2 判定 |
@@ -576,7 +576,7 @@ flowchart LR
 | 文本与代码编辑器 | `core:ui` 的 `editor` 包 | config、plugins、memory、expert |
 | 时间线 | `core:ui` 的 `timeline` 包 | memory、agent、system、monitor |
 | JSON 树 | `core:ui` 的 `json` 包 | expert |
-| Markdown | `core:ui` 的 `markdown` 包 | plugins、system、overview |
+| Markdown 与链接打开 | `core:ui` 的 `markdown` 包；链接打开的接口 `LinkOpener` 在 `core:common` 的 `platform` 包，实现入口 `rememberLinkOpener` 与 `LocalLinkOpener` 在 `core:ui` 的 `link` 包 | plugins、system、overview |
 | 媒体与 `MediaSource` | `core:ui` 的 `media` 包 | system、resources、chat、memory、agent、monitor、plugins、expert |
 | 风险确认 | 确认流程在 `core:ui` 的 `risk` 包；等级类型 `MaiRiskLevel` 与确认面板在 `core:designsystem` | 全部写操作 |
 | 安全窗口 | `core:ui` 的 `secure` 包 | connection、expert |
