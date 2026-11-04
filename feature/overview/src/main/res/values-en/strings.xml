@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="overview_title">Overview</string>
+    <string name="overview_action_refresh">Refresh</string>
+    <string name="overview_action_close">Close</string>
+    <string name="overview_action_open_link">Open link</string>
+    <string name="overview_action_view_detail">View details</string>
+    <string name="overview_action_manage_pinned">Manage pinned entries</string>
+    <string name="overview_action_add_pinned">Add pinned entry</string>
+    <string name="overview_action_acknowledge">Got it</string>
+    <string name="overview_meta_separator"> · </string>
+
+    <string name="overview_status_title">Instance status</string>
+    <string name="overview_status_running">Running</string>
+    <string name="overview_status_stopped">Not running</string>
+    <string name="overview_status_uptime">Uptime</string>
+    <string name="overview_status_version">Core version</string>
+    <string name="overview_status_started_at">Started at</string>
+    <string name="overview_uptime_days">%1$d d %2$d h %3$d min</string>
+    <string name="overview_uptime_hours">%1$d h %2$d min</string>
+    <string name="overview_uptime_minutes">%1$d min</string>
+    <string name="overview_uptime_seconds">%1$d s</string>
+
+    <string name="overview_compatibility_title">Version compatibility</string>
+    <string name="overview_compatibility_verified">Compatible</string>
+    <string name="overview_compatibility_unverified">Unverified</string>
+    <string name="overview_compatibility_supported_message">The server version is supported.</string>
+    <string name="overview_compatibility_unverified_message">The server version is above the verified range or cannot be recognized; features still work.</string>
+    <string name="overview_compatibility_range">Supported Core versions: %1$s to %2$s</string>
+
+    <string name="overview_news_title">Announcements</string>
+    <string name="overview_news_empty_title">No announcements</string>
+    <string name="overview_news_empty_body">New announcements appear here.</string>
+    <string name="overview_news_pinned">Pinned</string>
+    <string name="overview_news_source">Source: %1$s</string>
+    <string name="overview_news_published">Published %1$s</string>
+    <string name="overview_news_detail_title">Announcement</string>
+
+    <string name="overview_update_title">Update notice</string>
+    <string name="overview_update_versions">Versions: %1$s</string>
+    <string name="overview_update_current_version">Current version: %1$s</string>
+    <string name="overview_update_from_version">Last acknowledged version: %1$s</string>
+    <string name="overview_update_incompatible_title">Incompatible plugins</string>
+    <string name="overview_update_plugin_versions">Installed %1$s; supports the core from %2$s to %3$s</string>
+    <string name="overview_update_plugin_available">Update to %1$s is available</string>
+    <string name="overview_update_plugin_unavailable">The market version is incompatible with this core</string>
+    <string name="overview_update_plugin_not_found">The plugin is not in the market</string>
+    <string name="overview_update_plugin_check_failed">The plugin market check failed</string>
+    <string name="overview_update_plugin_unknown">The update status is unknown</string>
+    <string name="overview_update_detail_title">Update notice</string>
+    <string name="overview_update_ack_title">Acknowledge the update notice</string>
+    <string name="overview_update_ack_summary">After acknowledging, the server marks this notice as read, other clients no longer show it, and there is no undo.</string>
+
+    <string name="overview_pinned_title">Pinned entries</string>
+    <string name="overview_pinned_empty_body">No pinned entries yet. Entries chosen from the catalog appear here.</string>
+    <string name="overview_pinned_picker_title">Choose pinned entries</string>
+    <string name="overview_pinned_add_description">Add to pinned entries</string>
+    <string name="overview_pinned_remove_description">Remove from pinned entries</string>
+
+    <string name="overview_link_no_browser">No browser is available</string>
+    <string name="overview_link_unsupported">Unsupported link</string>
+    <string name="overview_link_feedback_dismiss">Dismiss link message</string>
+</resources>

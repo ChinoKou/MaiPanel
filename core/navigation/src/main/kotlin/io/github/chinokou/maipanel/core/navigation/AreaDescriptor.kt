@@ -25,6 +25,19 @@ public enum class AreaGroup {
     Tools,
 }
 
+/** 分组标题的字符串资源；功能目录与概览的固定入口选择共用。 */
+@get:StringRes
+public val AreaGroup.titleRes: Int
+    get() =
+        when (this) {
+            AreaGroup.Run -> R.string.area_group_run
+            AreaGroup.Configure -> R.string.area_group_configure
+            AreaGroup.Extend -> R.string.area_group_extend
+            AreaGroup.Data -> R.string.area_group_data
+            AreaGroup.Interact -> R.string.area_group_interact
+            AreaGroup.Tools -> R.string.area_group_tools
+        }
+
 /**
  * 能力区域描述，由各 feature 以 Hilt multibinding 提供（docs/ARCHITECTURE.md §10.2）。
  *

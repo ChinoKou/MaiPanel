@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="area_group_run">Run</string>
+    <string name="area_group_configure">Configure</string>
+    <string name="area_group_extend">Extend</string>
+    <string name="area_group_data">Data</string>
+    <string name="area_group_interact">Interact</string>
+    <string name="area_group_tools">Tools</string>
+</resources>

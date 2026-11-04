@@ -1,0 +1,21 @@
+{
+  "items": [
+    {
+      "id": "release-1-2-4",
+      "title": "主程序 1.2.4 发布",
+      "summary": "本次更新补充了概览页所需的状态接口。",
+      "content": "# 正文\n\n包含 **加粗** 文本与[更新日志](changelog_dev.md)链接。\n\n![封面](https://example.com/news-cover.png)\n\n- 新增概览页\n- 修复若干问题",
+      "url": "https://example.com/news/release-1-2-4",
+      "source": "官方公告",
+      "published_at": "2026-10-31T12:00:00",
+      "pinned": true
+    },
+    {
+      "id": "maintenance",
+      "title": "服务维护通知",
+      "summary": "本周日凌晨进行服务维护。"
+    }
+  ],
+  "total": 2,
+  "updated_at": "2026-11-03T09:00:00"
+}

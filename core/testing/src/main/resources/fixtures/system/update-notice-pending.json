@@ -1,0 +1,18 @@
+{
+  "pending": true,
+  "current_version": "1.2.4",
+  "from_version": "1.2.3",
+  "versions": ["1.2.4", "1.2.3"],
+  "content": "# 麦麦已从 v1.2.3 更新到 v1.2.4\n\n## 新增\n\n- 概览页显示实例状态与公告\n\n## 修复\n\n- 修复部分插件无法加载的问题\n\n[完整更新日志](changelog_dev.md)",
+  "incompatible_plugins": [
+    {
+      "plugin_id": "sample_plugin",
+      "name": "示例插件",
+      "installed_version": "0.9.0",
+      "host_min_version": "1.2.0",
+      "host_max_version": "1.2.3",
+      "update_status": "available",
+      "update_version": "1.0.0"
+    }
+  ]
+}

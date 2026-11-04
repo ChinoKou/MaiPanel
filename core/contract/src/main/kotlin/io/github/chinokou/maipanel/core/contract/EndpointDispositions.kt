@@ -142,6 +142,30 @@ public object EndpointDispositions {
             ),
         )
 
+    private val system: List<DispositionEntry> =
+        listOf(
+            DispositionEntry(
+                method = EndpointMethod.GET,
+                pathTemplate = "/api/webui/news",
+                disposition = EndpointDisposition.Typed,
+            ),
+            DispositionEntry(
+                method = EndpointMethod.GET,
+                pathTemplate = "/api/webui/system/status",
+                disposition = EndpointDisposition.Typed,
+            ),
+            DispositionEntry(
+                method = EndpointMethod.GET,
+                pathTemplate = "/api/webui/system/update-notice",
+                disposition = EndpointDisposition.Typed,
+            ),
+            DispositionEntry(
+                method = EndpointMethod.POST,
+                pathTemplate = "/api/webui/system/update-notice/ack",
+                disposition = EndpointDisposition.Typed,
+            ),
+        )
+
     /** 全部领域登记的依次连接结果。 */
-    public val entries: List<DispositionEntry> = assetsStatisticsPage + auth + config + models
+    public val entries: List<DispositionEntry> = assetsStatisticsPage + auth + config + models + system
 }

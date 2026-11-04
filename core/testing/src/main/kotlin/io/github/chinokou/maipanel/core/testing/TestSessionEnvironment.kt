@@ -1,5 +1,7 @@
 package io.github.chinokou.maipanel.core.testing
 
+import io.github.chinokou.maipanel.core.common.coroutines.AppDispatchers
+import io.github.chinokou.maipanel.core.common.coroutines.DefaultAppDispatchers
 import io.github.chinokou.maipanel.core.contract.compat.CoreCompatibility
 import io.github.chinokou.maipanel.core.data.profile.BackendProfile
 import io.github.chinokou.maipanel.core.data.profile.ProfileId
@@ -14,7 +16,6 @@ import io.github.chinokou.maipanel.core.session.SessionController
 import io.github.chinokou.maipanel.core.session.SessionCredentialCache
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.TestScope
 import mockwebserver3.RecordedRequest
 import java.time.Instant
@@ -30,9 +31,25 @@ import java.time.Instant
  * `Max-Age` 的 Cookie 被判为过期。
  */
 @OptIn(ExperimentalCoroutinesApi::class) // StandardTestDispatcher 是协程库的实验 API，测试注入它以使用虚拟时间。
-public class TestSessionEnvironment(
-    scope: TestScope,
+public class TestSessionEnvironment private constructor(
+    private val dispatchers: AppDispatchers,
 ) : AutoCloseable {
+    /**
+     * 虚拟时间版本：控制器与会话工厂使用 [scope] 的测试调度器，测试用 `TestScope` 推进时间。
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    public constructor(scope: TestScope) : this(
+        FakeAppDispatchers(
+            io = StandardTestDispatcher(scope.testScheduler),
+            default = StandardTestDispatcher(scope.testScheduler),
+        ),
+    )
+
+    /**
+     * 真实时间版本：界面测试用；控制器与会话工厂使用应用调度器，测试不需要推进虚拟时间。
+     */
+    public constructor() : this(DefaultAppDispatchers)
+
     /** 测试用的 MaiBot 服务端。 */
     public val server: FakeMaiBotServer = FakeMaiBotServer().apply { start() }
 
@@ -63,8 +80,6 @@ public class TestSessionEnvironment(
     /** 会话控制器。 */
     public val controller: SessionController
 
-    private val dispatcher: TestDispatcher = StandardTestDispatcher(scope.testScheduler)
-
     init {
         sessionFactory =
             BackendSessionFactory(
@@ -83,7 +98,7 @@ public class TestSessionEnvironment(
                 sessionFactory = sessionFactory,
                 authEvents = authEvents,
                 localNetworkGate = localNetworkGate,
-                dispatchers = FakeAppDispatchers(io = dispatcher, default = dispatcher),
+                dispatchers = dispatchers,
                 logger = logger,
                 clock = clock,
             )
@@ -283,6 +298,80 @@ public class TestSessionEnvironment(
         status: Int = 200,
     ) {
         target.on("GET", "/api/webui/models/list-by-url") { FakeResponse(status = status, body = body) }
+    }
+
+    /** 登记实例状态路由。 */
+    public fun routeSystemStatus(
+        target: FakeMaiBotServer = server,
+        body: String = Fixtures.read("system", "system-status"),
+    ) {
+        target.on("GET", "/api/webui/system/status") { FakeResponse(body = body) }
+    }
+
+    /** 按顺序返回 [bodies] 的实例状态响应，用尽后重复最后一项。 */
+    public fun routeSystemStatusSequence(
+        target: FakeMaiBotServer = server,
+        bodies: List<String>,
+    ) {
+        var index: Int = 0
+        target.on("GET", "/api/webui/system/status") {
+            val body: String = bodies[minOf(index, bodies.lastIndex)]
+            index += 1
+            FakeResponse(body = body)
+        }
+    }
+
+    /** 登记公告路由。 */
+    public fun routeNews(
+        target: FakeMaiBotServer = server,
+        body: String = Fixtures.read("system", "news"),
+        status: Int = 200,
+    ) {
+        target.on("GET", "/api/webui/news") { FakeResponse(status = status, body = body) }
+    }
+
+    /** 按顺序返回 [responses] 的公告响应，用尽后重复最后一项。 */
+    public fun routeNewsSequence(
+        target: FakeMaiBotServer = server,
+        responses: List<FakeResponse>,
+    ) {
+        var index: Int = 0
+        target.on("GET", "/api/webui/news") {
+            val response: FakeResponse = responses[minOf(index, responses.lastIndex)]
+            index += 1
+            response
+        }
+    }
+
+    /** 登记更新提示路由。 */
+    public fun routeUpdateNotice(
+        target: FakeMaiBotServer = server,
+        body: String = Fixtures.read("system", "update-notice-none"),
+        status: Int = 200,
+    ) {
+        target.on("GET", "/api/webui/system/update-notice") { FakeResponse(status = status, body = body) }
+    }
+
+    /** 按顺序返回 [responses] 的更新提示响应，用尽后重复最后一项。 */
+    public fun routeUpdateNoticeSequence(
+        target: FakeMaiBotServer = server,
+        responses: List<FakeResponse>,
+    ) {
+        var index: Int = 0
+        target.on("GET", "/api/webui/system/update-notice") {
+            val response: FakeResponse = responses[minOf(index, responses.lastIndex)]
+            index += 1
+            response
+        }
+    }
+
+    /** 登记确认更新提示路由。 */
+    public fun routeUpdateNoticeAck(
+        target: FakeMaiBotServer = server,
+        body: String = Fixtures.read("system", "update-notice-ack"),
+        status: Int = 200,
+    ) {
+        target.on("POST", "/api/webui/system/update-notice/ack") { FakeResponse(status = status, body = body) }
     }
 
     /** 登记登录路由。 */

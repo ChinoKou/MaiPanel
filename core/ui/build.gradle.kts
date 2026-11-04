@@ -11,6 +11,13 @@ dependencies {
     implementation(libs.androidx.compose.material3.adaptive)
     implementation(libs.androidx.activity.compose)
     implementation(libs.kotlinx.coroutines.core)
+    // 链接打开把字符串转换成 Uri；String.toUri 的 KTX 扩展在这个构件里。
+    implementation(libs.androidx.core.ktx)
+    // Markdown 渲染与 Custom Tabs 只在 core:ui 内部使用（docs/ARCHITECTURE.md R10）。
+    implementation(libs.markdown.renderer.m3)
+    // `MaiMarkdown` 直接使用 markdown 渲染库解析出的 AST 类型；版本取渲染库声明的同一版本。
+    implementation(libs.jetbrains.markdown)
+    implementation(libs.androidx.browser)
     testImplementation(project(":core:testing"))
     testImplementation(libs.kotlinx.coroutines.test)
 }
