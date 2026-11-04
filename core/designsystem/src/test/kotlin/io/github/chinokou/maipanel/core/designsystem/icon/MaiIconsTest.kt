@@ -11,7 +11,7 @@ class MaiIconsTest {
     fun allIconsResolve() {
         val icons: List<ImageVector> = iconGroups().flatMap { group -> iconsOf(group) }
 
-        assertEquals(25, icons.size)
+        assertEquals(26, icons.size)
         icons.forEach { icon ->
             assertTrue("图标 ${icon.name} 没有宽度", icon.defaultWidth.value > 0f)
             assertTrue("图标 ${icon.name} 没有高度", icon.defaultHeight.value > 0f)

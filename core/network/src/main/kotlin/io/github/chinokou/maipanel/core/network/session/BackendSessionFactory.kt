@@ -1,5 +1,7 @@
 package io.github.chinokou.maipanel.core.network.session
 
+import io.github.chinokou.maipanel.core.common.coroutines.AppDispatchers
+import io.github.chinokou.maipanel.core.common.coroutines.DefaultAppDispatchers
 import io.github.chinokou.maipanel.core.common.logging.Logger
 import io.github.chinokou.maipanel.core.common.time.Clock
 import io.github.chinokou.maipanel.core.contract.ContractJson
@@ -28,11 +30,9 @@ import java.security.SecureRandom
 import java.security.cert.CertificateException
 import java.security.cert.X509Certificate
 import java.util.UUID
-import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLContext
 import javax.net.ssl.TrustManager
 import javax.net.ssl.X509TrustManager
-import kotlin.reflect.KClass
 
 /**
  * 构建 [BackendSession] 的工厂（docs/ARCHITECTURE.md §6.1、§6.7）。
@@ -49,6 +49,7 @@ public class BackendSessionFactory(
     private val userAgent: String,
     private val secretProvider: SecretProvider,
     private val issuedSecretSink: IssuedSecretSink,
+    private val dispatchers: AppDispatchers = DefaultAppDispatchers,
 ) {
     /**
      * 为 [endpoint] 构建会话。
@@ -104,6 +105,9 @@ public class BackendSessionFactory(
             retrofit = retrofit,
             dispatcher = dispatcher,
             connectionPool = connectionPool,
+            client = client,
+            logger = logger,
+            dispatchers = dispatchers,
         )
     }
 
@@ -125,13 +129,11 @@ public class BackendSessionFactory(
             userAgent = userAgent,
             secretProvider = SecretProvider { null },
             issuedSecretSink = IssuedSecretSink { },
+            dispatchers = dispatchers,
         ).create(endpoint = endpoint, trustPolicy = trustPolicy, cleartextAcknowledged = cleartextAcknowledged)
 }
 
 private val JSON_MEDIA_TYPE = "application/json".toMediaType()
-
-/** 关闭会话时等待已取消调用交付回调的上限。 */
-private const val CLOSE_TIMEOUT_MILLIS: Long = 200
 
 private fun baseUrl(endpoint: ServerEndpoint): HttpUrl =
     HttpUrl
@@ -144,42 +146,6 @@ private fun baseUrl(endpoint: ServerEndpoint): HttpUrl =
         ).host(endpoint.host)
         .port(endpoint.port)
         .build()
-
-private class BackendSessionImpl(
-    override val id: SessionId,
-    override val endpoint: ServerEndpoint,
-    private val retrofit: Retrofit,
-    private val dispatcher: Dispatcher,
-    private val connectionPool: ConnectionPool,
-) : BackendSession {
-    @Volatile
-    private var closed: Boolean = false
-
-    override fun <T : Any> api(service: KClass<T>): T {
-        check(!closed) { "会话已关闭，不能再取得 Api 实现" }
-        return retrofit.create(service.java)
-    }
-
-    /**
-     * 关闭会话：取消全部调用、等待已取消调用的失败回调交付完，再释放连接池与调度器。
-     *
-     * 等待有上限：取消后的回调通常在毫秒级完成，超过上限继续关闭，不阻塞调用方。
-     */
-    override fun close() {
-        if (closed) {
-            return
-        }
-        closed = true
-        dispatcher.cancelAll()
-        dispatcher.executorService.shutdown()
-        try {
-            dispatcher.executorService.awaitTermination(CLOSE_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)
-        } catch (_: InterruptedException) {
-            Thread.currentThread().interrupt()
-        }
-        connectionPool.evictAll()
-    }
-}
 
 /** 只信任指定证书 DER 的 SHA-256；主机名校验由 OkHttp 在握手后执行（docs/ARCHITECTURE.md §6.7 第 3 条）。 */
 private class CertificateFingerprintTrustManager(

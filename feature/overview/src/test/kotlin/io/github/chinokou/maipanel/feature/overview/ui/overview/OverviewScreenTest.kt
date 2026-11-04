@@ -113,6 +113,7 @@ class OverviewScreenTest {
                                 onOpenArea = {},
                                 onLinkResult = {},
                                 onDismissLinkFeedback = { dismissedFeedback += 1 },
+                                onViewRawData = {},
                             ),
                     )
                 }

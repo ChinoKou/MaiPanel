@@ -60,6 +60,7 @@ internal object SessionModule {
         appVersion: AppVersion,
         secretProvider: SecretProvider,
         issuedSecretSink: IssuedSecretSink,
+        dispatchers: AppDispatchers,
     ): BackendSessionFactory =
         BackendSessionFactory(
             logger = logger,
@@ -68,6 +69,7 @@ internal object SessionModule {
             userAgent = "MaiPanel/${appVersion.name}",
             secretProvider = secretProvider,
             issuedSecretSink = issuedSecretSink,
+            dispatchers = dispatchers,
         )
 
     /** Keystore 加密的 vault；密钥由 AndroidKeystore 提供。 */

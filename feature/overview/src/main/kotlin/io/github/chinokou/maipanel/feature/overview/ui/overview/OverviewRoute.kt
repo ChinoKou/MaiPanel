@@ -10,6 +10,7 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import io.github.chinokou.maipanel.core.common.result.RequestSummary
 import io.github.chinokou.maipanel.core.navigation.Destination
 
 /**
@@ -19,11 +20,13 @@ import io.github.chinokou.maipanel.core.navigation.Destination
  * 离开前台时收集取消、轮询停止。打开固定入口由外壳把区域页放进功能目录的 back stack。
  *
  * @param onOpenArea 打开一个能力区域。
+ * @param onOpenRawData 用失败请求的方法与路径模板打开专家模式的请求编辑器。
  * @param modifier 修饰符。
  */
 @Composable
 internal fun OverviewRoute(
     onOpenArea: (Destination) -> Unit,
+    onOpenRawData: (RequestSummary) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: OverviewViewModel = hiltViewModel(),
 ) {
@@ -51,6 +54,7 @@ internal fun OverviewRoute(
                 onOpenArea = onOpenArea,
                 onLinkResult = viewModel::onLinkResult,
                 onDismissLinkFeedback = viewModel::dismissLinkFeedback,
+                onViewRawData = onOpenRawData,
             ),
         modifier = modifier,
     )

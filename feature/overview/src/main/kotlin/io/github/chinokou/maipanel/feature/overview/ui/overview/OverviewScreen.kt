@@ -75,6 +75,7 @@ internal class OverviewCallbacks(
     val onOpenArea: (Destination) -> Unit,
     val onLinkResult: (LinkResult) -> Unit,
     val onDismissLinkFeedback: () -> Unit,
+    val onViewRawData: (RequestSummary) -> Unit,
 )
 
 /**
@@ -112,7 +113,7 @@ internal fun OverviewScreen(
                 )
             },
             cards = {
-                item { StatusCard(state = state.status, onRetry = callbacks.onRefresh) }
+                item { StatusCard(state = state.status, onRetry = callbacks.onRefresh, onViewRawData = callbacks.onViewRawData) }
                 item { CompatibilityCard(compatibility = state.compatibility) }
                 item { NewsCard(state = state.news, callbacks = callbacks) }
                 if (state.updateNotice !is ContentState.Empty) {
@@ -121,6 +122,7 @@ internal fun OverviewScreen(
                             state = state.updateNotice,
                             onOpen = callbacks.onOpenUpdateNotice,
                             onRetry = callbacks.onRefreshUpdateNotice,
+                            onViewRawData = callbacks.onViewRawData,
                         )
                     }
                 }
@@ -160,15 +162,24 @@ internal fun OverviewScreen(
     }
 }
 
+/**
+ * 数据卡片的原始数据入口：失败状态经 `Contract` 错误显示按钮，打开失败请求的方法与路径模板
+ * （docs/ARCHITECTURE.md §7.4 第 3 条）。其他状态返回 null，不显示入口。
+ */
+private fun ContentState<*>.viewRawData(onViewRawData: (RequestSummary) -> Unit): (() -> Unit)? =
+    (this as? ContentState.Failed)?.error?.request?.let { request -> { onViewRawData(request) } }
+
 @Composable
 private fun StatusCard(
     state: ContentState<InstanceStatus>,
     onRetry: () -> Unit,
+    onViewRawData: (RequestSummary) -> Unit,
 ) {
     MaiCard(title = stringResource(R.string.overview_status_title)) {
         MaiStateContainer(
             state = state,
             onRetry = onRetry,
+            onViewRawData = state.viewRawData(onViewRawData),
             empty = {},
         ) { status: InstanceStatus ->
             Column(
@@ -251,6 +262,7 @@ private fun NewsCard(
         MaiStateContainer(
             state = state,
             onRetry = callbacks.onRefresh,
+            onViewRawData = state.viewRawData(callbacks.onViewRawData),
             empty = {
                 MaiEmptyState(
                     title = stringResource(R.string.overview_news_empty_title),
@@ -289,11 +301,13 @@ private fun UpdateNoticeCard(
     state: ContentState<UpdateNotice>,
     onOpen: () -> Unit,
     onRetry: () -> Unit,
+    onViewRawData: (RequestSummary) -> Unit,
 ) {
     MaiCard(title = stringResource(R.string.overview_update_title)) {
         MaiStateContainer(
             state = state,
             onRetry = onRetry,
+            onViewRawData = state.viewRawData(onViewRawData),
             empty = {},
         ) { notice: UpdateNotice ->
             Column(
@@ -571,4 +585,5 @@ private val PreviewCallbacks: OverviewCallbacks =
         onOpenArea = {},
         onLinkResult = {},
         onDismissLinkFeedback = {},
+        onViewRawData = {},
     )

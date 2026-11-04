@@ -3,6 +3,7 @@ package io.github.chinokou.maipanel.shell
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.chinokou.maipanel.core.common.coroutines.AppDispatchers
 import io.github.chinokou.maipanel.core.common.lock.AppLockState
 import io.github.chinokou.maipanel.core.common.lock.LockState
 import io.github.chinokou.maipanel.core.common.logging.Logger
@@ -58,6 +59,7 @@ internal class ShellViewModel
         installers: Set<@JvmSuppressWildcards EntryInstaller>,
         areaDescriptors: Set<@JvmSuppressWildcards AreaDescriptor>,
         private val logger: Logger,
+        val dispatchers: AppDispatchers,
     ) : ViewModel() {
         /** 各 feature 的条目注册。 */
         val entryInstallers: Set<EntryInstaller> = installers

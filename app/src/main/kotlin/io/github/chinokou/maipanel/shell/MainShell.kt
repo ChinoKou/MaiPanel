@@ -29,6 +29,7 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
 import io.github.chinokou.maipanel.R
+import io.github.chinokou.maipanel.core.common.coroutines.AppDispatchers
 import io.github.chinokou.maipanel.core.data.profile.BackendProfile
 import io.github.chinokou.maipanel.core.designsystem.component.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.component.MaiText
@@ -76,6 +77,7 @@ internal fun MainShell(
     areas: List<AreaDescriptor>,
     unverified: Boolean,
     appViewModel: AppViewModel,
+    dispatchers: AppDispatchers,
     modifier: Modifier = Modifier,
 ) {
     val navigator: TopLevelNavigation =
@@ -139,6 +141,7 @@ internal fun MainShell(
                 if (searchVisible) {
                     GlobalSearchOverlay(
                         areas = areas,
+                        dispatchers = dispatchers,
                         onDismiss = { searchVisible = false },
                         onSelect = { destination ->
                             searchVisible = false

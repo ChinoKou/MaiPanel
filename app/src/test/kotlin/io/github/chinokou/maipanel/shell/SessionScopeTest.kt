@@ -16,6 +16,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.testing.TestLifecycleOwner
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.chinokou.maipanel.core.common.coroutines.DefaultAppDispatchers
 import io.github.chinokou.maipanel.core.common.platform.LockAvailability
 import io.github.chinokou.maipanel.core.designsystem.theme.MaiTheme
 import io.github.chinokou.maipanel.core.testing.FakeUnlockGate
@@ -146,6 +147,7 @@ class SessionScopeTest {
                                 areas = emptyList(),
                                 unverified = false,
                                 appViewModel = appViewModel,
+                                dispatchers = DefaultAppDispatchers,
                             )
                         },
                         connectionContent = { Text(text = "gate-page") },

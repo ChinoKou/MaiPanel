@@ -123,6 +123,7 @@ internal fun MaiPanelApp(
                                     unverified =
                                         (sessionState as? SessionState.Ready)?.compatibility == CoreSupport.Unverified,
                                     appViewModel = appViewModel,
+                                    dispatchers = shellViewModel.dispatchers,
                                 )
                             }
                         },

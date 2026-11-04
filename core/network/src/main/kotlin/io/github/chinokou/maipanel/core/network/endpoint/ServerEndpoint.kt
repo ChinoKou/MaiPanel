@@ -11,6 +11,14 @@ public enum class Scheme {
     Https,
 }
 
+/** 协议在 URL 中的写法。 */
+internal val Scheme.wireName: String
+    get() =
+        when (this) {
+            Scheme.Http -> "http"
+            Scheme.Https -> "https"
+        }
+
 /**
  * 一个实例端点的全部连接信息（docs/ARCHITECTURE.md §6.1）。
  *

@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="expert_area_title">Expert mode</string>
+    <string-array name="expert_area_keywords">
+        <item>expert</item>
+        <item>endpoint</item>
+        <item>request</item>
+        <item>raw</item>
+        <item>debug</item>
+    </string-array>
+    <string name="expert_catalog_title">Endpoints</string>
+    <string name="expert_catalog_search_label">Search method or path</string>
+    <string name="expert_catalog_empty_title">No matching endpoints</string>
+    <string name="expert_catalog_empty_description">Try another method name or path fragment.</string>
+    <string name="expert_catalog_empty_action">Clear search</string>
+    <string name="expert_catalog_websocket_later">Later phase</string>
+    <string name="expert_status_typed">Typed</string>
+    <string name="expert_status_raw">Raw</string>
+    <string name="expert_status_alias">Alias</string>
+    <string name="expert_status_pending">Pending</string>
+    <string name="expert_domain_assets_statistics_page">Pages and static assets</string>
+    <string name="expert_domain_auth">Authentication</string>
+    <string name="expert_domain_avatar_emoji">Avatars and emoji</string>
+    <string name="expert_domain_chat">Chat</string>
+    <string name="expert_domain_computer">Computer</string>
+    <string name="expert_domain_config">Configuration</string>
+    <string name="expert_domain_corpus">Corpus</string>
+    <string name="expert_domain_data_transfer">Data transfer</string>
+    <string name="expert_domain_desktop_pet">Desktop pet</string>
+    <string name="expert_domain_files">Files</string>
+    <string name="expert_domain_memory">Memory</string>
+    <string name="expert_domain_models">Models</string>
+    <string name="expert_domain_reasoning">Reasoning</string>
+    <string name="expert_domain_statistics">Statistics</string>
+    <string name="expert_domain_system">System</string>
+    <string name="expert_domain_websocket">Realtime channel</string>
+    <string name="expert_editor_title">Request editor</string>
+    <string name="expert_editor_path_parameter_wildcard">%1$s (may contain path separators)</string>
+    <string name="expert_editor_query_title">Query parameters</string>
+    <string name="expert_editor_query_name">Name</string>
+    <string name="expert_editor_query_value">Value</string>
+    <string name="expert_editor_query_remove">Remove this query parameter</string>
+    <string name="expert_editor_query_add">Add query parameter</string>
+    <string name="expert_editor_body_title">Request body</string>
+    <string name="expert_editor_body_unavailable">GET and HEAD requests cannot carry a request body.</string>
+    <string name="expert_editor_send">Send request</string>
+    <string name="expert_confirm_send_title">Run request</string>
+    <string name="expert_confirm_send_summary">This request writes to or changes server state. Confirm to send it.</string>
+    <string name="expert_confirm_send_action">Run</string>
+    <string name="expert_confirm_delete_title">Run delete request</string>
+    <string name="expert_confirm_delete_summary">Deleting cannot be undone. Type the full path to run it.</string>
+    <string name="expert_response_empty_title">No response yet</string>
+    <string name="expert_response_empty_description">Send a request to see its response here.</string>
+    <string name="expert_response_summary">%1$d · %2$d ms · %3$d bytes</string>
+    <string name="expert_response_truncated">The response body exceeds 8 MiB and was truncated.</string>
+    <string name="expert_response_view_json">JSON tree</string>
+    <string name="expert_response_view_text">Text</string>
+    <string name="expert_response_view_hex">Hex</string>
+    <string name="expert_response_view_image">Image</string>
+    <string name="expert_response_copy_body">Copy response body</string>
+    <string name="expert_response_copy_hex">Copy hex</string>
+    <string name="expert_response_copy_image">Copy image bytes</string>
+    <string name="expert_response_copy_headers">Copy headers</string>
+    <string name="expert_response_copy_truncated">Large response: text copies at most %1$d characters; hex and image bytes at most %2$d KiB.</string>
+    <string name="expert_response_headers_title">Response headers</string>
+</resources>

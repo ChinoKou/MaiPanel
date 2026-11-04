@@ -44,6 +44,7 @@ dependencies {
     implementation(project(":core:form"))
     implementation(project(":core:navigation"))
     implementation(project(":feature:connection"))
+    implementation(project(":feature:expert"))
     implementation(project(":feature:overview"))
     implementation(project(":feature:settings"))
 

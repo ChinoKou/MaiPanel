@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.chinokou.maipanel.core.common.coroutines.DefaultAppDispatchers
 import io.github.chinokou.maipanel.core.designsystem.theme.MaiTheme
 import io.github.chinokou.maipanel.core.navigation.AreaGroup
 import org.junit.Assert.assertEquals
@@ -90,6 +91,7 @@ class CatalogTest {
                     areas = testAreas,
                     unverified = false,
                     appViewModel = appViewModel,
+                    dispatchers = DefaultAppDispatchers,
                 )
             }
         }

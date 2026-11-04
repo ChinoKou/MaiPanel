@@ -8,6 +8,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
+import io.github.chinokou.maipanel.core.common.coroutines.DefaultAppDispatchers
 import io.github.chinokou.maipanel.core.common.platform.LinkResult
 import io.github.chinokou.maipanel.core.common.platform.LockAvailability
 import io.github.chinokou.maipanel.core.designsystem.theme.MaiTheme
@@ -43,6 +44,7 @@ class ShellScreenshotTest {
                 areas = testAreas,
                 unverified = false,
                 appViewModel = appViewModel,
+                dispatchers = DefaultAppDispatchers,
             )
         }
     }
@@ -58,6 +60,7 @@ class ShellScreenshotTest {
                 areas = testAreas,
                 unverified = false,
                 appViewModel = appViewModel,
+                dispatchers = DefaultAppDispatchers,
             )
         }
     }
@@ -73,6 +76,7 @@ class ShellScreenshotTest {
                 areas = testAreas,
                 unverified = true,
                 appViewModel = appViewModel,
+                dispatchers = DefaultAppDispatchers,
             )
         }
     }

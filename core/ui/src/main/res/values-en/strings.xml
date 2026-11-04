@@ -29,4 +29,23 @@
     <string name="mai_editor_diff_open">View changes</string>
     <string name="mai_markdown_image">Image</string>
     <string name="mai_markdown_image_alt">Image: %1$s</string>
+    <string name="mai_json_search_hint">Search keys and values</string>
+    <string name="mai_json_search_empty">No matching nodes</string>
+    <string name="mai_json_copy_path_label">JSON path</string>
+    <string name="mai_json_copy_value_label">JSON value</string>
+    <string name="mai_json_copy_path_description">Copy path %1$s</string>
+    <string name="mai_json_copy_value_description">Copy value %1$s</string>
+    <string name="mai_json_masked_value">•••••• (masked)</string>
+    <string name="mai_json_reveal">Show</string>
+    <string name="mai_json_expanded">Expanded</string>
+    <string name="mai_json_collapsed">Collapsed</string>
+    <string name="mai_media_image_description">Image</string>
+    <string name="mai_media_image_failed">Can\'t display this image</string>
+    <string name="mai_media_image_failed_reason">Reason: %1$s</string>
+    <string name="mai_media_copy_image">Copy image bytes</string>
+    <string name="mai_hex_empty">No bytes to display</string>
+    <string name="mai_code_editor_large_readonly">The text exceeds the editing limit and is shown read-only in chunks.</string>
+    <string name="mai_workspace_pane_list">List</string>
+    <string name="mai_workspace_pane_editor">Editor</string>
+    <string name="mai_workspace_pane_detail">Details</string>
 </resources>

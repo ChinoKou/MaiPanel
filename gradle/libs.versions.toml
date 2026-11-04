@@ -9,6 +9,8 @@ appVersionName = "0.0.1"
 biometric = "1.1.0"
 browser = "1.10.0"
 classgraph = "6.0.1"
+codehighlight = "1.2.1"
+coil = "3.6.3"
 commonmark = "0.32.0"
 # @keep
 compileSdk = "37"
@@ -84,6 +86,9 @@ androidx-lifecycle-viewmodel-savedstate = { module = "androidx.lifecycle:lifecyc
 androidx-navigation3-runtime = { module = "androidx.navigation3:navigation3-runtime", version.ref = "navigation3" }
 androidx-navigation3-ui = { module = "androidx.navigation3:navigation3-ui", version.ref = "navigation3" }
 classgraph = { module = "io.github.classgraph:classgraph", version.ref = "classgraph" }
+codehighlight-parser = { module = "io.github.huarangmeng:codehighlight-parser", version.ref = "codehighlight" }
+coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
+coil-test = { module = "io.coil-kt.coil3:coil-test", version.ref = "coil" }
 commonmark = { module = "org.commonmark:commonmark", version.ref = "commonmark" }
 commonmark-ext-gfm-tables = { module = "org.commonmark:commonmark-ext-gfm-tables", version.ref = "commonmark" }
 hilt-android = { module = "com.google.dagger:hilt-android", version.ref = "hilt" }

@@ -11,6 +11,7 @@ import androidx.lifecycle.testing.TestLifecycleOwner
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.chinokou.maipanel.core.common.platform.LinkResult
+import io.github.chinokou.maipanel.core.common.result.RequestSummary
 import io.github.chinokou.maipanel.core.data.preferences.AppPreferences
 import io.github.chinokou.maipanel.core.designsystem.theme.MaiTheme
 import io.github.chinokou.maipanel.core.navigation.Destination
@@ -46,6 +47,8 @@ class OverviewRouteTest {
 
     private val opened: MutableList<Destination> = mutableListOf()
 
+    private val rawDataRequests: MutableList<RequestSummary> = mutableListOf()
+
     private var environment: TestSessionEnvironment? = null
 
     @After
@@ -67,6 +70,7 @@ class OverviewRouteTest {
                 MaiTheme(darkTheme = false, dynamicColor = false) {
                     OverviewRoute(
                         onOpenArea = { entry -> opened += entry },
+                        onOpenRawData = { request -> rawDataRequests += request },
                         viewModel = viewModel,
                     )
                 }

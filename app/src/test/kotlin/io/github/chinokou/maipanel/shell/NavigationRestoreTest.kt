@@ -11,6 +11,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.chinokou.maipanel.core.common.coroutines.DefaultAppDispatchers
 import io.github.chinokou.maipanel.core.common.platform.LockAvailability
 import io.github.chinokou.maipanel.core.designsystem.theme.MaiTheme
 import io.github.chinokou.maipanel.core.testing.FakeUnlockGate
@@ -113,6 +114,7 @@ class NavigationRestoreTest {
                                 areas = emptyList(),
                                 unverified = false,
                                 appViewModel = appViewModel,
+                                dispatchers = DefaultAppDispatchers,
                             )
                         },
                         connectionContent = { Text(text = "gate-page") },
