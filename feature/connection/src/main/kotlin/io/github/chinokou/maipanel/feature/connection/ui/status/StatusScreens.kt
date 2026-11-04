@@ -114,20 +114,6 @@ internal fun IncompatibleStatusScreen(
     }
 }
 
-/** 首次配置状态的占位说明；向导由 09 接入。 */
-@Composable
-internal fun SetupRequiredStatusScreen(onRetry: () -> Unit) {
-    StatusPage(
-        title = stringResource(R.string.connection_gate_setup_required_title),
-        body = stringResource(R.string.connection_gate_setup_required_body),
-    ) {
-        MaiButton(
-            text = stringResource(R.string.connection_action_retry),
-            onClick = onRetry,
-        )
-    }
-}
-
 /** 会话已就绪的占位页：应用外壳在 `Ready` 时显示主界面，这里保证状态映射完整。 */
 @Composable
 internal fun ReadyStatusScreen(
@@ -225,14 +211,6 @@ private fun IncompatibleStatusScreenPreview() {
             maxSupported = "1.2.0",
             onSwitchProfile = {},
         )
-    }
-}
-
-@MaiPreviews
-@Composable
-private fun SetupRequiredStatusScreenPreview() {
-    MaiPreviewSurface {
-        SetupRequiredStatusScreen(onRetry = {})
     }
 }
 

@@ -1,6 +1,8 @@
 package io.github.chinokou.maipanel.feature.connection.domain
 
 import io.github.chinokou.maipanel.core.contract.compat.CoreSupport
+import io.github.chinokou.maipanel.core.data.draft.Draft
+import io.github.chinokou.maipanel.core.data.draft.DraftStore
 import io.github.chinokou.maipanel.core.data.profile.BackendProfile
 import io.github.chinokou.maipanel.core.data.profile.ProfileId
 import io.github.chinokou.maipanel.core.network.endpoint.Scheme
@@ -9,12 +11,15 @@ import io.github.chinokou.maipanel.core.network.endpoint.TrustPolicy
 import io.github.chinokou.maipanel.core.security.Secret
 import io.github.chinokou.maipanel.core.session.SessionState
 import io.github.chinokou.maipanel.core.testing.Fixtures
+import io.github.chinokou.maipanel.core.testing.InMemoryDraftStore
+import io.github.chinokou.maipanel.core.testing.RecordingLogger
 import io.github.chinokou.maipanel.core.testing.TestSessionEnvironment
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import java.io.IOException
+import java.time.Instant
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
@@ -259,6 +264,70 @@ class ProfileRepositoryTest {
             }
         }
 
-    private fun newRepository(environment: TestSessionEnvironment): ProfileRepository =
-        ProfileRepository(profileStore = environment.profileStore, sessionController = environment.controller)
+    @Test
+    fun deleteCurrentProfileClearsDrafts() =
+        runTest {
+            val environment = TestSessionEnvironment(this)
+            try {
+                environment.routeHandshake()
+                environment.routeLogout()
+                val profile: BackendProfile = environment.seedProfile()
+                environment.controller.connect()
+                val draftStore: InMemoryDraftStore = InMemoryDraftStore()
+                draftStore.write(
+                    Draft(
+                        profileId = profile.id,
+                        target = "setup/bot",
+                        baselineFingerprint = "fingerprint",
+                        values = emptyMap(),
+                        updatedAt = Instant.parse("2026-11-04T00:00:00Z"),
+                    ),
+                )
+                val repository = newRepository(environment = environment, draftStore = draftStore)
+
+                repository.delete(profile.id)
+
+                assertTrue(draftStore.allDrafts().isEmpty(), "删除实例后应清理该实例的草稿")
+            } finally {
+                environment.close()
+            }
+        }
+
+    @Test
+    fun draftCleanupFailureOnlyLogs() =
+        runTest {
+            val environment = TestSessionEnvironment(this)
+            try {
+                environment.routeHandshake()
+                environment.routeLogout()
+                val profile: BackendProfile = environment.seedProfile()
+                environment.controller.connect()
+                val draftStore: InMemoryDraftStore = InMemoryDraftStore()
+                draftStore.deleteAllFailure = IOException("草稿文件无法写入")
+                val repository = newRepository(environment = environment, draftStore = draftStore)
+
+                repository.delete(profile.id)
+
+                assertEquals(SessionState.NoProfile, environment.controller.state.value, "草稿清理失败不影响实例删除")
+                assertTrue(
+                    environment.logger.entries.any { entry ->
+                        entry.level == RecordingLogger.Level.Error && entry.message.contains("草稿")
+                    },
+                    "草稿清理失败应记录日志",
+                )
+            } finally {
+                environment.close()
+            }
+        }
+
+    private fun newRepository(
+        environment: TestSessionEnvironment,
+        draftStore: DraftStore = InMemoryDraftStore(),
+    ): ProfileRepository =
+        ProfileRepository(
+            profileStore = environment.profileStore,
+            sessionController = environment.controller,
+            draftStore = draftStore,
+            logger = environment.logger,
+        )
 }

@@ -26,7 +26,7 @@ moduleGraphAssert {
             ":core:data -> :core:(common|security|network)",
             ":core:session -> :core:(common|contract|security|network|data)",
             ":core:ui -> :core:(common|designsystem)",
-            ":core:form -> :core:(common|contract|designsystem|ui)",
+            ":core:form -> :core:(common|contract|security|designsystem|ui)",
             ":core:navigation -> :core:common",
             ":core:testing -> :core:(common|contract|security|network|data|session)",
             ":feature:[a-z]+ -> :core:(common|contract|network|data|session|designsystem|ui|form|navigation)",

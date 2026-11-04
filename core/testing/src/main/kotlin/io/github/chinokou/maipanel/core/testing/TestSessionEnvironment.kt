@@ -186,6 +186,105 @@ public class TestSessionEnvironment(
         target.on("GET", "/api/webui/setup/status") { FakeResponse(body = body) }
     }
 
+    /** 按顺序返回 [bodies] 的 setup/status 响应，用尽后重复最后一项。 */
+    public fun routeSetupStatusSequence(
+        target: FakeMaiBotServer = server,
+        bodies: List<String>,
+    ) {
+        var index: Int = 0
+        target.on("GET", "/api/webui/setup/status") {
+            val body: String = bodies[minOf(index, bodies.lastIndex)]
+            index += 1
+            FakeResponse(body = body)
+        }
+    }
+
+    /** 登记标记首次配置完成路由。 */
+    public fun routeCompleteSetup(
+        target: FakeMaiBotServer = server,
+        body: String = Fixtures.read("auth", "setup-complete"),
+        status: Int = 200,
+    ) {
+        target.on("POST", "/api/webui/setup/complete") { FakeResponse(status = status, body = body) }
+    }
+
+    /** 登记主配置读取路由。 */
+    public fun routeBotConfig(
+        target: FakeMaiBotServer = server,
+        body: String = Fixtures.read("config", "bot-config"),
+    ) {
+        target.on("GET", "/api/webui/config/bot") { FakeResponse(body = body) }
+    }
+
+    /** 按顺序返回 [bodies] 的主配置读取响应，用尽后重复最后一项。 */
+    public fun routeBotConfigSequence(
+        target: FakeMaiBotServer = server,
+        bodies: List<String>,
+    ) {
+        var index: Int = 0
+        target.on("GET", "/api/webui/config/bot") {
+            val body: String = bodies[minOf(index, bodies.lastIndex)]
+            index += 1
+            FakeResponse(body = body)
+        }
+    }
+
+    /** 登记主配置 schema 读取路由。 */
+    public fun routeBotSchema(
+        target: FakeMaiBotServer = server,
+        body: String = Fixtures.read("config", "bot-schema"),
+    ) {
+        target.on("GET", "/api/webui/config/schema/bot") { FakeResponse(body = body) }
+    }
+
+    /** 登记主配置分区写入路由。 */
+    public fun routeBotSection(
+        target: FakeMaiBotServer = server,
+        section: String,
+        body: String = Fixtures.read("config", "section-saved"),
+    ) {
+        target.on("POST", "/api/webui/config/bot/section/$section") { FakeResponse(body = body) }
+    }
+
+    /** 登记模型配置读取路由。 */
+    public fun routeModelConfig(
+        target: FakeMaiBotServer = server,
+        body: String = Fixtures.read("config", "model-config"),
+    ) {
+        target.on("GET", "/api/webui/config/model") { FakeResponse(body = body) }
+    }
+
+    /** 按顺序返回 [bodies] 的模型配置读取响应，用尽后重复最后一项。 */
+    public fun routeModelConfigSequence(
+        target: FakeMaiBotServer = server,
+        bodies: List<String>,
+    ) {
+        var index: Int = 0
+        target.on("GET", "/api/webui/config/model") {
+            val body: String = bodies[minOf(index, bodies.lastIndex)]
+            index += 1
+            FakeResponse(body = body)
+        }
+    }
+
+    /** 登记模型配置写入路由。 */
+    public fun routeModelSave(
+        target: FakeMaiBotServer = server,
+        body: String = Fixtures.read("config", "model-saved"),
+        status: Int = 200,
+    ) {
+        target.on("POST", "/api/webui/config/model") { FakeResponse(status = status, body = body) }
+    }
+
+    /** 登记模型列表读取路由。 */
+    public fun routeModelsList(
+        target: FakeMaiBotServer = server,
+        body: String = Fixtures.read("models", "list-by-url"),
+        status: Int = 200,
+    ) {
+        target.on("GET", "/api/webui/models/list-by-url") { FakeResponse(status = status, body = body) }
+    }
+
     /** 登记登录路由。 */
     public fun routeVerify(
         target: FakeMaiBotServer = server,

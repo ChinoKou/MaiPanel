@@ -1,0 +1,38 @@
+{
+  "success": true,
+  "config": {
+    "api_providers": [
+      {
+        "name": "本地推理",
+        "base_url": "http://127.0.0.1:11434/v1",
+        "client_type": "openai",
+        "auth_type": "none"
+      }
+    ],
+    "models": [
+      {
+        "model_identifier": "local-llm",
+        "name": "local-llm",
+        "api_provider": "本地推理",
+        "model_type": "llm"
+      }
+    ],
+    "model_task_config": {
+      "planner": {
+        "model_list": [
+          "local-llm"
+        ]
+      },
+      "replyer": {
+        "model_list": [
+          "local-llm"
+        ]
+      },
+      "utils": {
+        "model_list": [
+          "local-llm"
+        ]
+      }
+    }
+  }
+}

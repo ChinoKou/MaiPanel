@@ -46,7 +46,7 @@ internal sealed interface GateState {
     /** 需要登录。 */
     data object NeedsLogin : GateState
 
-    /** 首次配置未完成；向导在 09 接入，本计划显示占位说明。 */
+    /** 首次配置未完成；应用外壳显示首次配置向导。 */
     data object SetupRequired : GateState
 
     /** 会话可用。 */
@@ -94,7 +94,7 @@ internal fun SessionState.toGateUiState(
                 GateState.NeedsLogin
             }
 
-            SessionState.SetupRequired -> {
+            is SessionState.SetupRequired -> {
                 GateState.SetupRequired
             }
 

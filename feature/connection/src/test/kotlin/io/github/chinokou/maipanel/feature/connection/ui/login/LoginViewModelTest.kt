@@ -53,8 +53,7 @@ class LoginViewModelTest {
                     cancelAndIgnoreRemainingEvents()
                 }
 
-                assertEquals(
-                    SessionState.SetupRequired,
+                assertIs<SessionState.SetupRequired>(
                     environment.controller.state.value,
                     "登录成功并重新握手后进入首次配置：${environment.requests().map { request -> request.method + " " + request.url.encodedPath }}",
                 )

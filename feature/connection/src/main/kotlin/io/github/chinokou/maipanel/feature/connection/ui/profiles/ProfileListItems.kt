@@ -35,6 +35,6 @@ internal fun SessionState.toProfileStatus(): ProfileStatusUi =
         SessionState.NotMaiBot -> ProfileStatusUi.NotMaiBot
         is SessionState.Incompatible -> ProfileStatusUi.Incompatible
         is SessionState.NeedsLogin -> ProfileStatusUi.NeedsLogin
-        SessionState.SetupRequired -> ProfileStatusUi.SetupRequired
+        is SessionState.SetupRequired -> ProfileStatusUi.SetupRequired
         is SessionState.Ready -> ProfileStatusUi.Ready
     }

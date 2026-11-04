@@ -41,4 +41,31 @@ internal object ConnectionTestTags {
 
     /** 实例切换面板中的访问令牌管理入口。 */
     const val SWITCHER_MANAGE_TOKEN: String = "connection-switcher-manage-token"
+
+    /** 首次配置向导的令牌输入。 */
+    const val SETUP_TOKEN_INPUT: String = "connection-setup-token-input"
+
+    /** 首次配置向导的提供商名称输入。 */
+    const val SETUP_PROVIDER_NAME: String = "connection-setup-provider-name"
+
+    /** 首次配置向导的基础地址输入。 */
+    const val SETUP_BASE_URL: String = "connection-setup-base-url"
+
+    /** 首次配置向导的密钥输入。 */
+    const val SETUP_API_KEY: String = "connection-setup-api-key"
+
+    /** 首次配置向导的获取模型列表按钮。 */
+    const val SETUP_FETCH_MODELS: String = "connection-setup-fetch-models"
+
+    /** 首次配置向导的 planner 模型输入。 */
+    const val SETUP_PLANNER_MODEL: String = "connection-setup-planner-model"
+
+    /** 首次配置向导的 replyer 模型输入。 */
+    const val SETUP_REPLYER_MODEL: String = "connection-setup-replyer-model"
+
+    /** 首次配置向导的跳过按钮。 */
+    const val SETUP_SKIP: String = "connection-setup-skip"
+
+    /** 首次配置向导“已保存、未生效”提示的确认按钮。 */
+    const val SETUP_SAVED_NOT_APPLIED_CONFIRM: String = "connection-setup-saved-not-applied-confirm"
 }

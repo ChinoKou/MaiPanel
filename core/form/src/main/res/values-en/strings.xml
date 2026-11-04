@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="form_advanced_more">More</string>
+    <string name="form_advanced_less">Less</string>
+    <string name="form_password_modified">Modified</string>
+    <string name="form_error_required">Required</string>
+    <string name="form_error_minimum">Must be at least %1$s</string>
+    <string name="form_error_maximum">Must be at most %1$s</string>
+    <string name="form_error_integer">Must be an integer</string>
+    <string name="form_error_number">Not a valid number: %1$s</string>
+    <string name="form_error_options">Must be one of: %1$s</string>
+    <string name="form_error_step">Must be a multiple of %1$s</string>
+    <string name="form_error_talk_time">Format must be HH:MM-HH:MM</string>
+    <string name="form_error_json">Invalid JSON: %1$s</string>
+    <string name="form_diff_baseline">Baseline: %1$s</string>
+    <string name="form_diff_current">Current: %1$s</string>
+    <string name="form_diff_server">Server current: %1$s</string>
+    <string name="form_diff_saved_value">Saved value</string>
+    <string name="form_diff_new_value">New value</string>
+</resources>

@@ -50,8 +50,16 @@ public sealed interface SessionState {
         public val message: String? = null,
     ) : SessionState
 
-    /** 首次配置未完成。 */
-    public data object SetupRequired : SessionState
+    /**
+     * 首次配置未完成，需要向导。
+     *
+     * [customTokenRequired] 为 true 时仍需设置自定义访问令牌；[firstSetup] 为 true 时首次配置尚未标记完成。
+     * 需要自定义令牌时完成首次配置不改变状态（docs/ARCHITECTURE.md §6.2 第 3 条）。
+     */
+    public data class SetupRequired(
+        public val customTokenRequired: Boolean,
+        public val firstSetup: Boolean,
+    ) : SessionState
 
     /**
      * 会话可用。

@@ -83,6 +83,16 @@ public interface AuthApi {
     @ResponseEnvelope(EnvelopeKind.None)
     @GET("/api/webui/setup/status")
     public suspend fun setupStatus(): ApiResult<SetupStatusDto>
+
+    /**
+     * 标记首次配置已完成（`POST /api/webui/setup/complete`），需鉴权。
+     *
+     * 只写 `first_setup_completed`，不改变令牌来源；临时令牌未更换时完成首次配置后握手仍进入
+     * `SetupRequired`（docs/ARCHITECTURE.md §6.2 第 3 条）。
+     */
+    @ResponseEnvelope(EnvelopeKind.Success)
+    @POST("/api/webui/setup/complete")
+    public suspend fun completeSetup(): ApiResult<MessageResponseDto>
 }
 
 /**

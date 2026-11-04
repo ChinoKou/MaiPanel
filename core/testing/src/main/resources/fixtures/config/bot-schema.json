@@ -1,0 +1,280 @@
+{
+  "success": true,
+  "message": null,
+  "schema": {
+    "className": "Config",
+    "classDoc": "主配置类",
+    "fields": [
+      {
+        "name": "bot",
+        "type": "object",
+        "label": {
+          "zh_CN": "基础",
+          "en_US": "Basic",
+          "ja_JP": "基礎"
+        },
+        "description": "机器人配置类",
+        "required": false,
+        "default": {}
+      },
+      {
+        "name": "personality",
+        "type": "object",
+        "label": {
+          "zh_CN": "人格",
+          "en_US": "Personality",
+          "ja_JP": "人格"
+        },
+        "description": "人格配置类",
+        "required": false,
+        "default": {}
+      }
+    ],
+    "nested": {
+      "bot": {
+        "className": "BotConfig",
+        "classDoc": "机器人配置类",
+        "uiLabel": "基础",
+        "uiOrder": 10,
+        "fields": [
+          {
+            "name": "platform",
+            "type": "string",
+            "label": {
+              "zh_CN": "备用主平台",
+              "en_US": "Fallback primary platform",
+              "ja_JP": "予備のメインプラットフォーム"
+            },
+            "description": "适配器没有上报身份时使用的备用主平台，例如 qq。",
+            "required": false,
+            "default": "",
+            "x-widget": "input",
+            "x-layout": "inline-right",
+            "x-input-width": "12rem",
+            "x-row": "bot-platform-account"
+          },
+          {
+            "name": "qq_account",
+            "type": "string",
+            "label": {
+              "zh_CN": "备用 QQ 账号",
+              "en_US": "Fallback QQ account",
+              "ja_JP": "予備の QQ アカウント"
+            },
+            "description": "适配器没有上报 QQ 身份时使用的备用账号 ID。",
+            "required": false,
+            "default": "",
+            "x-widget": "input",
+            "x-layout": "inline-right",
+            "x-input-width": "12rem",
+            "x-row": "bot-platform-account"
+          },
+          {
+            "name": "platforms",
+            "type": "array",
+            "label": {
+              "zh_CN": "其他备用平台",
+              "en_US": "Other fallback platforms",
+              "ja_JP": "その他の予備プラットフォーム"
+            },
+            "description": "其他平台的备用账号，格式为 platform:账号。",
+            "required": false,
+            "items": {
+              "type": "string"
+            },
+            "x-widget": "custom"
+          },
+          {
+            "name": "nickname",
+            "type": "string",
+            "label": {
+              "zh_CN": "机器人昵称",
+              "en_US": "Bot nickname",
+              "ja_JP": "ボットのニックネーム"
+            },
+            "description": "麦麦显示和自称时使用的名字。",
+            "required": false,
+            "default": "麦麦",
+            "x-widget": "input"
+          },
+          {
+            "name": "alias_names",
+            "type": "array",
+            "label": {
+              "zh_CN": "别名",
+              "en_US": "Aliases",
+              "ja_JP": "別名"
+            },
+            "description": "别人可能用来称呼麦麦的名字，用于辅助识别提及。",
+            "required": false,
+            "items": {
+              "type": "string"
+            },
+            "advanced": true,
+            "x-widget": "custom"
+          }
+        ],
+        "nested": {}
+      },
+      "personality": {
+        "className": "PersonalityConfig",
+        "classDoc": "人格配置类",
+        "uiParent": "bot",
+        "uiLabel": "人格",
+        "fields": [
+          {
+            "name": "profiles",
+            "type": "array",
+            "label": {
+              "zh_CN": "备选人设库",
+              "en_US": "Alternate personality profiles",
+              "ja_JP": "代替人設ライブラリ"
+            },
+            "description": "备选人设库，由 WebUI 保存与切换。",
+            "required": false,
+            "items": {
+              "type": "object"
+            },
+            "x-widget": "custom"
+          },
+          {
+            "name": "selected_profile",
+            "type": "string",
+            "label": {
+              "zh_CN": "当前编辑的人设",
+              "en_US": "Profile being edited",
+              "ja_JP": "編集中の人設"
+            },
+            "description": "当前编辑的人设名称，空字符串表示尚未存入人设库。",
+            "required": false,
+            "default": "",
+            "x-widget": "custom"
+          },
+          {
+            "name": "personality",
+            "type": "string",
+            "label": {
+              "zh_CN": "人格设定",
+              "en_US": "Personality",
+              "ja_JP": "人格設定"
+            },
+            "description": "麦麦的人格和身份设定。",
+            "required": false,
+            "default": "是女大学生，现在正在上网聊天。",
+            "x-widget": "textarea",
+            "x-textarea-min-height": "40",
+            "x-textarea-rows": 1,
+            "x-description-display": "icon"
+          },
+          {
+            "name": "behavior_style",
+            "type": "string",
+            "label": {
+              "zh_CN": "行为风格",
+              "en_US": "Behavior style",
+              "ja_JP": "行動スタイル"
+            },
+            "description": "Planner 使用的行动准则。",
+            "required": false,
+            "default": "一般不包容且善良。",
+            "x-widget": "textarea",
+            "x-textarea-rows": 1
+          },
+          {
+            "name": "reply_style",
+            "type": "string",
+            "label": {
+              "zh_CN": "表达风格",
+              "en_US": "Reply style",
+              "ja_JP": "返信スタイル"
+            },
+            "description": "麦麦平时说话的风格。",
+            "required": false,
+            "default": "你的风格平淡简短。",
+            "x-widget": "textarea",
+            "x-textarea-rows": 1
+          },
+          {
+            "name": "multiple_reply_style",
+            "type": "array",
+            "label": {
+              "zh_CN": "备用表达风格",
+              "en_US": "Alternate reply styles",
+              "ja_JP": "代替返信スタイル"
+            },
+            "description": "备用说话风格；触发后只影响本次回复。",
+            "required": false,
+            "items": {
+              "type": "string"
+            },
+            "advanced": true,
+            "x-widget": "custom"
+          },
+          {
+            "name": "multiple_probability",
+            "type": "number",
+            "label": {
+              "zh_CN": "临时风格注入概率",
+              "en_US": "Temporary style injection chance",
+              "ja_JP": "一時スタイル注入確率"
+            },
+            "description": "备用表达风格的触发概率。",
+            "required": false,
+            "default": 0,
+            "minValue": 0,
+            "maxValue": 1,
+            "step": 0.05,
+            "advanced": true,
+            "x-widget": "slider"
+          }
+        ],
+        "nested": {
+          "profiles": {
+            "className": "PersonalityProfile",
+            "classDoc": "可手动切换的人设快照。",
+            "fields": [
+              {
+                "name": "name",
+                "type": "string",
+                "label": {
+                  "zh_CN": "人设名称",
+                  "en_US": "Profile name",
+                  "ja_JP": "人設名"
+                },
+                "description": "人设名称。",
+                "required": true
+              },
+              {
+                "name": "personality",
+                "type": "string",
+                "label": {
+                  "zh_CN": "人格设定",
+                  "en_US": "Personality",
+                  "ja_JP": "人格設定"
+                },
+                "description": "人格和身份设定。",
+                "required": true
+              },
+              {
+                "name": "multiple_probability",
+                "type": "number",
+                "label": {
+                  "zh_CN": "临时风格注入概率",
+                  "en_US": "Temporary style injection chance",
+                  "ja_JP": "一時スタイル注入確率"
+                },
+                "description": "备用表达风格触发概率。",
+                "required": false,
+                "default": 0,
+                "minValue": 0,
+                "maxValue": 1
+              }
+            ],
+            "nested": {}
+          }
+        }
+      }
+    },
+    "uiAdvanced": false
+  }
+}

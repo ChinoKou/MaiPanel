@@ -25,6 +25,7 @@ class AndroidFeatureConventionPlugin : Plugin<Project> {
                 add("implementation", project(":core:data"))
                 add("implementation", project(":core:session"))
                 add("implementation", project(":core:designsystem"))
+                add("implementation", project(":core:form"))
                 add("implementation", project(":core:ui"))
                 add("implementation", project(":core:navigation"))
                 add("implementation", library("androidx-hilt-lifecycle-viewmodel-compose"))

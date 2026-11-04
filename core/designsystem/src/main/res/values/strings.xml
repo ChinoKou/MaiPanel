@@ -6,6 +6,10 @@
     <string name="mai_secret_show">显示</string>
     <string name="mai_secret_hide">隐藏</string>
     <string name="mai_confirm_type_hint">输入“%1$s”确认</string>
+    <string name="mai_switch_on">开</string>
+    <string name="mai_switch_off">关</string>
+    <string name="mai_tags_add">添加标签</string>
+    <string name="mai_tags_remove">删除标签“%1$s”</string>
     <string name="mai_bottom_sheet_handle">展开或收起面板</string>
     <string name="mai_bottom_sheet_collapsed">已收起</string>
     <string name="mai_bottom_sheet_expanded">已展开</string>

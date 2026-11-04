@@ -179,7 +179,13 @@ class SessionControllerTest {
 
             environment.controller.connect()
 
-            assertEquals(SessionState.SetupRequired, environment.controller.state.value, "首次配置未完成时应发布 SetupRequired")
+            val state: SessionState.SetupRequired =
+                assertIs<SessionState.SetupRequired>(
+                    environment.controller.state.value,
+                    "首次配置未完成时应发布 SetupRequired",
+                )
+            assertTrue(state.customTokenRequired, "临时令牌需要设置自定义令牌")
+            assertTrue(state.firstSetup, "首次配置尚未完成")
         }
 
     @Test
@@ -202,7 +208,10 @@ class SessionControllerTest {
 
             environment.controller.connect()
 
-            assertEquals(SessionState.SetupRequired, environment.controller.state.value, "首次配置未完成时应发布 SetupRequired")
+            assertIs<SessionState.SetupRequired>(
+                environment.controller.state.value,
+                "首次配置未完成时应发布 SetupRequired",
+            )
             assertNotNull(environment.controller.activeSession.value, "SetupRequired 状态必须有活动会话供配置向导使用")
         }
 
@@ -756,14 +765,14 @@ class SessionControllerTest {
             val profile: BackendProfile = environment.seedProfile()
             environment.tokenVault.write(ref = profile.credential, secret = Secret.of(TOKEN))
             environment.controller.connect()
-            assertEquals(SessionState.SetupRequired, environment.controller.state.value, "前置状态应为 SetupRequired")
+            assertIs<SessionState.SetupRequired>(environment.controller.state.value, "前置状态应为 SetupRequired")
 
             val result: ApiResult<Unit> = environment.controller.resetSetup(resetToken = true)
 
             assertIs<ApiResult.Success<Unit>>(result, "重置成功且收到新令牌应返回成功")
             assertEquals(Secret.of(ISSUED_TOKEN), environment.tokenVault.read(profile.credential), "签发的令牌应写入 vault")
             assertEquals(Secret.of(ISSUED_TOKEN), environment.credentialCache.currentSecret(), "签发的令牌应立即生效")
-            assertEquals(SessionState.SetupRequired, environment.controller.state.value, "重置后应重新进入首次配置")
+            assertIs<SessionState.SetupRequired>(environment.controller.state.value, "重置后应重新进入首次配置")
         }
 
     @Test
@@ -796,7 +805,7 @@ class SessionControllerTest {
 
             assertIs<ApiResult.Success<Unit>>(result, "只重置配置状态应成功")
             assertEquals(Secret.of(TOKEN), environment.tokenVault.read(profile.credential), "不换令牌时凭证不变")
-            assertEquals(SessionState.SetupRequired, environment.controller.state.value, "重置后应重新进入首次配置")
+            assertIs<SessionState.SetupRequired>(environment.controller.state.value, "重置后应重新进入首次配置")
         }
 
     @Test
@@ -924,6 +933,76 @@ class SessionControllerTest {
             assertFailsWith<IllegalStateException> { environment.controller.resetSetup(resetToken = false) }
         }
 
+    @Test
+    fun completeSetupRequiresCustomToken() =
+        sessionTest { environment ->
+            environment.routeHandshake(setupStatus = SETUP_STATUS_CUSTOM_TOKEN)
+            environment.seedProfile()
+            environment.controller.connect()
+            assertIs<SessionState.SetupRequired>(environment.controller.state.value, "前置状态应为 SetupRequired")
+
+            assertFailsWith<IllegalStateException> { environment.controller.completeSetup() }
+
+            assertTrue(
+                environment.requests().none { request -> request.url.encodedPath == "/api/webui/setup/complete" },
+                "前置条件不满足时不应发出 setup/complete",
+            )
+        }
+
+    @Test
+    fun completeSetupReachesReadyWhenTokenConfigured() =
+        sessionTest { environment ->
+            environment.routeHealth()
+            environment.routeVersion()
+            environment.routeAuthCheck()
+            environment.routeSetupStatusSequence(
+                bodies = listOf(SETUP_STATUS_FIRST_CONFIGURED, Fixtures.read("auth", "setup-status-done")),
+            )
+            environment.routeCompleteSetup()
+            environment.seedProfile()
+            environment.controller.connect()
+            assertIs<SessionState.SetupRequired>(environment.controller.state.value, "前置状态应为 SetupRequired")
+
+            val result: ApiResult<Unit> = environment.controller.completeSetup()
+
+            assertIs<ApiResult.Success<Unit>>(result, "完成首次配置后应返回成功")
+            assertEquals(
+                SessionState.Ready(compatibility = CoreSupport.Supported),
+                environment.controller.state.value,
+                "令牌已配置时完成首次配置应进入 Ready",
+            )
+            assertTrue(
+                environment.requests().any { request ->
+                    request.method == "POST" && request.url.encodedPath == "/api/webui/setup/complete"
+                },
+                "完成首次配置应发出 setup/complete",
+            )
+        }
+
+    @Test
+    fun completeSetupStaysSetupRequiredWhenTokenTemporary() =
+        sessionTest { environment ->
+            environment.routeHealth()
+            environment.routeVersion()
+            environment.routeAuthCheck()
+            environment.routeSetupStatusSequence(
+                bodies = listOf(SETUP_STATUS_FIRST_CONFIGURED, SETUP_STATUS_DONE_CUSTOM_TOKEN),
+            )
+            environment.routeCompleteSetup()
+            environment.seedProfile()
+            environment.controller.connect()
+
+            assertIs<ApiResult.Success<Unit>>(environment.controller.completeSetup())
+
+            val state: SessionState.SetupRequired =
+                assertIs<SessionState.SetupRequired>(
+                    environment.controller.state.value,
+                    "临时令牌未更换时完成首次配置不改变状态",
+                )
+            assertTrue(state.customTokenRequired, "临时令牌仍需要设置自定义令牌")
+            assertFalse(state.firstSetup, "首次配置已标记完成")
+        }
+
     private fun sessionTest(block: suspend TestScope.(TestSessionEnvironment) -> Unit) =
         runTest {
             val environment: TestSessionEnvironment = TestSessionEnvironment(this)
@@ -941,5 +1020,12 @@ class SessionControllerTest {
         private const val ISSUED_TOKEN: String = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
         private const val REGENERATED_TOKEN: String =
             "3f9c1d7a52b84e60a1c9d3f70b26e85c4d18a7f902b6e3c5a01d8f47b29e63c0"
+
+        private const val SETUP_STATUS_CUSTOM_TOKEN: String =
+            """{"is_first_setup": true, "token_source": "temporary", "requires_custom_token": true}"""
+        private const val SETUP_STATUS_FIRST_CONFIGURED: String =
+            """{"is_first_setup": true, "token_source": "configured", "requires_custom_token": false}"""
+        private const val SETUP_STATUS_DONE_CUSTOM_TOKEN: String =
+            """{"is_first_setup": false, "token_source": "temporary", "requires_custom_token": true}"""
     }
 }

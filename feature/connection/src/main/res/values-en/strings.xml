@@ -31,8 +31,6 @@
     <string name="connection_gate_not_maibot_body">The service at this address is not a MaiBot WebUI. Check the address and port.</string>
     <string name="connection_gate_incompatible_title">Unsupported server version</string>
     <string name="connection_gate_incompatible_body">The server version %1$s is below the minimum supported version %2$s. This client has been verified up to %3$s.</string>
-    <string name="connection_gate_setup_required_title">First setup required</string>
-    <string name="connection_gate_setup_required_body">The first setup wizard arrives in a later version. You can retry the connection now.</string>
     <string name="connection_gate_ready_title">Instance connected</string>
     <string name="connection_gate_ready_body">The server version is within the supported range.</string>
     <string name="connection_gate_ready_unverified">The server version is not verified</string>
@@ -124,4 +122,48 @@
     <string name="connection_credential_body">Save this token now. It cannot be viewed again after closing.</string>
     <string name="connection_credential_copy">Copy</string>
     <string name="connection_credential_saved">Saved</string>
+
+    <string name="connection_setup_step_token">Set the access token</string>
+    <string name="connection_setup_step_bot">Bot details and personality</string>
+    <string name="connection_setup_step_models">Model providers and models</string>
+    <string name="connection_setup_step_indicator">Step %1$d of %2$d</string>
+    <string name="connection_setup_next">Next</string>
+    <string name="connection_setup_finish">Finish</string>
+    <string name="connection_setup_skip">Skip</string>
+    <string name="connection_setup_token_hint">This instance uses a temporary access token. Set a custom token to continue.</string>
+    <string name="connection_setup_token_label">New access token</string>
+    <string name="connection_setup_validation_failed">Fix the highlighted fields first.</string>
+    <string name="connection_setup_bot_section">Bot details</string>
+    <string name="connection_setup_personality_section">Personality</string>
+    <string name="connection_setup_draft_title">Unsaved draft found</string>
+    <string name="connection_setup_keep_draft">Keep draft</string>
+    <string name="connection_setup_diff_title">Server configuration changed</string>
+    <string name="connection_setup_diff_confirm">Save anyway</string>
+    <string name="connection_setup_diff_summary">The configuration re-read before saving differs from the values loaded on this page. Saving anyway overwrites those changes with the current input.</string>
+    <string name="connection_setup_saved_not_applied">The model configuration was saved but is not active yet.</string>
+    <string name="connection_setup_saved_not_applied_confirm">Got it, finish setup</string>
+    <string name="connection_setup_provider_template">Provider template</string>
+    <string name="connection_setup_provider_name">Provider name</string>
+    <string name="connection_setup_base_url">Base URL</string>
+    <string name="connection_setup_api_key">API key</string>
+    <string name="connection_setup_api_key_hint">Leave empty to reuse the saved key</string>
+    <string name="connection_setup_existing_provider">A provider with this name exists. Leaving the key empty reuses its saved key and authentication.</string>
+    <string name="connection_setup_fetch_models">Fetch model list</string>
+    <string name="connection_setup_models_loading">Fetching the model list</string>
+    <plurals name="connection_setup_models_loaded">
+        <item quantity="one">%1$d model fetched</item>
+        <item quantity="other">%1$d models fetched</item>
+    </plurals>
+    <string name="connection_setup_models_failed">Cannot fetch the model list. Enter model identifiers manually.</string>
+    <string name="connection_setup_planner_model">planner model identifier</string>
+    <string name="connection_setup_replyer_model">replyer model identifier</string>
+    <string name="connection_setup_diff_label_template">Template</string>
+    <string name="connection_setup_diff_label_provider_name">Provider name</string>
+    <string name="connection_setup_diff_label_base_url">Base URL</string>
+    <string name="connection_setup_diff_label_planner_model">planner model</string>
+    <string name="connection_setup_diff_label_replyer_model">replyer model</string>
+    <string name="connection_setup_diff_label_provider_list">Provider list</string>
+    <string name="connection_setup_diff_label_model_list">Model list</string>
+    <string name="connection_setup_diff_label_task_config">Task assignment</string>
+    <string name="connection_setup_diff_label_model_config">Model configuration</string>
 </resources>

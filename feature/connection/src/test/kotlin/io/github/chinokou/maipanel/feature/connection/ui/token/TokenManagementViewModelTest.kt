@@ -8,6 +8,7 @@ import io.github.chinokou.maipanel.core.data.profile.BackendProfile
 import io.github.chinokou.maipanel.core.security.Secret
 import io.github.chinokou.maipanel.core.session.SessionState
 import io.github.chinokou.maipanel.core.testing.Fixtures
+import io.github.chinokou.maipanel.core.testing.InMemoryDraftStore
 import io.github.chinokou.maipanel.core.testing.MainDispatcherRule
 import io.github.chinokou.maipanel.core.testing.TestSessionEnvironment
 import io.github.chinokou.maipanel.core.ui.state.SubmitState
@@ -159,7 +160,10 @@ class TokenManagementViewModelTest {
                 environment.routeResetSetup(issuedToken = ISSUED_TOKEN)
                 environment.seedProfile()
                 environment.controller.connect()
-                assertEquals(SessionState.SetupRequired, environment.controller.state.value, "前置状态应为 SetupRequired")
+                assertIs<SessionState.SetupRequired>(
+                    environment.controller.state.value,
+                    "前置状态应为 SetupRequired",
+                )
                 val viewModel = newViewModel(environment)
 
                 viewModel.state.test {
@@ -241,7 +245,13 @@ class TokenManagementViewModelTest {
     private fun newViewModel(environment: TestSessionEnvironment): TokenManagementViewModel =
         TokenManagementViewModel(
             tokenRepository = TokenRepository(environment.controller),
-            profileRepository = ProfileRepository(profileStore = environment.profileStore, sessionController = environment.controller),
+            profileRepository =
+                ProfileRepository(
+                    profileStore = environment.profileStore,
+                    sessionController = environment.controller,
+                    draftStore = InMemoryDraftStore(),
+                    logger = environment.logger,
+                ),
         )
 
     private suspend fun ReceiveTurbine<TokenManagementUiState>.awaitTokenState(

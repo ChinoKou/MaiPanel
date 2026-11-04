@@ -7,6 +7,7 @@ import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
 import io.github.chinokou.maipanel.core.common.coroutines.AppDispatchers
 import io.github.chinokou.maipanel.core.common.logging.Logger
+import io.github.chinokou.maipanel.core.data.draft.DraftStore
 import io.github.chinokou.maipanel.core.data.profile.ProfileStore
 import io.github.chinokou.maipanel.core.navigation.EntryInstaller
 import io.github.chinokou.maipanel.core.network.endpoint.CertificateProbe
@@ -16,6 +17,7 @@ import io.github.chinokou.maipanel.core.session.SessionController
 import io.github.chinokou.maipanel.feature.connection.domain.ConnectionTester
 import io.github.chinokou.maipanel.feature.connection.domain.ProfileRepository
 import io.github.chinokou.maipanel.feature.connection.domain.TokenRepository
+import io.github.chinokou.maipanel.feature.connection.domain.setup.SetupRepository
 import io.github.chinokou.maipanel.feature.connection.navigation.connectionEntries
 import javax.inject.Singleton
 
@@ -40,7 +42,15 @@ internal object ConnectionModule {
     fun profileRepository(
         profileStore: ProfileStore,
         sessionController: SessionController,
-    ): ProfileRepository = ProfileRepository(profileStore = profileStore, sessionController = sessionController)
+        draftStore: DraftStore,
+        logger: Logger,
+    ): ProfileRepository =
+        ProfileRepository(
+            profileStore = profileStore,
+            sessionController = sessionController,
+            draftStore = draftStore,
+            logger = logger,
+        )
 
     /** 证书探测。 */
     @Provides
@@ -63,6 +73,14 @@ internal object ConnectionModule {
             certificateProbe = certificateProbe,
             localNetworkGate = localNetworkGate,
         )
+
+    /** 首次配置向导的领域入口。 */
+    @Provides
+    @Singleton
+    fun setupRepository(
+        sessionController: SessionController,
+        profileStore: ProfileStore,
+    ): SetupRepository = SetupRepository(sessionController = sessionController, profileStore = profileStore)
 
     /** 访问令牌管理的领域入口。 */
     @Provides

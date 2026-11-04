@@ -1,5 +1,7 @@
 package io.github.chinokou.maipanel.feature.connection.domain
 
+import io.github.chinokou.maipanel.core.common.logging.Logger
+import io.github.chinokou.maipanel.core.data.draft.DraftStore
 import io.github.chinokou.maipanel.core.data.profile.BackendProfile
 import io.github.chinokou.maipanel.core.data.profile.ProfileId
 import io.github.chinokou.maipanel.core.data.profile.ProfileStore
@@ -9,17 +11,21 @@ import io.github.chinokou.maipanel.core.security.CredentialRef
 import io.github.chinokou.maipanel.core.session.SessionController
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import java.io.IOException
 import java.util.UUID
 
 /**
  * 实例档案的领域入口（docs/ARCHITECTURE.md §6.1、§8）。
  *
  * 只读取与写入档案，不持有会话：切换与删除经 [SessionController] 完成。本机数据写入的 `IOException`
- * 原样向上传递，由 ViewModel 显示为"本机数据写入失败"并保留页面上的输入。
+ * 原样向上传递，由 ViewModel 显示为"本机数据写入失败"并保留页面上的输入。删除实例时在会话与档案
+ * 删除之后清理该实例的编辑器草稿，清理失败只记日志（与凭证条目的删除一致）。
  */
 internal class ProfileRepository(
     private val profileStore: ProfileStore,
     private val sessionController: SessionController,
+    private val draftStore: DraftStore,
+    private val logger: Logger,
 ) {
     /** 全部实例档案，按写入顺序；排序由界面层按显示名完成。 */
     val profiles: Flow<List<BackendProfile>> = profileStore.profiles
@@ -67,9 +73,15 @@ internal class ProfileRepository(
         return profile
     }
 
-    /** 删除实例档案；删除当前实例时由 [SessionController] 关闭会话并发布 `NoProfile`。 */
+    /** 删除实例档案；删除当前实例时由 [SessionController] 关闭会话并发布 `NoProfile`，随后清理草稿。 */
     suspend fun delete(id: ProfileId) {
         sessionController.deleteProfile(id)
+        try {
+            draftStore.deleteAll(id)
+        } catch (error: IOException) {
+            // 草稿清理失败不影响已完成的实例删除，残留草稿不会进入其他实例。
+            logger.error("删除实例的草稿失败", error)
+        }
     }
 
     /** 切换当前实例。 */

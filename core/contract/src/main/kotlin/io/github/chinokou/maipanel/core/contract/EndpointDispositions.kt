@@ -88,6 +88,11 @@ public object EndpointDispositions {
                 disposition = EndpointDisposition.Typed,
             ),
             DispositionEntry(
+                method = EndpointMethod.POST,
+                pathTemplate = "/api/webui/setup/complete",
+                disposition = EndpointDisposition.Typed,
+            ),
+            DispositionEntry(
                 method = EndpointMethod.GET,
                 pathTemplate = "/api/webui/setup/status",
                 disposition = EndpointDisposition.Typed,
@@ -99,6 +104,44 @@ public object EndpointDispositions {
             ),
         )
 
+    private val config: List<DispositionEntry> =
+        listOf(
+            DispositionEntry(
+                method = EndpointMethod.GET,
+                pathTemplate = "/api/webui/config/bot",
+                disposition = EndpointDisposition.Typed,
+            ),
+            DispositionEntry(
+                method = EndpointMethod.POST,
+                pathTemplate = "/api/webui/config/bot/section/{section_name}",
+                disposition = EndpointDisposition.Typed,
+            ),
+            DispositionEntry(
+                method = EndpointMethod.GET,
+                pathTemplate = "/api/webui/config/model",
+                disposition = EndpointDisposition.Typed,
+            ),
+            DispositionEntry(
+                method = EndpointMethod.POST,
+                pathTemplate = "/api/webui/config/model",
+                disposition = EndpointDisposition.Typed,
+            ),
+            DispositionEntry(
+                method = EndpointMethod.GET,
+                pathTemplate = "/api/webui/config/schema/bot",
+                disposition = EndpointDisposition.Typed,
+            ),
+        )
+
+    private val models: List<DispositionEntry> =
+        listOf(
+            DispositionEntry(
+                method = EndpointMethod.GET,
+                pathTemplate = "/api/webui/models/list-by-url",
+                disposition = EndpointDisposition.Typed,
+            ),
+        )
+
     /** 全部领域登记的依次连接结果。 */
-    public val entries: List<DispositionEntry> = assetsStatisticsPage + auth
+    public val entries: List<DispositionEntry> = assetsStatisticsPage + auth + config + models
 }

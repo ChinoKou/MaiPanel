@@ -32,8 +32,13 @@ import io.github.chinokou.maipanel.core.designsystem.component.MaiProgress
 import io.github.chinokou.maipanel.core.designsystem.component.MaiScaffold
 import io.github.chinokou.maipanel.core.designsystem.component.MaiSecretField
 import io.github.chinokou.maipanel.core.designsystem.component.MaiSection
+import io.github.chinokou.maipanel.core.designsystem.component.MaiSelectField
+import io.github.chinokou.maipanel.core.designsystem.component.MaiSelectOption
+import io.github.chinokou.maipanel.core.designsystem.component.MaiSlider
 import io.github.chinokou.maipanel.core.designsystem.component.MaiStatus
 import io.github.chinokou.maipanel.core.designsystem.component.MaiStatusPill
+import io.github.chinokou.maipanel.core.designsystem.component.MaiSwitch
+import io.github.chinokou.maipanel.core.designsystem.component.MaiTagsField
 import io.github.chinokou.maipanel.core.designsystem.component.MaiText
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTextField
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTextTone
@@ -182,6 +187,51 @@ internal fun ComponentShowcase() {
                     MaiTextField(value = "默认内容", onValueChange = {}, label = "名称")
                     MaiNumberField(value = "-42", onValueChange = {}, label = "偏移量")
                     MaiSecretField(state = rememberTextFieldState(initialText = "hunter2"), label = "访问令牌")
+                }
+            }
+
+            MaiSection(title = "选择与开关") {
+                Column(verticalArrangement = Arrangement.spacedBy(MaiSpacing.field)) {
+                    MaiSwitch(checked = true, onCheckedChange = {}, label = "启用自动保存")
+                    MaiSwitch(checked = false, onCheckedChange = {}, label = "启用通知")
+                    MaiSwitch(checked = true, onCheckedChange = {}, label = "不可用开关", enabled = false)
+                    MaiSelectField(
+                        options =
+                            listOf(
+                                MaiSelectOption(id = "openai", label = "OpenAI", description = "兼容 OpenAI 接口"),
+                                MaiSelectOption(id = "gemini", label = "Gemini", description = "Google Gemini 接口"),
+                                MaiSelectOption(id = "custom", label = "自定义", enabled = false),
+                            ),
+                        selectedId = "openai",
+                        onSelect = {},
+                        label = "客户端类型",
+                    )
+                }
+            }
+
+            MaiSection(title = "滑块与标签") {
+                Column(verticalArrangement = Arrangement.spacedBy(MaiSpacing.field)) {
+                    MaiSlider(
+                        value = 0.7f,
+                        onValueChange = {},
+                        range = 0f..2f,
+                        steps = 19,
+                        label = "温度",
+                        valueText = "0.70",
+                    )
+                    MaiSlider(
+                        value = 2f,
+                        onValueChange = {},
+                        range = 0f..4f,
+                        steps = 3,
+                        label = "重试次数",
+                        valueText = "2",
+                    )
+                    MaiTagsField(
+                        values = listOf("maibot", "chat", "生产环境"),
+                        onValuesChange = {},
+                        label = "关键词",
+                    )
                 }
             }
 

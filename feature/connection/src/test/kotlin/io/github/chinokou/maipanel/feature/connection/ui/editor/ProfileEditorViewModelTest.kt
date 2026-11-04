@@ -15,6 +15,7 @@ import io.github.chinokou.maipanel.core.session.SessionState
 import io.github.chinokou.maipanel.core.testing.FakeMaiBotServer
 import io.github.chinokou.maipanel.core.testing.FakeResponse
 import io.github.chinokou.maipanel.core.testing.Fixtures
+import io.github.chinokou.maipanel.core.testing.InMemoryDraftStore
 import io.github.chinokou.maipanel.core.testing.MainDispatcherRule
 import io.github.chinokou.maipanel.core.testing.TestSessionEnvironment
 import io.github.chinokou.maipanel.core.ui.state.SubmitState
@@ -375,7 +376,13 @@ class ProfileEditorViewModelTest {
         profileId: String?,
     ): ProfileEditorViewModel =
         ProfileEditorViewModel(
-            profileRepository = ProfileRepository(profileStore = environment.profileStore, sessionController = environment.controller),
+            profileRepository =
+                ProfileRepository(
+                    profileStore = environment.profileStore,
+                    sessionController = environment.controller,
+                    draftStore = InMemoryDraftStore(),
+                    logger = environment.logger,
+                ),
             connectionTester =
                 ConnectionTester(
                     sessionFactory = environment.sessionFactory,

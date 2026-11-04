@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="form_advanced_more">更多</string>
+    <string name="form_advanced_less">收起</string>
+    <string name="form_password_modified">已修改</string>
+    <string name="form_error_required">必填</string>
+    <string name="form_error_minimum">不能小于 %1$s</string>
+    <string name="form_error_maximum">不能大于 %1$s</string>
+    <string name="form_error_integer">必须是整数</string>
+    <string name="form_error_number">不是有效的数字：%1$s</string>
+    <string name="form_error_options">必须是选项之一：%1$s</string>
+    <string name="form_error_step">必须是步长 %1$s 的整数倍</string>
+    <string name="form_error_talk_time">格式必须是 HH:MM-HH:MM</string>
+    <string name="form_error_json">JSON 格式错误：%1$s</string>
+    <string name="form_diff_baseline">基线：%1$s</string>
+    <string name="form_diff_current">当前：%1$s</string>
+    <string name="form_diff_server">服务端当前值：%1$s</string>
+    <string name="form_diff_saved_value">已保存的值</string>
+    <string name="form_diff_new_value">新的值</string>
+</resources>

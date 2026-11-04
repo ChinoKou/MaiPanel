@@ -5,6 +5,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasSetTextAction
@@ -47,5 +50,23 @@ class MaiTextFieldTest {
         composeRule.waitForIdle()
         assertEquals("新名称", value)
         composeRule.onNodeWithTag("mai-text-field").assertTextContains("新名称")
+    }
+
+    @Test
+    fun errorTextIsAnnouncedByLiveRegion() {
+        composeRule.setContent {
+            MaiTheme {
+                MaiTextField(
+                    value = "",
+                    onValueChange = {},
+                    label = "实例名称",
+                    errorText = "必填",
+                )
+            }
+        }
+
+        composeRule
+            .onNodeWithText("必填", useUnmergedTree = true)
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
     }
 }

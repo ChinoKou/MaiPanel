@@ -12,6 +12,7 @@ import io.github.chinokou.maipanel.core.network.pipeline.AuthEventInterceptor
 import io.github.chinokou.maipanel.core.network.pipeline.CONNECT_TIMEOUT
 import io.github.chinokou.maipanel.core.network.pipeline.IssuedCookieInterceptor
 import io.github.chinokou.maipanel.core.network.pipeline.READ_TIMEOUT
+import io.github.chinokou.maipanel.core.network.pipeline.SecretQueryConverterFactory
 import io.github.chinokou.maipanel.core.network.pipeline.SessionHeadersInterceptor
 import io.github.chinokou.maipanel.core.network.pipeline.WRITE_TIMEOUT
 import okhttp3.ConnectionPool
@@ -94,6 +95,7 @@ public class BackendSessionFactory(
                 .baseUrl(baseUrl(endpoint))
                 .client(client)
                 .addConverterFactory(ContractJson.asConverterFactory(JSON_MEDIA_TYPE))
+                .addConverterFactory(SecretQueryConverterFactory())
                 .addCallAdapterFactory(ApiResultCallAdapterFactory(logger, clock))
                 .build()
         return BackendSessionImpl(

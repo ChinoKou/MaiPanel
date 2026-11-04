@@ -25,7 +25,7 @@ import io.github.chinokou.maipanel.feature.connection.ui.status.UnreachableStatu
 /**
  * 连接状态页（docs/ARCHITECTURE.md §10.1）。
  *
- * 按会话状态显示说明页、登录页或首次配置的占位说明；登录与向导页由调用方以槽传入，页面本身保持无状态，
+ * 按会话状态显示说明页、登录页或首次配置向导；登录与向导页由调用方以槽传入，页面本身保持无状态，
  * 便于测试与预览直接传入 `UiState`。
  *
  * @param state 页面状态。
@@ -35,7 +35,7 @@ import io.github.chinokou.maipanel.feature.connection.ui.status.UnreachableStatu
  * @param onOpenProfileList 打开实例列表。
  * @param onOpenProfileSwitcher 打开实例切换面板。
  * @param loginContent 登录页内容。
- * @param setupRequiredContent 首次配置的占位说明。
+ * @param setupRequiredContent 首次配置向导的内容。
  * @param modifier 修饰符。
  */
 @Composable

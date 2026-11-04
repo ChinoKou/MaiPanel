@@ -1,0 +1,75 @@
+{
+  "success": true,
+  "config": {
+    "inner": {
+      "version": "1.3.19"
+    },
+    "web": {
+      "search": {
+        "enable": false
+      }
+    },
+    "api_providers": [
+      {
+        "name": "DeepSeek",
+        "base_url": "https://api.deepseek.com",
+        "client_type": "openai",
+        "api_key": "sk-deepseek-test",
+        "max_retry": 3,
+        "timeout": 120,
+        "retry_interval": 5
+      }
+    ],
+    "models": [
+      {
+        "model_identifier": "deepseek-chat",
+        "name": "deepseek-chat",
+        "api_provider": "DeepSeek",
+        "model_type": "llm",
+        "visual": false,
+        "extra_params": {}
+      },
+      {
+        "model_identifier": "deepseek-reasoner",
+        "name": "deepseek-reasoner",
+        "api_provider": "DeepSeek",
+        "model_type": "llm",
+        "visual": false,
+        "extra_params": {}
+      },
+      {
+        "model_identifier": "text-embedding-3-small",
+        "name": "text-embedding",
+        "api_provider": "DeepSeek",
+        "model_type": "embedding",
+        "visual": false,
+        "extra_params": {}
+      }
+    ],
+    "model_task_config": {
+      "planner": {
+        "model_list": [
+          "deepseek-chat"
+        ]
+      },
+      "replyer": {
+        "model_list": [
+          "deepseek-reasoner"
+        ]
+      },
+      "embedding": {
+        "model_list": [
+          "text-embedding"
+        ]
+      },
+      "utils": {
+        "model_list": [
+          "deepseek-chat"
+        ]
+      },
+      "a_memorix": {
+        "model_list": []
+      }
+    }
+  }
+}

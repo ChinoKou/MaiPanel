@@ -18,6 +18,7 @@ import io.github.chinokou.maipanel.core.contract.auth.VerifyResponseDto
 import io.github.chinokou.maipanel.core.contract.auth.VersionCompatibilityDto
 import io.github.chinokou.maipanel.core.contract.auth.WEBUI_VERSION_QUERY
 import io.github.chinokou.maipanel.core.contract.auth.coreVersion
+import io.github.chinokou.maipanel.core.contract.auth.isCustomTokenRequired
 import io.github.chinokou.maipanel.core.contract.auth.isMaiBotWebUi
 import io.github.chinokou.maipanel.core.contract.auth.isSetupRequired
 import io.github.chinokou.maipanel.core.contract.compat.CoreCompatibility
@@ -138,7 +139,7 @@ public class SessionController(
 
     private val mutableState: MutableStateFlow<SessionState> = MutableStateFlow<SessionState>(SessionState.NoProfile)
 
-    /** 会话状态；状态转移只由本类执行（docs/ARCHITECTURE.md §6.2 第 3 条）。 */
+    /** 会话状态；状态转移只由本类执行（docs/ARCHITECTURE.md §6.2 第 4 条）。 */
     public val state: StateFlow<SessionState> = mutableState.asStateFlow()
 
     private val mutableActiveSession: MutableStateFlow<BackendSession?> = MutableStateFlow<BackendSession?>(null)
@@ -266,6 +267,34 @@ public class SessionController(
                     val saved: ApiError.Business? = saveStoredCredential(newToken, AUTH_REGENERATE_SUMMARY)
                     handshake(preserveCachedCredential = saved != null)
                     if (saved == null) ApiResult.Success(newToken) else ApiResult.Failure(saved)
+                }
+
+                is ApiResult.Failure -> {
+                    result
+                }
+            }
+        }
+
+    /**
+     * 标记首次配置已完成（docs/ARCHITECTURE.md §6.2、§6.3）。
+     *
+     * 前置条件：状态为 [SessionState.SetupRequired] 且 `customTokenRequired` 为 false；不满足时抛出
+     * [IllegalStateException]。成功后重新握手：首次配置已完成而令牌仍是临时值时进入
+     * `customTokenRequired = true` 的 [SessionState.SetupRequired]，仍是临时令牌的实例不能进入 `Ready`。
+     */
+    public suspend fun completeSetup(): ApiResult<Unit> =
+        mutex.withLock {
+            val current: SessionState = mutableState.value
+            check(
+                current is SessionState.SetupRequired && !current.customTokenRequired,
+            ) {
+                "完成首次配置要求状态为 SetupRequired 且不需要自定义令牌：当前状态 $current"
+            }
+            val api: AuthApi = authenticatedApi()
+            when (val result: ApiResult<MessageResponseDto> = api.completeSetup()) {
+                is ApiResult.Success -> {
+                    handshake()
+                    ApiResult.Success(Unit)
                 }
 
                 is ApiResult.Failure -> {
@@ -469,20 +498,25 @@ public class SessionController(
             return
         }
 
-        val setupRequired: Boolean =
-            when (val setupStatus: ApiResult<SetupStatusDto> = api.setupStatus()) {
+        val setupStatus: SetupStatusDto =
+            when (val result: ApiResult<SetupStatusDto> = api.setupStatus()) {
                 is ApiResult.Failure -> {
-                    failHandshake(profile = profile, session = session, error = setupStatus.error)
+                    failHandshake(profile = profile, session = session, error = result.error)
                     return
                 }
 
                 is ApiResult.Success -> {
-                    setupStatus.value.isSetupRequired()
+                    result.value
                 }
             }
         adoptSession(session)
-        if (setupRequired) {
-            transitionTo(SessionState.SetupRequired)
+        if (setupStatus.isSetupRequired()) {
+            transitionTo(
+                SessionState.SetupRequired(
+                    customTokenRequired = setupStatus.isCustomTokenRequired(),
+                    firstSetup = setupStatus.isFirstSetup,
+                ),
+            )
         } else {
             transitionTo(SessionState.Ready(compatibility = support))
         }
@@ -624,7 +658,7 @@ public class SessionController(
 
     /**
      * 删除当前实例：有活动会话先做不发状态事件的内部登出，随后删除凭证与档案，由 [handshake] 发布
-     * [SessionState.NoProfile]（docs/ARCHITECTURE.md §6.2 第 4 条）。
+     * [SessionState.NoProfile]（docs/ARCHITECTURE.md §6.2 第 6 条）。
      */
     private suspend fun deleteCurrentProfile(profile: BackendProfile) {
         val session: BackendSession? = mutableActiveSession.value
@@ -722,7 +756,7 @@ public class SessionController(
 
     private fun SessionState.requiresSession(): Boolean =
         when (this) {
-            is SessionState.NeedsLogin, is SessionState.Ready, SessionState.SetupRequired -> true
+            is SessionState.NeedsLogin, is SessionState.Ready, is SessionState.SetupRequired -> true
 
             SessionState.NoProfile,
             SessionState.Connecting,

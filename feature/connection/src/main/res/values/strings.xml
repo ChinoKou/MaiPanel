@@ -31,8 +31,6 @@
     <string name="connection_gate_not_maibot_body">该地址返回的服务身份与 MaiBot WebUI 不符。确认地址与端口。</string>
     <string name="connection_gate_incompatible_title">服务端版本不受支持</string>
     <string name="connection_gate_incompatible_body">服务端版本 %1$s 低于支持的最低版本 %2$s。客户端已验证到 %3$s。</string>
-    <string name="connection_gate_setup_required_title">需要完成首次配置</string>
-    <string name="connection_gate_setup_required_body">首次配置向导在后续版本提供。可以先重试连接。</string>
     <string name="connection_gate_ready_title">实例已连接</string>
     <string name="connection_gate_ready_body">服务端版本在支持范围内。</string>
     <string name="connection_gate_ready_unverified">服务端版本未经验证</string>
@@ -124,4 +122,47 @@
     <string name="connection_credential_body">请立即妥善保存这个令牌。关闭后无法再次查看。</string>
     <string name="connection_credential_copy">复制</string>
     <string name="connection_credential_saved">已保存</string>
+
+    <string name="connection_setup_step_token">设置访问令牌</string>
+    <string name="connection_setup_step_bot">Bot 资料与人格</string>
+    <string name="connection_setup_step_models">模型提供商与模型</string>
+    <string name="connection_setup_step_indicator">第 %1$d 步，共 %2$d 步</string>
+    <string name="connection_setup_next">下一步</string>
+    <string name="connection_setup_finish">完成</string>
+    <string name="connection_setup_skip">跳过</string>
+    <string name="connection_setup_token_hint">当前实例使用临时访问令牌。设置自定义令牌后继续。</string>
+    <string name="connection_setup_token_label">新的访问令牌</string>
+    <string name="connection_setup_validation_failed">请先修正标红的字段。</string>
+    <string name="connection_setup_bot_section">Bot 资料</string>
+    <string name="connection_setup_personality_section">人格</string>
+    <string name="connection_setup_draft_title">发现未保存的草稿</string>
+    <string name="connection_setup_keep_draft">保留草稿</string>
+    <string name="connection_setup_diff_title">服务端配置已变化</string>
+    <string name="connection_setup_diff_confirm">继续保存</string>
+    <string name="connection_setup_diff_summary">保存前重新读取的配置与打开页面时不同；继续保存会用当前填写的内容覆盖这些变化。</string>
+    <string name="connection_setup_saved_not_applied">模型配置已保存，运行时尚未生效。</string>
+    <string name="connection_setup_saved_not_applied_confirm">已知晓，完成配置</string>
+    <string name="connection_setup_provider_template">提供商模板</string>
+    <string name="connection_setup_provider_name">提供商名称</string>
+    <string name="connection_setup_base_url">基础地址</string>
+    <string name="connection_setup_api_key">API Key</string>
+    <string name="connection_setup_api_key_hint">留空表示复用已保存的密钥</string>
+    <string name="connection_setup_existing_provider">该名称已有保存的提供商；留空密钥会复用已保存的值与鉴权配置。</string>
+    <string name="connection_setup_fetch_models">获取模型列表</string>
+    <string name="connection_setup_models_loading">正在获取模型列表</string>
+    <plurals name="connection_setup_models_loaded">
+        <item quantity="other">已获取 %1$d 个模型</item>
+    </plurals>
+    <string name="connection_setup_models_failed">无法获取模型列表，请手动填写模型标识符。</string>
+    <string name="connection_setup_planner_model">planner 模型标识符</string>
+    <string name="connection_setup_replyer_model">replyer 模型标识符</string>
+    <string name="connection_setup_diff_label_template">模板</string>
+    <string name="connection_setup_diff_label_provider_name">提供商名称</string>
+    <string name="connection_setup_diff_label_base_url">基础地址</string>
+    <string name="connection_setup_diff_label_planner_model">planner 模型</string>
+    <string name="connection_setup_diff_label_replyer_model">replyer 模型</string>
+    <string name="connection_setup_diff_label_provider_list">提供商列表</string>
+    <string name="connection_setup_diff_label_model_list">模型列表</string>
+    <string name="connection_setup_diff_label_task_config">任务分配</string>
+    <string name="connection_setup_diff_label_model_config">模型配置</string>
 </resources>

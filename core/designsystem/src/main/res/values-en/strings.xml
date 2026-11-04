@@ -6,6 +6,10 @@
     <string name="mai_secret_show">Show</string>
     <string name="mai_secret_hide">Hide</string>
     <string name="mai_confirm_type_hint">Type “%1$s” to confirm</string>
+    <string name="mai_switch_on">On</string>
+    <string name="mai_switch_off">Off</string>
+    <string name="mai_tags_add">Add tag</string>
+    <string name="mai_tags_remove">Remove tag “%1$s”</string>
     <string name="mai_bottom_sheet_handle">Expand or collapse the panel</string>
     <string name="mai_bottom_sheet_collapsed">Collapsed</string>
     <string name="mai_bottom_sheet_expanded">Expanded</string>

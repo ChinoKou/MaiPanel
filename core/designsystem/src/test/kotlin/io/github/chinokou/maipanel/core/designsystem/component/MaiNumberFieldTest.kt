@@ -39,4 +39,24 @@ class MaiNumberFieldTest {
         composeRule.waitForIdle()
         assertEquals("-123", value)
     }
+
+    @Test
+    fun decimalNumberFieldKeepsDecimalPoint() {
+        var value: String by mutableStateOf("")
+        composeRule.setContent {
+            MaiTheme {
+                MaiNumberField(
+                    value = value,
+                    onValueChange = { updated -> value = updated },
+                    label = "概率",
+                    modifier = Modifier.testTag("mai-number-field"),
+                    allowDecimal = true,
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("mai-number-field").performTextReplacement("0.35a")
+        composeRule.waitForIdle()
+        assertEquals("0.35", value)
+    }
 }

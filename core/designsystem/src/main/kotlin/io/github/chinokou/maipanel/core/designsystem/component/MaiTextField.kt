@@ -20,10 +20,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.editableText
 import androidx.compose.ui.semantics.inputText
 import androidx.compose.ui.semantics.isEditable
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setText
 import androidx.compose.ui.text.AnnotatedString
@@ -33,6 +35,23 @@ import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
 import io.github.chinokou.maipanel.core.designsystem.token.MaiShape
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
+
+/**
+ * 输入框下方的辅助或错误文字。
+ *
+ * 错误文字是动态出现的提示，用 live region 让读屏软件播报（docs/ARCHITECTURE.md §11.9 第 4 条）。
+ */
+@Composable
+internal fun MaiSupportText(
+    text: String,
+    live: Boolean,
+) {
+    MaiText(
+        text = text,
+        role = MaiTextRole.Caption,
+        modifier = if (live) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier,
+    )
+}
 
 /**
  * 文本输入：标签、辅助文字与错误文字。
@@ -69,7 +88,7 @@ public fun MaiTextField(
             if (support == null) {
                 null
             } else {
-                { MaiText(text = support, role = MaiTextRole.Caption) }
+                { MaiSupportText(text = support, live = errorText != null) }
             },
         keyboardOptions = keyboardOptions,
         shape = MaiShape.field,
@@ -106,14 +125,14 @@ public fun MaiTextField(
             if (support == null) {
                 null
             } else {
-                { MaiText(text = support, role = MaiTextRole.Caption) }
+                { MaiSupportText(text = support, live = errorText != null) }
             },
         shape = MaiShape.field,
     )
 }
 
 /**
- * 数字输入：只接受数字与正负号。
+ * 数字输入：只接受数字、正负号与小数点（[allowDecimal] 为 true 时）。
  *
  * @param value 当前文字。
  * @param onValueChange 文字变化回调，调用方收到的值已经过滤。
@@ -122,6 +141,7 @@ public fun MaiTextField(
  * @param helperText 辅助文字。
  * @param errorText 错误文字。
  * @param enabled 是否可用。
+ * @param allowDecimal 是否允许小数点；整数输入应为 false。
  */
 @Composable
 public fun MaiNumberField(
@@ -132,11 +152,16 @@ public fun MaiNumberField(
     helperText: String? = null,
     errorText: String? = null,
     enabled: Boolean = true,
+    allowDecimal: Boolean = false,
 ) {
     MaiTextField(
         value = value,
         onValueChange = { input ->
-            onValueChange(input.filter { character -> character.isDigit() || character == '+' || character == '-' })
+            onValueChange(
+                input.filter { character ->
+                    character.isDigit() || character == '+' || character == '-' || (allowDecimal && character == '.')
+                },
+            )
         },
         label = label,
         modifier = modifier,
@@ -232,7 +257,7 @@ internal fun MaiSecretFieldContent(
             if (errorText == null) {
                 null
             } else {
-                { MaiText(text = errorText, role = MaiTextRole.Caption) }
+                { MaiSupportText(text = errorText, live = true) }
             },
         textObfuscationMode =
             if (visible) {
