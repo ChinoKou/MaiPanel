@@ -108,7 +108,7 @@ Gradle 模块与目录一一对应：模块路径 `:a:b` 对应目录 `a/b/`，�
 | 模块 | 目录 | 类型 | 职责 |
 |---|---|---|---|
 | `:app` | `app/` | Android 应用 | 应用外壳、平台适配实现（`platform/*`）、依赖注入装配；唯一依赖全部 feature 的模块 |
-| `:core:common` | `core/common/` | JVM | `ApiResult` 家族、`Logger` 接口、协程调度器与 `Clock` 抽象、通用值类型；界面使用的平台能力接口（`platform` 包：解锁、应用锁可用性、应用语言），由 `:app` 的 `platform/*` 实现；`LinkOpener` 的接口也在这里定义，实现放在 `core:ui` |
+| `:core:common` | `core/common/` | JVM | `ApiResult` 家族、`Logger` 接口、协程调度器与 `Clock` 抽象、通用值类型、应用锁的锁定判定、单调时钟与应用版本值类型；界面使用的平台能力接口（`platform` 包：解锁、应用锁可用性、应用语言），由 `:app` 的 `platform/*` 实现；`LinkOpener` 的接口也在这里定义，实现放在 `core:ui` |
 | `:core:contract` | `core/contract/` | JVM | 按服务端领域分包的 DTO、Parser 与类型化声明（Api 接口可带 Retrofit 注解；`RealtimeEndpoint`、`StreamEndpoint`、`TransferEndpoint`、`ImageEndpoint`）、WebSocket 帧与事件类型、请求参数的客户端预设（如模型提供商模板）；`generated/Endpoints.kt`、`EndpointDispositions.kt`、`compat/CoreCompatibility.kt` |
 | `:core:security` | `core/security/` | JVM | `Secret`（含 `@ExposedSecretApi` 准入注解与 JSON 序列化器）、`CredentialRef`、`TokenVault` 接口 |
 | `:core:network` | `core/network/` | JVM | 连接值类型（`ServerEndpoint`、`TrustPolicy`）、`BackendSession` 与其工厂、请求管线、实时通道 `RealtimeChannel`、NDJSON 流读取 `StreamReader`、文件传输通道 `TransferChannel`、原始请求 `RawRequests`、错误建模、`AuthEvents` |
@@ -579,6 +579,7 @@ flowchart LR
 | Markdown 与链接打开 | `core:ui` 的 `markdown` 包；链接打开的接口 `LinkOpener` 在 `core:common` 的 `platform` 包，实现入口 `rememberLinkOpener` 与 `LocalLinkOpener` 在 `core:ui` 的 `link` 包 | plugins、system、overview |
 | 媒体与 `MediaSource` | `core:ui` 的 `media` 包 | system、resources、chat、memory、agent、monitor、plugins、expert |
 | 风险确认 | 确认流程在 `core:ui` 的 `risk` 包；等级类型 `MaiRiskLevel` 与确认面板在 `core:designsystem` | 全部写操作 |
+| 应用锁状态 | `core:common` 的 `lock` 包 | `:app`、`feature:settings` |
 | 安全窗口 | `core:ui` 的 `secure` 包 | connection、expert |
 | 网页宿主接口 | `core:ui` 的 `webhost` 包定义，`app/platform/webview` 实现 | monitor、plugins |
 | 动态表单 | `core:form` | config、plugins、memory、connection |
@@ -649,6 +650,7 @@ flowchart LR
 |---|---|
 | `MainActivity` | 唯一的 Activity，继承 `AppCompatActivity`：Android 12 及以下的按应用语言支持需要它，生物识别在所有版本都需要 `FragmentActivity` |
 | `platform/security` | Keystore 实现的 TokenVault（§9.1） |
+| `platform/lock` | 应用锁的解锁对话与可用性探测：生物识别与设备凭据作为备选（§12 第 3 条） |
 | `platform/webview` | 沙箱网页宿主（§9.3） |
 | `platform/network` | `LocalNetworkGate` 实现（§6.7） |
 | `platform/transfer` | 长时传输的后台执行：Android 14 及以上用 JobScheduler 的用户发起数据传输作业，Android 13 及以下用 WorkManager 长时 Worker（前台服务类型 `dataSync`）；进度在内存中发布并以通知显示，状态变化写入 `TransferStore`（§8） |
