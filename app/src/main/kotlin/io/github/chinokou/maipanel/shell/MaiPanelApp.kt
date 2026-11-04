@@ -142,7 +142,12 @@ internal fun MaiPanelApp(
     }
 }
 
-/** 覆盖在内容之上的外壳层。 */
+/**
+ * 覆盖在外壳内容之上的层。
+ *
+ * [ShellLayout] 用两个 `if` 分别判断 [Startup] 与 [Locked]；新增取值时必须同步修改 [ShellLayout]，
+ * 否则覆盖层不会渲染，且编译器不会像 `when` 穷举那样报错。
+ */
 internal enum class ShellOverlay {
     /** 偏好尚未读出：只有启动页。 */
     Startup,

@@ -42,7 +42,7 @@ internal data class EndpointCatalogEntry(
     val title: String
         get() = "${method.name} $pathTemplate"
 
-    /** Websocket 端点需要实时通道，本阶段不能打开请求编辑器。 */
+    /** Websocket 端点由实时通道执行，当前不能经原始请求访问。 */
     val openable: Boolean
         get() = !method.isWebSocket()
 }

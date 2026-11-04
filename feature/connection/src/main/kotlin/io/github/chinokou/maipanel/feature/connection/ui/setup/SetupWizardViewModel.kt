@@ -11,6 +11,7 @@ import io.github.chinokou.maipanel.core.contract.ContractJson
 import io.github.chinokou.maipanel.core.contract.config.ApiProviderEntry
 import io.github.chinokou.maipanel.core.contract.config.ConfigSchemaDto
 import io.github.chinokou.maipanel.core.contract.config.ModelConfigDocument
+import io.github.chinokou.maipanel.core.contract.models.ModelEntryDto
 import io.github.chinokou.maipanel.core.contract.models.ProviderTemplate
 import io.github.chinokou.maipanel.core.contract.models.ProviderTemplates
 import io.github.chinokou.maipanel.core.data.draft.Draft
@@ -18,6 +19,7 @@ import io.github.chinokou.maipanel.core.data.draft.DraftStore
 import io.github.chinokou.maipanel.core.data.profile.ProfileId
 import io.github.chinokou.maipanel.core.form.model.FieldDiff
 import io.github.chinokou.maipanel.core.form.model.FieldPath
+import io.github.chinokou.maipanel.core.form.model.FormControl
 import io.github.chinokou.maipanel.core.form.model.FormState
 import io.github.chinokou.maipanel.core.form.model.fingerprint
 import io.github.chinokou.maipanel.core.form.model.textValue
@@ -49,6 +51,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
+import java.io.IOException
 import java.time.Instant
 import java.util.Locale
 import javax.inject.Inject
@@ -812,7 +815,7 @@ internal class SetupWizardViewModel
                     updateModels { state -> state.copy(listState = ModelListUiState.Loading) }
                     val result: ApiResult<List<String>> =
                         when (
-                            val models: ApiResult<List<io.github.chinokou.maipanel.core.contract.models.ModelEntryDto>> =
+                            val models: ApiResult<List<ModelEntryDto>> =
                                 repository.listModels(
                                     template = template,
                                     baseUrl = baseUrl,
@@ -912,7 +915,7 @@ internal class SetupWizardViewModel
                 modified
                     .mapNotNull { path ->
                         val field = form.fields.firstOrNull { candidate -> candidate.path == path }
-                        if (field == null || field.control is io.github.chinokou.maipanel.core.form.model.FormControl.Password) {
+                        if (field == null || field.control is FormControl.Password) {
                             null
                         } else {
                             path.toString() to (form.currentValue(path) ?: return@mapNotNull null)
@@ -969,7 +972,7 @@ internal class SetupWizardViewModel
             targets.forEach { target ->
                 try {
                     draftStore.delete(profileId, target)
-                } catch (_: java.io.IOException) {
+                } catch (_: IOException) {
                     // 草稿清理失败不阻断向导的推进。
                 }
             }
@@ -994,7 +997,7 @@ internal class SetupWizardViewModel
             values.mapNotNull { (key, draftValue) ->
                 val path: FieldPath = pathOf(key) ?: return@mapNotNull null
                 val field = form.fields.firstOrNull { candidate -> candidate.path == path } ?: return@mapNotNull null
-                if (field.control is io.github.chinokou.maipanel.core.form.model.FormControl.Password) {
+                if (field.control is FormControl.Password) {
                     return@mapNotNull null
                 }
                 val currentValue: JsonElement? = form.currentValue(path)

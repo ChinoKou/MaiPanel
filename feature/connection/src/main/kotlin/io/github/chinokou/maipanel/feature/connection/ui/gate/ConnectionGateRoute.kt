@@ -1,12 +1,12 @@
 package io.github.chinokou.maipanel.feature.connection.ui.gate
 
-import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.chinokou.maipanel.core.common.platform.LocalNetworkPermission
 import io.github.chinokou.maipanel.feature.connection.ui.login.LoginRoute
 import io.github.chinokou.maipanel.feature.connection.ui.setup.SetupWizardRoute
 
@@ -36,7 +36,7 @@ internal fun ConnectionGateRoute(
         state = state,
         onRetry = viewModel::retry,
         onRequestLocalNetworkPermission = {
-            permissionLauncher.launch(ACCESS_LOCAL_NETWORK_PERMISSION)
+            permissionLauncher.launch(LocalNetworkPermission.NAME)
         },
         onOpenProfileEditor = onOpenProfileEditor,
         onOpenProfileList = onOpenProfileList,
@@ -45,11 +45,3 @@ internal fun ConnectionGateRoute(
         setupRequiredContent = { SetupWizardRoute() },
     )
 }
-
-/**
- * Android 17 引入的本地网络权限名。
- *
- * 权限常量以字符串形式内联进调用方；低版本系统上 `LocalNetworkGate` 判定为 `Allowed`，不会进入请求分支。
- */
-@Suppress("InlinedApi")
-private val ACCESS_LOCAL_NETWORK_PERMISSION: String = Manifest.permission.ACCESS_LOCAL_NETWORK

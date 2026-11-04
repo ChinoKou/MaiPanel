@@ -29,7 +29,7 @@ internal data class DraftRecord(
 /**
  * 草稿文件格式的版本。
  *
- * 本计划只有版本 1，没有旧版本迁移表。读到其他版本一律按数据损坏处理：由损坏处理器重置为空文档
+ * 草稿文件格式只有版本 1，没有旧版本迁移表。读到其他版本一律按数据损坏处理：由损坏处理器重置为空文档
  * 并记日志（docs/ARCHITECTURE.md §8）。
  */
 internal const val DRAFT_DOCUMENT_VERSION: Int = 1

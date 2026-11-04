@@ -11,7 +11,7 @@ import java.util.Base64
  * 实例档案文件的内容（docs/ARCHITECTURE.md §8）。
  *
  * 文件内容是带版本字段的 kotlinx.serialization JSON。版本与当前版本不一致时按数据损坏处理并重置
- * 为空文档，本计划只有版本 1，没有迁移表。
+ * 为空文档，档案文件格式只有版本 1，没有迁移表。
  */
 @Serializable
 internal data class ProfileDocument(
@@ -38,7 +38,7 @@ internal data class ProfileRecord(
 /**
  * 文件格式的版本。
  *
- * 本计划只有版本 1，没有旧版本迁移表。读到其他版本（高于 1 来自降级安装，低于 1 只可能来自损坏）
+ * 档案文件格式只有版本 1，没有旧版本迁移表。读到其他版本（高于 1 来自降级安装，低于 1 只可能来自损坏）
  * 一律按数据损坏处理：由损坏处理器重置为空文档并记日志（docs/ARCHITECTURE.md §8）。
  */
 internal const val PROFILE_DOCUMENT_VERSION: Int = 1

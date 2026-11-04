@@ -16,7 +16,7 @@ pluginManagement {
 plugins {
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
 }
-@Suppress("UnstableApiUsage")
+@Suppress("UnstableApiUsage") // 仓库既有写法：依赖仓库设置使用 Gradle 标记为不稳定的 API，这里只设置仓库与仓库模式，不涉及其他不稳定功能。
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {

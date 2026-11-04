@@ -14,6 +14,7 @@ import io.github.chinokou.maipanel.core.navigation.expert.RequestPrefill
 import io.github.chinokou.maipanel.core.testing.FakeAppDispatchers
 import io.github.chinokou.maipanel.core.testing.FakeResponse
 import io.github.chinokou.maipanel.core.testing.FakeUnlockGate
+import io.github.chinokou.maipanel.core.testing.MainDispatcherRule
 import io.github.chinokou.maipanel.core.testing.TestSessionEnvironment
 import io.github.chinokou.maipanel.core.ui.risk.LocalUnlockGate
 import io.github.chinokou.maipanel.core.ui.secure.ProvideSecureWindow
@@ -41,6 +42,9 @@ import kotlin.test.assertNotNull
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "zh-rCN-w1280dp-h900dp-mdpi")
 class RequestEditorRouteTest {
+    @get:Rule
+    val mainDispatcherRule: MainDispatcherRule = MainDispatcherRule()
+
     @get:Rule
     val composeRule = createComposeRule()
 
@@ -73,8 +77,9 @@ class RequestEditorRouteTest {
         environment.server.on("GET", "/api/webui/news") { FakeResponse(body = "[]") }
         var opened: EndpointCatalogEntry? = null
         render(prefill = NEWS_PREFILL, onOpenEndpoint = { entry -> opened = entry })
+        awaitInitialized()
         viewModel.execute(body = "")
-        composeRule.waitForIdle()
+        awaitResponse()
         assertNotNull(viewModel.state.value.response)
 
         val entry: EndpointCatalogEntry = catalogEntries().first { candidate -> candidate.title == AUTH_ENDPOINT_TITLE }
@@ -107,9 +112,9 @@ class RequestEditorRouteTest {
                 }
             }
         }
-        composeRule.waitForIdle()
+        awaitInitialized()
         viewModel.execute(body = "")
-        composeRule.waitForIdle()
+        awaitResponse()
         assertNotNull(viewModel.state.value.response)
 
         // 配置变化会销毁并重建组合，ViewModel 由导航条目持有而继续存活。
@@ -119,6 +124,18 @@ class RequestEditorRouteTest {
         composeRule.waitForIdle()
 
         assertNotNull(viewModel.state.value.response)
+    }
+
+    /** 等待预填完成。 */
+    private fun awaitInitialized() {
+        composeRule.waitUntil(timeoutMillis = STATE_TIMEOUT_MILLIS) { viewModel.state.value.initialized }
+    }
+
+    /** 等待响应进入 UiState；不依赖组合空闲与网络回调的先后顺序。 */
+    private fun awaitResponse() {
+        composeRule.waitUntil(timeoutMillis = RESPONSE_TIMEOUT_MILLIS) {
+            viewModel.state.value.response != null || viewModel.state.value.error != null
+        }
     }
 
     private fun render(
@@ -144,5 +161,7 @@ class RequestEditorRouteTest {
     private companion object {
         private val NEWS_PREFILL: RequestPrefill = RequestPrefill(method = "GET", pathTemplate = "/api/webui/news")
         private const val AUTH_ENDPOINT_TITLE: String = "GET /api/webui/auth/check"
+        private const val STATE_TIMEOUT_MILLIS: Long = 5_000L
+        private const val RESPONSE_TIMEOUT_MILLIS: Long = 5_000L
     }
 }

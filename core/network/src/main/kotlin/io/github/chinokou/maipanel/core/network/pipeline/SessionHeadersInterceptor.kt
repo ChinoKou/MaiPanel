@@ -98,7 +98,7 @@ private fun requireRawPathAllowed(path: String) {
     }
     val decodedPath: String = percentDecode(path)
     require(!decodedPath.startsWith(FILE_TRANSFER_PREFIX)) {
-        "文件传输令牌路径只能由转让通道访问：$path"
+        "文件传输令牌路径只能由文件传输通道访问：$path"
     }
 }
 

@@ -26,7 +26,7 @@ internal enum class EndpointFieldError {
     /** 端口不在 1 到 65535 之间。 */
     InvalidPort,
 
-    /** IPv6 字面地址不在本阶段范围。 */
+    /** 当前不支持 IPv6 字面地址。 */
     Ipv6Unsupported,
 }
 
@@ -47,7 +47,7 @@ internal sealed interface EndpointParseResult {
  * 实例地址的文本解析（docs/ARCHITECTURE.md §6.7）。
  *
  * 去掉首尾空白；没有协议时补 `http://`；协议只接受 http 与 https；端口缺省为 http 的 8001 与 https 的 443；
- * 路径去掉末尾 `/` 作为 basePath；国际化域名用 `IDN.toASCII` 转换。IPv6 字面地址不在本阶段范围。
+ * 路径去掉末尾 `/` 作为 basePath；国际化域名用 `IDN.toASCII` 转换；当前不支持 IPv6 字面地址。
  */
 internal object EndpointInput {
     /** 解析 [text]。 */

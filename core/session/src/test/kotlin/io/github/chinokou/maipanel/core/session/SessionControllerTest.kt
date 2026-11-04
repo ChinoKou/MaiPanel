@@ -17,6 +17,7 @@ import io.github.chinokou.maipanel.core.testing.FakeResponse
 import io.github.chinokou.maipanel.core.testing.Fixtures
 import io.github.chinokou.maipanel.core.testing.RecordingLogger
 import io.github.chinokou.maipanel.core.testing.TestSessionEnvironment
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -24,6 +25,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import java.io.IOException
+import java.security.GeneralSecurityException
 import java.time.Duration
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -366,6 +368,29 @@ class SessionControllerTest {
         }
 
     @Test
+    fun logoutPublishesNeedsLoginWhenVaultDeleteFailsWithSecurityException() =
+        sessionTest { environment ->
+            environment.routeHandshake()
+            environment.routeLogout()
+            val profile: BackendProfile = environment.seedProfile()
+            environment.tokenVault.write(ref = profile.credential, secret = Secret.of(TOKEN))
+            environment.controller.connect()
+            environment.tokenVault.deleteSecurityFailure = GeneralSecurityException("密钥失效")
+
+            environment.controller.logout()
+
+            assertEquals(SessionState.NeedsLogin(), environment.controller.state.value, "密钥失效不应中止状态转移")
+            assertNotNull(environment.controller.activeSession.value, "登出后应保留会话")
+            assertNull(environment.credentialCache.currentSecret(), "登出后缓存应为空")
+            assertTrue(
+                environment.logger.entries.any { entry ->
+                    entry.level == RecordingLogger.Level.Error && entry.message == "删除本地凭证失败"
+                },
+                "凭证删除的密钥失效应记一条错误日志",
+            )
+        }
+
+    @Test
     fun closeIsIdempotentAndClearsCache() =
         sessionTest { environment ->
             environment.routeHandshakeWithAnonymousAuth()
@@ -398,6 +423,48 @@ class SessionControllerTest {
 
             assertNull(environment.controller.activeSession.value, "关闭后握手不应发布会话")
             assertTrue(environment.controller.state.value !is SessionState.Ready, "关闭后握手不应发布 Ready")
+        }
+
+    /** 终止语义：握手读取凭证期间关闭，读取结果不得写回已清空的缓存。 */
+    @Test
+    fun closeDuringCredentialReadDoesNotWriteCache() =
+        sessionTest { environment ->
+            environment.routeHandshake()
+            val profile: BackendProfile = environment.seedProfile()
+            environment.tokenVault.write(ref = profile.credential, secret = Secret.of(TOKEN))
+            val readGate: CompletableDeferred<Unit> = CompletableDeferred()
+            var readStarted: Boolean = false
+            environment.tokenVault.readBeforeReturn = {
+                readStarted = true
+                readGate.await()
+            }
+
+            val connect = launch { environment.controller.connect() }
+            testScheduler.runCurrent()
+            assertTrue(readStarted, "握手应停在读取凭证处")
+            environment.controller.close()
+            readGate.complete(Unit)
+            testScheduler.advanceUntilIdle()
+            connect.join()
+
+            assertNull(environment.credentialCache.currentSecret(), "关闭后读取到的凭证不应写回缓存")
+        }
+
+    /** 终止语义：关闭后调用登出属于调用方违约的防御分支，不访问已关闭的会话。 */
+    @Test
+    fun logoutAfterCloseDoesNotTouchTheSession() =
+        sessionTest { environment ->
+            environment.routeHandshake()
+            environment.routeLogout()
+            val profile: BackendProfile = environment.seedProfile()
+            environment.tokenVault.write(ref = profile.credential, secret = Secret.of(TOKEN))
+            environment.controller.connect()
+            environment.controller.close()
+
+            environment.controller.logout()
+
+            assertNull(environment.controller.activeSession.value, "关闭后不应有活动会话")
+            assertNull(environment.credentialCache.currentSecret(), "关闭后缓存应为空")
         }
 
     @Test
@@ -683,6 +750,28 @@ class SessionControllerTest {
                 "令牌已生效，但未能保存到本机，请重试保存",
                 assertIs<ApiError.Business>(failure.error).message,
                 "本地写入失败应按业务失败返回",
+            )
+            assertEquals(Secret.of(NEW_TOKEN), environment.credentialCache.currentSecret(), "缓存应保留新令牌")
+            assertEquals(Secret.of(TOKEN), environment.tokenVault.read(profile.credential), "vault 应保留旧值")
+        }
+
+    @Test
+    fun changeTokenVaultSecurityFailureKeepsNewTokenInCache() =
+        sessionTest { environment ->
+            environment.routeHandshake()
+            environment.routeUpdateToken()
+            val profile: BackendProfile = environment.seedProfile()
+            environment.tokenVault.write(ref = profile.credential, secret = Secret.of(TOKEN))
+            environment.controller.connect()
+            environment.tokenVault.writeSecurityFailure = GeneralSecurityException("密钥失效")
+
+            val result: ApiResult<Unit> = environment.controller.changeToken(Secret.of(NEW_TOKEN))
+
+            val failure: ApiResult.Failure = assertIs<ApiResult.Failure>(result)
+            assertEquals(
+                "令牌已生效，但未能保存到本机，请重试保存",
+                assertIs<ApiError.Business>(failure.error).message,
+                "密钥失效的本地写入失败应按业务失败返回",
             )
             assertEquals(Secret.of(NEW_TOKEN), environment.credentialCache.currentSecret(), "缓存应保留新令牌")
             assertEquals(Secret.of(TOKEN), environment.tokenVault.read(profile.credential), "vault 应保留旧值")

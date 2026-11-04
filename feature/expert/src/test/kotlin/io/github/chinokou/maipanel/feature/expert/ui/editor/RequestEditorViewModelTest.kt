@@ -169,6 +169,42 @@ class RequestEditorViewModelTest {
     }
 
     @Test
+    fun parameterUpdatesDriveTheExecutedRequest() {
+        environment.server.on("PUT", "/api/webui/config/bot/section/main") { FakeResponse(body = "{}") }
+        val viewModel: RequestEditorViewModel = newViewModel()
+        viewModel.initialize(
+            RequestPrefill(
+                method = "PUT",
+                pathTemplate = "/api/webui/config/bot/section/{section_name}",
+            ),
+        )
+
+        viewModel.updatePathParameter(name = "section_name", value = "main")
+        assertEquals(
+            "main",
+            viewModel.state.value.pathParameters
+                .single()
+                .value,
+        )
+        assertEquals("/api/webui/config/bot/section/main", viewModel.resolvedPath().display)
+
+        viewModel.addQueryParameter()
+        viewModel.updateQueryParameter(index = 0, name = "force", value = "1")
+        viewModel.addQueryParameter()
+        viewModel.updateQueryParameter(index = 1, name = "dry_run", value = "true")
+        viewModel.removeQueryParameter(index = 1)
+        assertEquals(listOf(QueryParameterUi(name = "force", value = "1")), viewModel.state.value.queryParameters)
+
+        viewModel.execute(body = """{"a": 1}""")
+        awaitResponse(viewModel)
+
+        val recorded = environment.requests().last { request -> request.method == "PUT" }
+        assertEquals("/api/webui/config/bot/section/main", recorded.url.encodedPath)
+        assertEquals("1", recorded.url.queryParameter("force"))
+        assertNull(recorded.url.queryParameter("dry_run"))
+    }
+
+    @Test
     fun leavingTheEditorClearsTheResponse() {
         environment.server.on("GET", "/api/webui/news") { FakeResponse(body = "[]") }
         val viewModel: RequestEditorViewModel = newViewModel()

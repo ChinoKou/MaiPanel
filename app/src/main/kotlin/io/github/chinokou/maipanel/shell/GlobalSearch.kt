@@ -47,6 +47,7 @@ import kotlinx.coroutines.withContext
 
 /** 全局搜索的一条候选：标题、关键词与目的地。 */
 internal data class GlobalSearchCandidate(
+    val id: String,
     val title: String,
     val keywords: List<String>,
     val destination: Destination,
@@ -63,6 +64,7 @@ internal fun areaSearchCandidates(
 ): List<GlobalSearchCandidate> =
     areas.map { area ->
         GlobalSearchCandidate(
+            id = "area:${area.id}",
             title = resources.getString(area.title),
             keywords = resources.getStringArray(area.keywords).toList(),
             destination = area.entry,
@@ -79,6 +81,7 @@ internal fun endpointSearchCandidates(): List<GlobalSearchCandidate> =
         .filter { endpoint -> !endpoint.method.isWebSocket() }
         .map { endpoint ->
             GlobalSearchCandidate(
+                id = "endpoint:${endpoint.method.name} ${endpoint.pathTemplate}",
                 title = "${endpoint.method.name} ${endpoint.pathTemplate}",
                 keywords = listOf(endpoint.method.name, endpoint.pathTemplate),
                 destination = rawDataPrefill(method = endpoint.method.name, pathTemplate = endpoint.pathTemplate),
@@ -176,7 +179,7 @@ internal fun GlobalSearchOverlay(
                 }
             } else {
                 LazyColumn(modifier = Modifier.fillMaxSize()) {
-                    items(items = results, key = { candidate -> candidate.title }) { candidate ->
+                    items(items = results, key = { candidate -> candidate.id }) { candidate ->
                         MaiListRow(
                             title = candidate.title,
                             leading = { MaiIcon(imageVector = MaiIcons.Action.search, contentDescription = null) },

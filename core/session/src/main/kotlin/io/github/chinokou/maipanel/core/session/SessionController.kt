@@ -117,8 +117,8 @@ public class SessionCredentialCache :
  * [SessionState.NeedsLogin]（docs/ARCHITECTURE.md R7）；握手请求自身的失败由握手失败映射统一
  * 处理，避免事件与握手同时写状态。
  *
- * `close()` 之后控制器终止：进行中的握手不再建立会话、不再发布状态，之后调用公开方法属于
- * 调用方违约。
+ * `close()` 之后控制器终止：进行中的握手不再建立会话、不再发布状态，鉴权事件与登出不再改变状态，
+ * 握手也不会把关闭前读取到的凭证写回缓存；之后调用公开方法属于调用方违约。
  */
 public class SessionController(
     private val profileStore: ProfileStore,
@@ -402,7 +402,16 @@ public class SessionController(
             return
         }
         if (!preserveCachedCredential) {
-            credentialCache.replace(tokenVault.read(profile.credential))
+            val storedCredential: Secret? = tokenVault.read(profile.credential)
+            // 读取期间可能已关闭：关闭会清空缓存，读取结果不能再写回。
+            if (closed) {
+                return
+            }
+            credentialCache.replace(storedCredential)
+            // 写入与关闭并发时，关闭的清空可能先于这里的写入；关闭后再清一次，避免留下过期凭证。
+            if (closed) {
+                credentialCache.replace(null)
+            }
         }
         // 关闭之后不再建立新会话，进行中的握手到此结束。
         if (closed) {
@@ -594,6 +603,10 @@ public class SessionController(
         }
 
     private suspend fun logoutLocked() {
+        // 关闭与登出并发时不再访问已关闭的会话，也不发布状态。
+        if (closed) {
+            return
+        }
         val session: BackendSession =
             mutableActiveSession.value ?: error("登出要求存在活动会话：当前状态 ${mutableState.value}")
         when (val result: ApiResult<MessageResponseDto> = session.api(AuthApi::class).logout()) {
@@ -709,6 +722,10 @@ public class SessionController(
      * 回退到旧值。
      */
     private fun transitionFromAuthenticatedSession(next: SessionState) {
+        // 关闭后到达的鉴权事件不再发布状态（事件处理函数可能在 close 之前已开始执行）。
+        if (closed) {
+            return
+        }
         while (true) {
             val current: SessionState = mutableState.value
             if (!current.holdsAuthenticatedSession()) {

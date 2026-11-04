@@ -3,7 +3,7 @@ package io.github.chinokou.maipanel.core.ui.media
 /**
  * 媒体内容的来源（docs/ARCHITECTURE.md §6.6 第 5 条、§11.6 第 11 条）。
  *
- * 本计划只有内联字节一种形式；会话路径形式由图片端点施工时加入。
+ * 当前只有内联字节一种形式；会话路径形式留给图片端点计划。
  */
 public sealed interface MediaSource {
     /**

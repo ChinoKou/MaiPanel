@@ -1,6 +1,5 @@
 package io.github.chinokou.maipanel.platform.network
 
-import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.net.ConnectivityManager
@@ -9,6 +8,7 @@ import android.net.NetworkCapabilities
 import android.os.Build
 import io.github.chinokou.maipanel.core.common.coroutines.AppDispatchers
 import io.github.chinokou.maipanel.core.common.logging.Logger
+import io.github.chinokou.maipanel.core.common.platform.LocalNetworkPermission
 import io.github.chinokou.maipanel.core.network.endpoint.ServerEndpoint
 import io.github.chinokou.maipanel.core.session.LocalNetworkAccess
 import io.github.chinokou.maipanel.core.session.LocalNetworkGate
@@ -38,7 +38,7 @@ internal class AndroidLocalNetworkGate(
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.CINNAMON_BUN) {
                 return@withContext LocalNetworkAccess.Allowed
             }
-            if (context.checkSelfPermission(ACCESS_LOCAL_NETWORK_PERMISSION) == PackageManager.PERMISSION_GRANTED) {
+            if (context.checkSelfPermission(LocalNetworkPermission.NAME) == PackageManager.PERMISSION_GRANTED) {
                 return@withContext LocalNetworkAccess.Allowed
             }
             if (endpoint.host.endsWith(MDNS_SUFFIX, ignoreCase = true)) {
@@ -79,10 +79,6 @@ private fun InetAddress.isUniqueLocalAddress(): Boolean {
     val ipv6: Inet6Address = this as? Inet6Address ?: return false
     return ipv6.address[0].toInt() and ULA_MASK == ULA_PREFIX
 }
-
-/** 权限名在 API 37 才有常量；低版本判定为已授权，不会走到这里。 */
-@Suppress("InlinedApi")
-private val ACCESS_LOCAL_NETWORK_PERMISSION: String = Manifest.permission.ACCESS_LOCAL_NETWORK
 
 private const val MDNS_SUFFIX: String = ".local"
 
