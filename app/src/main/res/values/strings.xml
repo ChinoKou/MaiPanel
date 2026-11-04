@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MaiPanel</string>
+    <string name="shell_startup_message">正在读取本机设置…</string>
+    <string name="shell_lock_title">MaiPanel 已锁定</string>
+    <string name="shell_lock_message">验证身份后继续使用。</string>
+    <string name="shell_lock_unlock">解锁</string>
+    <string name="shell_lock_cancel">取消</string>
+    <string name="shell_lock_unlock_failed">解锁没有完成，请重试。</string>
+    <string name="shell_lock_no_credential_title">设备没有可用的锁屏或生物识别</string>
+    <string name="shell_lock_no_credential_message">无法验证身份，应用锁不能使用。关闭应用锁后可以正常使用。</string>
+    <string name="shell_lock_disable">关闭应用锁</string>
+    <string name="shell_lock_startup_error">读取应用设置失败，应用处于锁定状态。</string>
+    <string name="shell_lock_retry">重试</string>
+    <string name="shell_unverified_title">版本未经验证</string>
+    <string name="shell_unverified_message">服务端版本高于已验证范围，部分功能可能不可用。支持的版本范围：%1$s - %2$s。</string>
+    <string name="shell_switch_profile">切换实例</string>
+    <string name="shell_search">搜索</string>
+    <string name="shell_search_hint">搜索功能目录</string>
+    <string name="shell_search_close">关闭搜索</string>
+    <string name="shell_search_empty">没有匹配的结果</string>
+    <string name="shell_catalog_title">功能目录</string>
+    <string name="shell_top_level_overview">概览</string>
+    <string name="shell_top_level_settings">设置</string>
+    <string name="shell_catalog_empty_title">还没有可用的功能区域</string>
+    <string name="shell_catalog_empty_message">能力区域会在后续版本中出现。</string>
+    <string name="shell_catalog_empty_action">前往设置</string>
+</resources>

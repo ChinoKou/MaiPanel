@@ -158,9 +158,10 @@ class ArchitectureRulesTest {
             additionalMessage = "鉴权事件只能出现在 core/network、core/session 与 core/testing 的测试装配",
         ) { file ->
             // core/testing 的测试装配构造控制器与工厂，需要直接创建通道；与 okhttp 规则对 core/testing 的例外一致。
+            // :app 的依赖注入装配创建应用级单例通道，不发出也不消费事件。
             SourceFiles.referencesOutside(
                 file = file,
-                allowedPrefixes = listOf("core/network/", "core/session/", "core/testing/"),
+                allowedPrefixes = listOf("core/network/", "core/session/", "core/testing/", "${appSourceRoot}di/"),
                 patterns = listOf(Regex("\\bcore\\.network\\.(\\w+\\.)*AuthEvents\\b")),
             )
         }

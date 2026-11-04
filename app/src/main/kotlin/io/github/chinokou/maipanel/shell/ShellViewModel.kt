@@ -1,0 +1,152 @@
+package io.github.chinokou.maipanel.shell
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.chinokou.maipanel.core.common.lock.AppLockState
+import io.github.chinokou.maipanel.core.common.lock.LockState
+import io.github.chinokou.maipanel.core.common.logging.Logger
+import io.github.chinokou.maipanel.core.common.platform.LockAvailability
+import io.github.chinokou.maipanel.core.common.platform.LockAvailabilityProbe
+import io.github.chinokou.maipanel.core.data.preferences.AppPreferences
+import io.github.chinokou.maipanel.core.data.preferences.PreferencesStore
+import io.github.chinokou.maipanel.core.data.profile.BackendProfile
+import io.github.chinokou.maipanel.core.data.profile.ProfileId
+import io.github.chinokou.maipanel.core.data.profile.ProfileStore
+import io.github.chinokou.maipanel.core.navigation.AreaDescriptor
+import io.github.chinokou.maipanel.core.navigation.EntryInstaller
+import io.github.chinokou.maipanel.core.session.SessionController
+import io.github.chinokou.maipanel.core.session.SessionState
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import java.io.IOException
+import javax.inject.Inject
+
+/**
+ * 应用外壳的状态来源（docs/ARCHITECTURE.md §10.1、§10.3 第 5 条）。
+ *
+ * 由 `MainActivity` 以 `by viewModels()` 取得并传给 `MaiPanelApp`：外壳不依赖 `hiltViewModel()`
+ * 的 entry 装饰器，多绑定集合经构造参数注入。会话状态、会话 id、当前实例、偏好与锁定状态都是
+ * 只读的 `StateFlow`；冷启动连接在 `init` 中执行一次，Activity 重建时同一实例被复用。
+ *
+ * @param sessionController 会话状态机。
+ * @param profileStore 实例档案。
+ * @param preferencesStore 应用设置。
+ * @param appLockState 应用锁状态。
+ * @param appLockObserver 应用锁观察者；提供启动失败状态与重试。
+ * @param lockAvailabilityProbe 设备解锁能力探测。
+ * @param installers 各 feature 的条目注册。
+ * @param areaDescriptors 功能目录的区域描述。
+ */
+@HiltViewModel
+internal class ShellViewModel
+    @Inject
+    constructor(
+        private val sessionController: SessionController,
+        private val profileStore: ProfileStore,
+        private val preferencesStore: PreferencesStore,
+        private val appLockState: AppLockState,
+        private val appLockObserver: AppLockObserver,
+        private val lockAvailabilityProbe: LockAvailabilityProbe,
+        installers: Set<@JvmSuppressWildcards EntryInstaller>,
+        areaDescriptors: Set<@JvmSuppressWildcards AreaDescriptor>,
+        private val logger: Logger,
+    ) : ViewModel() {
+        /** 各 feature 的条目注册。 */
+        val entryInstallers: Set<EntryInstaller> = installers
+
+        /** 功能目录的区域描述；顺序由功能目录页面按分组与本地化标题排列。 */
+        val areas: List<AreaDescriptor> = areaDescriptors.toList()
+
+        /** 会话状态。 */
+        val sessionState: StateFlow<SessionState> = sessionController.state
+
+        /** 当前会话 id；没有活动会话时为 null。 */
+        val sessionId: StateFlow<String?> =
+            sessionController.activeSession
+                .map { session -> session?.id?.value }
+                .stateIn(
+                    scope = viewModelScope,
+                    started = SharingStarted.Eagerly,
+                    initialValue =
+                        sessionController.activeSession.value
+                            ?.id
+                            ?.value,
+                )
+
+        /** 当前实例档案；没有当前实例时为 null。 */
+        val currentProfile: StateFlow<BackendProfile?> =
+            combine(profileStore.profiles, profileStore.currentProfileId) { profiles, currentId ->
+                profiles.firstOrNull { profile -> profile.id == currentId }
+            }.stateIn(scope = viewModelScope, started = SharingStarted.Eagerly, initialValue = null)
+
+        /** 实例档案 id；没有当前实例时为空串（非 `Ready` 状态的导航保存键）。 */
+        val profileKey: StateFlow<String> =
+            currentProfile
+                .map { profile -> profile?.id?.value ?: NO_PROFILE_KEY }
+                .stateIn(scope = viewModelScope, started = SharingStarted.Eagerly, initialValue = NO_PROFILE_KEY)
+
+        /** 已登录的实例档案；只在 `Ready` 时给出非 null 值。 */
+        val signedInProfile: StateFlow<BackendProfile?> =
+            combine(sessionState, currentProfile) { state, profile ->
+                if (state is SessionState.Ready) profile else null
+            }.stateIn(scope = viewModelScope, started = SharingStarted.Eagerly, initialValue = null)
+
+        private val mutablePreferences: MutableStateFlow<AppPreferences> = MutableStateFlow(AppPreferences())
+
+        /** 应用设置；读取失败时保持默认值。 */
+        val preferences: StateFlow<AppPreferences> = mutablePreferences.asStateFlow()
+
+        /** 应用锁状态。 */
+        val lockState: StateFlow<LockState> = appLockState.state
+
+        /** 构造时探测到的设备解锁能力；锁定页据此显示 `NoCredential` 分支。 */
+        val lockAvailability: LockAvailability = lockAvailabilityProbe.availability()
+
+        /** 偏好读取失败；外壳显示可重试的启动错误。 */
+        val lockStartupFailed: StateFlow<Boolean> = appLockObserver.startupFailure
+
+        init {
+            viewModelScope.launch {
+                try {
+                    preferencesStore.preferences.collect { preferences -> mutablePreferences.value = preferences }
+                } catch (error: IOException) {
+                    // 读取失败时保持默认设置；应用锁观察者负责把界面切换到可重试的锁定状态。
+                    logger.error("读取应用设置失败，使用默认设置", error)
+                }
+            }
+            viewModelScope.launch {
+                val currentId: ProfileId? = profileStore.currentProfileId.first()
+                if (currentId != null && sessionController.state.value is SessionState.NoProfile) {
+                    sessionController.connect()
+                }
+            }
+        }
+
+        /** 关闭应用锁；锁定页在没有可用凭据时提供这个操作。 */
+        fun disableLock() {
+            viewModelScope.launch {
+                preferencesStore.update { preferences -> preferences.copy(appLockEnabled = false) }
+            }
+        }
+
+        /** 偏好读取失败后重试。 */
+        fun retryLockStartup() {
+            appLockObserver.retryStartup()
+        }
+
+        private companion object {
+            /** 没有当前实例时的导航保存键。 */
+            private const val NO_PROFILE_KEY: String = ""
+        }
+    }
+
+/** 没有活动会话时的条目级 ViewModel 存储键。 */
+internal const val NO_SESSION_SCOPE: String = "no-session"
