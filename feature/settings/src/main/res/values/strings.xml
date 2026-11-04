@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">设置</string>
+
+    <string name="settings_section_appearance">外观</string>
+    <string name="settings_theme_system">跟随系统</string>
+    <string name="settings_theme_light">浅色</string>
+    <string name="settings_theme_dark">深色</string>
+    <string name="settings_dynamic_color">动态色彩</string>
+    <string name="settings_selected">已选择</string>
+
+    <string name="settings_section_language">语言</string>
+    <string name="settings_language_label">界面语言</string>
+    <string name="settings_language_system">跟随系统</string>
+    <string name="settings_language_zh_cn">简体中文</string>
+    <string name="settings_language_en_us">English</string>
+
+    <string name="settings_section_app_lock">应用锁</string>
+    <string name="settings_app_lock_switch">应用锁</string>
+    <string name="settings_app_lock_state_on">已开启</string>
+    <string name="settings_app_lock_state_off">已关闭</string>
+    <string name="settings_app_lock_state_with_reason">%1$s；%2$s</string>
+    <string name="settings_app_lock_no_credential">设备上没有可用的锁屏或生物识别，无法启用应用锁。</string>
+    <string name="settings_app_lock_unknown">无法确认设备能否验证身份；开启后在下次回到应用时验证。</string>
+    <string name="settings_app_lock_unlock_failed">没有通过验证，应用锁保持关闭。</string>
+    <string name="settings_app_lock_timeout_label">锁定时长</string>
+    <string name="settings_timeout_immediate">立即</string>
+    <string name="settings_timeout_thirty_seconds">30 秒</string>
+    <string name="settings_timeout_one_minute">1 分钟</string>
+    <string name="settings_timeout_five_minutes">5 分钟</string>
+    <string name="settings_timeout_fifteen_minutes">15 分钟</string>
+
+    <string name="settings_section_instance">实例管理</string>
+    <string name="settings_instance_title">实例管理</string>
+    <string name="settings_instance_subtitle">添加、编辑与切换实例</string>
+
+    <string name="settings_section_about">关于</string>
+    <string name="settings_about_title">关于</string>
+    <string name="settings_about_subtitle">应用版本与项目文档</string>
+    <string name="settings_about_section_app">应用信息</string>
+    <string name="settings_about_version_label">应用版本</string>
+    <string name="settings_about_core_range_label">支持的 Core 版本</string>
+    <string name="settings_about_section_docs">项目文档</string>
+    <string name="settings_about_docs_label">项目文档</string>
+    <string name="settings_about_docs_subtitle">在浏览器中打开</string>
+    <string name="settings_about_link_no_browser">没有可用的浏览器</string>
+    <string name="settings_about_link_unsupported">不支持的链接</string>
+    <string name="settings_about_docs_url" translatable="false">https://github.com/ChinoKou/MaiPanel</string>
+</resources>

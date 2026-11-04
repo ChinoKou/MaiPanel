@@ -89,14 +89,18 @@ public fun MaiCard(
 /**
  * 分组：标题加内容槽，标题使用 heading 语义。
  *
+ * 页面要让标题与列表行使用相同的左边界时，用 [titleModifier] 给标题加页面边距；内容槽的边距由内容自己给出。
+ *
  * @param title 分组标题。
  * @param modifier 修饰符。
+ * @param titleModifier 标题的修饰符。
  * @param content 分组内容。
  */
 @Composable
 public fun MaiSection(
     title: String,
     modifier: Modifier = Modifier,
+    titleModifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(modifier = modifier) {
@@ -104,7 +108,7 @@ public fun MaiSection(
             text = title,
             role = MaiTextRole.Subtitle,
             modifier =
-                Modifier
+                titleModifier
                     .semantics { heading() }
                     .testTag(MaiTestTags.SECTION_TITLE),
         )

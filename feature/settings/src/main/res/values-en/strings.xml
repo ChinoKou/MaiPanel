@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Settings</string>
+
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_theme_system">Follow system</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_dynamic_color">Dynamic color</string>
+    <string name="settings_selected">Selected</string>
+
+    <string name="settings_section_language">Language</string>
+    <string name="settings_language_label">App language</string>
+    <string name="settings_language_system">Follow system</string>
+    <string name="settings_language_zh_cn">Simplified Chinese</string>
+    <string name="settings_language_en_us">English</string>
+
+    <string name="settings_section_app_lock">App lock</string>
+    <string name="settings_app_lock_switch">App lock</string>
+    <string name="settings_app_lock_state_on">On</string>
+    <string name="settings_app_lock_state_off">Off</string>
+    <string name="settings_app_lock_state_with_reason">%1$s; %2$s</string>
+    <string name="settings_app_lock_no_credential">No screen lock or biometrics is set up on this device, so the app lock cannot be enabled.</string>
+    <string name="settings_app_lock_unknown">The device\'s verification ability cannot be confirmed; it is checked the next time you return to the app.</string>
+    <string name="settings_app_lock_unlock_failed">Verification did not pass; the app lock stays off.</string>
+    <string name="settings_app_lock_timeout_label">Lock after</string>
+    <string name="settings_timeout_immediate">Immediately</string>
+    <string name="settings_timeout_thirty_seconds">30 seconds</string>
+    <string name="settings_timeout_one_minute">1 minute</string>
+    <string name="settings_timeout_five_minutes">5 minutes</string>
+    <string name="settings_timeout_fifteen_minutes">15 minutes</string>
+
+    <string name="settings_section_instance">Instances</string>
+    <string name="settings_instance_title">Instances</string>
+    <string name="settings_instance_subtitle">Add, edit and switch instances</string>
+
+    <string name="settings_section_about">About</string>
+    <string name="settings_about_title">About</string>
+    <string name="settings_about_subtitle">App version and project documentation</string>
+    <string name="settings_about_section_app">App information</string>
+    <string name="settings_about_version_label">App version</string>
+    <string name="settings_about_core_range_label">Supported Core versions</string>
+    <string name="settings_about_section_docs">Project documentation</string>
+    <string name="settings_about_docs_label">Project documentation</string>
+    <string name="settings_about_docs_subtitle">Open in browser</string>
+    <string name="settings_about_link_no_browser">No browser is available</string>
+    <string name="settings_about_link_unsupported">Unsupported link</string>
+</resources>

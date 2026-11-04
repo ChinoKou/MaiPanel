@@ -64,6 +64,26 @@ class MaiSwitchTest {
             .assertIsOff()
     }
 
+    @Test
+    fun customStateDescriptionReplacesSwitchStateText() {
+        composeRule.setContent {
+            MaiTheme {
+                MaiSwitch(
+                    checked = true,
+                    onCheckedChange = {},
+                    label = "应用锁",
+                    modifier = Modifier.testTag("mai-switch"),
+                    stateDescription = "已开启；没有可用的锁屏或生物识别",
+                )
+            }
+        }
+
+        composeRule
+            .onNodeWithTag("mai-switch")
+            .assert(stateDescription("已开启；没有可用的锁屏或生物识别"))
+            .assertIsOn()
+    }
+
     private fun stateDescription(value: String): SemanticsMatcher =
         SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, value)
 }

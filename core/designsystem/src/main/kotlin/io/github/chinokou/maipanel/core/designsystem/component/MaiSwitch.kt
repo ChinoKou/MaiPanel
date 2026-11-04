@@ -30,6 +30,7 @@ import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
  * @param label 开关文字。
  * @param modifier 修饰符。
  * @param enabled 是否可用。
+ * @param stateDescription 状态描述；为空时使用开或关，传入的文字带原因时由它一并播报（如不可用原因）。
  */
 @Composable
 public fun MaiSwitch(
@@ -38,9 +39,11 @@ public fun MaiSwitch(
     label: String,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    stateDescription: String? = null,
 ) {
     val stateText: String =
-        stringResource(if (checked) R.string.mai_switch_on else R.string.mai_switch_off)
+        stateDescription
+            ?: stringResource(if (checked) R.string.mai_switch_on else R.string.mai_switch_off)
     Row(
         modifier =
             modifier
@@ -52,7 +55,7 @@ public fun MaiSwitch(
                     enabled = enabled,
                     role = Role.Switch,
                     onValueChange = onCheckedChange,
-                ).semantics { stateDescription = stateText },
+                ).semantics { this.stateDescription = stateText },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         MaiText(text = label, role = MaiTextRole.Body, modifier = Modifier.weight(1f))

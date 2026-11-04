@@ -3,6 +3,9 @@ package io.github.chinokou.maipanel.core.designsystem.component
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -50,5 +53,25 @@ class MaiSelectFieldTest {
 
         assertEquals("gemini", selectedId.value)
         composeRule.onNodeWithText("Gemini").assertExists()
+    }
+
+    @Test
+    fun stateDescriptionAnnouncesCurrentValue() {
+        composeRule.setContent {
+            MaiTheme {
+                MaiSelectField(
+                    options = options,
+                    selectedId = "gemini",
+                    onSelect = {},
+                    label = "客户端类型",
+                    modifier = Modifier.testTag("mai-select"),
+                    stateDescription = "Gemini",
+                )
+            }
+        }
+
+        composeRule
+            .onNodeWithTag("mai-select")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Gemini"))
     }
 }

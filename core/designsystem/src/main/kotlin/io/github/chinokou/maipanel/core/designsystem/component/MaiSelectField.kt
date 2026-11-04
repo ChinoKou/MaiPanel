@@ -17,6 +17,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import io.github.chinokou.maipanel.core.designsystem.token.MaiShape
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
@@ -45,9 +47,10 @@ public data class MaiSelectOption(
  * @param selectedId 当前选项标识；为空时不显示选中项。
  * @param onSelect 选择回调。
  * @param label 标签。
- * @param modifier 修饰符。
+ * @param modifier 修饰符；应用于输入框节点，调用方的标记、尺寸与权重修饰符都落在这里。
  * @param errorText 错误文字；非空时显示错误状态。
  * @param enabled 是否可用。
+ * @param stateDescription 当前值的状态描述；非空时由读屏软件在控件上读出。
  */
 @OptIn(ExperimentalMaterial3Api::class) // ExposedDropdownMenuBox 在 Material3 1.4.0 是实验 API。
 @Composable
@@ -59,22 +62,31 @@ public fun MaiSelectField(
     modifier: Modifier = Modifier,
     errorText: String? = null,
     enabled: Boolean = true,
+    stateDescription: String? = null,
 ) {
     val selectedLabel: String = options.firstOrNull { option -> option.id == selectedId }?.label.orEmpty()
+    val description: String? = stateDescription
     var expanded: Boolean by remember { mutableStateOf(false) }
     ExposedDropdownMenuBox(
         expanded = expanded && enabled,
         onExpandedChange = { requested -> expanded = requested },
-        modifier = modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
     ) {
         OutlinedTextField(
             value = selectedLabel,
             onValueChange = {},
             modifier =
-                Modifier
+                modifier
                     .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                     .fillMaxWidth()
-                    .minimumInteractiveComponentSize(),
+                    .minimumInteractiveComponentSize()
+                    .then(
+                        if (description == null) {
+                            Modifier
+                        } else {
+                            Modifier.semantics { this.stateDescription = description }
+                        },
+                    ),
             enabled = enabled,
             readOnly = true,
             label = { MaiText(text = label, role = MaiTextRole.Caption) },
