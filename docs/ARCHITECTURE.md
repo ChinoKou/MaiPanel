@@ -82,11 +82,13 @@ Gradle 模块与目录一一对应：模块路径 `:a:b` 对应目录 `a/b/`，�
     - `MaiPanelApplication.kt`、`MainActivity.kt`
     - `shell/`：应用外壳，含启动状态机、自适应导航框架、功能目录与全局搜索、应用锁界面、全局提示条
     - `platform/security/`：基于 Android Keystore 的 TokenVault 实现
+    - `platform/lock/`：应用锁的解锁对话与可用性探测（生物识别与设备凭据）
     - `platform/webview/`：沙箱网页宿主，WebView 的唯一位置
     - `platform/network/`：本地网络访问判定与权限状态
     - `platform/transfer/`：长时传输的后台执行与通知
     - `platform/image/`：按会话构建的图片加载器
     - `platform/logging/`：`Logger` 实现
+    - `platform/locale/`：按应用语言的读写
     - `platform/storage/`：DataStore 文件位置
     - `di/`：应用级依赖注入装配
   - `src/main/res/`：应用资源，含 `xml/network_security_config.xml`、`xml/backup_rules.xml`、`xml/data_extraction_rules.xml`
@@ -110,7 +112,7 @@ Gradle 模块与目录一一对应：模块路径 `:a:b` 对应目录 `a/b/`，�
 | `:app` | `app/` | Android 应用 | 应用外壳、平台适配实现（`platform/*`）、依赖注入装配；唯一依赖全部 feature 的模块 |
 | `:core:common` | `core/common/` | JVM | `ApiResult` 家族、`Logger` 接口、协程调度器与 `Clock` 抽象、通用值类型、应用锁的锁定判定、单调时钟与应用版本值类型；界面使用的平台能力接口（`platform` 包：解锁、应用锁可用性、应用语言），由 `:app` 的 `platform/*` 实现；`LinkOpener` 的接口也在这里定义，实现放在 `core:ui` |
 | `:core:contract` | `core/contract/` | JVM | 按服务端领域分包的 DTO、Parser 与类型化声明（Api 接口可带 Retrofit 注解；`RealtimeEndpoint`、`StreamEndpoint`、`TransferEndpoint`、`ImageEndpoint`）、WebSocket 帧与事件类型、请求参数的客户端预设（如模型提供商模板）；`generated/Endpoints.kt`、`EndpointDispositions.kt`、`compat/CoreCompatibility.kt` |
-| `:core:security` | `core/security/` | JVM | `Secret`（含 `@ExposedSecretApi` 准入注解与 JSON 序列化器）、`CredentialRef`、`TokenVault` 接口 |
+| `:core:security` | `core/security/` | JVM | `Secret`（含 `@ExposedSecretApi` 准入注解与 JSON 序列化器）、`CredentialRef`、`TokenVault` 接口、`VaultKeyProvider`（密钥来源的可注入接口） |
 | `:core:network` | `core/network/` | JVM | 连接值类型（`ServerEndpoint`、`TrustPolicy`）、`BackendSession` 与其工厂、请求管线、实时通道 `RealtimeChannel`、NDJSON 流读取 `StreamReader`、文件传输通道 `TransferChannel`、原始请求 `RawRequests`、错误建模、`AuthEvents` |
 | `:core:data` | `core/data/` | JVM | 本机持久化：实例档案、应用设置、编辑器草稿、传输记录；DataStore + kotlinx.serialization（§8） |
 | `:core:session` | `core/session/` | JVM | 当前实例、握手、登录与登出、实例切换、会话状态机；向 feature 提供当前 BackendSession |
@@ -467,6 +469,7 @@ flowchart LR
 1. 三类页面允许凭证出现在界面状态中：登录输入（`Secret` 只在该页面 ViewModel 的内存中持有，提交后立即清除）、凭证展示（如新生成的访问令牌）、专家模式的响应查看（任意响应都可能包含凭证）。
 2. 这三类页面强制 `FLAG_SECURE`，由 `core:ui` 的 `SecureWindow` 组件施加。复制凭证时剪贴板内容标记为敏感（Android 13 及以上）。预览样本、截图基线与错误详情不包含凭证。
 3. 应用锁是界面门禁：应用回到前台且超过超时时间时，应用外壳显示锁定页，经生物识别或设备凭据解锁；后台传输不受影响。
+4. 应用锁开启期间窗口持续施加 `FLAG_SECURE`，最近任务缩略图与截图不含内容；锁定时锁定页覆盖在内容之上，内容被清除语义并拦截返回键，组合树保持不变。
 
 ### 9.3 网页宿主
 
@@ -483,7 +486,7 @@ flowchart LR
 
 ### 10.2 主界面与功能目录
 
-顶层目的地有三个：概览（`feature:overview`）、功能目录（应用外壳）、设置（`feature:settings`）。窗口宽度为 compact 时用底部导航栏，medium 时用侧边导航栏，expanded 时用常驻抽屉并直接列出功能目录。顶栏显示当前实例，提供实例切换入口（`feature:connection` 的目的地，以底部面板显示）与全局搜索。
+顶层目的地有三个：概览（`feature:overview`）、功能目录（应用外壳）、设置（`feature:settings`）。功能目录的 NavKey `Catalog` 定义在 `core:navigation` 的 `shell` 包，条目由应用外壳注册。窗口宽度为 compact 时用底部导航栏，medium 时用侧边导航栏，expanded 时用常驻抽屉并直接列出功能目录。顶栏显示当前实例，提供实例切换入口（`feature:connection` 的目的地，以底部面板显示）与全局搜索。
 
 功能目录由各 feature 以 Hilt multibinding 提供的 `AreaDescriptor`（稳定标识、分组、标题、图标、搜索关键词、入口 NavKey）生成，再加上插件扩展页面的动态条目。`AreaDescriptor` 的字段只使用 Compose 与资源类型：图标是 `ImageVector`，标题是字符串资源 id，关键词是字符串数组资源 id；feature 从 `core:designsystem` 的 `MaiIcons` 取得图标，`core:navigation` 因此不依赖 `core:designsystem`。动态条目由 `feature:plugins` 经 `core:navigation` 定义的 `DynamicAreaSource` 提供（标题与 NavKey 的流），应用外壳用统一的插件图标显示。分组按下表的固定顺序排列，组内按本地化标题排序。全局搜索覆盖区域描述、子目的地关键词与专家模式端点目录。
 
@@ -509,7 +512,7 @@ flowchart LR
 2. 每个 feature 以 Hilt multibinding 提供 entry builder，类型是 `core:navigation` 定义的 `EntryInstaller`（`fun interface`，唯一方法接收 `EntryProviderScope<NavKey>`），`:app` 汇总后交给 `NavDisplay`。feature 用 `core:navigation` 的注册函数声明条目与窗格、浮层 metadata，不直接构造 metadata。
 3. 每个顶层目的地有自己的 back stack。列表-详情、对话框、底部面板的场景策略在 `core:navigation`；feature 用 `core:navigation` 的 `MaiPanes` 函数生成窗格 metadata，不直接使用自适应导航库。
 4. ViewModel 经 ViewModelStore entry decorator 绑定到 NavEntry。
-5. 导航状态以实例档案 id 为 key 保存，切换实例时全部 back stack 重建，同一实例在进程重建后恢复导航位置；entry 级 ViewModel 的存储由会话作用域持有，会话 id 改变时清除，旧会话的状态不会进入新会话。
+5. 导航状态以实例档案 id 为 key 保存，切换实例时全部 back stack 重建，同一实例在进程重建后恢复导航位置；entry 级 ViewModel 的存储由会话作用域持有，会话 id 改变时清除，旧会话的状态不会进入新会话；存储由 Activity 级持有者按会话 id 提供，跨 Activity 重建存活。
 
 ## 11. 界面架构
 
@@ -656,6 +659,7 @@ flowchart LR
 | `platform/transfer` | 长时传输的后台执行：Android 14 及以上用 JobScheduler 的用户发起数据传输作业，Android 13 及以下用 WorkManager 长时 Worker（前台服务类型 `dataSync`）；进度在内存中发布并以通知显示，状态变化写入 `TransferStore`（§8） |
 | `platform/image` | 按会话构建的 Coil ImageLoader：执行 `ImageEndpoint`，把会话路径形式的 `MediaSource` 解析为当前会话端点上的地址，网络请求使用当前会话的 HTTP 客户端；处理服务端"无头像"与"缩略图生成中"响应；磁盘缓存按实例档案分目录 |
 | `platform/logging` | `Logger` 实现 |
+| `platform/locale` | 按应用语言的读写：清单的 `localeConfig` 与 `AppCompatDelegate.setApplicationLocales` |
 | `platform/storage` | DataStore 文件位置 |
 
 1. `core:network` 经 `@PlatformAdapterApi` 准入的入口向 `app/platform/image` 提供当前会话的 HTTP 调用工厂；该入口不属于业务 API，准入只出现在 `app/platform`，由架构测试检查。
