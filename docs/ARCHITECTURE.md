@@ -158,7 +158,7 @@ flowchart TD
 | `:core:session` | `common`、`contract`、`security`、`network`、`data` |
 | `:core:designsystem` | 无 |
 | `:core:ui` | `common`、`designsystem` |
-| `:core:form` | `common`、`contract`、`designsystem`、`ui` |
+| `:core:form` | `common`、`contract`、`security`、`designsystem`、`ui` |
 | `:core:navigation` | `common` |
 | `:core:testing` | `common`、`contract`、`security`、`network`、`data`、`session` |
 | `:feature:<name>` | `common`、`contract`、`network`、`data`、`session`、`designsystem`、`ui`、`form`、`navigation`；`:feature:connection` 另可依赖 `security` |
@@ -285,9 +285,10 @@ stateDiagram-v2
 
 1. 状态由 `core:session` 以 `StateFlow<SessionState>` 发布，应用外壳按状态显示对应页面（§10.1）。
 2. `Ready` 携带兼容结论（范围内或未经验证）；`NeedsLogin` 携带限流信息（429 时为 Retry-After 给出的等待时间）；`Unreachable` 携带网络失败的类别（超时、域名、无法连接、证书不受信任、TLS），HTTP 失败与契约不符没有类别。
-3. 状态转移只由 `core:session` 执行；feature 通过 `SessionController` 发起登录、登出、切换和重试。
-4. `NeedsLogin`、`SetupRequired` 与 `Ready` 保留当前会话；其余状态关闭会话。登录与登出请求需要活动会话。
-5. 删除当前实例由 `SessionController.deleteProfile` 执行：有活动会话时先做不发状态事件的内部登出（auth/logout 与清凭证），再删除凭证与档案，随后 `handshake()` 因没有当前档案发布 `NoProfile` 并关闭会话；删除不经过 `NeedsLogin`，不产生要求会话却已没有会话的中间态。
+3. `SetupRequired` 携带两个条件：是否需要设置自定义访问令牌，以及首次配置是否尚未标记完成。需要自定义令牌时，完成首次配置不改变状态；令牌仍是临时值时实例不能进入 `Ready`。
+4. 状态转移只由 `core:session` 执行；feature 通过 `SessionController` 发起登录、登出、切换和重试。
+5. `NeedsLogin`、`SetupRequired` 与 `Ready` 保留当前会话；其余状态关闭会话。登录与登出请求需要活动会话。
+6. 删除当前实例由 `SessionController.deleteProfile` 执行：有活动会话时先做不发状态事件的内部登出（auth/logout 与清凭证），再删除凭证与档案，随后 `handshake()` 因没有当前档案发布 `NoProfile` 并关闭会话；删除不经过 `NeedsLogin`，不产生要求会话却已没有会话的中间态。
 
 ### 6.3 握手与登录
 
@@ -308,7 +309,8 @@ sequenceDiagram
 2. 登录在 `NeedsLogin` 且存在活动会话时发起：把用户输入的原始 Token 提交到 auth/verify；成功后写入 TokenVault，再重新握手。服务端返回 429 时进入带等待时间的 `NeedsLogin`，等待结束前不允许再次提交。
 3. 认证 Cookie 只有 `maibot_session` 一个。值按服务端规则编码：Token 含非 ASCII 字符时做百分号编码。
 4. 登出要求存在活动会话：调用 auth/logout，删除 TokenVault 条目，清空内存凭证，会话回到 `NeedsLogin`；会话保留，登录页继续使用它。删除条目失败只记日志，状态转移不受影响。
-5. 令牌管理：`changeToken`、`regenerateToken`、`resetSetup` 只在 `Ready` 或 `SetupRequired` 时调用。auth/update 与 auth/regenerate 成功后旧令牌立即失效，客户端先写内存缓存再写本机存储，随后握手；握手失败只改变会话状态，本地写入失败按业务失败返回并保留内存中的新令牌供重试保存。regenerate 的新令牌在响应体中，由凭证展示页显示一次；重置首次配置并换新令牌时，新临时令牌只在响应的 `Set-Cookie` 中下发，请求期间进入接收状态、结束后取出，没有收到时返回契约失败并进入 `NeedsLogin`。删除当前实例的流程见 §6.2 第 5 条。
+5. 令牌管理：`changeToken`、`regenerateToken`、`resetSetup` 只在 `Ready` 或 `SetupRequired` 时调用。auth/update 与 auth/regenerate 成功后旧令牌立即失效，客户端先写内存缓存再写本机存储，随后握手；握手失败只改变会话状态，本地写入失败按业务失败返回并保留内存中的新令牌供重试保存。regenerate 的新令牌在响应体中，由凭证展示页显示一次；重置首次配置并换新令牌时，新临时令牌只在响应的 `Set-Cookie` 中下发，请求期间进入接收状态、结束后取出，没有收到时返回契约失败并进入 `NeedsLogin`。删除当前实例的流程见 §6.2 第 6 条。
+6. 首次配置的最后一步调用 `SessionController.completeSetup`：前置为 `SetupRequired` 且不需要自定义令牌，成功后调用 setup/complete 并重新握手；服务端返回的首次配置状态决定会话进入 `Ready` 或仍为 `SetupRequired`。模型配置写入返回 500 且提示热重载失败时，客户端重新读取模型配置，本次提交的提供商名称、基础地址与 `client_type`，以及提交的全部模型项都与重新读取结果一致时，先向用户显示"已保存、运行时未生效"提示，用户确认后才调用 setup/complete；不一致时按失败处理。
 
 ### 6.4 请求管线与错误模型
 
@@ -385,15 +387,15 @@ flowchart LR
 
 | 服务端领域（路径） | contract 包 | 通道 | 能力归宿 |
 |---|---|---|---|
-| 认证与初始化（`/api/webui/` 下的 `auth/**`、`setup/**`、`health`、`version-compatibility`、`ws-token`） | `auth` | HTTP | 握手：`core:session`；ws-token：`core:network`；登录、首次配置向导、访问令牌管理：`feature:connection` |
+| 认证与初始化（`/api/webui/` 下的 `auth/**`、`setup/**`、`health`、`version-compatibility`、`ws-token`） | `auth` | HTTP | 握手：`core:session`；ws-token：`core:network`；登录、首次配置向导（设置令牌、资料与模型步骤、标记完成）、访问令牌管理：`feature:connection` |
 | 实时（`/api/webui/ws`） | `realtime` | WebSocket | 通道：`core:network`；各实时域见 §7.2 |
 | 本地聊天与聊天流（`/api/chat/**`，适配器策略除外） | `chat` | HTTP、WebSocket `chat` 域 | `feature:chat` |
 | 适配器策略（`/api/chat/adapters/**`） | `chat` | HTTP | `feature:plugins`（适配器管理） |
 | 表情包与头像（`/api/webui/emoji/**`、`/api/webui/avatar/**`、`/api/webui/user-emojis/**`） | `emoji` | HTTP、multipart、图片 | 表情包库：`feature:resources`；用户表情与 WebUI 用户头像：`feature:chat`；头像图片加载：`app/platform/image` |
 | 远程电脑（`/api/webui/computer/**`） | `computer` | HTTP、画面轮询、任务轮询 | `feature:agent` |
 | Agent（`/api/webui/agent/**`） | `agent` | HTTP、事件轮询 | `feature:agent` |
-| 配置（`/api/webui/config/**`、`/api/webui/mcp/**`） | `config` | HTTP | `feature:config`；首次配置向导读写 bot 与 model 配置：`feature:connection`；MaiSaka Prompt 预览（`config/maisaka-prompt-preview`）：`feature:monitor` |
-| 模型（`/api/webui/models/**`） | `models` | HTTP | `feature:config` |
+| 配置（`/api/webui/config/**`、`/api/webui/mcp/**`） | `config` | HTTP | `feature:config`；首次配置向导读取 schema 与 bot、personality 分区并整份写入模型配置：`feature:connection`；MaiSaka Prompt 预览（`config/maisaka-prompt-preview`）：`feature:monitor` |
+| 模型（`/api/webui/models/**`） | `models` | HTTP | `feature:config`；首次配置向导按地址拉取模型列表：`feature:connection` |
 | 语料（`/api/webui/` 下的 `expression/**`、`jargon/**`、`person/**`、`learning/**`） | `corpus` | HTTP、multipart | `feature:resources` |
 | 数据迁移（`/api/webui/data-transfer/**`） | `datatransfer` | HTTP、multipart、下载、任务轮询 | `feature:transfer` |
 | 桌宠皮肤（`/api/webui/desktop-pet/**`） | `desktoppet` | HTTP、原始字节上传 | `feature:resources` |
@@ -448,8 +450,9 @@ flowchart LR
 2. 界面语言由系统的按应用语言设置保存，不进入 `PreferencesStore`。
 3. 服务端业务数据不保存本地副本：页面数据只在 ViewModel 内存中持有，随会话结束丢弃。图片使用图片加载器的磁盘缓存，按实例档案分目录。
 4. 删除实例档案时，同时删除它的 TokenVault 条目、草稿、图片缓存目录与传输记录。
-5. TokenVault 数据、草稿、传输记录与全部缓存不参与备份。恢复到新设备后，实例档案还在、凭证不在，会话按"无凭证"进入 `NeedsLogin`。
-6. DataStore 文件的位置由 `app/platform/storage` 提供。
+5. 草稿按实例 id 与编辑目标区分：同一实例的同一个目标至多一份草稿，值为修改过的字段路径与提交形态；首次配置的编辑目标是 `setup/bot`、`setup/personality` 与 `setup/models`。
+6. TokenVault 数据、草稿、传输记录与全部缓存不参与备份。恢复到新设备后，实例档案还在、凭证不在，会话按"无凭证"进入 `NeedsLogin`。
+7. DataStore 文件的位置由 `app/platform/storage` 提供。
 
 ## 9. 安全边界
 
