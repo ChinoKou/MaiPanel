@@ -98,6 +98,7 @@ Gradle 模块与目录一一对应：模块路径 `:a:b` 对应目录 `a/b/`，�
   - `testing/`：测试替身与 fixtures
 - `feature/`：`connection/`、`overview/`、`statistics/`、`config/`、`plugins/`、`resources/`、`memory/`、`chat/`、`agent/`、`monitor/`、`transfer/`、`system/`、`expert/`、`settings/`
 - `tools/gen-endpoints/`：`:tools:gen-endpoints`
+- `tools/gen-icons/`：`:tools:gen-icons`
 - `benchmark/`：`:benchmark`
 - `docs/ARCHITECTURE.md`：本文档
 - `docs/construction/adding-a-feature.md`：新增 feature 模块的施工模板
@@ -110,19 +111,20 @@ Gradle 模块与目录一一对应：模块路径 `:a:b` 对应目录 `a/b/`，�
 | 模块 | 目录 | 类型 | 职责 |
 |---|---|---|---|
 | `:app` | `app/` | Android 应用 | 应用外壳、平台适配实现（`platform/*`）、依赖注入装配；唯一依赖全部 feature 的模块 |
-| `:core:common` | `core/common/` | JVM | `ApiResult` 家族、`Logger` 接口、协程调度器与 `Clock` 抽象、通用值类型、应用锁的锁定判定、单调时钟与应用版本值类型；界面使用的平台能力接口（`platform` 包：解锁、应用锁可用性、应用语言），由 `:app` 的 `platform/*` 实现；`LinkOpener` 的接口也在这里定义，实现放在 `core:ui` |
+| `:core:common` | `core/common/` | JVM | `ApiResult` 家族、`Logger` 接口、协程调度器与 `Clock` 抽象、通用值类型、图标的稳定标识 `MaiIconRef`、应用锁的锁定判定、单调时钟与应用版本值类型；界面使用的平台能力接口（`platform` 包：解锁、应用锁可用性、应用语言），由 `:app` 的 `platform/*` 实现；`LinkOpener` 的接口也在这里定义，实现放在 `core:ui` |
 | `:core:contract` | `core/contract/` | JVM | 按服务端领域分包的 DTO、Parser 与类型化声明（Api 接口可带 Retrofit 注解；`RealtimeEndpoint`、`StreamEndpoint`、`TransferEndpoint`、`ImageEndpoint`）、WebSocket 帧与事件类型、请求参数的客户端预设（如模型提供商模板）；`generated/Endpoints.kt`、`EndpointDispositions.kt`、`compat/CoreCompatibility.kt` |
 | `:core:security` | `core/security/` | JVM | `Secret`（含 `@ExposedSecretApi` 准入注解与 JSON 序列化器）、`CredentialRef`、`TokenVault` 接口、`VaultKeyProvider`（密钥来源的可注入接口） |
 | `:core:network` | `core/network/` | JVM | 连接值类型（`ServerEndpoint`、`TrustPolicy`）、`BackendSession` 与其工厂、请求管线、实时通道 `RealtimeChannel`、NDJSON 流读取 `StreamReader`、文件传输通道 `TransferChannel`、原始请求 `RawRequests`、错误建模、`AuthEvents` |
 | `:core:data` | `core/data/` | JVM | 本机持久化：实例档案、应用设置、编辑器草稿、传输记录；DataStore + kotlinx.serialization（§8） |
 | `:core:session` | `core/session/` | JVM | 当前实例、握手、登录与登出、实例切换、会话状态机；向 feature 提供当前 BackendSession |
-| `:core:designsystem` | `core/designsystem/` | Android | 主题、色彩、字体、间距、图标与基础组件（`Mai*`） |
+| `:core:designsystem` | `core/designsystem/` | Android | 主题装配与设计令牌（颜色、间距、深度、纹理、排版、动效、反馈）、五种承载面与按压反馈、图标集与字体、字体与图标的许可数据、基础组件（`Mai*`） |
 | `:core:ui` | `core/ui/` | Android | 与业务无关的复合界面能力（§11.5）、页面模板（§11.2）与 `MediaSource`（§6.6）；第三方界面库只在本模块内部使用 |
 | `:core:form` | `core/form/` | Android | 动态表单引擎，以及服务端两种配置 schema 方言到表单模型的适配 |
 | `:core:navigation` | `core/navigation/` | Android | 全部 NavKey、能力区域描述、导航器、场景策略 |
 | `:core:testing` | `core/testing/` | JVM | 测试替身（`FakeClock`、`FakeMaiBotServer`、各 Store 与 `TokenVault` 的替身）、fixtures、测试会话构建、契约声明扫描（契约覆盖测试与 liveTest 共用） |
 | `:feature:<name>` | `feature/<name>/` | Android | 一个能力区域的页面、ViewModel 与领域逻辑（§7.1） |
 | `:tools:gen-endpoints` | `tools/gen-endpoints/` | Kotlin JVM 应用 | 从契约快照生成 `Endpoints.kt` |
+| `:tools:gen-icons` | `tools/gen-icons/` | Kotlin JVM 应用 | 从图标源文件生成 `MaiIconsGenerated.kt` |
 | `:benchmark` | `benchmark/` | Android 测试 | Baseline Profile 生成与 Macrobenchmark |
 
 JVM 模块不依赖 Android SDK，单元测试直接在 JVM 上运行。Android 平台能力（Keystore、WebView、权限、前台任务、文件位置）在 JVM 模块中以接口表达，由 `:app` 的 `platform/*` 实现。
@@ -138,6 +140,7 @@ flowchart TD
     form --> ui[":core:ui"]
     form --> contract[":core:contract"]
     ui --> designsystem[":core:designsystem"]
+    designsystem --> common
     session --> data[":core:data"]
     data --> network[":core:network"]
     network --> contract
@@ -158,7 +161,7 @@ flowchart TD
 | `:core:network` | `common`、`contract`、`security` |
 | `:core:data` | `common`、`security`、`network` |
 | `:core:session` | `common`、`contract`、`security`、`network`、`data` |
-| `:core:designsystem` | 无 |
+| `:core:designsystem` | `common` |
 | `:core:ui` | `common`、`designsystem` |
 | `:core:form` | `common`、`contract`、`security`、`designsystem`、`ui` |
 | `:core:navigation` | `common` |
@@ -166,6 +169,7 @@ flowchart TD
 | `:feature:<name>` | `common`、`contract`、`network`、`data`、`session`、`designsystem`、`ui`、`form`、`navigation`；`:feature:connection` 另可依赖 `security` |
 | `:app` | `:core:testing` 以外的全部 `core` 模块与全部 `feature` 模块 |
 | `:tools:gen-endpoints` | 无 |
+| `:tools:gen-icons` | 无 |
 | `:benchmark` | 以测试目标方式依赖 `:app` |
 
 本表只约束项目模块之间的依赖；第三方库的使用范围由 R4、R10 与 §5.1 的模块职责约束。
@@ -488,7 +492,7 @@ flowchart LR
 
 顶层目的地有三个：概览（`feature:overview`）、功能目录（应用外壳）、设置（`feature:settings`）。功能目录的 NavKey `Catalog` 定义在 `core:navigation` 的 `shell` 包，条目由应用外壳注册。窗口宽度为 compact 时用底部导航栏，medium 时用侧边导航栏，expanded 时用常驻抽屉并直接列出功能目录。顶栏显示当前实例，提供实例切换入口（`feature:connection` 的目的地，以底部面板显示）与全局搜索。
 
-功能目录由各 feature 以 Hilt multibinding 提供的 `AreaDescriptor`（稳定标识、分组、标题、图标、搜索关键词、入口 NavKey）生成，再加上插件扩展页面的动态条目。`AreaDescriptor` 的字段只使用 Compose 与资源类型：图标是 `ImageVector`，标题是字符串资源 id，关键词是字符串数组资源 id；feature 从 `core:designsystem` 的 `MaiIcons` 取得图标，`core:navigation` 因此不依赖 `core:designsystem`。动态条目由 `feature:plugins` 经 `core:navigation` 定义的 `DynamicAreaSource` 提供（标题与 NavKey 的流），应用外壳用统一的插件图标显示。分组按下表的固定顺序排列，组内按本地化标题排序。全局搜索覆盖区域描述、子目的地关键词与专家模式端点目录。
+功能目录由各 feature 以 Hilt multibinding 提供的 `AreaDescriptor`（稳定标识、分组、标题、图标、搜索关键词、入口 NavKey）生成，再加上插件扩展页面的动态条目。`AreaDescriptor` 的字段只使用 Compose 与资源类型：图标是 `core:common` 的 `MaiIconRef`，标题是字符串资源 id，关键词是字符串数组资源 id；feature 从 `core:designsystem` 的 `MaiIcons` 取得 `MaiIconRef`，`core:navigation` 因此不依赖 `core:designsystem`。动态条目由 `feature:plugins` 经 `core:navigation` 定义的 `DynamicAreaSource` 提供（标题与 NavKey 的流），应用外壳用统一的插件图标显示。分组按下表的固定顺序排列，组内按本地化标题排序。全局搜索覆盖区域描述、子目的地关键词与专家模式端点目录。
 
 | 分组 | 能力区域 | 主要页面 |
 |---|---|---|
@@ -560,16 +564,23 @@ flowchart LR
 
 ### 11.4 设计系统
 
-1. 设计令牌：`MaiColor`（背景、内容、边框、状态与领域色）、`MaiTypography`（标题、正文、辅助文字、数字、代码）、`MaiSpacing`（页面边距、卡片与字段间距、列表密度）、`MaiShape`、`MaiElevation`、`MaiMotion`。
-2. 主题支持浅色、深色、Android 12 及以上的动态色彩、品牌色板，以及跟随系统对比度设置的高对比度方案。状态在颜色之外还以图标、文字或形状表达。
-3. `Mai*` 组件对 Material3 做项目级封装，按类别有框架与导航（`MaiScaffold`、`MaiTopBar`、`MaiNavigation`）、容器（`MaiCard`、`MaiSection`、`MaiStatusPill`）、输入（`MaiTextField`、`MaiNumberField`、`MaiSecretField`）、浮层（`MaiBottomSheet`、`MaiDialog`、`MaiConfirmPanel`）、列表与状态（`MaiListRow`、`MaiFilterBar`、`MaiEmptyState`、`MaiErrorState`、`MaiLoadingState`、`MaiProgress`）、文字与图标（`MaiText`、`MaiIcon`、`MaiIcons`）。每个组件提供语义属性、最小触摸尺寸与预览样本。
-4. feature 的界面元素只来自设计令牌、`Mai*` 组件、`core:ui` 与 `core:form`（R10），不写字面颜色与尺寸。
+1. 设计令牌分六组，由 `MaiThemeTokens` 汇总：`MaiColorTokens`（语义颜色与材质色）、`MaiSpacingTokens`（页面、分组、卡片、字段、列表行与行内间距）、`MaiDepthTokens`（线宽、四档圆角、键帽与浮层厚度、屏幕外沿、阴影高度）、可选的 `MaiTextureTokens`（点阵与网格）、`MaiMotionTokens`（三段时长与曲线）、`MaiFeedbackTokens`（反馈方式与涟漪开关）；排版由 `MaiTypeTokens` 给出九个样式与字体族。访问对象 `MaiColor`、`MaiSpacing`、`MaiShape`、`MaiTypography`、`MaiMotion` 与 `MaiElevation` 只读 `LocalMaiThemeTokens`；控件尺寸 `MaiSize` 是普通对象，控件高度与触摸目标不随主题变化。`core:designsystem` 的 `theme` 包以外的代码与 `core:ui` 不引用 `MaterialTheme` 的三组方案，由架构测试检查。组件的固有几何（状态标签的不透明度、状态标签图标的边长、进度环的直径与线宽、底部面板手柄尺寸）集中放在内部常量对象里，随主题变化的颜色、间距、线宽与动效仍取自 token。
+2. 主题支持浅色、深色、Android 12 及以上的动态色彩、品牌色板，以及跟随系统对比度设置的高对比度方案。`MaiTheme` 接收主题风格（`MaiThemeStyle`），按风格构造 token，并向下提供 token、完整的 `MaterialTheme` 方案、`LocalMaiIconSet`、`LocalIndication` 与 `LocalRippleConfiguration`；Material 的配色按风格解析后进入颜色令牌，形状由深度令牌派生，文字样式由排版令牌映射到 Material 的排版角色。动态色彩只在原版风格生效。状态在颜色之外还以图标、文字或形状表达。
+3. 承载面原语 `MaiSurface` 有五种：机壳、面板、屏幕、示波屏、键帽。厚度参与布局：键帽厚度记入控件高度，面板与浮层的厚度作为底部内边距，屏幕的外沿作为四周内边距；底色画在内容之下。点阵与网格纹理由承载面各自绘制，瓦片按密度缓存，相位以窗口原点为基准，相邻承载面的纹理连续。可点击承载面驱动按压状态，厚度与位移按短时长令牌做动画，并在原版使用 Material 涟漪、在千禧使用方头焦点轮廓。
+4. 图标以 `core:common` 的 `MaiIconRef` 表示。源文件在 `core/designsystem/src/main/icons/`，是 24×24 视口、只含 `path` 元素的 SVG，来自 Lucide（ISC 许可），文件头注释写明上游文件与授权。`:tools:gen-icons` 读取源文件生成 `MaiIconsGenerated.kt`：`Round` 与 `Square` 两套变体，生成物带内容校验值，禁止手改。`MaiIconSet` 按标识给出矢量，`LocalMaiIconSet` 由主题提供，`MaiIcon` 从图标集取图；缺标识就地抛出。新增图标按同一流程加源文件与标识。
+5. 随包字体两款：Departure Mono（像素拉丁）与 JetBrains Mono Medium（等宽），都是 OFL 授权，放在 `res/font`；`MaiFonts.pixelLatin` 与 `MaiFonts.mono` 给出字体族。像素字体的字号按最终像素取整，行高随字号；中文不指定字体族，由系统字体回退。字体与图标的授权文本在 `assets/licenses/`，条目由 `core:designsystem` 的 `legal` 包提供，关于页据此显示。
+6. `Mai*` 组件对 Material3 做项目级封装，按类别有框架与导航（`MaiScaffold`、`MaiTopBar`、`MaiNavigation`）、容器（`MaiCard`、`MaiSection`、`MaiStatusPill`）、输入（`MaiTextField`、`MaiNumberField`、`MaiSecretField`、`MaiSelectField`）、浮层（`MaiBottomSheet`、`MaiDialog`、`MaiConfirmPanel`）、列表与状态（`MaiListRow`、`MaiFilterBar`、`MaiEmptyState`、`MaiErrorState`、`MaiLoadingState`、`MaiProgress`）、文字与图标（`MaiText`、`MaiIcon`、`MaiIcons`）、承载面（`MaiSurface`）。输入类的载体是自绘的屏幕材质，对话框用面板材质；每个组件提供语义属性、最小触摸尺寸与预览样本。
+7. 页面转场用设计令牌的时长：顶层目的地之间切换用中等时长，进入能力区域内部与其余跳转用长时长；转场是淡入淡出，过渡期间两个场景同时组合。
+8. feature 的界面元素只来自设计令牌、`Mai*` 组件、`core:ui` 与 `core:form`（R10），不写字面颜色与尺寸。
 
 ### 11.5 共享界面能力
 
 | 能力 | 归属 | 主要使用方 |
 |---|---|---|
-| 设计令牌与基础组件 | `core:designsystem` | 全部界面模块 |
+| 设计令牌与基础组件 | `core:designsystem` 的 `token` 包与 `component` 包 | 全部界面模块 |
+| 承载面与触控反馈 | `core:designsystem` 的 `material` 包（`MaiSurface`、`MaiIndication`、`MaiTexture`） | 全部界面模块 |
+| 图标与字体 | `core:designsystem` 的 `icon` 包与 `font` 包；图标源文件在 `core/designsystem/src/main/icons/`，生成物由 `:tools:gen-icons` 产出 | 全部界面模块 |
+| 字体与图标许可 | `core:designsystem` 的 `legal` 包与 `assets/licenses/` | `feature:settings`（关于页） |
 | 页面状态容器 | `core:ui` 的 `state` 包 | 全部 feature |
 | 页面模板与自适应框架 | `core:ui` 的 `template` 包 | 全部 feature |
 | 集合 | `core:ui` 的 `collection` 包 | system、resources、memory、plugins、chat、transfer |
@@ -639,7 +650,7 @@ flowchart LR
 
 1. 界面文案中英双语，放在各模块的字符串资源中。服务端返回的多语言字段按当前界面语言、`zh_CN`、`en_US`、字段键的顺序取值。
 2. 时间、数量与文件大小使用本地化格式。
-3. 触摸目标不小于 48dp；纯图标控件有内容描述；自定义控件提供 role、stateDescription 与可执行动作。
+3. 触摸目标不小于 48dp；纯图标控件有内容描述；自定义控件提供 role、stateDescription 与可执行动作。触摸目标只由 `MaiSize.touchTarget` 定义一次，组件经 `heightIn(min = ...)` 与 `minimumInteractiveComponentSize()` 取用。
 4. 动态错误、保存结果与连接状态以 live region 播报；颜色之外另有文字、图标或形状表达。
 5. 字号放大到 2.0 时不遮挡主要操作、不截断内容；图谱、图表、日志与复杂编辑器提供可读的替代视图。
 
