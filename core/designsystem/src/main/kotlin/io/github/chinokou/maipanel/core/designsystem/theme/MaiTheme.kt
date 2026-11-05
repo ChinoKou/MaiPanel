@@ -2,35 +2,47 @@ package io.github.chinokou.maipanel.core.designsystem.theme
 
 import android.os.Build
 import androidx.annotation.RequiresApi
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RippleConfiguration
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalContext
+import io.github.chinokou.maipanel.core.designsystem.icon.LocalMaiIconSet
+import io.github.chinokou.maipanel.core.designsystem.icon.rememberMaiIconSet
+import io.github.chinokou.maipanel.core.designsystem.material.rememberMaiIndication
+import io.github.chinokou.maipanel.core.designsystem.token.LocalMaiThemeTokens
+import io.github.chinokou.maipanel.core.designsystem.token.MaiThemeTokens
 import io.github.chinokou.maipanel.core.designsystem.token.maiMaterialShapes
-import io.github.chinokou.maipanel.core.designsystem.token.maiMaterialTypography
 
 /**
  * 应用主题（docs/ARCHITECTURE.md §11.4 第 2 条）。
  *
+ * 按风格构造一份 [MaiThemeTokens]，再向下提供 token、触控反馈与完整的 Material 方案。组件只读
+ * token，两套风格因此共用同一批组件。
+ *
+ * @param style 主题风格。
  * @param darkTheme 是否使用深色方案，默认跟随系统。
  * @param dynamicColor 是否使用系统壁纸颜色；Android 12 及以上生效，设置页提供开关。
  * @param content 主题内容。
  */
 @Composable
 public fun MaiTheme(
+    style: MaiThemeStyle = MaiThemeStyle.Original,
     darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    val contrast: Float = rememberSystemContrast()
     MaiTheme(
+        style = style,
         darkTheme = darkTheme,
         dynamicColor = dynamicColor,
-        contrast = contrast,
+        contrast = rememberSystemContrast(),
         content = content,
     )
 }
@@ -38,6 +50,7 @@ public fun MaiTheme(
 /** 带显式对比度的主题，供测试与预览指定系统对比度取值。 */
 @Composable
 internal fun MaiTheme(
+    style: MaiThemeStyle = MaiThemeStyle.Original,
     darkTheme: Boolean,
     dynamicColor: Boolean,
     contrast: Float,
@@ -49,14 +62,29 @@ internal fun MaiTheme(
         } else {
             maiBrandColorScheme(darkTheme = darkTheme, contrast = contrast)
         }
-
+    val typography = materialSourceTypography
+    val tokens: MaiThemeTokens =
+        when (style) {
+            MaiThemeStyle.Original -> {
+                originalTokens(
+                    colorScheme = colorScheme,
+                    typography = typography,
+                    extended = maiExtendedColors(darkTheme = darkTheme, contrast = contrast),
+                    contrast = contrast,
+                )
+            }
+        }
+    val indication = rememberMaiIndication(tokens.feedback.indication)
     MaterialTheme(
         colorScheme = colorScheme,
-        typography = maiMaterialTypography,
-        shapes = maiMaterialShapes,
+        typography = maiMaterialTypography(tokens.type),
+        shapes = maiMaterialShapes(tokens.depth),
     ) {
         CompositionLocalProvider(
-            LocalMaiExtendedColors provides maiExtendedColors(darkTheme = darkTheme, contrast = contrast),
+            LocalMaiThemeTokens provides tokens,
+            LocalMaiIconSet provides rememberMaiIconSet(),
+            LocalIndication provides indication,
+            LocalRippleConfiguration provides if (tokens.feedback.rippleEnabled) RippleConfiguration() else null,
             content = content,
         )
     }

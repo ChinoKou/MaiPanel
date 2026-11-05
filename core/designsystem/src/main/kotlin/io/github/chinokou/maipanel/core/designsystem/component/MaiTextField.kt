@@ -1,57 +1,204 @@
 package io.github.chinokou.maipanel.core.designsystem.component
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.BasicSecureTextField
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextObfuscationMode
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SecureTextField
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.editableText
 import androidx.compose.ui.semantics.inputText
+import androidx.compose.ui.semantics.insertTextAtCursor
 import androidx.compose.ui.semantics.isEditable
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.requestFocus
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setText
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.Dp
 import io.github.chinokou.maipanel.core.designsystem.R
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
+import io.github.chinokou.maipanel.core.designsystem.material.MaiSurface
+import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceKind
+import io.github.chinokou.maipanel.core.designsystem.token.LocalMaiThemeTokens
+import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
 import io.github.chinokou.maipanel.core.designsystem.token.MaiShape
+import io.github.chinokou.maipanel.core.designsystem.token.MaiSize
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
+import io.github.chinokou.maipanel.core.designsystem.token.MaiTypography
 
 /**
- * 输入框下方的辅助或错误文字。
+ * 输入框的外框：标签、输入内容与辅助文字。
  *
- * 错误文字是动态出现的提示，用 live region 让读屏软件播报（docs/ARCHITECTURE.md §11.9 第 4 条）。
+ * 载体是自绘的下沉屏幕材质（docs/ARCHITECTURE.md §11.4 第 3 条）：去掉 `OutlinedTextField` 的
+ * 双层描边，只保留一圈描边。整块区域承载输入框语义（[fieldSemantics]），点击整块区域把焦点交给
+ * 输入框，触摸目标不小于 48dp。
+ *
+ * @param label 标签。
+ * @param support 辅助文字或错误文字。
+ * @param isError 是否显示错误描边。
+ * @param enabled 是否可用。
+ * @param modifier 修饰符，应用在整块区域上。
+ * @param semanticsModifier 输入框语义。
+ * @param focusRequester 输入框的焦点请求器。
+ * @param trailing 输入框右侧的附加控件。
+ * @param input 输入框。
  */
 @Composable
-internal fun MaiSupportText(
-    text: String,
-    live: Boolean,
+internal fun MaiFieldFrame(
+    label: String,
+    support: String?,
+    isError: Boolean,
+    enabled: Boolean,
+    modifier: Modifier,
+    semanticsModifier: Modifier,
+    focusRequester: FocusRequester,
+    trailing: (@Composable () -> Unit)? = null,
+    input: @Composable () -> Unit,
 ) {
-    MaiText(
-        text = text,
-        role = MaiTextRole.Caption,
-        modifier = if (live) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier,
-    )
+    Column(modifier = modifier.fillMaxWidth().then(semanticsModifier)) {
+        val borderWidth: Dp = LocalMaiThemeTokens.current.depth.lineWidth
+        MaiSurface(
+            kind = MaiSurfaceKind.Screen,
+            shape = MaiShape.field,
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .then(
+                        if (isError) {
+                            Modifier.border(borderWidth, MaiColor.danger, MaiShape.field)
+                        } else {
+                            Modifier
+                        },
+                    ).minimumInteractiveComponentSize()
+                    .heightIn(min = MaiSize.touchTarget)
+                    .pointerInput(enabled) {
+                        if (enabled) {
+                            detectTapGestures { focusRequester.requestFocus() }
+                        }
+                    },
+            contentPadding = PaddingValues(horizontal = MaiSpacing.card, vertical = MaiSpacing.field),
+        ) {
+            Column {
+                MaiText(
+                    text = label,
+                    role = MaiTextRole.Caption,
+                    tone = if (enabled) MaiTextTone.Secondary else MaiTextTone.Disabled,
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) { input() }
+                    if (trailing != null) {
+                        Spacer(modifier = Modifier.width(MaiSpacing.inline))
+                        trailing()
+                    }
+                }
+            }
+        }
+        if (support != null) {
+            MaiText(
+                text = support,
+                role = MaiTextRole.Caption,
+                tone = if (isError) MaiTextTone.DangerText else MaiTextTone.Secondary,
+                modifier =
+                    Modifier
+                        .padding(start = MaiSpacing.card, top = MaiSpacing.inline / 2)
+                        .then(
+                            if (isError) {
+                                Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                            } else {
+                                Modifier
+                            },
+                        ),
+            )
+        }
+    }
 }
+
+/**
+ * 在输入状态的光标位置插入文字。
+ *
+ * 有选区时替换选区，没有选区时插在光标处，插入后光标落在新文字之后。
+ *
+ * @param inserted 要插入的文字。
+ */
+internal fun TextFieldState.insertTextAtCursorPosition(inserted: String) {
+    edit {
+        val start: Int = selection.start.coerceIn(0, length)
+        val end: Int = selection.end.coerceIn(start, length)
+        replace(start, end, inserted)
+        selection = TextRange(start + inserted.length)
+    }
+}
+
+/**
+ * 输入框的语义：内容描述、当前文字与编辑动作。
+ *
+ * 输入框本体用 `clearAndSetSemantics` 清空语义，全部输入语义集中在这一处：读屏软件读到一个
+ * 可编辑节点，测试与无障碍服务经 [setText] / [insertTextAtCursor] 写入，焦点经 [requestFocus]
+ * 交给输入框。
+ */
+internal fun Modifier.fieldSemantics(
+    label: String,
+    enabled: Boolean,
+    focusRequester: FocusRequester,
+    shownText: String,
+    onSetText: (String) -> Unit,
+    onInsertText: (String) -> Unit,
+): Modifier =
+    semantics {
+        contentDescription = label
+        inputText = AnnotatedString(shownText)
+        editableText = AnnotatedString(shownText)
+        if (enabled) {
+            isEditable = true
+            setText { text ->
+                onSetText(text.text)
+                true
+            }
+            insertTextAtCursor { text ->
+                onInsertText(text.text)
+                true
+            }
+            requestFocus {
+                focusRequester.requestFocus()
+                true
+            }
+        }
+    }
 
 /**
  * 文本输入：标签、辅助文字与错误文字。
@@ -59,7 +206,7 @@ internal fun MaiSupportText(
  * @param value 当前文字。
  * @param onValueChange 文字变化回调。
  * @param label 标签。
- * @param modifier 修饰符。
+ * @param modifier 修饰符，应用在整块区域上。
  * @param helperText 辅助文字。
  * @param errorText 错误文字；非空时显示错误状态。
  * @param enabled 是否可用。
@@ -77,22 +224,53 @@ public fun MaiTextField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
 ) {
     val support: String? = errorText ?: helperText
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        modifier = modifier.fillMaxWidth().minimumInteractiveComponentSize(),
-        enabled = enabled,
-        label = { MaiText(text = label, role = MaiTextRole.Caption) },
+    val focusRequester = remember { FocusRequester() }
+    var field: TextFieldValue by remember { mutableStateOf(TextFieldValue(text = value)) }
+    LaunchedEffect(value, field.text) {
+        if (field.text != value) {
+            val cursor: Int = field.selection.start.coerceIn(0, value.length)
+            field = TextFieldValue(text = value, selection = TextRange(cursor))
+        }
+    }
+    MaiFieldFrame(
+        label = label,
+        support = support,
         isError = errorText != null,
-        supportingText =
-            if (support == null) {
-                null
-            } else {
-                { MaiSupportText(text = support, live = errorText != null) }
+        enabled = enabled,
+        modifier = modifier,
+        semanticsModifier =
+            Modifier.fieldSemantics(
+                label = label,
+                enabled = enabled,
+                focusRequester = focusRequester,
+                shownText = field.text,
+                onSetText = { text ->
+                    field = TextFieldValue(text = text, selection = TextRange(text.length))
+                    onValueChange(text)
+                },
+                onInsertText = { inserted ->
+                    val start: Int = field.selection.start.coerceIn(0, field.text.length)
+                    val end: Int = field.selection.end.coerceIn(start, field.text.length)
+                    val updated: String = field.text.replaceRange(start, end, inserted)
+                    field = TextFieldValue(text = updated, selection = TextRange(start + inserted.length))
+                    onValueChange(updated)
+                },
+            ),
+        focusRequester = focusRequester,
+    ) {
+        BasicTextField(
+            value = field,
+            onValueChange = { updated ->
+                field = updated
+                onValueChange(updated.text)
             },
-        keyboardOptions = keyboardOptions,
-        shape = MaiShape.field,
-    )
+            modifier = Modifier.fillMaxWidth().focusRequester(focusRequester).clearAndSetSemantics {},
+            enabled = enabled,
+            textStyle = MaiTypography.body.copy(color = if (enabled) MaiColor.screenText else MaiColor.contentDisabled),
+            keyboardOptions = keyboardOptions,
+            cursorBrush = SolidColor(MaiColor.accent),
+        )
+    }
 }
 
 /**
@@ -100,7 +278,7 @@ public fun MaiTextField(
  *
  * @param state 输入状态。
  * @param label 标签。
- * @param modifier 修饰符。
+ * @param modifier 修饰符，应用在整块区域上。
  * @param helperText 辅助文字。
  * @param errorText 错误文字。
  * @param enabled 是否可用。
@@ -115,20 +293,33 @@ public fun MaiTextField(
     enabled: Boolean = true,
 ) {
     val support: String? = errorText ?: helperText
-    OutlinedTextField(
-        state = state,
-        modifier = modifier.fillMaxWidth().minimumInteractiveComponentSize(),
-        enabled = enabled,
-        label = { MaiText(text = label, role = MaiTextRole.Caption) },
+    val focusRequester = remember { FocusRequester() }
+    MaiFieldFrame(
+        label = label,
+        support = support,
         isError = errorText != null,
-        supportingText =
-            if (support == null) {
-                null
-            } else {
-                { MaiSupportText(text = support, live = errorText != null) }
-            },
-        shape = MaiShape.field,
-    )
+        enabled = enabled,
+        modifier = modifier,
+        semanticsModifier =
+            Modifier.fieldSemantics(
+                label = label,
+                enabled = enabled,
+                focusRequester = focusRequester,
+                shownText = state.text.toString(),
+                onSetText = { text -> state.setTextAndPlaceCursorAtEnd(text) },
+                onInsertText = { inserted -> state.insertTextAtCursorPosition(inserted) },
+            ),
+        focusRequester = focusRequester,
+    ) {
+        BasicTextField(
+            state = state,
+            modifier = Modifier.fillMaxWidth().focusRequester(focusRequester).clearAndSetSemantics {},
+            enabled = enabled,
+            textStyle = MaiTypography.body.copy(color = if (enabled) MaiColor.screenText else MaiColor.contentDisabled),
+            keyboardOptions = KeyboardOptions.Default,
+            cursorBrush = SolidColor(MaiColor.accent),
+        )
+    }
 }
 
 /**
@@ -175,13 +366,13 @@ public fun MaiNumberField(
 /**
  * 密码输入。
  *
- * 使用 [SecureTextField]：隐藏状态下语义里只有等长的遮挡文字，并提供一个经 `TextFieldState`
+ * 使用 [BasicSecureTextField]：隐藏状态下语义里只有等长的遮挡文字，并提供一个经 `TextFieldState`
  * 写入的 SetText 动作，读屏软件不依赖明文也能输入（docs/ARCHITECTURE.md §9.2）；显示切换后
  * 语义恢复为原文。
  *
  * @param state 输入状态。
  * @param label 标签。
- * @param modifier 修饰符。
+ * @param modifier 修饰符，应用在整块区域上。
  * @param enabled 是否可用。
  * @param errorText 错误文字。
  */
@@ -218,7 +409,8 @@ internal fun MaiSecretFieldContent(
 ) {
     val toggleLabel: String =
         stringResource(if (visible) R.string.mai_secret_hide else R.string.mai_secret_show)
-    // SecureTextField 只在显示层遮挡，语义层仍带原文。隐藏时在同一节点的语义里换成等长遮挡文字，
+    val focusRequester = remember { FocusRequester() }
+    // BasicSecureTextField 只在显示层遮挡，语义层仍带原文。隐藏时语义里换成等长遮挡文字，
     // 并提供读取 TextFieldState 的 SetText 动作，合并与未合并语义树都不出现明文。
     val exposedText: String =
         if (visible) {
@@ -226,46 +418,23 @@ internal fun MaiSecretFieldContent(
         } else {
             "•".repeat(state.text.length)
         }
-    val obfuscatedSemantics: Modifier =
-        if (visible) {
-            Modifier
-        } else {
-            Modifier.semantics {
-                contentDescription = label
-                inputText = AnnotatedString(exposedText)
-                editableText = AnnotatedString(exposedText)
-                if (enabled) {
-                    isEditable = true
-                    setText { text ->
-                        state.setTextAndPlaceCursorAtEnd(text.text)
-                        true
-                    }
-                }
-            }
-        }
-    SecureTextField(
-        state = state,
-        modifier =
-            modifier
-                .then(obfuscatedSemantics)
-                .fillMaxWidth()
-                .minimumInteractiveComponentSize(),
-        enabled = enabled,
-        label = { MaiText(text = label, role = MaiTextRole.Caption) },
+    MaiFieldFrame(
+        label = label,
+        support = errorText,
         isError = errorText != null,
-        supportingText =
-            if (errorText == null) {
-                null
-            } else {
-                { MaiSupportText(text = errorText, live = true) }
-            },
-        textObfuscationMode =
-            if (visible) {
-                TextObfuscationMode.Visible
-            } else {
-                TextObfuscationMode.RevealLastTyped
-            },
-        trailingIcon = {
+        enabled = enabled,
+        modifier = modifier,
+        semanticsModifier =
+            Modifier.fieldSemantics(
+                label = label,
+                enabled = enabled,
+                focusRequester = focusRequester,
+                shownText = exposedText,
+                onSetText = { text -> state.setTextAndPlaceCursorAtEnd(text) },
+                onInsertText = { inserted -> state.insertTextAtCursorPosition(inserted) },
+            ),
+        focusRequester = focusRequester,
+        trailing = {
             MaiIconButton(
                 icon = MaiIcons.Action.edit,
                 contentDescription = toggleLabel,
@@ -273,14 +442,28 @@ internal fun MaiSecretFieldContent(
                 modifier = Modifier.testTag(MaiTestTags.SECRET_TOGGLE),
             )
         },
-        shape = MaiShape.field,
-    )
+    ) {
+        BasicSecureTextField(
+            state = state,
+            modifier = Modifier.fillMaxWidth().focusRequester(focusRequester).clearAndSetSemantics {},
+            enabled = enabled,
+            textStyle = MaiTypography.body.copy(color = if (enabled) MaiColor.screenText else MaiColor.contentDisabled),
+            cursorBrush = SolidColor(MaiColor.accent),
+            textObfuscationMode =
+                if (visible) {
+                    TextObfuscationMode.Visible
+                } else {
+                    TextObfuscationMode.RevealLastTyped
+                },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        )
+    }
 }
 
 @MaiPreviews
 @Composable
 private fun MaiTextFieldPreview() {
-    val state: TextFieldState = rememberTextFieldState(initialText = "实例名称")
+    val state: TextFieldState = remember { TextFieldState("备注") }
     MaiPreviewSurface {
         Column(verticalArrangement = Arrangement.spacedBy(MaiSpacing.field)) {
             MaiTextField(value = "默认内容", onValueChange = {}, label = "名称")
@@ -298,7 +481,7 @@ private fun MaiTextFieldPreview() {
             )
             MaiTextField(state = state, label = "备注")
             MaiNumberField(value = "-42", onValueChange = {}, label = "偏移量")
-            MaiSecretField(state = rememberTextFieldState(initialText = "hunter2"), label = "访问令牌")
+            MaiSecretField(state = remember { TextFieldState("hunter2") }, label = "访问令牌")
         }
     }
 }
@@ -324,7 +507,7 @@ private fun MaiTextFieldLongTextPreview() {
 private fun MaiSecretFieldHiddenPreview() {
     MaiPreviewSurface {
         MaiSecretFieldContent(
-            state = rememberTextFieldState(initialText = "hunter2"),
+            state = remember { TextFieldState("hunter2") },
             label = "访问令牌",
             modifier = Modifier,
             enabled = true,
@@ -341,7 +524,7 @@ private fun MaiSecretFieldHiddenPreview() {
 private fun MaiSecretFieldVisiblePreview() {
     MaiPreviewSurface {
         MaiSecretFieldContent(
-            state = rememberTextFieldState(initialText = "hunter2"),
+            state = remember { TextFieldState("hunter2") },
             label = "访问令牌",
             modifier = Modifier,
             enabled = true,

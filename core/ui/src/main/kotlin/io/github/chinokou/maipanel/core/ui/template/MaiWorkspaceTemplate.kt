@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonStyle
@@ -143,7 +144,8 @@ private fun HorizontalPaneDivider() {
 }
 
 /** 列表窗格宽度。 */
-private val PANE_WIDTH = MaiSpacing.page * 20
+private val PANE_WIDTH: Dp
+    @Composable get() = MaiSpacing.page * 20
 
 /** 窗格分隔线宽度。 */
 private val PANE_DIVIDER = 1.dp

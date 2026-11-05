@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -14,9 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Surface
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,8 +31,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import io.github.chinokou.maipanel.core.designsystem.R
+import io.github.chinokou.maipanel.core.designsystem.material.MaiSurface
+import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceKind
 import io.github.chinokou.maipanel.core.designsystem.safe.MaiRiskLevel
 import io.github.chinokou.maipanel.core.designsystem.safe.requiresConfirmationText
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
@@ -45,7 +46,8 @@ import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
 /**
  * 对话框：标题、正文、确认与取消。
  *
- * 确认按钮的文字由调用方给出。
+ * 载体是自绘的面板材质（docs/ARCHITECTURE.md §11.4 第 3 条）：`Dialog` 加 `MaiSurface(Panel)`，
+ * 不再使用 Material 的 `AlertDialog`。确认按钮的文字由调用方给出。
  *
  * @param title 标题。
  * @param text 正文。
@@ -65,19 +67,16 @@ public fun MaiDialog(
     modifier: Modifier = Modifier,
     dismissLabel: String = stringResource(R.string.mai_action_cancel),
 ) {
-    AlertDialog(
+    MaiDialogCard(
+        title = title,
+        onDismiss = onDismiss,
         modifier = modifier,
-        onDismissRequest = onDismiss,
-        title = { MaiText(text = title, role = MaiTextRole.Subtitle) },
-        text = { MaiText(text = text, role = MaiTextRole.Body, tone = MaiTextTone.Secondary) },
-        confirmButton = {
-            TextButton(onClick = onConfirm) { MaiText(text = confirmLabel, role = MaiTextRole.Body) }
+        body = { MaiText(text = text, role = MaiTextRole.Body, tone = MaiTextTone.Secondary) },
+        buttons = {
+            MaiButton(text = dismissLabel, onClick = onDismiss, style = MaiButtonStyle.Text)
+            Spacer(modifier = Modifier.size(MaiSpacing.inline))
+            MaiButton(text = confirmLabel, onClick = onConfirm)
         },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { MaiText(text = dismissLabel, role = MaiTextRole.Body) }
-        },
-        shape = MaiShape.dialog,
-        containerColor = MaiColor.surface,
     )
 }
 
@@ -109,11 +108,11 @@ public fun MaiConfirmPanel(
     val requiresText: Boolean = riskLevel.requiresConfirmationText
     var confirmation: String by rememberSaveable { mutableStateOf("") }
     val confirmed: Boolean = !requiresText || confirmation == confirmLabel
-    AlertDialog(
+    MaiDialogCard(
+        title = title,
+        onDismiss = onDismiss,
         modifier = modifier,
-        onDismissRequest = onDismiss,
-        title = { MaiText(text = title, role = MaiTextRole.Subtitle) },
-        text = {
+        body = {
             Column(verticalArrangement = Arrangement.spacedBy(MaiSpacing.field)) {
                 MaiText(text = summary, role = MaiTextRole.Body, tone = MaiTextTone.Secondary)
                 if (requiresText) {
@@ -131,27 +130,57 @@ public fun MaiConfirmPanel(
                 }
             }
         },
-        confirmButton = {
-            TextButton(
+        buttons = {
+            MaiButton(text = dismissLabel, onClick = onDismiss, style = MaiButtonStyle.Text)
+            Spacer(modifier = Modifier.size(MaiSpacing.inline))
+            MaiButton(
+                text = confirmLabel,
                 onClick = onConfirm,
-                enabled = confirmed,
                 modifier = Modifier.testTag(MaiTestTags.CONFIRM_ACTION),
-            ) {
-                MaiText(text = confirmLabel, role = MaiTextRole.Body)
-            }
+                enabled = confirmed,
+            )
         },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { MaiText(text = dismissLabel, role = MaiTextRole.Body) }
-        },
-        shape = MaiShape.dialog,
-        containerColor = MaiColor.surface,
     )
+}
+
+/** 对话框的公共外壳：`Dialog` 加面板材质，标题在上、按钮在右下。 */
+@Composable
+private fun MaiDialogCard(
+    title: String,
+    onDismiss: () -> Unit,
+    modifier: Modifier,
+    body: @Composable () -> Unit,
+    buttons: @Composable () -> Unit,
+) {
+    Dialog(onDismissRequest = onDismiss) {
+        MaiSurface(
+            kind = MaiSurfaceKind.Panel,
+            shape = MaiShape.dialog,
+            modifier = modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(MaiSpacing.section),
+        ) {
+            Column {
+                MaiText(text = title, role = MaiTextRole.Subtitle)
+                Spacer(modifier = Modifier.height(MaiSpacing.field))
+                body()
+                Spacer(modifier = Modifier.height(MaiSpacing.section))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    buttons()
+                }
+            }
+        }
+    }
 }
 
 /**
  * 底部面板：半展开与全展开两种状态。
  *
- * 展开状态由调用方保存，切换时内容仍在组合中，因此选择与输入不会丢失。
+ * 展开状态由调用方保存，切换时内容仍在组合中，因此选择与输入不会丢失。手柄与容器材质在后续主题
+ * 计划里重写。
  *
  * @param expanded 是否全展开。
  * @param onExpandedChange 展开状态变化回调。
@@ -196,8 +225,10 @@ public fun MaiBottomSheet(
                 Box(
                     modifier =
                         Modifier
-                            .size(width = 32.dp, height = 4.dp)
-                            .background(color = MaiColor.border, shape = MaiShape.pill),
+                            .size(
+                                width = MaiComponentMetrics.sheetHandleWidth,
+                                height = MaiComponentMetrics.sheetHandleHeight,
+                            ).background(color = MaiColor.border, shape = MaiShape.pill),
                 )
             }
             Column(

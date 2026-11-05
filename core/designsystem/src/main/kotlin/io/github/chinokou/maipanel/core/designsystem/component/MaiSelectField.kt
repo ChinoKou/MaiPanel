@@ -1,25 +1,53 @@
 package io.github.chinokou.maipanel.core.designsystem.component
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuAnchorType
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.expand
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.Dp
+import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcon
+import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
+import io.github.chinokou.maipanel.core.designsystem.material.MaiSurface
+import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceKind
+import io.github.chinokou.maipanel.core.designsystem.token.LocalMaiThemeTokens
+import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
+import io.github.chinokou.maipanel.core.designsystem.token.MaiMotion
 import io.github.chinokou.maipanel.core.designsystem.token.MaiShape
+import io.github.chinokou.maipanel.core.designsystem.token.MaiSize
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
 
@@ -39,20 +67,21 @@ public data class MaiSelectOption(
 )
 
 /**
- * 下拉选择：只读输入框显示当前选项，展开后列出全部选项（docs/ARCHITECTURE.md §11.4 第 3 条）。
+ * 下拉选择：只读的一行显示当前选项，展开后列出全部选项（docs/ARCHITECTURE.md §11.4 第 3 条）。
  *
- * `ExposedDropdownMenuBox` 的实验 API 准入只在组件内部，调用方不写 `@OptIn`。
+ * 锚点是下沉屏幕材质的一行：左侧标签、中间当前值、右侧展开图标，视觉高度 46dp，外包最小触摸
+ * 目标。展开状态只存在于组合中，滚出视口或禁用时重置；菜单宽度取锚点宽度，展开时不读取每帧的
+ * 窗口位置。
  *
  * @param options 可选项。
  * @param selectedId 当前选项标识；为空时不显示选中项。
  * @param onSelect 选择回调。
  * @param label 标签。
- * @param modifier 修饰符；应用于输入框节点，调用方的标记、尺寸与权重修饰符都落在这里。
+ * @param modifier 修饰符；应用于整体节点，调用方的标记、尺寸与权重修饰符都落在这里。
  * @param errorText 错误文字；非空时显示错误状态。
  * @param enabled 是否可用。
  * @param stateDescription 当前值的状态描述；非空时由读屏软件在控件上读出。
  */
-@OptIn(ExperimentalMaterial3Api::class) // ExposedDropdownMenuBox 在 Material3 1.4.0 是实验 API。
 @Composable
 public fun MaiSelectField(
     options: List<MaiSelectOption>,
@@ -66,67 +95,137 @@ public fun MaiSelectField(
 ) {
     val selectedLabel: String = options.firstOrNull { option -> option.id == selectedId }?.label.orEmpty()
     val description: String? = stateDescription
+    val borderWidth: Dp = LocalMaiThemeTokens.current.depth.lineWidth
     var expanded: Boolean by remember { mutableStateOf(false) }
-    ExposedDropdownMenuBox(
-        expanded = expanded && enabled,
-        onExpandedChange = { requested -> expanded = requested },
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        OutlinedTextField(
-            value = selectedLabel,
-            onValueChange = {},
-            modifier =
-                modifier
-                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
-                    .fillMaxWidth()
-                    .minimumInteractiveComponentSize()
-                    .then(
-                        if (description == null) {
-                            Modifier
-                        } else {
-                            Modifier.semantics { this.stateDescription = description }
-                        },
-                    ),
-            enabled = enabled,
-            readOnly = true,
-            label = { MaiText(text = label, role = MaiTextRole.Caption) },
-            isError = errorText != null,
-            supportingText =
-                if (errorText == null) {
-                    null
-                } else {
-                    { MaiSupportText(text = errorText, live = true) }
-                },
-            trailingIcon = {
-                ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded && enabled)
-            },
-            shape = MaiShape.field,
+    var anchorWidthPx: Int by remember { mutableIntStateOf(0) }
+    val density = LocalDensity.current
+    val expandRotation: Float by
+        animateFloatAsState(
+            targetValue = if (expanded) 180f else 0f,
+            animationSpec =
+                tween(
+                    durationMillis = MaiMotion.medium,
+                    easing = MaiMotion.mediumEasing,
+                ),
+            label = "selectExpandRotation",
         )
-        ExposedDropdownMenu(
-            expanded = expanded && enabled,
-            onDismissRequest = { expanded = false },
-        ) {
-            options.forEach { option ->
-                DropdownMenuItem(
-                    text = {
-                        Column(verticalArrangement = Arrangement.spacedBy(MaiSpacing.inline / 2)) {
-                            MaiText(text = option.label, role = MaiTextRole.Body)
-                            option.description?.let { description ->
-                                MaiText(
-                                    text = description,
-                                    role = MaiTextRole.Caption,
-                                    tone = MaiTextTone.Secondary,
-                                )
+    LaunchedEffect(enabled) {
+        if (!enabled) {
+            expanded = false
+        }
+    }
+    Column(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .semantics(mergeDescendants = true) {
+                    if (description != null) {
+                        this.stateDescription = description
+                    }
+                },
+    ) {
+        Box(modifier = Modifier.fillMaxWidth()) {
+            MaiSurface(
+                kind = MaiSurfaceKind.Screen,
+                shape = MaiShape.field,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .then(
+                            if (errorText != null) {
+                                Modifier.border(borderWidth, MaiColor.danger, MaiShape.field)
+                            } else {
+                                Modifier
+                            },
+                        ).onSizeChanged { size -> anchorWidthPx = size.width }
+                        .minimumInteractiveComponentSize()
+                        .heightIn(min = MaiSize.touchTarget)
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = LocalIndication.current,
+                            enabled = enabled,
+                            role = Role.Button,
+                        ) { expanded = !expanded }
+                        .semantics {
+                            if (expanded) {
+                                collapse {
+                                    expanded = false
+                                    true
+                                }
+                            } else {
+                                expand {
+                                    expanded = true
+                                    true
+                                }
                             }
-                        }
-                    },
-                    onClick = {
-                        expanded = false
-                        onSelect(option.id)
-                    },
-                    enabled = option.enabled,
-                )
+                        },
+                contentPadding = PaddingValues(horizontal = MaiSpacing.card),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().heightIn(min = MaiSize.control),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(MaiSpacing.field),
+                ) {
+                    MaiText(
+                        text = label,
+                        role = MaiTextRole.Caption,
+                        tone = if (enabled) MaiTextTone.Secondary else MaiTextTone.Disabled,
+                        modifier = Modifier.weight(1f),
+                    )
+                    MaiText(
+                        text = selectedLabel,
+                        role = MaiTextRole.Body,
+                        tone = if (enabled) MaiTextTone.Content else MaiTextTone.Disabled,
+                    )
+                    MaiIcon(
+                        ref = MaiIcons.Navigation.expand,
+                        contentDescription = null,
+                        modifier = Modifier.rotate(expandRotation),
+                        tint = MaiColor.screenTextSecondary,
+                    )
+                }
             }
+            DropdownMenu(
+                expanded = expanded && enabled,
+                onDismissRequest = { expanded = false },
+                modifier =
+                    Modifier
+                        .width(with(density) { anchorWidthPx.toDp() })
+                        .testTag(MaiTestTags.SELECT_MENU),
+            ) {
+                options.forEach { option ->
+                    DropdownMenuItem(
+                        text = {
+                            Column(verticalArrangement = Arrangement.spacedBy(MaiSpacing.inline / 2)) {
+                                MaiText(text = option.label, role = MaiTextRole.Body)
+                                option.description?.let { optionDescription ->
+                                    MaiText(
+                                        text = optionDescription,
+                                        role = MaiTextRole.Caption,
+                                        tone = MaiTextTone.Secondary,
+                                    )
+                                }
+                            }
+                        },
+                        onClick = {
+                            expanded = false
+                            onSelect(option.id)
+                        },
+                        enabled = option.enabled,
+                    )
+                }
+            }
+        }
+        if (errorText != null) {
+            MaiText(
+                text = errorText,
+                role = MaiTextRole.Caption,
+                tone = MaiTextTone.DangerText,
+                modifier =
+                    Modifier.padding(start = MaiSpacing.card, top = MaiSpacing.inline / 2).semantics {
+                        liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite
+                    },
+            )
         }
     }
 }
@@ -167,6 +266,7 @@ private fun MaiSelectFieldPreview() {
                 label = "未选择",
                 enabled = false,
             )
+            Spacer(modifier = Modifier.width(MaiSpacing.inline))
         }
     }
 }

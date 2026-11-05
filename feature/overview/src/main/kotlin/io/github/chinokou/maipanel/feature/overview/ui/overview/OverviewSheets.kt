@@ -20,12 +20,12 @@ import io.github.chinokou.maipanel.core.contract.system.PluginUpdateStatus
 import io.github.chinokou.maipanel.core.designsystem.component.MaiBottomSheet
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonStyle
-import io.github.chinokou.maipanel.core.designsystem.component.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.component.MaiIconButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiListRow
 import io.github.chinokou.maipanel.core.designsystem.component.MaiSection
 import io.github.chinokou.maipanel.core.designsystem.component.MaiText
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTextTone
+import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
@@ -252,10 +252,10 @@ private fun PinnedAreaPickerSheet(
                     val pinned: Boolean = pinnedAreas.any { candidate -> candidate.id == area.id }
                     MaiListRow(
                         title = stringResource(area.title),
-                        leading = { MaiIcon(imageVector = area.icon, contentDescription = null) },
+                        leading = { MaiIcon(ref = area.icon, contentDescription = null) },
                         trailing = {
                             MaiIcon(
-                                imageVector = if (pinned) MaiIcons.Status.success else MaiIcons.Action.add,
+                                ref = if (pinned) MaiIcons.Status.success else MaiIcons.Action.add,
                                 contentDescription =
                                     stringResource(
                                         if (pinned) {

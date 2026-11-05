@@ -1,7 +1,6 @@
 package io.github.chinokou.maipanel.core.designsystem.component
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,8 +17,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import io.github.chinokou.maipanel.core.designsystem.R
+import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
@@ -51,7 +50,7 @@ public fun MaiEmptyState(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(MaiSpacing.field),
     ) {
-        MaiIcon(imageVector = MaiIcons.Domain.statistics, contentDescription = null, tint = MaiColor.contentSecondary)
+        MaiIcon(ref = MaiIcons.Domain.statistics, contentDescription = null, tint = MaiColor.contentSecondary)
         MaiText(text = title, role = MaiTextRole.Subtitle)
         MaiText(text = description, role = MaiTextRole.Body, tone = MaiTextTone.Secondary)
         Spacer(modifier = Modifier.height(MaiSpacing.field))
@@ -88,7 +87,7 @@ public fun MaiErrorState(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(MaiSpacing.field),
     ) {
-        MaiIcon(imageVector = MaiIcons.Status.error, contentDescription = null, tint = MaiColor.danger)
+        MaiIcon(ref = MaiIcons.Status.error, contentDescription = null, tint = MaiColor.danger)
         MaiText(text = title, role = MaiTextRole.Subtitle)
         MaiText(text = description, role = MaiTextRole.Body, tone = MaiTextTone.Secondary)
         Spacer(modifier = Modifier.height(MaiSpacing.field))
@@ -122,7 +121,7 @@ public fun MaiLoadingState(
         verticalArrangement = Arrangement.spacedBy(MaiSpacing.field),
     ) {
         CircularProgressIndicator(
-            modifier = Modifier.size(32.dp),
+            modifier = Modifier.size(MaiComponentMetrics.stateProgressSize),
             color = MaiColor.info,
         )
         if (description != null) {

@@ -11,9 +11,9 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import io.github.chinokou.maipanel.R
 import io.github.chinokou.maipanel.core.designsystem.component.MaiEmptyState
-import io.github.chinokou.maipanel.core.designsystem.component.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.component.MaiListRow
 import io.github.chinokou.maipanel.core.designsystem.component.MaiText
+import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
 import io.github.chinokou.maipanel.core.navigation.AreaDescriptor
@@ -98,7 +98,7 @@ internal fun CatalogPage(
                             group.areas.forEach { area ->
                                 MaiListRow(
                                     title = stringResource(area.title),
-                                    leading = { MaiIcon(imageVector = area.icon, contentDescription = null) },
+                                    leading = { MaiIcon(ref = area.icon, contentDescription = null) },
                                     onClick = { navigator.navigate(area.entry) },
                                 )
                             }

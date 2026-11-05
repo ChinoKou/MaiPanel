@@ -17,6 +17,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.chinokou.maipanel.core.common.result.ApiError
 import io.github.chinokou.maipanel.core.common.result.RequestSummary
+import io.github.chinokou.maipanel.core.designsystem.theme.MaiTheme
 import io.github.chinokou.maipanel.core.ui.secure.ProvideSecureWindow
 import io.github.chinokou.maipanel.core.ui.state.SubmitState
 import io.github.chinokou.maipanel.feature.connection.ui.ConnectionTestTags
@@ -162,9 +163,11 @@ class LoginScreenTest {
 
     @Composable
     private fun Host(content: @Composable () -> Unit) {
-        ProvideSecureWindow {
-            Box(modifier = Modifier.fillMaxSize()) {
-                content()
+        MaiTheme(dynamicColor = false) {
+            ProvideSecureWindow {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    content()
+                }
             }
         }
     }

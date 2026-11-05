@@ -29,12 +29,12 @@ import io.github.chinokou.maipanel.R
 import io.github.chinokou.maipanel.core.common.coroutines.AppDispatchers
 import io.github.chinokou.maipanel.core.contract.generated.Endpoints
 import io.github.chinokou.maipanel.core.contract.isWebSocket
-import io.github.chinokou.maipanel.core.designsystem.component.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.component.MaiIconButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiListRow
 import io.github.chinokou.maipanel.core.designsystem.component.MaiText
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTextField
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTextTone
+import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
@@ -182,7 +182,7 @@ internal fun GlobalSearchOverlay(
                     items(items = results, key = { candidate -> candidate.id }) { candidate ->
                         MaiListRow(
                             title = candidate.title,
-                            leading = { MaiIcon(imageVector = MaiIcons.Action.search, contentDescription = null) },
+                            leading = { MaiIcon(ref = MaiIcons.Action.search, contentDescription = null) },
                             onClick = { onSelect(candidate.destination) },
                         )
                     }

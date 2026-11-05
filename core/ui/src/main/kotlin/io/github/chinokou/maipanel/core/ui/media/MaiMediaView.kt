@@ -38,10 +38,10 @@ import coil3.request.ErrorResult
 import coil3.request.SuccessResult
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonStyle
-import io.github.chinokou.maipanel.core.designsystem.component.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.component.MaiPreviewSurface
 import io.github.chinokou.maipanel.core.designsystem.component.MaiPreviews
 import io.github.chinokou.maipanel.core.designsystem.component.MaiText
+import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
@@ -139,7 +139,7 @@ private fun MediaFailurePlaceholder(reason: String?) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
         ) {
-            MaiIcon(imageVector = MaiIcons.Status.warning, contentDescription = null, tint = MaiColor.warning)
+            MaiIcon(ref = MaiIcons.Status.warning, contentDescription = null, tint = MaiColor.warning)
             MaiText(text = stringResource(R.string.mai_media_image_failed), role = MaiTextRole.Body)
             if (!reason.isNullOrBlank()) {
                 MaiText(

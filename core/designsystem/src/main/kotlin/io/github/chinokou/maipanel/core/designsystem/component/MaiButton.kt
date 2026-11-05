@@ -16,10 +16,11 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.unit.dp
+import io.github.chinokou.maipanel.core.common.icon.MaiIconRef
+import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
+import io.github.chinokou.maipanel.core.designsystem.token.MaiSize
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 
 /** 按钮的三种样式。 */
@@ -60,7 +61,7 @@ public fun MaiButton(
     val actionModifier: Modifier =
         Modifier
             .minimumInteractiveComponentSize()
-            .heightIn(min = MaiMinimumTouchTarget)
+            .heightIn(min = MaiSize.touchTarget)
             .then(modifier)
     val active: Boolean = enabled && !loading
     when (style) {
@@ -95,7 +96,7 @@ public fun MaiButton(
  */
 @Composable
 public fun MaiIconButton(
-    icon: ImageVector,
+    icon: MaiIconRef,
     contentDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -106,11 +107,11 @@ public fun MaiIconButton(
         modifier =
             Modifier
                 .minimumInteractiveComponentSize()
-                .heightIn(min = MaiMinimumTouchTarget)
+                .heightIn(min = MaiSize.touchTarget)
                 .then(modifier),
         enabled = enabled,
     ) {
-        MaiIcon(imageVector = icon, contentDescription = contentDescription)
+        MaiIcon(ref = icon, contentDescription = contentDescription)
     }
 }
 
@@ -128,9 +129,9 @@ private fun MaiButtonLabel(
         horizontalArrangement = Arrangement.Center,
     ) {
         CircularProgressIndicator(
-            modifier = Modifier.size(16.dp),
+            modifier = Modifier.size(MaiComponentMetrics.buttonProgressSize),
             color = MaiColor.content,
-            strokeWidth = 2.dp,
+            strokeWidth = MaiComponentMetrics.buttonProgressStroke,
         )
         Spacer(modifier = Modifier.width(MaiSpacing.inline))
         Text(text = text)

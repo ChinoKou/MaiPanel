@@ -12,7 +12,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import io.github.chinokou.maipanel.core.common.icon.MaiIconRef
+import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 
@@ -35,7 +36,7 @@ public enum class MaiNavigationLayout {
 public data class MaiNavigationItem(
     public val id: String,
     public val label: String,
-    public val icon: ImageVector,
+    public val icon: MaiIconRef,
 )
 
 /**
@@ -65,7 +66,7 @@ public fun MaiNavigation(
                     NavigationBarItem(
                         selected = item.id == selectedId,
                         onClick = { onSelect(item.id) },
-                        icon = { MaiIcon(imageVector = item.icon, contentDescription = null) },
+                        icon = { MaiIcon(ref = item.icon, contentDescription = null) },
                         label = { Text(text = item.label) },
                     )
                 }
@@ -78,7 +79,7 @@ public fun MaiNavigation(
                     NavigationRailItem(
                         selected = item.id == selectedId,
                         onClick = { onSelect(item.id) },
-                        icon = { MaiIcon(imageVector = item.icon, contentDescription = null) },
+                        icon = { MaiIcon(ref = item.icon, contentDescription = null) },
                         label = { Text(text = item.label) },
                     )
                 }

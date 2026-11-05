@@ -17,6 +17,25 @@ internal object SourceFiles {
     /** 凭证类型 Secret 的完整限定名。 */
     internal val secretReference: Regex = Regex("\\bcore\\.security\\.Secret\\b")
 
+    /** Material 主题入口的引用；设计系统与 core:ui 只能读 token，不能直接引用它。 */
+    internal val materialThemeReference: Regex = Regex("\\bMaterialTheme\\b")
+
+    /** `core:designsystem` 的源码前缀。 */
+    internal const val DESIGN_SYSTEM_PREFIX: String = "core/designsystem/src/main/"
+
+    /** 主题装配目录：唯一允许引用 MaterialTheme 的位置。 */
+    internal const val DESIGN_SYSTEM_THEME_PREFIX: String =
+        "core/designsystem/src/main/kotlin/io/github/chinokou/maipanel/core/designsystem/theme/"
+
+    /** `core:ui` 的源码前缀。 */
+    internal const val CORE_UI_PREFIX: String = "core/ui/src/main/"
+
+    /** 去掉行注释与块注释后的源码文本，避免按注释里的文字误判。 */
+    internal fun codeWithoutComments(text: String): String =
+        text
+            .replace(Regex("/\\*.*?\\*/", RegexOption.DOT_MATCHES_ALL), "")
+            .replace(Regex("//[^\\n]*"), "")
+
     private val checkedSourceSets: Set<String> = setOf("main", "debug", "release")
 
     private val topLevelModules: Set<String> = setOf("app", "benchmark")

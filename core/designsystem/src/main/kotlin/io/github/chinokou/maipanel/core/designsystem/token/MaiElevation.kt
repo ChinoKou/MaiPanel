@@ -1,7 +1,7 @@
 package io.github.chinokou.maipanel.core.designsystem.token
 
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 
 /**
  * 高度令牌（docs/ARCHITECTURE.md §11.4 第 1 条）。
@@ -10,14 +10,18 @@ import androidx.compose.ui.unit.dp
  */
 public object MaiElevation {
     /** 卡片。 */
-    public val card: Dp = 1.dp
+    public val card: Dp
+        @Composable get() = LocalMaiThemeTokens.current.depth.elevationCard
 
     /** 底部面板。 */
-    public val sheet: Dp = 3.dp
+    public val sheet: Dp
+        @Composable get() = LocalMaiThemeTokens.current.depth.elevationSheet
 
     /** 对话框。 */
-    public val dialog: Dp = 6.dp
+    public val dialog: Dp
+        @Composable get() = LocalMaiThemeTokens.current.depth.elevationDialog
 
     /** 按压与悬挂状态。 */
-    public val pressed: Dp = 2.dp
+    public val pressed: Dp
+        @Composable get() = LocalMaiThemeTokens.current.depth.elevationPressed
 }

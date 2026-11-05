@@ -21,7 +21,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
+import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
+import io.github.chinokou.maipanel.core.designsystem.token.MaiSize
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
 
@@ -55,7 +57,7 @@ public fun MaiListRow(
         } else {
             Modifier
                 .minimumInteractiveComponentSize()
-                .heightIn(min = MaiMinimumTouchTarget)
+                .heightIn(min = MaiSize.touchTarget)
                 .then(modifier)
                 .clickable(onClick = onClick, role = Role.Button)
         }
@@ -143,13 +145,13 @@ private fun MaiListRowPreview() {
             MaiListRow(
                 title = "实例地址",
                 subtitle = "http://192.168.1.2:8000",
-                trailing = { MaiIcon(imageVector = MaiIcons.Navigation.expand, contentDescription = null) },
+                trailing = { MaiIcon(ref = MaiIcons.Navigation.expand, contentDescription = null) },
                 onClick = {},
             )
             MaiListRow(
                 title = "只读行",
                 subtitle = "不可点击",
-                leading = { MaiIcon(imageVector = MaiIcons.Status.info, contentDescription = null) },
+                leading = { MaiIcon(ref = MaiIcons.Status.info, contentDescription = null) },
             )
         }
     }

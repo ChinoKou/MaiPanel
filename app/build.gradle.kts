@@ -62,8 +62,6 @@ dependencies {
     implementation(libs.androidx.compose.material3.adaptive)
     implementation(libs.androidx.compose.material3.adaptive.navigation.suite)
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
-    // 图标库由 :app 与设计系统、core:ui、core:form、core:navigation 声明（R10）。
-    implementation(libs.androidx.compose.material.icons.core)
 
     testImplementation(project(":core:testing"))
     testImplementation(libs.hilt.android.testing)

@@ -15,9 +15,9 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import io.github.chinokou.maipanel.R
 import io.github.chinokou.maipanel.core.contract.compat.CoreCompatibility
-import io.github.chinokou.maipanel.core.designsystem.component.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.component.MaiText
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTextTone
+import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
@@ -48,7 +48,7 @@ internal fun UnverifiedBanner(modifier: Modifier = Modifier) {
                 horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                MaiIcon(imageVector = MaiIcons.Status.warning, contentDescription = null, tint = MaiColor.warning)
+                MaiIcon(ref = MaiIcons.Status.warning, contentDescription = null, tint = MaiColor.warning)
                 MaiText(text = stringResource(R.string.shell_unverified_title), role = MaiTextRole.Subtitle)
             }
             MaiText(

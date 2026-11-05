@@ -3,8 +3,6 @@ package io.github.chinokou.maipanel.core.designsystem.theme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
-import androidx.compose.runtime.ProvidableCompositionLocal
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import io.github.chinokou.maipanel.core.designsystem.token.MaiExtendedColors
 
@@ -67,10 +65,6 @@ internal fun maiExtendedColors(
             MaiLightExtendedColors
         }
     }
-
-/** 主题提供的扩展颜色；未提供主题时使用标准浅色方案。 */
-internal val LocalMaiExtendedColors: ProvidableCompositionLocal<MaiExtendedColors> =
-    staticCompositionLocalOf { MaiLightExtendedColors }
 
 internal val MaiLightScheme: ColorScheme =
     lightColorScheme(

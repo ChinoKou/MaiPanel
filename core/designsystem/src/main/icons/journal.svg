@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+<!-- 上游：Lucide（ISC 许可），原始文件 notebook-text.svg。授权文本见 core/designsystem/src/main/assets/licenses/lucide-ISC.txt -->
+  <path d="M2 6h4"/>
+  <path d="M2 10h4"/>
+  <path d="M2 14h4"/>
+  <path d="M2 18h4"/>
+  <path d="M 6 2 H 18 A 2 2 0 0 1 20 4 V 20 A 2 2 0 0 1 18 22 H 6 A 2 2 0 0 1 4 20 V 4 A 2 2 0 0 1 6 2 Z"/>
+  <path d="M9.5 8h5"/>
+  <path d="M9.5 12H16"/>
+  <path d="M9.5 16H14"/>
+</svg>

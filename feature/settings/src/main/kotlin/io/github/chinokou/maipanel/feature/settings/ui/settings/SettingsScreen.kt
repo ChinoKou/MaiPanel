@@ -22,7 +22,6 @@ import io.github.chinokou.maipanel.core.common.platform.AppVersion
 import io.github.chinokou.maipanel.core.common.platform.LockAvailability
 import io.github.chinokou.maipanel.core.data.preferences.AppLockTimeouts
 import io.github.chinokou.maipanel.core.data.preferences.ThemeMode
-import io.github.chinokou.maipanel.core.designsystem.component.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.component.MaiListRow
 import io.github.chinokou.maipanel.core.designsystem.component.MaiPreviewSurface
 import io.github.chinokou.maipanel.core.designsystem.component.MaiPreviews
@@ -32,6 +31,7 @@ import io.github.chinokou.maipanel.core.designsystem.component.MaiSelectOption
 import io.github.chinokou.maipanel.core.designsystem.component.MaiSwitch
 import io.github.chinokou.maipanel.core.designsystem.component.MaiText
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTextTone
+import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
@@ -137,8 +137,8 @@ internal fun SettingsScreen(
                     MaiListRow(
                         title = stringResource(R.string.settings_instance_title),
                         subtitle = stringResource(R.string.settings_instance_subtitle),
-                        leading = { MaiIcon(imageVector = MaiIcons.Domain.connection, contentDescription = null) },
-                        trailing = { MaiIcon(imageVector = MaiIcons.Navigation.expand, contentDescription = null) },
+                        leading = { MaiIcon(ref = MaiIcons.Domain.connection, contentDescription = null) },
+                        trailing = { MaiIcon(ref = MaiIcons.Navigation.expand, contentDescription = null) },
                         onClick = { callbacks.onNavigate(ConnectionDestination.ProfileList) },
                         modifier = Modifier.testTag(SettingsTestTags.INSTANCE_ROW),
                     )
@@ -152,8 +152,8 @@ internal fun SettingsScreen(
                     MaiListRow(
                         title = stringResource(R.string.settings_about_title),
                         subtitle = stringResource(R.string.settings_about_subtitle),
-                        leading = { MaiIcon(imageVector = MaiIcons.Status.info, contentDescription = null) },
-                        trailing = { MaiIcon(imageVector = MaiIcons.Navigation.expand, contentDescription = null) },
+                        leading = { MaiIcon(ref = MaiIcons.Status.info, contentDescription = null) },
+                        trailing = { MaiIcon(ref = MaiIcons.Navigation.expand, contentDescription = null) },
                         onClick = { callbacks.onNavigate(About) },
                         modifier = Modifier.testTag(SettingsTestTags.ABOUT_ROW),
                     )
@@ -175,7 +175,7 @@ private fun ThemeSetting(
                 if (state.themeMode == mode) {
                     {
                         MaiIcon(
-                            imageVector = MaiIcons.Status.success,
+                            ref = MaiIcons.Status.success,
                             contentDescription = stringResource(R.string.settings_selected),
                         )
                     }

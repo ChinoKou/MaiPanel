@@ -21,9 +21,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import io.github.chinokou.maipanel.core.designsystem.R
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
+import io.github.chinokou.maipanel.core.designsystem.token.LocalMaiThemeTokens
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
 import io.github.chinokou.maipanel.core.designsystem.token.MaiShape
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
@@ -103,11 +104,12 @@ private fun TagChip(
     enabled: Boolean,
     onRemove: () -> Unit,
 ) {
+    val borderWidth: Dp = LocalMaiThemeTokens.current.depth.lineWidth
     Row(
         modifier =
             Modifier
                 .background(color = MaiColor.surface, shape = MaiShape.pill)
-                .border(width = 1.dp, color = MaiColor.border, shape = MaiShape.pill)
+                .border(width = borderWidth, color = MaiColor.border, shape = MaiShape.pill)
                 .padding(start = MaiSpacing.inline, end = MaiSpacing.inline / 2)
                 .semantics(mergeDescendants = true) { contentDescription = value },
         verticalAlignment = Alignment.CenterVertically,

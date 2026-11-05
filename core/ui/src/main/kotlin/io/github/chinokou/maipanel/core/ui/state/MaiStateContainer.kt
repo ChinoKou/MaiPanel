@@ -26,11 +26,11 @@ import io.github.chinokou.maipanel.core.common.result.ApiError
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonStyle
 import io.github.chinokou.maipanel.core.designsystem.component.MaiErrorState
-import io.github.chinokou.maipanel.core.designsystem.component.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.component.MaiIconButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiLoadingState
 import io.github.chinokou.maipanel.core.designsystem.component.MaiText
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTextTone
+import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
@@ -158,7 +158,7 @@ private fun PartialErrorsNotice(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             MaiIcon(
-                imageVector = MaiIcons.Status.warning,
+                ref = MaiIcons.Status.warning,
                 contentDescription = null,
                 tint = MaiColor.warning,
             )

@@ -21,7 +21,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.ViewModelStoreOwner
@@ -30,9 +29,10 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
 import io.github.chinokou.maipanel.R
 import io.github.chinokou.maipanel.core.common.coroutines.AppDispatchers
+import io.github.chinokou.maipanel.core.common.icon.MaiIconRef
 import io.github.chinokou.maipanel.core.data.profile.BackendProfile
-import io.github.chinokou.maipanel.core.designsystem.component.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.component.MaiText
+import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
@@ -131,6 +131,8 @@ internal fun MainShell(
                         entries = entries,
                         onBack = { navigator.goBack() },
                         sceneStrategies = sceneStrategies,
+                        transitionSpec = maiScreenTransition(topLevels = TOP_LEVEL_SET),
+                        popTransitionSpec = maiScreenPopTransition(topLevels = TOP_LEVEL_SET),
                         modifier =
                             Modifier
                                 .fillMaxSize()
@@ -164,7 +166,7 @@ private fun TopLevelItem(
     NavigationSuiteItem(
         selected = navigator.current == topLevel,
         onClick = { navigator.select(topLevel) },
-        icon = { MaiIcon(imageVector = topLevelIcon(topLevel), contentDescription = null) },
+        icon = { MaiIcon(ref = topLevelIcon(topLevel), contentDescription = null) },
         label = { Text(text = topLevelLabel(topLevel)) },
         navigationSuiteType = suiteType,
     )
@@ -190,7 +192,7 @@ private fun ShellDrawer(
                 NavigationSuiteItem(
                     selected = navigator.current == Catalog && navigator.currentEntry == area.entry,
                     onClick = { navigator.openArea(Catalog, area.entry) },
-                    icon = { MaiIcon(imageVector = area.icon, contentDescription = null) },
+                    icon = { MaiIcon(ref = area.icon, contentDescription = null) },
                     label = { Text(text = stringResource(area.title)) },
                     navigationSuiteType = NavigationSuiteType.NavigationDrawer,
                 )
@@ -199,7 +201,7 @@ private fun ShellDrawer(
     }
 }
 
-/** 窗口宽度类别对应的导航形态；expanded 必须显式传入抽屉（调研问题 10）。 */
+/** 窗口宽度类别对应的导航形态；expanded 必须显式传入抽屉（docs/ARCHITECTURE.md §11.3）。 */
 private fun MaiWidthClass.toNavigationSuiteType(): NavigationSuiteType =
     when (this) {
         MaiWidthClass.Compact -> NavigationSuiteType.NavigationBar
@@ -216,7 +218,7 @@ private fun topLevelLabel(destination: Destination): String =
         else -> throw IllegalArgumentException("未知的顶层目的地：$destination")
     }
 
-private fun topLevelIcon(destination: Destination): ImageVector =
+private fun topLevelIcon(destination: Destination): MaiIconRef =
     when (destination) {
         Overview -> MaiIcons.Domain.statistics
         Catalog -> MaiIcons.Navigation.menu
@@ -226,3 +228,6 @@ private fun topLevelIcon(destination: Destination): ImageVector =
 
 /** 三个顶层目的地：概览、功能目录、设置（docs/ARCHITECTURE.md §10.2）。 */
 private val TOP_LEVELS: List<Destination> = listOf(Overview, Catalog, Settings)
+
+/** 顶层目的地的集合形式，转场按它判断是否属于顶层切换。 */
+private val TOP_LEVEL_SET: Set<Destination> = TOP_LEVELS.toSet()

@@ -21,7 +21,6 @@ import io.github.chinokou.maipanel.core.designsystem.component.MaiEmptyState
 import io.github.chinokou.maipanel.core.designsystem.component.MaiErrorState
 import io.github.chinokou.maipanel.core.designsystem.component.MaiFilterBar
 import io.github.chinokou.maipanel.core.designsystem.component.MaiFilterOption
-import io.github.chinokou.maipanel.core.designsystem.component.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.component.MaiIconButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiListRow
 import io.github.chinokou.maipanel.core.designsystem.component.MaiLoadingState
@@ -43,6 +42,7 @@ import io.github.chinokou.maipanel.core.designsystem.component.MaiText
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTextField
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTextTone
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTopBar
+import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
 import io.github.chinokou.maipanel.core.designsystem.theme.MaiTheme
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
@@ -69,10 +69,10 @@ internal fun ComponentShowcase() {
                     MaiText(text = "辅助说明", role = MaiTextRole.Caption, tone = MaiTextTone.Secondary)
                     MaiText(text = "1,234,567", role = MaiTextRole.Number)
                     Row(horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline)) {
-                        MaiIcon(imageVector = MaiIcons.Status.success, contentDescription = null)
-                        MaiIcon(imageVector = MaiIcons.Status.warning, contentDescription = null)
-                        MaiIcon(imageVector = MaiIcons.Status.error, contentDescription = null)
-                        MaiIcon(imageVector = MaiIcons.Status.info, contentDescription = null)
+                        MaiIcon(ref = MaiIcons.Status.success, contentDescription = null)
+                        MaiIcon(ref = MaiIcons.Status.warning, contentDescription = null)
+                        MaiIcon(ref = MaiIcons.Status.error, contentDescription = null)
+                        MaiIcon(ref = MaiIcons.Status.info, contentDescription = null)
                     }
                 }
             }

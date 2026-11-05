@@ -27,7 +27,6 @@ import io.github.chinokou.maipanel.core.designsystem.component.MaiButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonStyle
 import io.github.chinokou.maipanel.core.designsystem.component.MaiCard
 import io.github.chinokou.maipanel.core.designsystem.component.MaiEmptyState
-import io.github.chinokou.maipanel.core.designsystem.component.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.component.MaiIconButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiListRow
 import io.github.chinokou.maipanel.core.designsystem.component.MaiLoadingState
@@ -37,6 +36,7 @@ import io.github.chinokou.maipanel.core.designsystem.component.MaiStatus
 import io.github.chinokou.maipanel.core.designsystem.component.MaiStatusPill
 import io.github.chinokou.maipanel.core.designsystem.component.MaiText
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTextTone
+import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
@@ -371,8 +371,8 @@ private fun PinnedAreaRow(
 ) {
     MaiListRow(
         title = stringResource(area.title),
-        leading = { MaiIcon(imageVector = area.icon, contentDescription = null) },
-        trailing = { MaiIcon(imageVector = MaiIcons.Navigation.expand, contentDescription = null) },
+        leading = { MaiIcon(ref = area.icon, contentDescription = null) },
+        trailing = { MaiIcon(ref = MaiIcons.Navigation.expand, contentDescription = null) },
         onClick = onClick,
     )
 }
@@ -418,7 +418,7 @@ private fun LinkFeedbackBar(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             MaiIcon(
-                imageVector = MaiIcons.Status.warning,
+                ref = MaiIcons.Status.warning,
                 contentDescription = null,
                 tint = MaiColor.warning,
             )

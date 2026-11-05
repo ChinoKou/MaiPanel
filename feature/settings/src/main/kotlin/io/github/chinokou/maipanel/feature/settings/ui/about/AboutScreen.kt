@@ -19,13 +19,13 @@ import androidx.compose.ui.semantics.semantics
 import io.github.chinokou.maipanel.core.common.platform.AppVersion
 import io.github.chinokou.maipanel.core.common.platform.LinkOpener
 import io.github.chinokou.maipanel.core.common.platform.LinkResult
-import io.github.chinokou.maipanel.core.designsystem.component.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.component.MaiListRow
 import io.github.chinokou.maipanel.core.designsystem.component.MaiPreviewSurface
 import io.github.chinokou.maipanel.core.designsystem.component.MaiPreviews
 import io.github.chinokou.maipanel.core.designsystem.component.MaiSection
 import io.github.chinokou.maipanel.core.designsystem.component.MaiText
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTextTone
+import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
@@ -80,7 +80,7 @@ internal fun AboutScreen(
                     MaiListRow(
                         title = stringResource(R.string.settings_about_docs_label),
                         subtitle = stringResource(R.string.settings_about_docs_subtitle),
-                        trailing = { MaiIcon(imageVector = MaiIcons.Navigation.expand, contentDescription = null) },
+                        trailing = { MaiIcon(ref = MaiIcons.Navigation.expand, contentDescription = null) },
                         onClick = {
                             val result: LinkResult = linkOpener.open(docsUrl)
                             linkFeedback = result.takeIf { opened -> opened != LinkResult.Opened }

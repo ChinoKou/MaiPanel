@@ -14,13 +14,13 @@ import io.github.chinokou.maipanel.core.designsystem.component.MaiButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonStyle
 import io.github.chinokou.maipanel.core.designsystem.component.MaiConfirmPanel
 import io.github.chinokou.maipanel.core.designsystem.component.MaiEmptyState
-import io.github.chinokou.maipanel.core.designsystem.component.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.component.MaiIconButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiListRow
 import io.github.chinokou.maipanel.core.designsystem.component.MaiPreviewSurface
 import io.github.chinokou.maipanel.core.designsystem.component.MaiPreviews
 import io.github.chinokou.maipanel.core.designsystem.component.MaiText
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTextTone
+import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
 import io.github.chinokou.maipanel.core.designsystem.safe.MaiRiskLevel
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
@@ -76,7 +76,7 @@ internal fun ProfileListScreen(
                                 .semantics { liveRegion = LiveRegionMode.Polite },
                         horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
                     ) {
-                        MaiIcon(imageVector = MaiIcons.Status.warning, contentDescription = null)
+                        MaiIcon(ref = MaiIcons.Status.warning, contentDescription = null)
                         MaiText(
                             text = stringResource(R.string.connection_editor_local_write_failed),
                             role = MaiTextRole.Caption,
@@ -110,7 +110,7 @@ internal fun ProfileListScreen(
                             Row(horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline)) {
                                 if (item.isCurrent) {
                                     MaiIcon(
-                                        imageVector = MaiIcons.Status.success,
+                                        ref = MaiIcons.Status.success,
                                         contentDescription = stringResource(R.string.connection_profile_list_current),
                                     )
                                 }

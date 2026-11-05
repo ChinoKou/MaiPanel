@@ -194,4 +194,28 @@ class ArchitectureRulesTest {
             )
         }
     }
+
+    /**
+     * 设计系统（主题装配目录除外）与 core:ui 只能读设计令牌，不能引用 MaterialTheme 的三组方案
+     * （docs/ARCHITECTURE.md §11.4）。
+     *
+     * 判定依据是去掉注释后的源码文本：导入、声明与使用都算引用；注释里提到 MaterialTheme 不算。
+     */
+    @Test
+    fun designSystemReadsTokensOnly() {
+        production.assertFalse(
+            strict = true,
+            additionalMessage =
+                "core:designsystem（theme 包除外）与 core:ui 只能读 token，不能引用 MaterialTheme 的三组方案",
+        ) { file ->
+            val path: String = file.relativePath
+            val checked: Boolean =
+                (
+                    path.startsWith(SourceFiles.DESIGN_SYSTEM_PREFIX) &&
+                        !path.startsWith(SourceFiles.DESIGN_SYSTEM_THEME_PREFIX)
+                ) ||
+                    path.startsWith(SourceFiles.CORE_UI_PREFIX)
+            checked && SourceFiles.materialThemeReference.containsMatchIn(SourceFiles.codeWithoutComments(file.text))
+        }
+    }
 }

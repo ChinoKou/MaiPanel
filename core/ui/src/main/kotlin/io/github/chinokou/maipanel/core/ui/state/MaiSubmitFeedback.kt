@@ -17,11 +17,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import io.github.chinokou.maipanel.core.designsystem.component.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.component.MaiIconButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiProgress
 import io.github.chinokou.maipanel.core.designsystem.component.MaiText
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTextTone
+import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
@@ -54,13 +54,13 @@ public fun MaiSubmitFeedback(
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (state is SubmitState.Succeeded) {
                 MaiIcon(
-                    imageVector = MaiIcons.Status.success,
+                    ref = MaiIcons.Status.success,
                     contentDescription = null,
                     tint = MaiColor.success,
                 )
             } else if (state is SubmitState.Failed) {
                 MaiIcon(
-                    imageVector = MaiIcons.Status.error,
+                    ref = MaiIcons.Status.error,
                     contentDescription = null,
                     tint = MaiColor.danger,
                 )

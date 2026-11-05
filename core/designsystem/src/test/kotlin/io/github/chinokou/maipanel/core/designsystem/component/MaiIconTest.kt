@@ -10,6 +10,7 @@ import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
 import io.github.chinokou.maipanel.core.designsystem.theme.MaiTheme
 import org.junit.Rule
@@ -28,12 +29,12 @@ class MaiIconTest {
             MaiTheme {
                 Column {
                     MaiIcon(
-                        imageVector = MaiIcons.Action.refresh,
+                        ref = MaiIcons.Action.refresh,
                         contentDescription = "刷新",
                         modifier = Modifier.testTag("mai-icon"),
                     )
                     MaiIcon(
-                        imageVector = MaiIcons.Domain.chat,
+                        ref = MaiIcons.Domain.chat,
                         contentDescription = null,
                         modifier = Modifier.testTag("mai-decorative-icon"),
                     )

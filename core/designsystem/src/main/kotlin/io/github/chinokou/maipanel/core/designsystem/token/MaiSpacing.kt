@@ -1,7 +1,7 @@
 package io.github.chinokou.maipanel.core.designsystem.token
 
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 
 /**
  * 间距令牌（docs/ARCHITECTURE.md §11.4 第 1 条）。
@@ -11,20 +11,26 @@ import androidx.compose.ui.unit.dp
  */
 public object MaiSpacing {
     /** 页面外边距。 */
-    public val page: Dp = 16.dp
+    public val page: Dp
+        @Composable get() = LocalMaiThemeTokens.current.spacing.page
 
     /** 分组之间的间距。 */
-    public val section: Dp = 24.dp
+    public val section: Dp
+        @Composable get() = LocalMaiThemeTokens.current.spacing.section
 
     /** 卡片内边距。 */
-    public val card: Dp = 12.dp
+    public val card: Dp
+        @Composable get() = LocalMaiThemeTokens.current.spacing.card
 
     /** 字段之间的间距。 */
-    public val field: Dp = 8.dp
+    public val field: Dp
+        @Composable get() = LocalMaiThemeTokens.current.spacing.field
 
     /** 列表行的内边距。 */
-    public val listItem: Dp = 12.dp
+    public val listItem: Dp
+        @Composable get() = LocalMaiThemeTokens.current.spacing.listItem
 
     /** 同行元素之间的间距。 */
-    public val inline: Dp = 8.dp
+    public val inline: Dp
+        @Composable get() = LocalMaiThemeTokens.current.spacing.inline
 }

@@ -28,13 +28,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import io.github.chinokou.maipanel.core.common.json.MaiJsonNode
 import io.github.chinokou.maipanel.core.common.json.PrimitiveKind
-import io.github.chinokou.maipanel.core.designsystem.component.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.component.MaiIconButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiPreviewSurface
 import io.github.chinokou.maipanel.core.designsystem.component.MaiPreviews
 import io.github.chinokou.maipanel.core.designsystem.component.MaiText
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTextField
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTextTone
+import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
@@ -144,7 +144,7 @@ private fun JsonTreeRowView(
         Spacer(modifier = Modifier.width(MaiSpacing.inline * row.depth))
         if (row.hasChildren) {
             MaiIcon(
-                imageVector = if (row.expanded) MaiIcons.Navigation.collapse else MaiIcons.Navigation.expand,
+                ref = if (row.expanded) MaiIcons.Navigation.collapse else MaiIcons.Navigation.expand,
                 contentDescription = null,
             )
         }

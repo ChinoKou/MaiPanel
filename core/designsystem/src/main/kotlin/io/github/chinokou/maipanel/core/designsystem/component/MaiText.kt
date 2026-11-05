@@ -1,13 +1,10 @@
 package io.github.chinokou.maipanel.core.designsystem.component
 
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
-import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTypography
@@ -25,6 +22,21 @@ public enum class MaiTextTone {
 
     /** 危险与错误文字。 */
     Danger,
+
+    /** 强调色上的文字。 */
+    OnAccent,
+
+    /** 主操作按钮上的文字。 */
+    OnPrimaryAction,
+
+    /** 危险底色上的文字。 */
+    OnDanger,
+
+    /** 强调色作为文字使用。 */
+    AccentText,
+
+    /** 危险状态作为文字使用。 */
+    DangerText,
 }
 
 /**
@@ -58,57 +70,38 @@ public fun MaiText(
     )
 }
 
-/** 图标；纯装饰时 [contentDescription] 传 null，描述由可点击的父级给出。 */
-@Composable
-public fun MaiIcon(
-    imageVector: ImageVector,
-    contentDescription: String?,
-    modifier: Modifier = Modifier,
-    tint: Color = MaiColor.content,
-) {
-    Icon(
-        imageVector = imageVector,
-        contentDescription = contentDescription,
-        modifier = modifier,
-        tint = tint,
-    )
-}
-
 @Composable
 private fun MaiTextTone.color(): Color =
     when (this) {
         MaiTextTone.Content -> MaiColor.content
         MaiTextTone.Secondary -> MaiColor.contentSecondary
         MaiTextTone.Disabled -> MaiColor.contentDisabled
-        MaiTextTone.Danger -> MaiColor.danger
+        MaiTextTone.Danger -> MaiColor.dangerText
+        MaiTextTone.OnAccent -> MaiColor.onAccent
+        MaiTextTone.OnPrimaryAction -> MaiColor.onPrimaryAction
+        MaiTextTone.OnDanger -> MaiColor.onDanger
+        MaiTextTone.AccentText -> MaiColor.accentText
+        MaiTextTone.DangerText -> MaiColor.dangerText
     }
 
 @MaiPreviews
 @Composable
 private fun MaiTextPreview() {
     MaiPreviewSurface {
+        MaiText(text = "大标题样式", role = MaiTextRole.Display)
         MaiText(text = "标题样式", role = MaiTextRole.Title)
         MaiText(text = "副标题样式", role = MaiTextRole.Subtitle)
         MaiText(text = "正文样式，用于说明一段较长的内容。", role = MaiTextRole.Body)
         MaiText(text = "辅助说明", role = MaiTextRole.Caption, tone = MaiTextTone.Secondary)
+        MaiText(text = "按钮标签", role = MaiTextRole.Label)
         MaiText(text = "1,234,567", role = MaiTextRole.Number)
+        MaiText(text = "12:34:56", role = MaiTextRole.Numeric)
         MaiText(text = "{\"status\":\"ok\"}", role = MaiTextRole.Code)
         MaiText(text = "不可用文字", tone = MaiTextTone.Disabled)
-        MaiText(text = "危险文字", tone = MaiTextTone.Danger)
+        MaiText(text = "危险文字", tone = MaiTextTone.DangerText)
         MaiText(
             text = "这是一段非常长的文字，用于检查在窄窗口中换行与截断的表现，应当限制在指定的行数内。",
             maxLines = 2,
         )
-    }
-}
-
-@MaiPreviews
-@Composable
-private fun MaiIconPreview() {
-    MaiPreviewSurface {
-        MaiIcon(imageVector = MaiIcons.Status.success, contentDescription = "成功")
-        MaiIcon(imageVector = MaiIcons.Status.warning, contentDescription = "警告")
-        MaiIcon(imageVector = MaiIcons.Status.error, contentDescription = "错误")
-        MaiIcon(imageVector = MaiIcons.Status.info, contentDescription = "信息")
     }
 }

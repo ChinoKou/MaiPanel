@@ -14,27 +14,28 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
+import io.github.chinokou.maipanel.core.common.icon.MaiIconRef
+import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
+import io.github.chinokou.maipanel.core.designsystem.token.LocalMaiThemeTokens
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
 import io.github.chinokou.maipanel.core.designsystem.token.MaiElevation
 import io.github.chinokou.maipanel.core.designsystem.token.MaiShape
+import io.github.chinokou.maipanel.core.designsystem.token.MaiSize
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
-import io.github.chinokou.maipanel.core.designsystem.token.MaiTypography
 
 /**
  * 卡片。
@@ -61,7 +62,7 @@ public fun MaiCard(
         } else {
             Modifier
                 .minimumInteractiveComponentSize()
-                .heightIn(min = MaiMinimumTouchTarget)
+                .heightIn(min = MaiSize.touchTarget)
                 .then(modifier)
                 .clickable(onClick = onClick, role = Role.Button)
         }
@@ -149,21 +150,27 @@ public fun MaiStatusPill(
     status: MaiStatus = MaiStatus.Neutral,
 ) {
     val accent: Color = status.color()
+    val borderWidth: Dp = LocalMaiThemeTokens.current.depth.lineWidth
     Row(
         modifier =
             modifier
-                .background(color = accent.copy(alpha = 0.12f), shape = MaiShape.pill)
-                .border(width = 1.dp, color = accent.copy(alpha = 0.4f), shape = MaiShape.pill)
-                .padding(horizontal = MaiSpacing.inline, vertical = MaiSpacing.listItem / 2)
+                .background(
+                    color = accent.copy(alpha = MaiComponentMetrics.STATUS_PILL_BACKGROUND_ALPHA),
+                    shape = MaiShape.pill,
+                ).border(
+                    width = borderWidth,
+                    color = accent.copy(alpha = MaiComponentMetrics.STATUS_PILL_BORDER_ALPHA),
+                    shape = MaiShape.pill,
+                ).padding(horizontal = MaiSpacing.inline, vertical = MaiSpacing.listItem / 2)
                 .semantics(mergeDescendants = true) { stateDescription = text },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline / 2),
     ) {
         MaiIcon(
-            imageVector = status.icon(),
+            ref = status.icon(),
             contentDescription = null,
             tint = accent,
-            modifier = Modifier.size(16.dp).testTag(MaiTestTags.STATUS_PILL_ICON),
+            modifier = Modifier.size(MaiComponentMetrics.statusPillIconSize).testTag(MaiTestTags.STATUS_PILL_ICON),
         )
         MaiText(text = text, role = MaiTextRole.Caption)
     }
@@ -179,7 +186,7 @@ private fun MaiStatus.color(): Color =
         MaiStatus.Neutral -> MaiColor.contentSecondary
     }
 
-private fun MaiStatus.icon(): ImageVector =
+private fun MaiStatus.icon(): MaiIconRef =
     when (this) {
         MaiStatus.Success -> MaiIcons.Status.success
         MaiStatus.Warning -> MaiIcons.Status.warning
@@ -201,10 +208,10 @@ private fun MaiCardPreview() {
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                MaiIcon(imageVector = MaiIcons.Domain.connection, contentDescription = null)
+                MaiIcon(ref = MaiIcons.Domain.connection, contentDescription = null)
                 Spacer(modifier = Modifier.width(MaiSpacing.inline))
                 MaiText(text = "打开连接设置", modifier = Modifier.weight(1f))
-                MaiIcon(imageVector = MaiIcons.Navigation.expand, contentDescription = null)
+                MaiIcon(ref = MaiIcons.Navigation.expand, contentDescription = null)
             }
         }
     }

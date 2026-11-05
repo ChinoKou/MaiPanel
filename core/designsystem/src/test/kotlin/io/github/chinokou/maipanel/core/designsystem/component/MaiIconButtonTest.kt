@@ -15,6 +15,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
 import io.github.chinokou.maipanel.core.designsystem.theme.MaiTheme
 import org.junit.Rule
@@ -39,7 +40,7 @@ class MaiIconButtonTest {
                         modifier = Modifier.testTag("mai-icon-button"),
                     )
                     MaiIcon(
-                        imageVector = MaiIcons.Status.info,
+                        ref = MaiIcons.Status.info,
                         contentDescription = null,
                         modifier = Modifier.testTag("mai-decorative-icon"),
                     )

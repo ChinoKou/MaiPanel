@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import io.github.chinokou.maipanel.core.designsystem.R
+import io.github.chinokou.maipanel.core.designsystem.token.MaiSize
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
 
@@ -49,7 +50,7 @@ public fun MaiSwitch(
             modifier
                 .fillMaxWidth()
                 .minimumInteractiveComponentSize()
-                .heightIn(min = MaiMinimumTouchTarget)
+                .heightIn(min = MaiSize.touchTarget)
                 .toggleable(
                     value = checked,
                     enabled = enabled,

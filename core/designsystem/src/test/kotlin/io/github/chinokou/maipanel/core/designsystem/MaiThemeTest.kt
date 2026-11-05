@@ -3,6 +3,8 @@ package io.github.chinokou.maipanel.core.designsystem
 import android.app.UiModeManager
 import android.content.Context
 import android.os.Looper
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -11,6 +13,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.chinokou.maipanel.core.designsystem.material.MaiIndication
 import io.github.chinokou.maipanel.core.designsystem.theme.MaiDarkExtendedColors
 import io.github.chinokou.maipanel.core.designsystem.theme.MaiDarkScheme
 import io.github.chinokou.maipanel.core.designsystem.theme.MaiHighContrastLightScheme
@@ -18,10 +21,15 @@ import io.github.chinokou.maipanel.core.designsystem.theme.MaiLightExtendedColor
 import io.github.chinokou.maipanel.core.designsystem.theme.MaiLightScheme
 import io.github.chinokou.maipanel.core.designsystem.theme.MaiMediumContrastLightScheme
 import io.github.chinokou.maipanel.core.designsystem.theme.MaiTheme
+import io.github.chinokou.maipanel.core.designsystem.theme.MaiThemeStyle
 import io.github.chinokou.maipanel.core.designsystem.theme.rememberSystemContrast
+import io.github.chinokou.maipanel.core.designsystem.token.LocalMaiThemeTokens
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
+import io.github.chinokou.maipanel.core.designsystem.token.MaiThemeTokens
+import io.github.chinokou.maipanel.core.designsystem.token.MaiTypeTokens
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -152,5 +160,76 @@ class MaiThemeTest {
         show = true
         composeRule.waitForIdle()
         assertEquals(0.2f, capturedContrast, 0.0001f)
+    }
+
+    /** 缺省风格是原版，theme 向下提供 token（docs/ARCHITECTURE.md §11.4 第 2 条）。 */
+    @Test
+    fun defaultStyleProvidesOriginalTokens() {
+        var captured: MaiThemeTokens? = null
+        composeRule.setContent {
+            MaiTheme(dynamicColor = false) {
+                captured = LocalMaiThemeTokens.current
+            }
+        }
+
+        val tokens: MaiThemeTokens = checkNotNull(captured)
+        assertEquals(MaiLightScheme.background, tokens.color.background)
+        assertEquals(MaiLightScheme.surfaceContainer, tokens.color.surface)
+        assertEquals(MaiIndication.Ripple, tokens.feedback.indication)
+        assertTrue(tokens.feedback.rippleEnabled)
+    }
+
+    /** 显式给出原版风格与缺省风格得到同一套取值。 */
+    @Test
+    fun explicitOriginalStyleMatchesDefault() {
+        var defaultTokens: MaiThemeTokens? = null
+        var explicitTokens: MaiThemeTokens? = null
+        var showExplicit: Boolean by mutableStateOf(false)
+        composeRule.setContent {
+            if (showExplicit) {
+                MaiTheme(style = MaiThemeStyle.Original, darkTheme = false, dynamicColor = false) {
+                    explicitTokens = LocalMaiThemeTokens.current
+                }
+            } else {
+                MaiTheme(darkTheme = false, dynamicColor = false) {
+                    defaultTokens = LocalMaiThemeTokens.current
+                }
+            }
+        }
+
+        showExplicit = true
+        composeRule.waitForIdle()
+        assertEquals(defaultTokens, explicitTokens)
+    }
+
+    /** MaterialTheme 的全部十五个排版角色都由排版令牌映射而来（docs/ARCHITECTURE.md §11.4 第 2 条）。 */
+    @Test
+    fun materialTypographyComesFromTypeTokens() {
+        var material: Typography? = null
+        var tokenType: MaiTypeTokens? = null
+        composeRule.setContent {
+            MaiTheme(darkTheme = false, dynamicColor = false) {
+                tokenType = LocalMaiThemeTokens.current.type
+                material = MaterialTheme.typography
+            }
+        }
+
+        val type: MaiTypeTokens = checkNotNull(tokenType)
+        val typography: Typography = checkNotNull(material)
+        assertEquals("displayLarge", type.display, typography.displayLarge)
+        assertEquals("displayMedium", type.display, typography.displayMedium)
+        assertEquals("displaySmall", type.display, typography.displaySmall)
+        assertEquals("headlineLarge", type.display, typography.headlineLarge)
+        assertEquals("headlineMedium", type.numeric, typography.headlineMedium)
+        assertEquals("headlineSmall", type.title, typography.headlineSmall)
+        assertEquals("titleLarge", type.title, typography.titleLarge)
+        assertEquals("titleMedium", type.subtitle, typography.titleMedium)
+        assertEquals("titleSmall", type.subtitle, typography.titleSmall)
+        assertEquals("bodyLarge", type.body, typography.bodyLarge)
+        assertEquals("bodyMedium", type.body, typography.bodyMedium)
+        assertEquals("bodySmall", type.caption, typography.bodySmall)
+        assertEquals("labelLarge", type.label, typography.labelLarge)
+        assertEquals("labelMedium", type.label, typography.labelMedium)
+        assertEquals("labelSmall", type.caption, typography.labelSmall)
     }
 }

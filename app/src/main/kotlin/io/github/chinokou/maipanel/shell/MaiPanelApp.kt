@@ -43,6 +43,7 @@ import io.github.chinokou.maipanel.core.designsystem.theme.MaiTheme
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
+import io.github.chinokou.maipanel.core.navigation.Destination
 import io.github.chinokou.maipanel.core.navigation.EntryInstaller
 import io.github.chinokou.maipanel.core.navigation.LocalMaiNavigator
 import io.github.chinokou.maipanel.core.navigation.SimpleNavigation
@@ -296,11 +297,14 @@ private fun ConnectionContent(
             viewModelScopeKey = scopeKey,
         )
     val sceneStrategies = rememberMaiSceneStrategies()
+    val topLevels: Set<Destination> = setOf(ConnectionDestination.ConnectionGate)
     CompositionLocalProvider(LocalMaiNavigator provides navigation) {
         NavDisplay(
             entries = entries,
             onBack = { navigation.goBack() },
             sceneStrategies = sceneStrategies,
+            transitionSpec = maiScreenTransition(topLevels = topLevels),
+            popTransitionSpec = maiScreenPopTransition(topLevels = topLevels),
             modifier = Modifier.fillMaxSize(),
         )
     }
