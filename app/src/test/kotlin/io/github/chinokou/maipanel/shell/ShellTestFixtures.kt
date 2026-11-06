@@ -53,6 +53,14 @@ internal data object TestModuleAbout : Destination
 @Serializable
 internal data object TestModuleInstance : Destination
 
+/** 模块页面：长简称的模块，用于验证底栏标签单行省略。 */
+@Serializable
+internal data object TestModuleLongLabel : Destination
+
+/** 模块页面：交互分组，用于五项底栏的样本。 */
+@Serializable
+internal data object TestModuleExtra : Destination
+
 /** 记录清除状态的 ViewModel；用于验证会话作用域。 */
 internal class ProbeViewModel : ViewModel() {
     /** 是否已经收到 `onCleared`。 */
@@ -98,6 +106,8 @@ private fun EntryProviderScope<NavKey>.registerProbeEntries(observed: MutableLis
     destination<TestModuleNews> { Text(text = "module-news") }
     destination<TestModuleAbout> { Text(text = "module-about") }
     destination<TestModuleInstance> { Text(text = "module-instance") }
+    destination<TestModuleLongLabel> { Text(text = "module-long-label") }
+    destination<TestModuleExtra> { Text(text = "module-extra") }
 }
 
 /** 测试模块：运行分组，标题取首页的公告文案。 */
@@ -136,5 +146,37 @@ internal val moduleInstance: ModuleDescriptor =
         entry = TestModuleInstance,
     )
 
-/** 测试模块列表：两个分组。 */
-internal val testModules: List<ModuleDescriptor> = listOf(moduleAbout, moduleInstance, moduleNews)
+/** 测试模块：简称长于两个字，底栏标签需要单行省略。 */
+internal val moduleLongLabel: ModuleDescriptor =
+    ModuleDescriptor(
+        id = "long-label",
+        group = AreaGroup.Interact,
+        title = io.github.chinokou.maipanel.feature.home.R.string.home_cards_long_press,
+        shortTitle = io.github.chinokou.maipanel.feature.home.R.string.home_cards_long_press,
+        icon = MaiIcons.Domain.expert,
+        keywords = android.R.array.emailAddressTypes,
+        entry = TestModuleLongLabel,
+    )
+
+/** 测试模块：交互分组，补齐五项底栏的样本。 */
+internal val moduleExtra: ModuleDescriptor =
+    ModuleDescriptor(
+        id = "extra",
+        group = AreaGroup.Interact,
+        title = io.github.chinokou.maipanel.feature.home.R.string.home_cards_title,
+        shortTitle = io.github.chinokou.maipanel.feature.home.R.string.home_cards_title,
+        icon = MaiIcons.Domain.chat,
+        keywords = android.R.array.emailAddressTypes,
+        entry = TestModuleExtra,
+    )
+
+/** 测试模块列表：三个分组。 */
+internal val testModules: List<ModuleDescriptor> =
+    listOf(moduleAbout, moduleInstance, moduleNews, moduleLongLabel, moduleExtra)
+
+/** 默认的底栏挂载：两个模块，加上首页共三项。 */
+internal val testNavModules: List<ModuleDescriptor> = listOf(moduleNews, moduleAbout)
+
+/** 五项底栏的样本：首页加四个挂载模块。 */
+internal val testFiveNavModules: List<ModuleDescriptor> =
+    listOf(moduleNews, moduleAbout, moduleInstance, moduleLongLabel)

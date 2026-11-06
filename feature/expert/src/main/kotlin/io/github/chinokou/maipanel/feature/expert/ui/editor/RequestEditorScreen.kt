@@ -48,6 +48,7 @@ import io.github.chinokou.maipanel.core.ui.secure.SensitiveClipboard
 import io.github.chinokou.maipanel.core.ui.secure.rememberSensitiveClipboard
 import io.github.chinokou.maipanel.core.ui.state.ContentState
 import io.github.chinokou.maipanel.core.ui.state.MaiStateContainer
+import io.github.chinokou.maipanel.core.ui.template.MaiWorkspacePane
 import io.github.chinokou.maipanel.core.ui.template.MaiWorkspaceTemplate
 import io.github.chinokou.maipanel.feature.expert.R
 import io.github.chinokou.maipanel.feature.expert.domain.EndpointCatalogEntry
@@ -126,6 +127,7 @@ internal fun RequestEditorScreen(
             MaiWorkspaceTemplate(
                 title = stringResource(R.string.expert_editor_title),
                 modifier = modifier,
+                initialPane = MaiWorkspacePane.Editor,
                 list = { EndpointCatalogPane(onOpenEndpoint = onOpenEndpoint) },
                 editor = {
                     EditorPane(state = state, bodyState = bodyState, callbacks = callbacks, onSend = onSend)

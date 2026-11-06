@@ -12,7 +12,7 @@ public enum class ModuleCatalogSection {
     /** 首页卡片：顺序与可见性。 */
     Cards,
 
-    /** 首页底部栏：后续计划提供。 */
+    /** 首页底部栏：挂载与排序。 */
     BottomBar,
 
     /** 全部模块：按分组列出与显示开关。 */

@@ -6,4 +6,6 @@
     <string name="area_group_data">数据</string>
     <string name="area_group_interact">交互</string>
     <string name="area_group_tools">工具</string>
+    <string name="home_module_title">首页</string>
+    <string name="home_module_short_title">首页</string>
 </resources>

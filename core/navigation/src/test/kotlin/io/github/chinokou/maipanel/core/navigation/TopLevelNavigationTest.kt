@@ -207,6 +207,137 @@ class TopLevelNavigationTest {
     }
 
     @Test
+    fun mountingATopLevelStartsAtItsEntry() {
+        var levels: List<Destination> by mutableStateOf(listOf(Home))
+        composeRule.setContent {
+            TopLevelContent(profileKey = { "profile-1" }, levels = levels)
+        }
+        composeRule.waitForIdle()
+        composeRule.runOnIdle { navigation().navigate(Detail("1")) }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Detail-1").assertIsDisplayed()
+
+        composeRule.runOnIdle { levels = listOf(Home, Catalog) }
+        composeRule.waitForIdle()
+
+        assertEquals("挂载新顶层不切换当前顶层", Home, navigation().current)
+        composeRule.runOnIdle { navigation().select(Catalog) }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Catalog").assertIsDisplayed()
+
+        composeRule.runOnIdle { navigation().select(Home) }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Detail-1").assertIsDisplayed()
+    }
+
+    @Test
+    fun unmountingCurrentTopLevelFallsBackToStart() {
+        var levels: List<Destination> by mutableStateOf(listOf(Home, Catalog))
+        composeRule.setContent {
+            TopLevelContent(profileKey = { "profile-1" }, levels = levels)
+        }
+        composeRule.waitForIdle()
+        composeRule.runOnIdle { navigation().select(Catalog) }
+        composeRule.waitForIdle()
+        composeRule.runOnIdle { navigation().navigate(Detail("1")) }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Detail-1").assertIsDisplayed()
+
+        composeRule.runOnIdle { levels = listOf(Home) }
+        composeRule.waitForIdle()
+
+        assertEquals("卸载当前顶层后回到起始顶层", Home, navigation().current)
+        composeRule.onNodeWithText("Home").assertIsDisplayed()
+        composeRule.onNodeWithText("Detail-1").assertDoesNotExist()
+    }
+
+    @Test
+    fun unmountingOtherTopLevelDropsItsEntries() {
+        var levels: List<Destination> by mutableStateOf(listOf(Home, Catalog, SettingsTop))
+        composeRule.setContent {
+            TopLevelContent(profileKey = { "profile-1" }, levels = levels)
+        }
+        composeRule.waitForIdle()
+        composeRule.runOnIdle { navigation().select(Catalog) }
+        composeRule.waitForIdle()
+        composeRule.runOnIdle { navigation().navigate(Detail("1")) }
+        composeRule.waitForIdle()
+        composeRule.runOnIdle { navigation().select(SettingsTop) }
+        composeRule.waitForIdle()
+
+        composeRule.runOnIdle { levels = listOf(Home, SettingsTop) }
+        composeRule.waitForIdle()
+        assertEquals("卸载其他顶层不影响当前顶层", SettingsTop, navigation().current)
+
+        composeRule.runOnIdle { levels = listOf(Home, Catalog, SettingsTop) }
+        composeRule.waitForIdle()
+        composeRule.runOnIdle { navigation().select(Catalog) }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Catalog").assertIsDisplayed()
+        composeRule.onNodeWithText("Detail-1").assertDoesNotExist()
+    }
+
+    @Test
+    fun unmountingATopLevelKeepsTheOtherBackStacks() {
+        var levels: List<Destination> by mutableStateOf(listOf(Home, Catalog))
+        composeRule.setContent {
+            TopLevelContent(profileKey = { "profile-1" }, levels = levels)
+        }
+        composeRule.waitForIdle()
+        composeRule.runOnIdle { navigation().navigate(Detail("1")) }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Detail-1").assertIsDisplayed()
+
+        composeRule.runOnIdle { levels = listOf(Home) }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Detail-1").assertIsDisplayed()
+        composeRule.runOnIdle { assertTrue(navigation().canGoBack()) }
+    }
+
+    @Test
+    fun mountingClearsTheSameKeyFromOtherStacks() {
+        var levels: List<Destination> by mutableStateOf(listOf(Home))
+        composeRule.setContent {
+            TopLevelContent(profileKey = { "profile-1" }, levels = levels)
+        }
+        composeRule.waitForIdle()
+        composeRule.runOnIdle { navigation().navigate(SettingsTop) }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Settings").assertIsDisplayed()
+
+        composeRule.runOnIdle { levels = listOf(Home, SettingsTop) }
+        composeRule.waitForIdle()
+
+        // 挂载时 SettingsTop 已从首页的返回记录中移除：首页顶层只剩根页面。
+        composeRule.onNodeWithText("Home").assertIsDisplayed()
+        composeRule.runOnIdle { assertFalse(navigation().canGoBack()) }
+        composeRule.runOnIdle { navigation().select(SettingsTop) }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Settings").assertIsDisplayed()
+    }
+
+    @Test
+    fun unmountedTopLevelOpensAsOrdinaryPage() {
+        composeRule.setContent {
+            TopLevelContent(profileKey = { "profile-1" }, levels = listOf(Home))
+        }
+        composeRule.waitForIdle()
+
+        composeRule.runOnIdle { navigation().navigate(SettingsTop) }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Settings").assertIsDisplayed()
+
+        assertThrows(IllegalArgumentException::class.java) {
+            navigation().select(SettingsTop)
+        }
+        composeRule.runOnIdle { assertTrue(navigation().goBack()) }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Home").assertIsDisplayed()
+    }
+
+    @Test
     fun stateRestorationKeepsCurrentTopLevelAndBackStacks() {
         val restorationTester = StateRestorationTester(composeRule)
         restorationTester.setContent { TopLevelContent(profileKey = { "profile-1" }) }

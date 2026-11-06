@@ -132,8 +132,10 @@ dependencies {
     implementation(project(":core:form"))
     implementation(project(":core:navigation"))
     implementation(project(":feature:connection"))
+    implementation(project(":feature:chat"))
     implementation(project(":feature:expert"))
     implementation(project(":feature:home"))
+    implementation(project(":feature:journal"))
     implementation(project(":feature:settings"))
 
     // 平台与界面能力；Compose 基础依赖由 maipanel.android.compose 提供。
@@ -147,8 +149,6 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.savedstate)
     implementation(libs.androidx.datastore.core)
     implementation(libs.androidx.compose.material3)
-    implementation(libs.androidx.compose.material3.adaptive)
-    implementation(libs.androidx.compose.material3.adaptive.navigation.suite)
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
 
     testImplementation(project(":core:testing"))

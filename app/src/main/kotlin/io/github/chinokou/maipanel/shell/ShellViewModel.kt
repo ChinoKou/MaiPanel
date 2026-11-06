@@ -16,6 +16,7 @@ import io.github.chinokou.maipanel.core.data.profile.ProfileId
 import io.github.chinokou.maipanel.core.data.profile.ProfileStore
 import io.github.chinokou.maipanel.core.navigation.EntryInstaller
 import io.github.chinokou.maipanel.core.navigation.module.ModuleDescriptor
+import io.github.chinokou.maipanel.core.navigation.module.resolveNavModules
 import io.github.chinokou.maipanel.core.session.SessionController
 import io.github.chinokou.maipanel.core.session.SessionState
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -66,6 +67,21 @@ internal class ShellViewModel
 
         /** 全部模块描述；顺序由首页与"全部模块"页按分组与本地化标题排列。 */
         val modules: List<ModuleDescriptor> = moduleDescriptors.toList()
+
+        /**
+         * 底栏挂载的模块，按设置里的顺序（docs/ARCHITECTURE.md §10.2）。
+         *
+         * 读取时按注册表校验：未登记、不可挂载、重复与超过上限的标识被忽略，界面按剩余项显示。
+         * 首页固定在最前，不在这个列表里。
+         */
+        val navModules: StateFlow<List<ModuleDescriptor>> =
+            preferencesStore.preferences
+                .map { preferences -> resolveNavModules(moduleIds = preferences.navModuleIds, modules = modules) }
+                .stateIn(
+                    scope = viewModelScope,
+                    started = SharingStarted.Eagerly,
+                    initialValue = resolveNavModules(moduleIds = AppPreferences().navModuleIds, modules = modules),
+                )
 
         /** 会话状态。 */
         val sessionState: StateFlow<SessionState> = sessionController.state

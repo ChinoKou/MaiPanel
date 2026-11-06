@@ -67,13 +67,39 @@ class HomeLayoutControllerTest {
             )
 
         val layout: HomeLayout = controller.resolve(preferences, HomeTestModules.four, emptyList())
-        val normalized: AppPreferences = controller.normalize(preferences, HomeTestModules.four, emptyList())
+        val written: AppPreferences = controller.toPreferences(preferences, layout)
 
         assertEquals(listOf("config", "monitor", "system"), layout.drawerModules.map { module -> module.id })
-        assertEquals(listOf("config"), normalized.homeModuleIds)
-        assertEquals(setOf("plugins"), normalized.hiddenModuleIds)
-        assertEquals(emptyList(), normalized.homeCardIds)
-        assertEquals(emptySet(), normalized.hiddenCardIds)
+        assertEquals(listOf("config", "monitor", "system"), written.homeModuleIds, "写入的是当前抽屉顺序")
+        assertEquals(setOf("plugins"), written.hiddenModuleIds)
+        assertEquals(emptyList(), written.homeCardIds)
+        assertEquals(emptySet(), written.hiddenCardIds)
+    }
+
+    @Test
+    fun navModulesFollowTheSavedOrderAndDropInvalidIdentifiers() {
+        val optional: ModuleDescriptor =
+            HomeTestModules.module(id = "appearance", group = AreaGroup.Configure, mountable = false)
+        val modules: List<ModuleDescriptor> = HomeTestModules.four + optional
+        val preferences: AppPreferences =
+            AppPreferences(navModuleIds = listOf("missing", "plugins", "appearance", "system", "system"))
+
+        val layout: HomeLayout = controller.resolve(preferences, modules, emptyList())
+        val written: AppPreferences = controller.toPreferences(preferences, layout)
+
+        assertEquals(listOf("plugins", "system"), layout.navModuleIds, "未登记、不可挂载与重复的标识被忽略")
+        assertEquals(listOf("plugins", "system"), written.navModuleIds, "写入时清除不合规的标识")
+    }
+
+    @Test
+    fun navModulesAreLimitedToTheBarCapacity() {
+        val modules: List<ModuleDescriptor> =
+            (1..6).map { index -> HomeTestModules.module(id = "module-$index", group = AreaGroup.Run) }
+        val preferences: AppPreferences = AppPreferences(navModuleIds = modules.map { module -> module.id })
+
+        val layout: HomeLayout = controller.resolve(preferences, modules, emptyList())
+
+        assertEquals(modules.take(4).map { module -> module.id }, layout.navModuleIds)
     }
 
     @Test

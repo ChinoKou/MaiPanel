@@ -37,14 +37,28 @@ import io.github.chinokou.maipanel.core.ui.template.MaiWidthClass.Compact
 import io.github.chinokou.maipanel.core.ui.template.MaiWidthClass.Expanded
 import io.github.chinokou.maipanel.core.ui.template.MaiWidthClass.Medium
 
+/** compact 宽度下显示的窗格（docs/ARCHITECTURE.md §11.2）。 */
+public enum class MaiWorkspacePane {
+    /** 列表窗格。 */
+    List,
+
+    /** 编辑器窗格。 */
+    Editor,
+
+    /** 详情或预览窗格。 */
+    Detail,
+}
+
 /**
  * 工作区模板：列表、编辑器与详情（或预览）的多窗格组合（docs/ARCHITECTURE.md §11.2）。
  *
  * expanded 宽度三栏并排，medium 宽度为列表与纵向叠放的编辑器、详情两栏，compact 宽度一次显示
- * 一个窗格，用顶部的窗格切换按钮逐级进入；默认显示编辑器。
+ * 一个窗格，用顶部的窗格切换按钮逐级进入；初始窗格由 [initialPane] 给出。
  *
  * @param title 页面标题。
  * @param modifier 修饰符。
+ * @param onBack 返回回调；为空时不显示返回按钮，用于没有上一页的状态说明页。
+ * @param initialPane compact 宽度初始显示的窗格，默认是列表。
  * @param list 列表窗格。
  * @param editor 编辑器窗格。
  * @param detail 详情或预览窗格。
@@ -53,6 +67,8 @@ import io.github.chinokou.maipanel.core.ui.template.MaiWidthClass.Medium
 public fun MaiWorkspaceTemplate(
     title: String,
     modifier: Modifier = Modifier,
+    onBack: (() -> Unit)? = null,
+    initialPane: MaiWorkspacePane = MaiWorkspacePane.List,
     list: @Composable () -> Unit,
     editor: @Composable () -> Unit,
     detail: @Composable () -> Unit,
@@ -60,7 +76,7 @@ public fun MaiWorkspaceTemplate(
     val windowClass: MaiWindowClass = currentMaiWindowClass()
     MaiScaffold(
         modifier = modifier,
-        topBar = { MaiTopBar(title = title) },
+        topBar = { MaiTopBar(title = title, onBack = onBack) },
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
             when (windowClass.width) {
@@ -87,7 +103,7 @@ public fun MaiWorkspaceTemplate(
                 }
 
                 Compact -> {
-                    var selected: Int by rememberSaveable { mutableIntStateOf(PANE_EDITOR) }
+                    var selected: Int by rememberSaveable { mutableIntStateOf(initialPane.paneIndex) }
                     Column(modifier = Modifier.fillMaxSize()) {
                         PaneSelector(
                             selected = selected,
@@ -156,6 +172,15 @@ private const val EDITOR_WEIGHT: Float = 1.2f
 private const val PANE_LIST: Int = 0
 private const val PANE_EDITOR: Int = 1
 private const val PANE_DETAIL: Int = 2
+
+/** 窗格取值与 compact 宽度的切换按钮下标对应。 */
+private val MaiWorkspacePane.paneIndex: Int
+    get() =
+        when (this) {
+            MaiWorkspacePane.List -> PANE_LIST
+            MaiWorkspacePane.Editor -> PANE_EDITOR
+            MaiWorkspacePane.Detail -> PANE_DETAIL
+        }
 
 @MaiPreviews
 @Composable

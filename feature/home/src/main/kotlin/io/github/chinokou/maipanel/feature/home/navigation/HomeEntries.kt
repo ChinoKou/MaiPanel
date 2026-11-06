@@ -20,10 +20,10 @@ import io.github.chinokou.maipanel.feature.home.ui.notifications.NotificationDet
 import io.github.chinokou.maipanel.feature.home.ui.notifications.NotificationsRoute
 
 /**
- * 首页与首页顶层的条目注册（docs/ARCHITECTURE.md §10.3 第 2 条）。
+ * 首页、设置与通知的条目注册（docs/ARCHITECTURE.md §10.3 第 2 条）。
  *
- * 首页是唯一的顶层目的地；设置、通知与模块页都压进首页顶层的 back stack。模块入口用 `navigate`
- * 进入，返回键回到首页。
+ * 首页是起始顶层，挂载的模块也各自是顶层；设置、通知与未挂载的模块页都压进当前顶层的 back stack。
+ * 模块入口用 `navigate` 进入：收到清单中的顶层 key 时切换顶层，其余压进当前顶层。
  */
 internal fun EntryProviderScope<NavKey>.homeEntries() {
     destination<Home> {

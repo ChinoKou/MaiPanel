@@ -13,6 +13,7 @@ import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -25,7 +26,9 @@ import io.github.chinokou.maipanel.core.common.result.NetworkFailure
 import io.github.chinokou.maipanel.core.common.result.RequestSummary
 import io.github.chinokou.maipanel.core.designsystem.theme.MaiTheme
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
+import io.github.chinokou.maipanel.core.navigation.AreaGroup
 import io.github.chinokou.maipanel.core.navigation.home.ModuleCatalogSection
+import io.github.chinokou.maipanel.core.navigation.module.ModuleDescriptor
 import io.github.chinokou.maipanel.core.testing.FakeLinkOpener
 import io.github.chinokou.maipanel.core.testing.FakeUnlockGate
 import io.github.chinokou.maipanel.core.ui.home.HomeCard
@@ -258,13 +261,35 @@ class HomeScreenshotTest {
             name = "compact-zh/module-catalog-all",
             assertions = {
                 composeRule.onAllNodesWithText(context.getString(R.string.home_catalog_section_all)).onLast().assertIsDisplayed()
+                composeRule.onAllNodesWithText(context.getString(R.string.home_status_title)).onLast().assertIsDisplayed()
+            },
+        ) {
+            ModuleCatalogScreen(
+                state = sampleLongCatalogState(),
+                columns = 5,
+                callbacks = sampleCatalogCallbacks(),
+                initialSection = ModuleCatalogSection.AllModules,
+            )
+        }
+    }
+
+    @Test
+    @Config(qualifiers = COMPACT_ZH)
+    fun compactModuleCatalogBottomBar() {
+        capture(
+            darkTheme = false,
+            name = "compact-zh/module-catalog-bottom-bar",
+            assertions = {
+                composeRule.onNodeWithText(context.getString(R.string.home_catalog_nav_fixed)).assertIsDisplayed()
+                composeRule.onAllNodesWithText(context.getString(R.string.home_catalog_nav_add)).onFirst().assertIsDisplayed()
+                composeRule.onAllNodesWithText(context.getString(R.string.home_catalog_nav_remove)).onFirst().assertIsDisplayed()
             },
         ) {
             ModuleCatalogScreen(
                 state = sampleCatalogState(),
                 columns = 5,
                 callbacks = sampleCatalogCallbacks(),
-                initialSection = ModuleCatalogSection.AllModules,
+                initialSection = ModuleCatalogSection.BottomBar,
             )
         }
     }
@@ -310,7 +335,51 @@ class HomeScreenshotTest {
             drawerModules = listOf(HomeTestModules.system, HomeTestModules.monitor),
             hiddenModules = listOf(HomeTestModules.config, HomeTestModules.plugins),
             cards = sampleCards(),
+            navModules = listOf(HomeTestModules.monitor),
+            mountableModules = listOf(HomeTestModules.system, HomeTestModules.config),
         )
+
+    /**
+     * "全部模块"段的截图样本：模块按分组铺满一屏以上，初始分段滚动能把该段停在顶部。
+     *
+     * 只有第四段本身高于一屏时，`scrollToItem` 才不会把它截断到列表末尾。
+     */
+    private fun sampleLongCatalogState(): ModuleCatalogUiState {
+        val titles: List<Int> =
+            listOf(
+                R.string.home_status_title,
+                R.string.home_compatibility_title,
+                R.string.home_news_title,
+                R.string.home_update_title,
+                R.string.home_cards_title,
+                R.string.home_edit_cancel,
+                R.string.home_edit_complete,
+                R.string.home_edit_hidden_hint,
+                R.string.home_edit_hidden_restore,
+                R.string.home_action_edit,
+                R.string.home_action_open_module,
+                R.string.home_action_move_up,
+                R.string.home_action_move_down,
+                R.string.home_action_hide_module,
+                R.string.home_module_more,
+                R.string.home_catalog_edit_home,
+            )
+        val modules: List<ModuleDescriptor> =
+            titles.mapIndexed { index, title ->
+                HomeTestModules.module(
+                    id = "sample-$index",
+                    group = AreaGroup.entries[index % AreaGroup.entries.size],
+                    title = title,
+                    shortTitle = title,
+                )
+            }
+        return ModuleCatalogUiState(
+            drawerModules = modules,
+            cards = sampleCards(),
+            navModules = modules.take(1),
+            mountableModules = modules.takeLast(2),
+        )
+    }
 
     private fun sampleCatalogCallbacks(): ModuleCatalogCallbacks =
         ModuleCatalogCallbacks(
@@ -324,6 +393,13 @@ class HomeScreenshotTest {
             onMoveCardUp = {},
             onMoveCardDown = {},
             onSetCardVisible = { _, _ -> },
+            onMountNavModule = {},
+            onUnmountNavModule = {},
+            onMoveNavModuleUp = {},
+            onMoveNavModuleDown = {},
+            onSaveNavOrder = {},
+            onCancelNavOrder = {},
+            onDismissNavMessage = {},
         )
 
     private fun sampleCards(): List<HomeCard> =

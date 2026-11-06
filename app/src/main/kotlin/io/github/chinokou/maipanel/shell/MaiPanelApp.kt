@@ -80,6 +80,7 @@ internal fun MaiPanelApp(
     modifier: Modifier = Modifier,
 ) {
     val preferences by shellViewModel.preferences.collectAsStateWithLifecycle()
+    val navModules by shellViewModel.navModules.collectAsStateWithLifecycle()
     val lockState by shellViewModel.lockState.collectAsStateWithLifecycle()
     val sessionState by shellViewModel.sessionState.collectAsStateWithLifecycle()
     val signedInProfile by shellViewModel.signedInProfile.collectAsStateWithLifecycle()
@@ -121,6 +122,7 @@ internal fun MaiPanelApp(
                                     sessionId = currentSessionId,
                                     installers = shellViewModel.entryInstallers,
                                     modules = shellViewModel.modules,
+                                    navModules = navModules,
                                     unverified =
                                         (sessionState as? SessionState.Ready)?.compatibility == CoreSupport.Unverified,
                                     appViewModel = appViewModel,

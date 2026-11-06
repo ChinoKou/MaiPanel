@@ -1,13 +1,23 @@
 package io.github.chinokou.maipanel.shell
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.chinokou.maipanel.core.common.coroutines.DefaultAppDispatchers
 import io.github.chinokou.maipanel.core.designsystem.theme.MaiTheme
+import io.github.chinokou.maipanel.core.navigation.module.ModuleDescriptor
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -16,8 +26,8 @@ import org.robolectric.annotation.Config
 /**
  * 外壳的导航与搜索入口（docs/ARCHITECTURE.md §10.2、§10.3、§11.3）。
  *
- * 首页是唯一的顶层；顶层内的页面压进同一条 back stack，返回与 `popToStart` 都回到首页根页面。
- * 未验证提示条出现时在首页内容之上，搜索覆盖层由外壳持有、页面只调用打开。
+ * 首页与底栏挂载的模块是顶层；顶层内的页面压进同一条 back stack，返回与 `popToStart` 都回到当前
+ * 顶层的根页面。底栏用当前顶层表达选中，模块进入子页面后底栏仍然高亮；卸载当前顶层后回到首页。
  */
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "zh-rCN-w360dp-h900dp-mdpi")
@@ -70,13 +80,95 @@ class MainShellTest {
 
         composeRule.onNodeWithText("搜索").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("公告").performClick()
+        // 底栏标签与搜索结果使用同一个简称，覆盖层在底栏之后组合，取最后一个节点。
+        composeRule.onAllNodesWithText("公告").onLast().performClick()
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText("module-news").assertIsDisplayed()
     }
 
-    private fun render(unverified: Boolean = false) {
+    @Test
+    fun unmountedModuleOpensAsOrdinaryPage() {
+        render(navModules = emptyList())
+
+        composeRule.onNodeWithText("搜索").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("公告").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("module-news").assertIsDisplayed()
+
+        composeRule.runOnUiThread { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("home-page").assertIsDisplayed()
+    }
+
+    @Test
+    fun bottomBarSwitchesBetweenTopLevels() {
+        render()
+
+        composeRule.onNodeWithText(newsLabel()).performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("module-news").assertIsDisplayed()
+        composeRule.onNode(hasText(newsLabel()) and isSelected()).assertIsDisplayed()
+
+        composeRule.onNodeWithText("首页").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("home-page").assertIsDisplayed()
+        composeRule.onNode(hasText("首页") and isSelected()).assertIsDisplayed()
+    }
+
+    @Test
+    fun bottomBarStaysHighlightedWhenAChildPageIsOpened() {
+        render()
+        composeRule.onNodeWithText("前进").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("child-page").assertIsDisplayed()
+
+        composeRule.onNode(hasText("首页") and isSelected()).assertIsDisplayed()
+    }
+
+    @Test
+    fun unmountingTheCurrentTopLevelReturnsToHome() {
+        var navModules: List<ModuleDescriptor> by mutableStateOf(testNavModules)
+        render(navModulesProvider = { navModules })
+
+        composeRule.onNodeWithText(newsLabel()).performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("module-news").assertIsDisplayed()
+
+        composeRule.runOnIdle { navModules = emptyList() }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("home-page").assertIsDisplayed()
+        composeRule.onNodeWithText("module-news").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rCN-w1280dp-h900dp-mdpi")
+    fun expandedDrawerMarksBothTheTopLevelAndGroupedEntry() {
+        render()
+
+        composeRule.onAllNodesWithText("公告").onFirst().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("module-news").assertIsDisplayed()
+
+        composeRule.onAllNodes(hasText("公告") and isSelected()).assertCountEquals(2)
+    }
+
+    @Test
+    fun bottomBarLabelsAreNotShownWithASingleTopLevel() {
+        render(navModules = emptyList())
+
+        composeRule.onNodeWithText("home-page").assertIsDisplayed()
+        composeRule.onAllNodesWithText("首页").assertCountEquals(0)
+    }
+
+    private fun render(
+        unverified: Boolean = false,
+        navModules: List<ModuleDescriptor> = testNavModules,
+        navModulesProvider: () -> List<ModuleDescriptor> = { navModules },
+    ) {
         composeRule.setContent {
             MaiTheme(darkTheme = false, dynamicColor = false) {
                 MainShell(
@@ -84,6 +176,7 @@ class MainShellTest {
                     sessionId = "session-1",
                     installers = setOf(probeInstaller()),
                     modules = testModules,
+                    navModules = navModulesProvider(),
                     unverified = unverified,
                     appViewModel = appViewModel,
                     dispatchers = DefaultAppDispatchers,
@@ -92,4 +185,6 @@ class MainShellTest {
         }
         composeRule.waitForIdle()
     }
+
+    private fun newsLabel(): String = composeRule.activity.getString(io.github.chinokou.maipanel.feature.home.R.string.home_news_title)
 }

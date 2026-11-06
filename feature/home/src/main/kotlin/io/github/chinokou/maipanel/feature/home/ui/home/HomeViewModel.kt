@@ -114,10 +114,10 @@ internal class HomeViewModel
             val draft: HomeEditState = mutableState.value.edit ?: return
             mutableState.update { state -> state.copy(edit = null) }
             viewModelScope.launch {
-                layoutRepository.update { preferences ->
-                    preferences.copy(
-                        homeModuleIds = draft.moduleOrder.map { module -> module.id },
-                        hiddenModuleIds = draft.hiddenModules.map { module -> module.id }.toSet(),
+                layoutRepository.update { layout ->
+                    layout.copy(
+                        drawerModules = draft.moduleOrder,
+                        hiddenModules = draft.hiddenModules,
                     )
                 }
             }

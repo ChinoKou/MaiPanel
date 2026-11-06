@@ -2,6 +2,7 @@ package io.github.chinokou.maipanel.core.designsystem.component
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,6 +18,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import io.github.chinokou.maipanel.core.common.icon.MaiIconRef
 import io.github.chinokou.maipanel.core.designsystem.R
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
@@ -33,6 +35,7 @@ import kotlin.math.roundToInt
  * @param actionLabel 主操作文字。
  * @param onAction 主操作回调。
  * @param modifier 修饰符。
+ * @param icon 状态图标。
  */
 @Composable
 public fun MaiEmptyState(
@@ -41,21 +44,53 @@ public fun MaiEmptyState(
     actionLabel: String,
     onAction: () -> Unit,
     modifier: Modifier = Modifier,
+    icon: MaiIconRef = MaiIcons.Domain.statistics,
 ) {
-    Column(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .padding(MaiSpacing.page),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(MaiSpacing.field),
-    ) {
-        MaiIcon(ref = MaiIcons.Domain.statistics, contentDescription = null, tint = MaiColor.contentSecondary)
+    EmptyStateColumn(modifier = modifier) {
+        MaiIcon(ref = icon, contentDescription = null, tint = MaiColor.contentSecondary)
         MaiText(text = title, role = MaiTextRole.Subtitle)
         MaiText(text = description, role = MaiTextRole.Body, tone = MaiTextTone.Secondary)
         Spacer(modifier = Modifier.height(MaiSpacing.field))
         MaiButton(text = actionLabel, onClick = onAction)
     }
+}
+
+/**
+ * 空状态：只有说明文字，没有主操作。
+ *
+ * 用于骨架页面与不能从本页开始下一件事的页面；页面有自己的主要操作时用带操作的重载。
+ *
+ * @param title 标题。
+ * @param description 说明。
+ * @param modifier 修饰符。
+ * @param icon 状态图标。
+ */
+@Composable
+public fun MaiEmptyState(
+    title: String,
+    description: String,
+    modifier: Modifier = Modifier,
+    icon: MaiIconRef = MaiIcons.Domain.statistics,
+) {
+    EmptyStateColumn(modifier = modifier) {
+        MaiIcon(ref = icon, contentDescription = null, tint = MaiColor.contentSecondary)
+        MaiText(text = title, role = MaiTextRole.Subtitle)
+        MaiText(text = description, role = MaiTextRole.Body, tone = MaiTextTone.Secondary)
+    }
+}
+
+/** 空状态的列布局；两种重载只有内容不同。 */
+@Composable
+private fun EmptyStateColumn(
+    modifier: Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier = modifier.fillMaxWidth().padding(MaiSpacing.page),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(MaiSpacing.field),
+        content = content,
+    )
 }
 
 /**

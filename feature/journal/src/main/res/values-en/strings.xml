@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="journal_area_title">MaiBot Journal</string>
+    <string name="journal_area_short_title">Journal</string>
+    <string name="journal_empty_title">No logs yet</string>
+    <string name="journal_empty_message">Live logs, filtering and following appear here once the log endpoint is connected.</string>
+    <string-array name="journal_area_keywords">
+        <item>Log</item>
+        <item>Output</item>
+        <item>Live</item>
+    </string-array>
+</resources>

@@ -7,8 +7,9 @@ import java.time.Duration
  * 应用设置文件的内容（docs/ARCHITECTURE.md §8）。
  *
  * 文件内容是带版本字段的 kotlinx.serialization JSON，版本低于 1 或高于当前版本按数据损坏处理并重置为
- * 默认设置；版本 1 升级到版本 2 时丢弃概览的固定入口字段。超时以秒保存：读取时只有文件无法解析才
- * 整份重置，单个字段的非法取值只让该字段取默认值，其余字段照常读取。
+ * 默认设置；迁移链把旧版本逐级升级到当前版本：版本 1 升级到版本 2 时丢弃概览的固定入口字段，版本 2
+ * 升级到版本 3 时写入底栏挂载的默认值。超时以秒保存：读取时只有文件无法解析才整份重置，单个字段的
+ * 非法取值只让该字段取默认值，其余字段照常读取。
  *
  * 字段默认值取自 [AppPreferences] 的默认设置，空文件的默认设置与内存中的默认设置只有一处事实来源。
  */
@@ -23,13 +24,14 @@ internal data class PreferencesDocument(
     val hiddenModuleIds: Set<String> = EmptyFileDefaults.hiddenModuleIds,
     val homeCardIds: List<String> = EmptyFileDefaults.homeCardIds,
     val hiddenCardIds: Set<String> = EmptyFileDefaults.hiddenCardIds,
+    val navModuleIds: List<String> = EmptyFileDefaults.navModuleIds,
 )
 
 /** 空文件落到的设置；各字段的默认值来自 [AppPreferences]。 */
 private val EmptyFileDefaults: AppPreferences = AppPreferences()
 
 /** 文件格式的版本；迁移链把旧版本逐级升级到它。 */
-internal const val PREFERENCES_DOCUMENT_VERSION: Int = 2
+internal const val PREFERENCES_DOCUMENT_VERSION: Int = 3
 
 /** 文件读出的结果：归一后的设置与取到非法取值的字段名。 */
 internal data class PreferencesRead(
@@ -66,6 +68,7 @@ internal fun PreferencesDocument.toPreferences(): PreferencesRead {
                 hiddenModuleIds = hiddenModuleIds,
                 homeCardIds = homeCardIds,
                 hiddenCardIds = hiddenCardIds,
+                navModuleIds = navModuleIds,
             ),
         invalidFields = invalidFields,
     )
@@ -86,6 +89,7 @@ internal fun AppPreferences.toDocument(): PreferencesDocument {
         hiddenModuleIds = hiddenModuleIds,
         homeCardIds = homeCardIds,
         hiddenCardIds = hiddenCardIds,
+        navModuleIds = navModuleIds,
     )
 }
 

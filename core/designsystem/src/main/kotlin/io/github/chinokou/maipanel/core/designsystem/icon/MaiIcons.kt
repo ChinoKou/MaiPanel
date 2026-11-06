@@ -107,6 +107,9 @@ public object MaiIcons {
         /** 监控与实时。 */
         public val monitor: MaiIconRef = MaiIconRef("monitor")
 
+        /** 日志与运行输出。 */
+        public val journal: MaiIconRef = MaiIconRef("journal")
+
         /** 统计与概览。 */
         public val statistics: MaiIconRef = MaiIconRef("stats")
 

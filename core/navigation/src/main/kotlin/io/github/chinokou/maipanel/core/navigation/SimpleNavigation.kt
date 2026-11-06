@@ -48,6 +48,8 @@ public class SimpleNavigation
                 backStack.removeLastOrNull()
             }
         }
+
+        override fun isTopLevel(key: Destination): Boolean = key == start
     }
 
 /**

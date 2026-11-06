@@ -24,6 +24,9 @@ import androidx.navigation3.runtime.serialization.NavKeySerializer
  * 每个顶层目的地一个 back stack，只经 [rememberTopLevelNavigation] 创建。
  * 每次切换实例时 [profileKey] 改变，全部 back stack 与当前顶层重建。
  *
+ * 顶层清单来自底栏挂载（首页固定在最前），清单变化时条目随之增删；同一个 key 不能同时出现在两份
+ * 返回记录里，挂载时由 [rememberTopLevelNavigation] 把它从其他顶层的返回记录中移除。
+ *
  * 保存的当前顶层可能来自旧版本（例如已取消的概览或功能目录顶层）：[current] 读取时按
  * [topLevels] 校验，不在清单中的保存值以起始顶层代替，修复后的值由组合用 `SideEffect` 写回。
  */
@@ -80,6 +83,8 @@ public class TopLevelNavigation
                 backStack.removeLastOrNull()
             }
         }
+
+        override fun isTopLevel(key: Destination): Boolean = topLevels.contains(key)
     }
 
 /**
@@ -87,6 +92,10 @@ public class TopLevelNavigation
  *
  * 每个顶层 back stack 在 `key(profileKey, 顶层)` 内创建：切换实例时全部重建。保存的当前顶层不在
  * [topLevels] 中时使用 [start]，并用 `SideEffect` 写回，恢复校验只在这里实现一次。
+ *
+ * 顶层清单变化时，新增的顶层若已经作为普通页面出现在其他顶层的返回记录中，把它们的同 key 条目移除：
+ * 同一个 key 不能同时出现在两份返回记录里（`decoratedEntries` 同时交出起始顶层与当前顶层，重复的
+ * 场景 key 会冲突）。移除顶层不清理其他记录，这类页面继续作为普通页面存在。
  *
  * @param profileKey 实例档案 id。
  * @param start 起始顶层目的地，必须是 [topLevels] 中的一项。
@@ -111,6 +120,10 @@ public fun rememberTopLevelNavigation(
                 rememberNavBackStack(topLevel)
             }
         }
+    val previousTopLevels: MutableState<List<Destination>> =
+        key(profileKey) {
+            remember { mutableStateOf(topLevels) }
+        }
     val navigation: TopLevelNavigation =
         remember(profileKey, start, topLevels) {
             TopLevelNavigation(
@@ -123,11 +136,36 @@ public fun rememberTopLevelNavigation(
         }
     val effective: Destination = navigation.current
     SideEffect {
+        removeDuplicatedTopLevelEntries(backStacks = backStacks, topLevels = topLevels, previous = previousTopLevels.value)
+        previousTopLevels.value = topLevels
         if (savedTopLevel.value != effective) {
             savedTopLevel.value = effective
         }
     }
     return navigation
+}
+
+/**
+ * 把新增为顶层的 key 从其他顶层的返回记录中移除（docs/ARCHITECTURE.md §10.3 第 3 条）。
+ *
+ * 新增顶层自己的返回记录只含它的入口，不做处理；[previous] 与 [topLevels] 的差集就是本次新增的顶层。
+ */
+private fun removeDuplicatedTopLevelEntries(
+    backStacks: Map<Destination, NavBackStack<NavKey>>,
+    topLevels: List<Destination>,
+    previous: List<Destination>,
+) {
+    val added: Set<Destination> = topLevels.toSet() - previous.toSet()
+    if (added.isEmpty()) {
+        return
+    }
+    backStacks.forEach { (topLevel, backStack) ->
+        if (topLevel in added) {
+            return@forEach
+        }
+        val duplicated: List<NavKey> = backStack.filter { entry -> entry in added }
+        duplicated.forEach { entry -> backStack.remove(entry) }
+    }
 }
 
 /**

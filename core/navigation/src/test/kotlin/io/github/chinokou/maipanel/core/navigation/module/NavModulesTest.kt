@@ -1,0 +1,95 @@
+package io.github.chinokou.maipanel.core.navigation.module
+
+import io.github.chinokou.maipanel.core.common.icon.MaiIconRef
+import io.github.chinokou.maipanel.core.navigation.AreaGroup
+import io.github.chinokou.maipanel.core.navigation.Destination
+import kotlinx.serialization.Serializable
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** 底栏挂载清单的读取校验（docs/ARCHITECTURE.md §10.2）。 */
+class NavModulesTest {
+    @Test
+    fun keepsRegisteredMountableModulesInTheGivenOrder() {
+        val modules: List<ModuleDescriptor> = listOf(chat, journal, settings)
+
+        val resolved: List<String> = resolveNavModules(listOf("journal", "chat"), modules).map { it.id }
+
+        assertEquals(listOf("journal", "chat"), resolved)
+    }
+
+    @Test
+    fun dropsUnknownIdentifiersAndModulesThatCannotBeMounted() {
+        val modules: List<ModuleDescriptor> = listOf(chat, journal, settings)
+
+        val resolved: List<String> =
+            resolveNavModules(listOf("missing", "chat", "settings", "journal"), modules).map { it.id }
+
+        assertEquals(listOf("chat", "journal"), resolved)
+    }
+
+    @Test
+    fun dropsDuplicatesAndKeepsTheFirstOccurrence() {
+        val modules: List<ModuleDescriptor> = listOf(chat, journal)
+
+        val resolved: List<String> = resolveNavModules(listOf("chat", "journal", "chat"), modules).map { it.id }
+
+        assertEquals(listOf("chat", "journal"), resolved)
+    }
+
+    @Test
+    fun limitsTheMountedModules() {
+        val modules: List<ModuleDescriptor> = (1..6).map { index -> module(id = "module-$index") }
+        val ids: List<String> = modules.map { module -> module.id }
+
+        val resolved: List<String> = resolveNavModules(ids, modules).map { it.id }
+
+        assertEquals(NAV_MODULE_LIMIT, resolved.size)
+        assertEquals(ids.take(NAV_MODULE_LIMIT), resolved)
+    }
+
+    @Test
+    fun emptyListResolvesToNoModules() {
+        val resolved: List<ModuleDescriptor> = resolveNavModules(emptyList(), listOf(chat))
+
+        assertTrue(resolved.isEmpty())
+    }
+
+    private fun module(
+        id: String,
+        mountable: Boolean = true,
+    ): ModuleDescriptor =
+        ModuleDescriptor(
+            id = id,
+            group = AreaGroup.Interact,
+            title = TEST_TITLE,
+            shortTitle = TEST_SHORT_TITLE,
+            icon = MaiIconRef("chat"),
+            keywords = TEST_KEYWORDS,
+            entry = TestNavModule(id = id),
+            mountable = mountable,
+        )
+
+    private val chat: ModuleDescriptor = module(id = "chat")
+
+    private val journal: ModuleDescriptor = module(id = "journal")
+
+    /** 不可挂载的模块：没有独立页面的模块以此表示。 */
+    private val settings: ModuleDescriptor = module(id = "settings", mountable = false)
+
+    private companion object {
+        /** 测试只比较标识与顺序，资源 id 取非零的占位值。 */
+        private const val TEST_TITLE: Int = 1
+
+        private const val TEST_SHORT_TITLE: Int = 2
+
+        private const val TEST_KEYWORDS: Int = 3
+    }
+}
+
+/** 测试用的模块入口。 */
+@Serializable
+private data class TestNavModule(
+    val id: String,
+) : Destination

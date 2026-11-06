@@ -6,4 +6,6 @@
     <string name="area_group_data">Data</string>
     <string name="area_group_interact">Interact</string>
     <string name="area_group_tools">Tools</string>
+    <string name="home_module_title">Home</string>
+    <string name="home_module_short_title">Home</string>
 </resources>

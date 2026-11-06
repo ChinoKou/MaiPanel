@@ -145,6 +145,7 @@ class SessionScopeTest {
                                 sessionId = sessionId,
                                 installers = setOf(installer),
                                 modules = emptyList(),
+                                navModules = emptyList(),
                                 unverified = false,
                                 appViewModel = appViewModel,
                                 dispatchers = DefaultAppDispatchers,

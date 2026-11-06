@@ -8,6 +8,15 @@ internal class RecordingCatalogCallbacks {
     var cancelledOrderCount: Int = 0
         private set
 
+    var savedNavOrderCount: Int = 0
+        private set
+
+    var cancelledNavOrderCount: Int = 0
+        private set
+
+    var dismissedNavMessageCount: Int = 0
+        private set
+
     val moduleVisibility: MutableList<Pair<String, Boolean>> = mutableListOf()
 
     val movedDrawerUp: MutableList<String> = mutableListOf()
@@ -19,6 +28,14 @@ internal class RecordingCatalogCallbacks {
     val movedCardsDown: MutableList<String> = mutableListOf()
 
     val cardVisibility: MutableList<Pair<String, Boolean>> = mutableListOf()
+
+    val mountedNavModules: MutableList<String> = mutableListOf()
+
+    val unmountedNavModules: MutableList<String> = mutableListOf()
+
+    val movedNavUp: MutableList<String> = mutableListOf()
+
+    val movedNavDown: MutableList<String> = mutableListOf()
 
     /** 生成传给页面的回调集合。 */
     fun callbacks(): ModuleCatalogCallbacks =
@@ -33,5 +50,12 @@ internal class RecordingCatalogCallbacks {
             onMoveCardUp = { cardId -> movedCardsUp += cardId },
             onMoveCardDown = { cardId -> movedCardsDown += cardId },
             onSetCardVisible = { cardId, visible -> cardVisibility += cardId to visible },
+            onMountNavModule = { moduleId -> mountedNavModules += moduleId },
+            onUnmountNavModule = { moduleId -> unmountedNavModules += moduleId },
+            onMoveNavModuleUp = { moduleId -> movedNavUp += moduleId },
+            onMoveNavModuleDown = { moduleId -> movedNavDown += moduleId },
+            onSaveNavOrder = { savedNavOrderCount += 1 },
+            onCancelNavOrder = { cancelledNavOrderCount += 1 },
+            onDismissNavMessage = { dismissedNavMessageCount += 1 },
         )
 }

@@ -2,24 +2,28 @@ package io.github.chinokou.maipanel.feature.home.domain
 
 import io.github.chinokou.maipanel.core.data.preferences.AppPreferences
 import io.github.chinokou.maipanel.core.navigation.module.ModuleDescriptor
+import io.github.chinokou.maipanel.core.navigation.module.resolveNavModules
 import io.github.chinokou.maipanel.core.ui.home.HomeCard
 import io.github.chinokou.maipanel.core.ui.home.homeModuleCapacity
 import java.text.Collator
 import java.util.Locale
 
 /**
- * 首页布局：抽屉里可见的模块、已隐藏的模块、卡片与已隐藏的卡片（docs/ARCHITECTURE.md §11.2）。
+ * 首页布局：抽屉里可见的模块、已隐藏的模块、卡片、已隐藏的卡片与底栏挂载的模块
+ * （docs/ARCHITECTURE.md §11.2、§10.2）。
  *
  * @param drawerModules 抽屉中可见模块，按保存顺序或默认顺序。
  * @param hiddenModules 已隐藏的模块，保持顺序。
  * @param cards 可见卡片，按保存顺序或默认顺序。
  * @param hiddenCards 已隐藏的卡片，保持顺序。
+ * @param navModuleIds 底栏挂载的模块标识，按底栏顺序；已按注册表校验。
  */
 internal data class HomeLayout(
     val drawerModules: List<ModuleDescriptor>,
     val hiddenModules: List<ModuleDescriptor>,
     val cards: List<HomeCard>,
     val hiddenCards: List<HomeCard>,
+    val navModuleIds: List<String>,
 ) {
     /**
      * 按列数截取后的抽屉模块。
@@ -30,10 +34,11 @@ internal data class HomeLayout(
 }
 
 /**
- * 首页布局的纯计算（docs/ARCHITECTURE.md §11.2）。
+ * 首页布局的纯计算（docs/ARCHITECTURE.md §11.2、§10.2）。
  *
  * 注入的模块集合没有顺序：默认顺序按 [io.github.chinokou.maipanel.core.navigation.AreaGroup] 的固定顺序，
- * 组内按本地化标题排序。设置里的顺序优先，未登记的标识在显示时忽略；写入前用 [normalize] 清除。
+ * 组内按本地化标题排序。设置里的顺序优先，未登记的标识在显示时忽略；写入前用 [toPreferences] 把布局
+ * 写回设置，只保留当前布局里的条目。
  *
  * @param titleOf 取模块的本地化标题。
  * @param locale 排序用的语言。
@@ -87,35 +92,36 @@ internal class HomeLayoutController(
         val orderedCards: List<HomeCard> =
             applySavedOrder(savedIds = preferences.homeCardIds, defaults = defaultCards, ids = { card -> card.id })
         val hiddenCards: Set<String> = preferences.hiddenCardIds.filter { id -> cardById.containsKey(id) }.toSet()
+        val navModules: List<ModuleDescriptor> = resolveNavModules(moduleIds = preferences.navModuleIds, modules = modules)
         return HomeLayout(
             drawerModules = orderedModules.filter { module -> module.id !in hiddenModules },
             hiddenModules = orderedModules.filter { module -> module.id in hiddenModules },
             cards = orderedCards.filter { card -> card.id !in hiddenCards },
             hiddenCards = orderedCards.filter { card -> card.id in hiddenCards },
+            navModuleIds = navModules.map { module -> module.id },
         )
     }
 
     /**
-     * 写入前的归一：去掉未登记的标识与重复项，保留登记顺序。
+     * 把布局写回设置；纯函数。
      *
-     * @param preferences 要写入的设置。
-     * @param modules 注入的模块集合。
-     * @param cards 注入的卡片集合。
+     * 顺序与隐藏状态取自布局，未登记、不可挂载、重复与超过上限的底栏标识因此在下一次写入时清除。
+     * 与布局无关的字段（主题、应用锁、动态色彩）保持 [preferences] 中的取值。
+     *
+     * @param preferences 写入前读到的设置。
+     * @param layout 要写入的布局。
      */
-    fun normalize(
+    fun toPreferences(
         preferences: AppPreferences,
-        modules: List<ModuleDescriptor>,
-        cards: List<HomeCard>,
-    ): AppPreferences {
-        val moduleIds: Set<String> = modules.map { module -> module.id }.toSet()
-        val cardIds: Set<String> = cards.map { card -> card.id }.toSet()
-        return preferences.copy(
-            homeModuleIds = preferences.homeModuleIds.distinct().filter { id -> id in moduleIds },
-            hiddenModuleIds = preferences.hiddenModuleIds.filter { id -> id in moduleIds }.toSet(),
-            homeCardIds = preferences.homeCardIds.distinct().filter { id -> id in cardIds },
-            hiddenCardIds = preferences.hiddenCardIds.filter { id -> id in cardIds }.toSet(),
+        layout: HomeLayout,
+    ): AppPreferences =
+        preferences.copy(
+            homeModuleIds = layout.drawerModules.map { module -> module.id },
+            hiddenModuleIds = layout.hiddenModules.map { module -> module.id }.toSet(),
+            homeCardIds = (layout.cards + layout.hiddenCards).map { card -> card.id },
+            hiddenCardIds = layout.hiddenCards.map { card -> card.id }.toSet(),
+            navModuleIds = layout.navModuleIds,
         )
-    }
 
     /**
      * 交换顺序中的两项；越界时返回原列表。

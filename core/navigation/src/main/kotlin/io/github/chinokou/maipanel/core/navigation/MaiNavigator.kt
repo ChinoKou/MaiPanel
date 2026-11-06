@@ -24,6 +24,13 @@ public interface MaiNavigator {
 
     /** 回到当前顶层的根页面；已经在根页面时不做任何事。 */
     public fun popToStart()
+
+    /**
+     * [key] 是否是当前清单中的顶层目的地。
+     *
+     * 页面用它在"顶层"与"普通页面"两种形态之间选择返回按钮：顶层的根页面没有返回。
+     */
+    public fun isTopLevel(key: Destination): Boolean
 }
 
 /**

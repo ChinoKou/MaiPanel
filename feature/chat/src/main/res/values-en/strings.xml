@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_area_title">MaiBot Chat</string>
+    <string name="chat_area_short_title">Chat</string>
+    <string name="chat_empty_title">No conversation yet</string>
+    <string name="chat_empty_message">Message streams, sending and per-stream management appear here once the realtime channel is connected.</string>
+    <string-array name="chat_area_keywords">
+        <item>Chat</item>
+        <item>Message</item>
+        <item>Stream</item>
+    </string-array>
+</resources>

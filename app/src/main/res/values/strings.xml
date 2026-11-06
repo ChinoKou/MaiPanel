@@ -18,4 +18,5 @@
     <string name="shell_search_hint">搜索模块与端点</string>
     <string name="shell_search_close">关闭搜索</string>
     <string name="shell_search_empty">没有匹配的结果</string>
+    <string name="shell_nav_all_modules">全部模块</string>
 </resources>
