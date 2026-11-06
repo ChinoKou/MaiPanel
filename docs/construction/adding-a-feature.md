@@ -156,7 +156,7 @@ fun summaryCard(): HomeCard = HomeCard(
 5. 为每个页面选择 ARCHITECTURE §11.2 的页面模板，写 Route、Screen 与组件：复用 `core:ui` 与 `core:form`；多个 feature 都会用到的界面能力放进 ARCHITECTURE §11.5 指定的归属位置。
 6. 写 entry builder 与 Hilt 模块：注册 entry builder，提供 `ModuleDescriptor`；本区域有首页卡片时同时提供 `HomeCard`。
 7. 写中英文字符串资源。
-8. 写测试（第 6 节），运行质量门。
+8. 写测试（第 7 节），运行质量门。
 
 ## 5. 页面清单
 
@@ -168,15 +168,22 @@ fun summaryCard(): HomeCard = HomeCard(
 6. 界面元素只来自设计令牌、`Mai*` 组件、`core:ui` 与 `core:form`，不直接使用 Material3 与图标库（ARCHITECTURE R10）；文案来自字符串资源；不写具体 Core 版本号。
 7. 提供首页卡片时，卡片内容自带标题与状态处理，跨度按内容选择占整行或占半行；卡片不读取导航器，点击与跳转经回调交给首页。
 
-## 6. 测试
+## 6. 承载面与主题风格
+
+1. 页面根用机壳承载面：`MaiScaffold` 与 `MaiHomeTemplate` 已经画好底色、厚度与纹理，页面不再各自绘制底色或边框。卡片与浮层用面板承载面（`MaiCard` 已提供），输入类控件用屏幕承载面，可点击控件用键帽承载面；需要自己选承载面时用 `MaiSurface(MaiSurfaceKind.…)`，五种取值是 `Shell`、`Panel`、`Screen`、`Scope`、`Keycap`。厚度、描边、斜面与纹理全部取 token，页面不写这些参数。
+2. 页面与组件不判断主题风格。风格由 `MaiThemeStyle` 表达，`MaiTheme` 按风格构造 token 与 Material 方案，页面只读 `MaiColor`、`MaiSpacing`、`MaiShape`、`MaiTypography`、`MaiMotion` 与 `MaiElevation`。需要按风格分支的行为只出现在 `core:designsystem` 的主题装配与外壳的浮层外观参数里。
+3. 预览与截图覆盖两套风格：`@MaiPreviews` 分别以原版与千禧组合一次，浅色、深色与动态色彩、三种宽度与中英文按 ARCHITECTURE §11.10 的矩阵选取。像素字体只用于展示文字，按钮、导航与正文使用系统无衬线（ARCHITECTURE §11.4）。
+4. 千禧下没有涟漪：反馈方式由 token 的 `MaiFeedbackTokens` 给出，可点击的承载面自带按压位移与方头焦点轮廓。拿不到主题反馈的残留 Material3 组件用 `Modifier.maiFocusRing()` 补绘焦点轮廓。
+
+## 7. 测试
 
 1. Repository 测试：`core:testing` 的 `FakeMaiBotServer` 加 fixtures，覆盖成功、业务失败、422、401、429 与契约不符。
 2. ViewModel 测试：`core:testing` 的测试会话与 Store 替身，验证状态序列。
-3. 界面测试：Compose 语义测试覆盖主要交互；Roborazzi 截图覆盖浅色与深色主题、compact 与 expanded 宽度。
+3. 界面测试：Compose 语义测试覆盖主要交互；Roborazzi 截图覆盖两套主题风格的浅色与深色、compact 与 expanded 宽度。
 4. 测试替身只来自 `core:testing`。
 5. Robolectric 下主窗口与对话框同时存在文本输入时，同步等待会超时（`AppNotIdleException`）。含破坏性操作确认流程的页面，页面级测试用"解锁先于执行"的断言加 `core:ui` 的确认流程测试覆盖，完整破坏性流程放到 12 接入后的设备检查。
 
-## 7. 验收
+## 8. 验收
 
 1. `AGENTS.md` 规定的三条质量门命令全部通过；模块依赖检查、架构测试与契约覆盖测试随之通过。
 2. 本区域在 ARCHITECTURE §7.1 中的全部 `Typed` 端点都有页面或任务流程。
