@@ -11,10 +11,10 @@ import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.chinokou.maipanel.R
 import io.github.chinokou.maipanel.core.common.coroutines.DefaultAppDispatchers
 import io.github.chinokou.maipanel.core.designsystem.theme.MaiTheme
 import io.github.chinokou.maipanel.core.navigation.module.ModuleDescriptor
@@ -24,10 +24,11 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /**
- * 外壳的导航与搜索入口（docs/ARCHITECTURE.md §10.2、§10.3、§11.3）。
+ * 外壳的导航、全部应用页与编辑小组件面板（docs/ARCHITECTURE.md §10.2、§10.3、§11.3）。
  *
  * 首页与底栏挂载的模块是顶层；顶层内的页面压进同一条 back stack，返回与 `popToStart` 都回到当前
  * 顶层的根页面。底栏用当前顶层表达选中，模块进入子页面后底栏仍然高亮；卸载当前顶层后回到首页。
+ * "全部应用"页由 expanded 抽屉的末行打开，编辑小组件面板由首页入口打开并以浮层呈现。
  */
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "zh-rCN-w360dp-h900dp-mdpi")
@@ -80,8 +81,7 @@ class MainShellTest {
 
         composeRule.onNodeWithText("搜索").performClick()
         composeRule.waitForIdle()
-        // 底栏标签与搜索结果使用同一个简称，覆盖层在底栏之后组合，取最后一个节点。
-        composeRule.onAllNodesWithText("公告").onLast().performClick()
+        composeRule.onNodeWithText(newsTitle()).performClick()
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText("module-news").assertIsDisplayed()
@@ -93,7 +93,7 @@ class MainShellTest {
 
         composeRule.onNodeWithText("搜索").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("公告").performClick()
+        composeRule.onNodeWithText(newsTitle()).performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("module-news").assertIsDisplayed()
 
@@ -149,11 +149,40 @@ class MainShellTest {
     fun expandedDrawerMarksBothTheTopLevelAndGroupedEntry() {
         render()
 
-        composeRule.onAllNodesWithText("公告").onFirst().performClick()
+        composeRule.onAllNodesWithText(newsTitle()).onFirst().performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("module-news").assertIsDisplayed()
 
-        composeRule.onAllNodes(hasText("公告") and isSelected()).assertCountEquals(2)
+        composeRule.onAllNodes(hasText(newsTitle()) and isSelected()).assertCountEquals(2)
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rCN-w1280dp-h900dp-mdpi")
+    fun expandedDrawerLastRowOpensTheAllAppsPage() {
+        render()
+
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.shell_nav_all_apps)).performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("catalog-page").assertIsDisplayed()
+    }
+
+    @Test
+    fun homeWidgetPanelOpensAsOverlayAndSystemBackReturnsToHome() {
+        render()
+
+        composeRule.onNodeWithText("编辑小组件").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("cards-page").assertIsDisplayed()
+
+        composeRule.runOnUiThread { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
+        composeRule.waitForIdle()
+
+        // 系统返回由浮层消费：首页的返回记录没有被弹出，再前进仍进入首页的子页面。
+        composeRule.onNodeWithText("home-page").assertIsDisplayed()
+        composeRule.onNodeWithText("前进").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("child-page").assertIsDisplayed()
     }
 
     @Test
@@ -186,5 +215,7 @@ class MainShellTest {
         composeRule.waitForIdle()
     }
 
-    private fun newsLabel(): String = composeRule.activity.getString(io.github.chinokou.maipanel.feature.home.R.string.home_news_title)
+    private fun newsLabel(): String = composeRule.activity.getString(R.string.test_module_news_short_title)
+
+    private fun newsTitle(): String = composeRule.activity.getString(R.string.test_module_news_title)
 }

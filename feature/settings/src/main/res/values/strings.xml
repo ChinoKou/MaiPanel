@@ -34,10 +34,6 @@
     <string name="settings_instance_title">实例管理</string>
     <string name="settings_instance_subtitle">添加、编辑与切换实例</string>
 
-    <string name="settings_section_modules">首页与模块</string>
-    <string name="settings_modules_title">全部模块</string>
-    <string name="settings_modules_subtitle">首页布局、模块顺序与显示</string>
-
     <string name="settings_section_about">关于</string>
     <string name="settings_about_title">关于</string>
     <string name="settings_about_subtitle">应用版本与项目文档</string>

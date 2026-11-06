@@ -18,9 +18,6 @@ internal object SettingsTestTags {
     /** 实例管理入口。 */
     const val INSTANCE_ROW: String = "settings-instance"
 
-    /** 全部模块入口。 */
-    const val MODULES_ROW: String = "settings-modules"
-
     /** 关于入口。 */
     const val ABOUT_ROW: String = "settings-about"
 

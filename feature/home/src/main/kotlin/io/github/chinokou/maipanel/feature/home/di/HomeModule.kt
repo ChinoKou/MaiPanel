@@ -66,7 +66,7 @@ internal object HomeModule {
             id = "instance-status",
             title = R.string.home_status_title,
             defaultOrder = 1,
-            defaultSpan = HomeCardSpan.Half,
+            defaultSpan = HomeCardSpan.Full,
             content = { InstanceStatusCard() },
         )
 
@@ -78,7 +78,7 @@ internal object HomeModule {
             id = "compatibility",
             title = R.string.home_compatibility_title,
             defaultOrder = 2,
-            defaultSpan = HomeCardSpan.Half,
+            defaultSpan = HomeCardSpan.Full,
             content = { CompatibilityCard() },
         )
 

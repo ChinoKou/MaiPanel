@@ -15,8 +15,8 @@
     <string name="shell_unverified_title">Version not verified</string>
     <string name="shell_unverified_message">The server version is newer than the verified range, so some features may not work. Supported range: %1$s - %2$s.</string>
     <string name="shell_search">Search</string>
-    <string name="shell_search_hint">Search modules and endpoints</string>
+    <string name="shell_search_hint">Search apps and endpoints</string>
     <string name="shell_search_close">Close search</string>
     <string name="shell_search_empty">No matching results</string>
-    <string name="shell_nav_all_modules">All modules</string>
+    <string name="shell_nav_all_apps">All apps</string>
 </resources>

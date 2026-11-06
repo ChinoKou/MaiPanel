@@ -7,7 +7,7 @@ import io.github.chinokou.maipanel.core.navigation.R
 /**
  * 首页自身的模块描述常量（docs/ARCHITECTURE.md §10.2）。
  *
- * 首页不在模块注册表中，也不出现在"全部模块"页；外壳与 `feature:home` 都从这里取标题、简称与图标，
+ * 首页不在模块注册表中，也不出现在"全部应用"页；外壳与 `feature:home` 都从这里取标题、简称与图标，
  * 不各写一份。图标标识与图标源文件一致，图形由 `core:designsystem` 的图标集提供。
  */
 public object HomeModule {

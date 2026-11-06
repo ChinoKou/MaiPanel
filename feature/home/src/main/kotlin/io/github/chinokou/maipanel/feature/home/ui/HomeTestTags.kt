@@ -11,27 +11,24 @@ internal object HomeTestTags {
     /** 顶部行的通知入口。 */
     const val NOTIFICATIONS: String = "home-notifications"
 
-    /** 编辑态的完成。 */
-    const val EDIT_COMPLETE: String = "home-edit-complete"
-
-    /** 编辑态的取消。 */
-    const val EDIT_CANCEL: String = "home-edit-cancel"
-
-    /** 实例行。 */
+    /** 实例卡。 */
     const val INSTANCE_ROW: String = "home-instance-row"
+
+    /** 固定抽屉卡。 */
+    const val DRAWER_CARD: String = "home-drawer-card"
 
     /** "更多"格子。 */
     const val MORE_CELL: String = "home-module-more"
 
-    /** 隐藏模块面板。 */
-    const val HIDDEN_PANEL: String = "home-hidden-panel"
+    /** 底部的"编辑小组件"入口。 */
+    const val CARD_ENTRY: String = "home-card-entry"
 
-    /** 编辑态进入卡片排序的分段。 */
-    const val CARD_EDIT_ENTRY: String = "home-card-edit-entry"
+    /** 编辑小组件面板的内容根节点。 */
+    const val CARDS_SHEET: String = "home-cards-sheet"
 
-    /** 一个模块格子。 */
+    /** 一个应用格子。 */
     fun moduleCell(moduleId: String): String = "home-module-$moduleId"
 
-    /** 编辑态一个模块格子的拖动抓手。 */
-    fun moduleDragHandle(moduleId: String): String = "home-module-$moduleId-drag"
+    /** "全部应用"页首页应用区的一行。 */
+    fun catalogModuleRow(moduleId: String): String = "catalog-module-$moduleId"
 }

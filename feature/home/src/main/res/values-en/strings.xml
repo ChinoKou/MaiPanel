@@ -8,23 +8,21 @@
     <string name="home_connection_connected">Connected</string>
     <string name="home_connection_connecting">Connecting</string>
     <string name="home_module_more">More</string>
-    <string name="home_action_edit">Long press to edit</string>
-    <string name="home_action_open_module">Open module</string>
+    <string name="home_action_open_module">Open app</string>
     <string name="home_action_move_up">Move up</string>
     <string name="home_action_move_down">Move down</string>
-    <string name="home_action_hide_module">Hide from home</string>
 
-    <string name="home_edit_cancel">Cancel</string>
-    <string name="home_edit_complete">Done</string>
-    <string name="home_edit_capacity">Up to %1$d modules are shown</string>
-    <string name="home_edit_drag_handle">Drag to reorder</string>
-    <string name="home_edit_hidden_title">Hidden modules (%1$d)</string>
-    <string name="home_edit_hidden_hint">Tap an entry to put it back on Home.</string>
-    <string name="home_edit_hidden_restore">Restore</string>
+    <string name="home_card_entry_title">Edit widgets</string>
+    <string name="home_card_entry_hint">Change the order and visibility of widgets.</string>
 
-    <string name="home_cards_title">Home cards</string>
-    <string name="home_cards_edit_hint">Adjust card order and visibility in the “Home cards” section of “All modules”.</string>
-    <string name="home_cards_long_press">Open card ordering</string>
+    <string name="home_cards_sheet_title">Edit widgets</string>
+    <string name="home_cards_section_visible">Added widgets</string>
+    <string name="home_cards_section_hidden">Widgets you can add</string>
+    <string name="home_cards_action_add">Add</string>
+    <string name="home_cards_action_remove">Remove</string>
+    <string name="home_cards_action_done">Done</string>
+    <string name="home_cards_empty_visible">No widgets yet. Add one from the list below.</string>
+    <string name="home_cards_empty_hidden">Every widget is already added.</string>
 
     <string name="home_status_title">Instance status</string>
     <string name="home_status_running">Running</string>
@@ -78,26 +76,25 @@
     <string name="home_notifications_title">Notifications</string>
     <string name="home_notifications_unread">Unread</string>
 
-    <string name="home_catalog_title">All modules</string>
-    <string name="home_catalog_section_drawer">Home drawer</string>
-    <string name="home_catalog_section_cards">Home cards</string>
+    <string name="home_catalog_title">All apps</string>
+    <string name="home_catalog_section_apps">Home apps</string>
     <string name="home_catalog_section_bottom_bar">Home bottom bar</string>
-    <string name="home_catalog_section_all">All modules</string>
-    <string name="home_catalog_edit_home">Edit home</string>
+    <string name="home_catalog_section_all">App list</string>
     <string name="home_catalog_save_order">Save order</string>
     <string name="home_catalog_cancel_order">Discard order</string>
-    <string name="home_catalog_capacity">%2$d columns, up to %1$d modules.</string>
+    <string name="home_catalog_capacity">%2$d columns, up to %1$d apps.</string>
     <string name="home_catalog_overflow">Not shown on Home</string>
+    <string name="home_catalog_switch_hint">The switch controls whether the app shows in the Home app area; turning it off does not uninstall the app.</string>
 
     <string name="home_catalog_nav_fixed">Fixed</string>
-    <string name="home_catalog_nav_capacity">Up to %1$d modules in the bottom bar, %2$d with Home.</string>
+    <string name="home_catalog_nav_capacity">Up to %1$d apps in the bottom bar, %2$d with Home.</string>
     <string name="home_catalog_nav_remove">Remove</string>
     <string name="home_catalog_nav_add">Add to bottom bar</string>
-    <string name="home_catalog_nav_available">Modules available for the bottom bar</string>
-    <string name="home_catalog_nav_none">Every mountable module is already in the bottom bar.</string>
-    <string name="home_catalog_nav_limit">The bottom bar is full. Remove one module first.</string>
-    <string name="home_catalog_nav_duplicate">This module is already in the bottom bar.</string>
-    <string name="home_catalog_nav_not_mountable">This module cannot join the bottom bar.</string>
+    <string name="home_catalog_nav_available">Apps available for the bottom bar</string>
+    <string name="home_catalog_nav_none">Every mountable app is already in the bottom bar.</string>
+    <string name="home_catalog_nav_limit">The bottom bar is full. Remove one app first.</string>
+    <string name="home_catalog_nav_duplicate">This app is already in the bottom bar.</string>
+    <string name="home_catalog_nav_not_mountable">This app cannot join the bottom bar.</string>
     <string name="home_catalog_nav_dismiss">Got it</string>
     <string name="home_action_nav_move_up">Move bottom bar entry up</string>
     <string name="home_action_nav_move_down">Move bottom bar entry down</string>

@@ -11,12 +11,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -27,7 +29,6 @@ import io.github.chinokou.maipanel.core.common.result.RequestSummary
 import io.github.chinokou.maipanel.core.designsystem.theme.MaiTheme
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.navigation.AreaGroup
-import io.github.chinokou.maipanel.core.navigation.home.ModuleCatalogSection
 import io.github.chinokou.maipanel.core.navigation.module.ModuleDescriptor
 import io.github.chinokou.maipanel.core.testing.FakeLinkOpener
 import io.github.chinokou.maipanel.core.testing.FakeUnlockGate
@@ -44,8 +45,13 @@ import io.github.chinokou.maipanel.feature.home.domain.InstanceStatus
 import io.github.chinokou.maipanel.feature.home.domain.NewsEntry
 import io.github.chinokou.maipanel.feature.home.domain.UpdateNotice
 import io.github.chinokou.maipanel.feature.home.domain.UpdateNoticeState
+import io.github.chinokou.maipanel.feature.home.testCard
+import io.github.chinokou.maipanel.feature.home.ui.HomeTestTags
 import io.github.chinokou.maipanel.feature.home.ui.cards.CompatibilityCardContent
 import io.github.chinokou.maipanel.feature.home.ui.cards.CompatibilityCardState
+import io.github.chinokou.maipanel.feature.home.ui.cards.HomeCardsCallbacks
+import io.github.chinokou.maipanel.feature.home.ui.cards.HomeCardsSheet
+import io.github.chinokou.maipanel.feature.home.ui.cards.HomeCardsUiState
 import io.github.chinokou.maipanel.feature.home.ui.cards.InstanceStatusCardContent
 import io.github.chinokou.maipanel.feature.home.ui.cards.NewsCardContent
 import io.github.chinokou.maipanel.feature.home.ui.cards.UpdateNoticeCardContent
@@ -54,7 +60,6 @@ import io.github.chinokou.maipanel.feature.home.ui.catalog.ModuleCatalogScreen
 import io.github.chinokou.maipanel.feature.home.ui.catalog.ModuleCatalogUiState
 import io.github.chinokou.maipanel.feature.home.ui.home.HomeCallbacks
 import io.github.chinokou.maipanel.feature.home.ui.home.HomeConnection
-import io.github.chinokou.maipanel.feature.home.ui.home.HomeEditState
 import io.github.chinokou.maipanel.feature.home.ui.home.HomeScreen
 import io.github.chinokou.maipanel.feature.home.ui.home.HomeUiState
 import io.github.chinokou.maipanel.feature.home.ui.notifications.NotificationDetailCallbacks
@@ -71,10 +76,11 @@ import java.time.Duration
 import java.time.Instant
 
 /**
- * 首页、通知与"全部模块"页的截图基线（docs/ARCHITECTURE.md §13 的界面测试行、§11.10 第 2 条）。
+ * 首页、抽屉卡、编辑小组件面板、全部应用页与通知的截图基线
+ * （docs/ARCHITECTURE.md §13 的界面测试行、§11.10 第 2 条）。
  *
- * 覆盖 compact、medium、expanded 三种宽度，浅色与深色，中文与英文，字号 2.0 下的 4 列，
- * 编辑态与卡片的状态。
+ * 覆盖 compact、medium、expanded 三种宽度，浅色与深色，中文与英文，字号 2.0 下的 4 列，小组件状态
+ * 与编辑小组件面板；全部应用页的三段各有独立画面。
  */
 @RunWith(AndroidJUnit4::class)
 class HomeScreenshotTest {
@@ -125,20 +131,21 @@ class HomeScreenshotTest {
 
     @Test
     @Config(qualifiers = COMPACT_ZH)
-    fun compactHomeEditing() {
-        capture(darkTheme = false, name = "compact-zh/home-edit") {
+    fun compactHomeCardEntry() {
+        capture(
+            darkTheme = false,
+            name = "compact-zh/home-card-entry",
+            assertions = {
+                composeRule.onNodeWithTag(HomeTestTags.CARD_ENTRY).assertIsDisplayed()
+                composeRule.onNodeWithText(context.getString(R.string.home_card_entry_title)).assertIsDisplayed()
+            },
+        ) {
             HomeScreen(
                 state =
                     HomeUiState(
                         moduleOrder = HomeTestModules.four,
-                        cards = sampleCards(),
                         instanceName = "本地实例",
                         connection = HomeConnection.Connected,
-                        edit =
-                            HomeEditState(
-                                moduleOrder = HomeTestModules.four,
-                                hiddenModules = emptyList(),
-                            ),
                     ),
                 callbacks = sampleCallbacks(),
             )
@@ -183,6 +190,27 @@ class HomeScreenshotTest {
                 )
             }
         }
+    }
+
+    @Test
+    @Config(qualifiers = COMPACT_ZH)
+    fun compactWidgetPanel() {
+        capture(
+            darkTheme = false,
+            name = "compact-zh/home-cards-sheet",
+            assertions = {
+                composeRule.onNodeWithText(context.getString(R.string.home_cards_section_visible)).assertIsDisplayed()
+                composeRule.onNodeWithText(context.getString(R.string.home_cards_section_hidden)).assertIsDisplayed()
+            },
+        ) {
+            WidgetPanelSample()
+        }
+    }
+
+    @Test
+    @Config(qualifiers = COMPACT_EN)
+    fun compactEnglishWidgetPanel() {
+        capture(darkTheme = false, name = "compact-en/home-cards-sheet") { WidgetPanelSample() }
     }
 
     @Test
@@ -236,60 +264,64 @@ class HomeScreenshotTest {
     @Test
     @Config(qualifiers = COMPACT_ZH)
     fun compactModuleCatalogTop() {
-        capture(
-            darkTheme = false,
+        captureCatalog(
             name = "compact-zh/module-catalog-top",
+            state = sampleCatalogState(),
+            scrollToIndex = 0,
             assertions = {
-                composeRule.onNodeWithText(context.getString(R.string.home_catalog_section_drawer)).assertIsDisplayed()
-                composeRule.onNodeWithText(context.getString(R.string.home_catalog_section_cards)).assertIsDisplayed()
-                composeRule.onNodeWithText(context.getString(R.string.home_catalog_section_bottom_bar)).assertIsDisplayed()
+                composeRule.onNodeWithText(context.getString(R.string.home_catalog_section_apps)).assertIsDisplayed()
             },
-        ) {
-            ModuleCatalogScreen(
-                state = sampleCatalogState(),
-                columns = 5,
-                callbacks = sampleCatalogCallbacks(),
-            )
-        }
-    }
-
-    @Test
-    @Config(qualifiers = COMPACT_ZH)
-    fun compactModuleCatalogAllModules() {
-        capture(
-            darkTheme = false,
-            name = "compact-zh/module-catalog-all",
-            assertions = {
-                composeRule.onAllNodesWithText(context.getString(R.string.home_catalog_section_all)).onLast().assertIsDisplayed()
-                composeRule.onAllNodesWithText(context.getString(R.string.home_status_title)).onLast().assertIsDisplayed()
-            },
-        ) {
-            ModuleCatalogScreen(
-                state = sampleLongCatalogState(),
-                columns = 5,
-                callbacks = sampleCatalogCallbacks(),
-                initialSection = ModuleCatalogSection.AllModules,
-            )
-        }
+        )
     }
 
     @Test
     @Config(qualifiers = COMPACT_ZH)
     fun compactModuleCatalogBottomBar() {
-        capture(
-            darkTheme = false,
+        captureCatalog(
             name = "compact-zh/module-catalog-bottom-bar",
+            state = sampleCatalogState(),
+            scrollToIndex = 1,
             assertions = {
+                composeRule.onNodeWithText(context.getString(R.string.home_catalog_section_bottom_bar)).assertIsDisplayed()
                 composeRule.onNodeWithText(context.getString(R.string.home_catalog_nav_fixed)).assertIsDisplayed()
                 composeRule.onAllNodesWithText(context.getString(R.string.home_catalog_nav_add)).onFirst().assertIsDisplayed()
-                composeRule.onAllNodesWithText(context.getString(R.string.home_catalog_nav_remove)).onFirst().assertIsDisplayed()
+            },
+        )
+    }
+
+    @Test
+    @Config(qualifiers = COMPACT_ZH)
+    fun compactModuleCatalogAppList() {
+        captureCatalog(
+            name = "compact-zh/module-catalog-all",
+            state = sampleLongCatalogState(),
+            scrollToIndex = 2,
+            assertions = {
+                composeRule.onNodeWithText(context.getString(R.string.home_catalog_section_all)).assertIsDisplayed()
+                composeRule.onNodeWithText(context.getString(R.string.home_catalog_switch_hint)).assertIsDisplayed()
+            },
+        )
+    }
+
+    private fun captureCatalog(
+        name: String,
+        state: ModuleCatalogUiState,
+        scrollToIndex: Int,
+        assertions: () -> Unit,
+    ) {
+        capture(
+            darkTheme = false,
+            name = name,
+            assertions = assertions,
+            beforeCapture = {
+                composeRule.onNode(hasScrollToIndexAction()).performScrollToIndex(scrollToIndex)
+                composeRule.waitForIdle()
             },
         ) {
             ModuleCatalogScreen(
-                state = sampleCatalogState(),
+                state = state,
                 columns = 5,
                 callbacks = sampleCatalogCallbacks(),
-                initialSection = ModuleCatalogSection.BottomBar,
             )
         }
     }
@@ -298,6 +330,7 @@ class HomeScreenshotTest {
         darkTheme: Boolean,
         name: String,
         assertions: () -> Unit = {},
+        beforeCapture: () -> Unit = {},
         content: @Composable () -> Unit,
     ) {
         composeRule.setContent {
@@ -310,6 +343,8 @@ class HomeScreenshotTest {
                 }
             }
         }
+        composeRule.waitForIdle()
+        beforeCapture()
         composeRule.waitForIdle()
         assertions()
         composeRule.onRoot().captureRoboImage("$name.png")
@@ -330,69 +365,89 @@ class HomeScreenshotTest {
         )
     }
 
+    @Composable
+    private fun WidgetPanelSample() {
+        HomeCardsSheet(
+            state =
+                HomeCardsUiState(
+                    visibleCards =
+                        listOf(
+                            testCard(id = "status", order = 1, title = R.string.test_widget_title_status),
+                            testCard(id = "news", order = 2, span = HomeCardSpan.Full, title = R.string.test_widget_title_news),
+                        ),
+                    hiddenCards =
+                        listOf(
+                            testCard(id = "extra", order = 3, title = R.string.test_widget_title_status),
+                        ),
+                ),
+            callbacks =
+                HomeCardsCallbacks(
+                    onDone = {},
+                    onAddCard = {},
+                    onRemoveCard = {},
+                    onMoveCardUp = {},
+                    onMoveCardDown = {},
+                ),
+        )
+    }
+
     private fun sampleCatalogState(): ModuleCatalogUiState =
         ModuleCatalogUiState(
-            drawerModules = listOf(HomeTestModules.system, HomeTestModules.monitor),
-            hiddenModules = listOf(HomeTestModules.config, HomeTestModules.plugins),
-            cards = sampleCards(),
-            navModules = listOf(HomeTestModules.monitor),
-            mountableModules = listOf(HomeTestModules.system, HomeTestModules.config),
+            drawerModules = catalogModules(*(1..8).toList().toIntArray()),
+            navModules = catalogModules(9),
+            mountableModules = catalogModules(10, 11),
         )
 
     /**
-     * "全部模块"段的截图样本：模块按分组铺满一屏以上，初始分段滚动能把该段停在顶部。
-     *
-     * 只有第四段本身高于一屏时，`scrollToItem` 才不会把它截断到列表末尾。
+     * 应用列表段的截图样本：16 个应用铺满一屏以上，应用列表段能停在列表顶部。
      */
     private fun sampleLongCatalogState(): ModuleCatalogUiState {
-        val titles: List<Int> =
-            listOf(
-                R.string.home_status_title,
-                R.string.home_compatibility_title,
-                R.string.home_news_title,
-                R.string.home_update_title,
-                R.string.home_cards_title,
-                R.string.home_edit_cancel,
-                R.string.home_edit_complete,
-                R.string.home_edit_hidden_hint,
-                R.string.home_edit_hidden_restore,
-                R.string.home_action_edit,
-                R.string.home_action_open_module,
-                R.string.home_action_move_up,
-                R.string.home_action_move_down,
-                R.string.home_action_hide_module,
-                R.string.home_module_more,
-                R.string.home_catalog_edit_home,
-            )
-        val modules: List<ModuleDescriptor> =
-            titles.mapIndexed { index, title ->
-                HomeTestModules.module(
-                    id = "sample-$index",
-                    group = AreaGroup.entries[index % AreaGroup.entries.size],
-                    title = title,
-                    shortTitle = title,
-                )
-            }
+        val modules: List<ModuleDescriptor> = catalogModules(*(1..16).toList().toIntArray())
         return ModuleCatalogUiState(
             drawerModules = modules,
-            cards = sampleCards(),
             navModules = modules.take(1),
             mountableModules = modules.takeLast(2),
         )
     }
 
+    private fun catalogModules(vararg indexes: Int): List<ModuleDescriptor> =
+        indexes.map { index ->
+            HomeTestModules.module(
+                id = "sample-$index",
+                group = AreaGroup.entries[index % AreaGroup.entries.size],
+                title = catalogTitle(index),
+                shortTitle = catalogTitle(index),
+            )
+        }
+
+    private fun catalogTitle(index: Int): Int =
+        when (index) {
+            1 -> R.string.test_catalog_app_title_1
+            2 -> R.string.test_catalog_app_title_2
+            3 -> R.string.test_catalog_app_title_3
+            4 -> R.string.test_catalog_app_title_4
+            5 -> R.string.test_catalog_app_title_5
+            6 -> R.string.test_catalog_app_title_6
+            7 -> R.string.test_catalog_app_title_7
+            8 -> R.string.test_catalog_app_title_8
+            9 -> R.string.test_catalog_app_title_9
+            10 -> R.string.test_catalog_app_title_10
+            11 -> R.string.test_catalog_app_title_11
+            12 -> R.string.test_catalog_app_title_12
+            13 -> R.string.test_catalog_app_title_13
+            14 -> R.string.test_catalog_app_title_14
+            15 -> R.string.test_catalog_app_title_15
+            else -> R.string.test_catalog_app_title_16
+        }
+
     private fun sampleCatalogCallbacks(): ModuleCatalogCallbacks =
         ModuleCatalogCallbacks(
             onBack = {},
-            onOpenHomeEdit = {},
             onSaveDrawerOrder = {},
             onCancelDrawerOrder = {},
             onMoveDrawerModuleUp = {},
             onMoveDrawerModuleDown = {},
             onSetModuleVisible = { _, _ -> },
-            onMoveCardUp = {},
-            onMoveCardDown = {},
-            onSetCardVisible = { _, _ -> },
             onMountNavModule = {},
             onUnmountNavModule = {},
             onMoveNavModuleUp = {},
@@ -408,7 +463,7 @@ class HomeScreenshotTest {
                 id = "instance-status",
                 title = R.string.home_status_title,
                 defaultOrder = 1,
-                defaultSpan = HomeCardSpan.Half,
+                defaultSpan = HomeCardSpan.Full,
                 content = {
                     InstanceStatusCardContent(
                         state = ContentState.Content(sampleStatus()),
@@ -421,7 +476,7 @@ class HomeScreenshotTest {
                 id = "compatibility",
                 title = R.string.home_compatibility_title,
                 defaultOrder = 2,
-                defaultSpan = HomeCardSpan.Half,
+                defaultSpan = HomeCardSpan.Full,
                 content = {
                     CompatibilityCardContent(
                         state = CompatibilityCardState(verified = true, minSupported = "1.2.0", maxSupported = "1.2.4"),
@@ -524,16 +579,8 @@ class HomeScreenshotTest {
                 onOpenNotifications = {},
                 onOpenModule = {},
                 onOpenCatalog = {},
-                onOpenCardSettings = {},
+                onOpenCards = {},
                 onOpenProfileSwitcher = {},
-                onStartEdit = {},
-                onCancelEdit = {},
-                onCompleteEdit = {},
-                onMoveModule = { _, _ -> },
-                onMoveModuleUp = {},
-                onMoveModuleDown = {},
-                onToggleModuleHidden = {},
-                onHiddenPanelExpandedChange = {},
             )
     }
 }

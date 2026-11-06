@@ -3,13 +3,17 @@ package io.github.chinokou.maipanel.feature.home.ui.home
 import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.FontScale
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -32,7 +36,7 @@ import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** 首页的界面行为（docs/ARCHITECTURE.md §11.2）。 */
+/** 首页的界面行为（docs/ARCHITECTURE.md §10.2、§11.2）。 */
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "zh-rCN-w360dp-h900dp-mdpi")
 class HomeScreenTest {
@@ -44,16 +48,30 @@ class HomeScreenTest {
     private val callbacks: RecordingHomeCallbacks = RecordingHomeCallbacks()
 
     @Test
-    fun moduleCellOpensModuleAndMoreOpensCatalog() {
+    fun drawerCardShowsAppsAndMoreOpensCatalog() {
         render(HomeUiState(moduleOrder = HomeTestModules.four, cards = listOf(testCard(id = "status", order = 1))))
 
-        composeRule.onNodeWithTag(HomeTestTags.moduleCell("config")).performClick()
+        composeRule
+            .onNodeWithTag(HomeTestTags.moduleCell("config"))
+            .assert(hasAnyAncestor(hasTestTag(HomeTestTags.DRAWER_CARD)))
+            .performClick()
         composeRule.waitForIdle()
         assertEquals(listOf<Destination>(TestModuleDestination("config")), callbacks.openedModules)
 
         composeRule.onNodeWithTag(HomeTestTags.MORE_CELL).performClick()
         composeRule.waitForIdle()
         assertEquals(1, callbacks.openCatalogCount)
+    }
+
+    @Test
+    fun cardEntryOpensTheWidgetPanel() {
+        render(HomeUiState(moduleOrder = HomeTestModules.four))
+
+        composeRule.onNodeWithTag(HomeTestTags.CARD_ENTRY).assertIsDisplayed().performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(1, callbacks.openCardsCount)
+        composeRule.onNodeWithText(context.getString(R.string.home_card_entry_title)).assertIsDisplayed()
     }
 
     @Test
@@ -71,7 +89,7 @@ class HomeScreenTest {
     }
 
     @Test
-    fun instanceRowOpensProfileSwitcher() {
+    fun instanceCardOpensProfileSwitcher() {
         render(HomeUiState(instanceName = "实例一", connection = HomeConnection.Connected))
 
         composeRule.onNodeWithTag(HomeTestTags.INSTANCE_ROW).performClick()
@@ -82,73 +100,34 @@ class HomeScreenTest {
     }
 
     @Test
-    fun longPressStartsEditingAndToolbarInvokesCompleteAndCancel() {
-        val state = mutableStateOf(HomeUiState(moduleOrder = HomeTestModules.four))
-        composeRule.setContent {
-            Host { HomeScreen(state = state.value, callbacks = callbacks.callbacks()) }
-        }
-        composeRule.waitForIdle()
+    fun noEditModeOrHiddenPanelIsOffered() {
+        render(HomeUiState(moduleOrder = HomeTestModules.four))
 
         composeRule.onNodeWithTag(HomeTestTags.moduleCell("system")).performTouchInput { longClick() }
         composeRule.waitForIdle()
-        assertEquals(1, callbacks.startEditCount)
 
-        composeRule.runOnIdle {
-            state.value =
-                state.value.copy(
-                    edit = HomeEditState(moduleOrder = HomeTestModules.four, hiddenModules = emptyList()),
-                )
-        }
-        composeRule.waitForIdle()
-        composeRule.onNodeWithTag(HomeTestTags.EDIT_CANCEL).assertIsDisplayed()
-        composeRule.onNodeWithTag(HomeTestTags.EDIT_CANCEL).performClick()
-        composeRule.onNodeWithTag(HomeTestTags.EDIT_COMPLETE).performClick()
-        composeRule.waitForIdle()
-
-        assertEquals(1, callbacks.cancelEditCount)
-        assertEquals(1, callbacks.completeEditCount)
-    }
-
-    @Test
-    fun editModeHidesModulesAndHiddenPanelRestoresThem() {
-        val hidden: ModuleDescriptor = HomeTestModules.plugins
-        val visible: List<ModuleDescriptor> = HomeTestModules.four - hidden
-        render(
-            HomeUiState(
-                moduleOrder = visible,
-                hiddenModules = listOf(hidden),
-                edit = HomeEditState(moduleOrder = visible, hiddenModules = listOf(hidden)),
-            ),
+        assertTrue(
+            composeRule.onAllNodesWithText(context.getString(R.string.home_cards_action_done)).fetchSemanticsNodes().isEmpty(),
+            "首页没有编辑态的完成按钮",
         )
-
-        composeRule.onNodeWithTag(HomeTestTags.moduleCell("system")).performClick()
-        composeRule.waitForIdle()
-        assertEquals(listOf("system"), callbacks.toggledHiddenModules)
-
-        composeRule.onNodeWithTag(HomeTestTags.HIDDEN_PANEL).assertIsDisplayed()
-        composeRule.onNodeWithText(context.getString(hidden.title)).performClick()
-        composeRule.waitForIdle()
-        assertEquals(listOf("system", "plugins"), callbacks.toggledHiddenModules)
-    }
-
-    @Test
-    fun editModeOffersMoveActionsForScreenReaders() {
-        render(HomeUiState(moduleOrder = HomeTestModules.four, edit = editState(HomeTestModules.four)))
-
-        val actions: List<String> =
+        assertTrue(
             composeRule
-                .onNodeWithTag(HomeTestTags.moduleCell("monitor"))
-                .fetchSemanticsNode()
-                .config[SemanticsActions.CustomActions]
-                .map { action -> action.label }
-
-        assertTrue(actions.contains(context.getString(R.string.home_action_move_up)))
-        assertTrue(actions.contains(context.getString(R.string.home_action_move_down)))
-        assertTrue(actions.contains(context.getString(R.string.home_action_hide_module)))
+                .onAllNodesWithText(context.getString(R.string.home_cards_section_visible))
+                .fetchSemanticsNodes()
+                .isEmpty(),
+            "长按应用格不打开编辑小组件面板",
+        )
+        assertTrue(
+            composeRule
+                .onAllNodesWithText(context.getString(R.string.home_catalog_section_apps))
+                .fetchSemanticsNodes()
+                .isEmpty(),
+            "长按应用格不打开全部应用页",
+        )
     }
 
     @Test
-    fun fontScaleTwoUsesFourColumnsAndCutsModulesAtSeven() {
+    fun fontScaleTwoUsesFourColumnsAndCutsTheDrawerAtSeven() {
         val modules: List<ModuleDescriptor> =
             (1..8).map { index -> HomeTestModules.module(id = "module-$index", group = AreaGroup.Run) }
         composeRule.setContent {
@@ -163,65 +142,17 @@ class HomeScreenTest {
     }
 
     @Test
-    fun editModeBackPressCancelsEditing() {
-        render(HomeUiState(moduleOrder = HomeTestModules.four, edit = editState(HomeTestModules.four)))
+    fun thePageHasASingleScrollableContainer() {
+        render(HomeUiState(moduleOrder = HomeTestModules.four, cards = listOf(testCard(id = "status", order = 1))))
 
-        composeRule.runOnUiThread { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
-        composeRule.waitForIdle()
+        val scrollables: Int =
+            composeRule
+                .onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+                .fetchSemanticsNodes()
+                .size
 
-        assertEquals(1, callbacks.cancelEditCount)
+        assertEquals(1, scrollables, "首页只有外层网格可滚动，抽屉卡与小组件不嵌套惰性容器")
     }
-
-    @Test
-    fun draggingModuleMovesItWithinModuleOrder() {
-        val modules: List<ModuleDescriptor> = HomeTestModules.four
-        val state =
-            mutableStateOf(
-                HomeUiState(
-                    moduleOrder = modules,
-                    edit = HomeEditState(moduleOrder = modules, hiddenModules = emptyList()),
-                ),
-            )
-        callbacks.onMoved = { from, to ->
-            val draft: HomeEditState = checkNotNull(state.value.edit)
-            state.value = state.value.copy(edit = draft.copy(moduleOrder = moveItem(draft.moduleOrder, from, to)))
-        }
-        composeRule.setContent {
-            Host { HomeScreen(state = state.value, callbacks = callbacks.callbacks()) }
-        }
-        composeRule.waitForIdle()
-
-        composeRule.onNodeWithTag(HomeTestTags.moduleDragHandle("system"), useUnmergedTree = true).performTouchInput {
-            down(center)
-            advanceEventTime(20)
-            moveBy(
-                androidx.compose.ui.geometry
-                    .Offset(100f, 0f),
-            )
-            advanceEventTime(20)
-            moveBy(
-                androidx.compose.ui.geometry
-                    .Offset(40f, 0f),
-            )
-            advanceEventTime(20)
-            up()
-        }
-        composeRule.waitForIdle()
-
-        val move: Pair<Int, Int> = checkNotNull(callbacks.movedModules.firstOrNull()) { "拖动应触发排序回调" }
-        assertEquals(0, move.first, "拖动第一个模块时回调的起始下标是 0")
-        assertTrue(move.second > 0, "目标下标向后移动")
-        assertEquals(
-            moveItem(modules, from = move.first, to = move.second).map { module -> module.id },
-            state.value.edit
-                ?.moduleOrder
-                ?.map { module -> module.id },
-            "拖动后模块顺序按模块列表下标更新",
-        )
-    }
-
-    private fun editState(modules: List<ModuleDescriptor>): HomeEditState =
-        HomeEditState(moduleOrder = modules, hiddenModules = emptyList())
 
     private fun render(state: HomeUiState) {
         composeRule.setContent {

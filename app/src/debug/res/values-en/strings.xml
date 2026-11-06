@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 外壳测试的夹具文案：中性应用名，不使用真实页面标题（docs/ARCHITECTURE.md §13）。 -->
+    <string name="test_module_news_title">Test app one</string>
+    <string name="test_module_news_short_title">App 1</string>
+    <string name="test_module_about_title">Test app two</string>
+    <string name="test_module_about_short_title">App 2</string>
+    <string name="test_module_instance_title">Test app three</string>
+    <string name="test_module_instance_short_title">App 3</string>
+    <string name="test_module_extra_title">Test app four</string>
+    <string name="test_module_extra_short_title">App 4</string>
+    <string name="test_module_long_title">A long test app name sample</string>
+    <string name="test_module_long_short_title">A very long app short name</string>
+</resources>

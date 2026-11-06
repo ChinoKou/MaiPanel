@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 首页与全部应用页测试的夹具文案：中性应用名与小组件名，不使用真实页面标题（docs/ARCHITECTURE.md §13）。 -->
+    <string name="test_app_title_alpha">Test app Alpha</string>
+    <string name="test_app_short_title_alpha">Alpha</string>
+    <string name="test_app_title_beta">Test app Beta</string>
+    <string name="test_app_short_title_beta">Beta</string>
+    <string name="test_app_title_gamma">Test app Gamma</string>
+    <string name="test_app_short_title_gamma">Gamma</string>
+    <string name="test_app_title_delta">Test app Delta</string>
+    <string name="test_app_short_title_delta">Delta</string>
+
+    <string name="test_widget_title_status">Test widget one</string>
+    <string name="test_widget_title_news">Test widget two</string>
+
+    <string name="test_catalog_app_title_1">Test app 1</string>
+    <string name="test_catalog_app_title_2">Test app 2</string>
+    <string name="test_catalog_app_title_3">Test app 3</string>
+    <string name="test_catalog_app_title_4">Test app 4</string>
+    <string name="test_catalog_app_title_5">Test app 5</string>
+    <string name="test_catalog_app_title_6">Test app 6</string>
+    <string name="test_catalog_app_title_7">Test app 7</string>
+    <string name="test_catalog_app_title_8">Test app 8</string>
+    <string name="test_catalog_app_title_9">Test app 9</string>
+    <string name="test_catalog_app_title_10">Test app 10</string>
+    <string name="test_catalog_app_title_11">Test app 11</string>
+    <string name="test_catalog_app_title_12">Test app 12</string>
+    <string name="test_catalog_app_title_13">Test app 13</string>
+    <string name="test_catalog_app_title_14">Test app 14</string>
+    <string name="test_catalog_app_title_15">Test app 15</string>
+    <string name="test_catalog_app_title_16">Test app 16</string>
+</resources>

@@ -45,7 +45,6 @@ public object LicenseCatalog {
             "org.commonmark" to RuntimeLicense.Bsd2,
             "org.jetbrains" to RuntimeLicense.Apache2,
             "org.jspecify" to RuntimeLicense.Apache2,
-            "sh.calvin.reorderable" to RuntimeLicense.Apache2,
         )
 
     /**

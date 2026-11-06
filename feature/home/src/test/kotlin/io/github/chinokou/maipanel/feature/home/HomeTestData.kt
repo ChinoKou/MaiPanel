@@ -17,14 +17,19 @@ internal data class TestModuleDestination(
     val moduleId: String,
 ) : Destination
 
-/** 测试用的模块描述。 */
+/**
+ * 测试用的模块描述。
+ *
+ * 应用名与小组件名取自 `src/debug/res` 的中性夹具文案，不使用真实页面标题；测试夹具需要挂载的模块
+ * 显式写 `mountable = true`（docs/ARCHITECTURE.md §10.2）。
+ */
 internal object HomeTestModules {
-    /** 一个测试模块；标题与简称取系统字符串资源，关键词传 0 表示测试不读取。 */
+    /** 一个测试模块。 */
     fun module(
         id: String,
         group: AreaGroup,
-        title: Int = android.R.string.ok,
-        shortTitle: Int = android.R.string.cancel,
+        title: Int = R.string.test_app_title_alpha,
+        shortTitle: Int = R.string.test_app_short_title_alpha,
         keywords: Int = 1,
         defaultHomeVisible: Boolean = true,
         mountable: Boolean = true,
@@ -41,13 +46,37 @@ internal object HomeTestModules {
             mountable = mountable,
         )
 
-    val system: ModuleDescriptor = module(id = "system", group = AreaGroup.Run)
+    val system: ModuleDescriptor =
+        module(
+            id = "system",
+            group = AreaGroup.Run,
+            title = R.string.test_app_title_alpha,
+            shortTitle = R.string.test_app_short_title_alpha,
+        )
 
-    val monitor: ModuleDescriptor = module(id = "monitor", group = AreaGroup.Run)
+    val monitor: ModuleDescriptor =
+        module(
+            id = "monitor",
+            group = AreaGroup.Run,
+            title = R.string.test_app_title_beta,
+            shortTitle = R.string.test_app_short_title_beta,
+        )
 
-    val config: ModuleDescriptor = module(id = "config", group = AreaGroup.Configure)
+    val config: ModuleDescriptor =
+        module(
+            id = "config",
+            group = AreaGroup.Configure,
+            title = R.string.test_app_title_gamma,
+            shortTitle = R.string.test_app_short_title_gamma,
+        )
 
-    val plugins: ModuleDescriptor = module(id = "plugins", group = AreaGroup.Configure)
+    val plugins: ModuleDescriptor =
+        module(
+            id = "plugins",
+            group = AreaGroup.Configure,
+            title = R.string.test_app_title_delta,
+            shortTitle = R.string.test_app_short_title_delta,
+        )
 
     /** 默认顺序里可预期的四个模块。 */
     val four: List<ModuleDescriptor> = listOf(system, monitor, config, plugins)
@@ -58,7 +87,7 @@ internal fun testCard(
     id: String,
     order: Int,
     span: HomeCardSpan = HomeCardSpan.Half,
-    title: Int = android.R.string.ok,
+    title: Int = R.string.test_widget_title_status,
 ): HomeCard =
     HomeCard(
         id = id,
@@ -68,11 +97,11 @@ internal fun testCard(
         content = { MaiText(text = id) },
     )
 
-/** 测试用的两张卡片；标题取不同的系统字符串，界面测试按标题定位。 */
+/** 测试用的两张卡片；标题取自 debug 源集的中性小组件文案。 */
 internal val testCards: List<HomeCard> =
     listOf(
-        testCard(id = "status", order = 1, title = android.R.string.copy),
-        testCard(id = "news", order = 2, span = HomeCardSpan.Full, title = android.R.string.paste),
+        testCard(id = "status", order = 1, title = R.string.test_widget_title_status),
+        testCard(id = "news", order = 2, span = HomeCardSpan.Full, title = R.string.test_widget_title_news),
     )
 
 /** 构造实例状态的响应体；[uptimeSeconds] 用来区分每次轮询的响应。 */

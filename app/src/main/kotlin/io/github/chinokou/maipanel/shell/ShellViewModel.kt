@@ -65,7 +65,7 @@ internal class ShellViewModel
         /** 各 feature 的条目注册。 */
         val entryInstallers: Set<EntryInstaller> = installers
 
-        /** 全部模块描述；顺序由首页与"全部模块"页按分组与本地化标题排列。 */
+        /** 全部模块描述；顺序由首页应用区与"全部应用"页按分组与本地化标题排列。 */
         val modules: List<ModuleDescriptor> = moduleDescriptors.toList()
 
         /**

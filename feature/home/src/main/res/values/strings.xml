@@ -8,23 +8,21 @@
     <string name="home_connection_connected">已连接</string>
     <string name="home_connection_connecting">正在连接</string>
     <string name="home_module_more">更多</string>
-    <string name="home_action_edit">长按进入编辑</string>
-    <string name="home_action_open_module">打开模块</string>
+    <string name="home_action_open_module">打开应用</string>
     <string name="home_action_move_up">上移</string>
     <string name="home_action_move_down">下移</string>
-    <string name="home_action_hide_module">从首页隐藏</string>
 
-    <string name="home_edit_cancel">取消</string>
-    <string name="home_edit_complete">完成</string>
-    <string name="home_edit_capacity">当前最多显示 %1$d 个模块</string>
-    <string name="home_edit_drag_handle">拖动排序</string>
-    <string name="home_edit_hidden_title">已隐藏的模块（%1$d）</string>
-    <string name="home_edit_hidden_hint">点击条目把它放回首页。</string>
-    <string name="home_edit_hidden_restore">恢复</string>
+    <string name="home_card_entry_title">编辑小组件</string>
+    <string name="home_card_entry_hint">调整小组件的顺序与显示。</string>
 
-    <string name="home_cards_title">首页卡片</string>
-    <string name="home_cards_edit_hint">卡片顺序与显示在“全部模块”页的“首页卡片”段调整。</string>
-    <string name="home_cards_long_press">打开卡片排序</string>
+    <string name="home_cards_sheet_title">编辑小组件</string>
+    <string name="home_cards_section_visible">已添加的小组件</string>
+    <string name="home_cards_section_hidden">可添加的小组件</string>
+    <string name="home_cards_action_add">添加</string>
+    <string name="home_cards_action_remove">移除</string>
+    <string name="home_cards_action_done">完成</string>
+    <string name="home_cards_empty_visible">还没有小组件；从下面的可添加列表中添加。</string>
+    <string name="home_cards_empty_hidden">所有小组件都已添加。</string>
 
     <string name="home_status_title">实例状态</string>
     <string name="home_status_running">运行中</string>
@@ -78,26 +76,25 @@
     <string name="home_notifications_title">通知</string>
     <string name="home_notifications_unread">未读</string>
 
-    <string name="home_catalog_title">全部模块</string>
-    <string name="home_catalog_section_drawer">首页抽屉</string>
-    <string name="home_catalog_section_cards">首页卡片</string>
+    <string name="home_catalog_title">全部应用</string>
+    <string name="home_catalog_section_apps">首页应用</string>
     <string name="home_catalog_section_bottom_bar">首页底部栏</string>
-    <string name="home_catalog_section_all">全部模块</string>
-    <string name="home_catalog_edit_home">编辑首页</string>
+    <string name="home_catalog_section_all">应用列表</string>
     <string name="home_catalog_save_order">保存顺序</string>
     <string name="home_catalog_cancel_order">取消排序</string>
-    <string name="home_catalog_capacity">当前 %2$d 列，最多显示 %1$d 个模块。</string>
+    <string name="home_catalog_capacity">当前 %2$d 列，最多显示 %1$d 个应用。</string>
     <string name="home_catalog_overflow">未显示在首页</string>
+    <string name="home_catalog_switch_hint">开关表示应用是否显示在首页应用区；关闭不会卸载应用。</string>
 
     <string name="home_catalog_nav_fixed">固定</string>
-    <string name="home_catalog_nav_capacity">底栏最多挂载 %1$d 个模块，含首页共 %2$d 个。</string>
+    <string name="home_catalog_nav_capacity">底栏最多挂载 %1$d 个应用，含首页共 %2$d 个。</string>
     <string name="home_catalog_nav_remove">移出</string>
     <string name="home_catalog_nav_add">加入底栏</string>
-    <string name="home_catalog_nav_available">可加入底栏的模块</string>
-    <string name="home_catalog_nav_none">所有可挂载的模块都在底栏中。</string>
-    <string name="home_catalog_nav_limit">底栏已满，先移出一个模块。</string>
-    <string name="home_catalog_nav_duplicate">这个模块已经在底栏中。</string>
-    <string name="home_catalog_nav_not_mountable">这个模块不能加入底栏。</string>
+    <string name="home_catalog_nav_available">可加入底栏的应用</string>
+    <string name="home_catalog_nav_none">所有可挂载的应用都在底栏中。</string>
+    <string name="home_catalog_nav_limit">底栏已满，先移出一个应用。</string>
+    <string name="home_catalog_nav_duplicate">这个应用已经在底栏中。</string>
+    <string name="home_catalog_nav_not_mountable">这个应用不能加入底栏。</string>
     <string name="home_catalog_nav_dismiss">知道了</string>
     <string name="home_action_nav_move_up">底栏上移</string>
     <string name="home_action_nav_move_down">底栏下移</string>

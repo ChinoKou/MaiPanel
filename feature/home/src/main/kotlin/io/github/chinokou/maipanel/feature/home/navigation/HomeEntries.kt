@@ -4,16 +4,18 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import io.github.chinokou.maipanel.core.navigation.LocalMaiNavigator
 import io.github.chinokou.maipanel.core.navigation.MaiNavigator
+import io.github.chinokou.maipanel.core.navigation.MaiOverlays
 import io.github.chinokou.maipanel.core.navigation.connection.ConnectionDestination
 import io.github.chinokou.maipanel.core.navigation.destination
 import io.github.chinokou.maipanel.core.navigation.home.Home
+import io.github.chinokou.maipanel.core.navigation.home.HomeCards
 import io.github.chinokou.maipanel.core.navigation.home.ModuleCatalog
-import io.github.chinokou.maipanel.core.navigation.home.ModuleCatalogSection
 import io.github.chinokou.maipanel.core.navigation.notifications.NotificationDetail
 import io.github.chinokou.maipanel.core.navigation.notifications.Notifications
 import io.github.chinokou.maipanel.core.navigation.settings.Settings
 import io.github.chinokou.maipanel.core.ui.home.GlobalSearchController
 import io.github.chinokou.maipanel.core.ui.home.LocalGlobalSearch
+import io.github.chinokou.maipanel.feature.home.ui.cards.HomeCardsRoute
 import io.github.chinokou.maipanel.feature.home.ui.catalog.ModuleCatalogRoute
 import io.github.chinokou.maipanel.feature.home.ui.home.HomeRoute
 import io.github.chinokou.maipanel.feature.home.ui.notifications.NotificationDetailRoute
@@ -23,7 +25,8 @@ import io.github.chinokou.maipanel.feature.home.ui.notifications.NotificationsRo
  * 首页、设置与通知的条目注册（docs/ARCHITECTURE.md §10.3 第 2 条）。
  *
  * 首页是起始顶层，挂载的模块也各自是顶层；设置、通知与未挂载的模块页都压进当前顶层的 back stack。
- * 模块入口用 `navigate` 进入：收到清单中的顶层 key 时切换顶层，其余压进当前顶层。
+ * "全部应用"页是普通页面；编辑小组件面板是浮层，压在首页顶层之上。模块入口用 `navigate` 进入：
+ * 收到清单中的顶层 key 时切换顶层，其余压进当前顶层。
  */
 internal fun EntryProviderScope<NavKey>.homeEntries() {
     destination<Home> {
@@ -33,19 +36,19 @@ internal fun EntryProviderScope<NavKey>.homeEntries() {
             onOpenSettings = { navigator.navigate(Settings) },
             onOpenNotifications = { navigator.navigate(Notifications) },
             onOpenModule = { entry -> navigator.navigate(entry) },
-            onOpenCatalog = { navigator.navigate(ModuleCatalog()) },
-            onOpenCardSettings = { navigator.navigate(ModuleCatalog(section = ModuleCatalogSection.Cards)) },
+            onOpenCatalog = { navigator.navigate(ModuleCatalog) },
+            onOpenCards = { navigator.navigate(HomeCards) },
             onOpenProfileSwitcher = { navigator.navigate(ConnectionDestination.ProfileSwitcher) },
             onOpenSearch = search::open,
         )
     }
-    destination<ModuleCatalog> { key ->
+    destination<ModuleCatalog> {
         val navigator: MaiNavigator = LocalMaiNavigator.current
-        ModuleCatalogRoute(
-            onBack = navigator::goBack,
-            onBackToHome = navigator::popToStart,
-            section = key.section,
-        )
+        ModuleCatalogRoute(onBack = navigator::goBack)
+    }
+    destination<HomeCards>(metadata = MaiOverlays.bottomSheet()) {
+        val navigator: MaiNavigator = LocalMaiNavigator.current
+        HomeCardsRoute(onDone = { navigator.goBack() })
     }
     destination<Notifications> {
         val navigator: MaiNavigator = LocalMaiNavigator.current

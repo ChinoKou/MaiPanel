@@ -84,14 +84,14 @@ import androidx.lifecycle.viewmodel.ViewModelStoreOwner as viewModelStoreOwnerOf
  *
  * 顶层目的地是首页与底栏挂载的模块，首页固定在最前并按 [navModules] 的顺序排列其余顶层；顶层少于
  * 两项时不显示导航套件。compact 宽度是底栏、medium 宽度是侧栏，expanded 宽度是抽屉（先列顶层条目，
- * 再按分组列出全部模块，末尾是"全部模块"入口）。三者都经 [ShellScaffold] 围绕同一个内容组合位置，
+ * 再按分组列出全部模块，末尾是"全部应用"入口）。三者都经 [ShellScaffold] 围绕同一个内容组合位置，
  * 每次组合只有一个 `NavDisplay` 实例。未挂载的模块从首页或搜索打开时作为普通页面压进当前顶层的
  * 返回记录。
  *
  * @param profile 当前实例档案。
  * @param sessionId 当前会话 id。
  * @param installers 各 feature 的条目注册。
- * @param modules 全部模块描述，"全部模块"分组与全局搜索使用。
+ * @param modules 全部模块描述，首页应用区、"全部应用"页与全局搜索使用。
  * @param navModules 底栏挂载的模块，按底栏顺序；已按注册表校验。
  * @param unverified 服务端版本未经验证；显示全局提示条。
  * @param appViewModel Activity 级的会话存储持有者。
@@ -194,7 +194,7 @@ internal fun MainShell(
                             navItems = navItems,
                             mountedIds = navModules.map { module -> module.id }.toSet(),
                             navigator = navigator,
-                            onOpenCatalog = { navigator.navigate(ModuleCatalog()) },
+                            onOpenCatalog = { navigator.navigate(ModuleCatalog) },
                         )
                     },
                 ) {
@@ -445,7 +445,7 @@ private fun ShellNavDisplay(
 /**
  * expanded 宽度的抽屉。
  *
- * 先列顶层条目（首页与挂载模块），再按分组列出全部模块，末尾是"全部模块"入口。顶层条目的选中项
+ * 先列顶层条目（首页与挂载模块），再按分组列出全部模块，末尾是"全部应用"入口。顶层条目的选中项
  * 是当前顶层；未挂载模块按当前顶层的最后一项判断，因此同一个模块在两处都能看到选中状态。
  */
 @Composable
@@ -523,7 +523,7 @@ private fun ShellDrawer(
             }
             item(key = "shell-all-modules") {
                 DrawerRow(
-                    title = stringResource(R.string.shell_nav_all_modules),
+                    title = stringResource(R.string.shell_nav_all_apps),
                     icon = MaiIcons.Action.more,
                     selected = false,
                     onClick = onOpenCatalog,

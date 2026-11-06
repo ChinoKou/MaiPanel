@@ -12,6 +12,8 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -178,6 +180,24 @@ class SettingsScreenTest {
         composeRule.onNodeWithTag(SettingsTestTags.ABOUT_ROW).performClick()
 
         assertEquals(About, navigated)
+    }
+
+    @Test
+    fun applicationAndWidgetEntrancesDoNotExist() {
+        setScreen(gate = FakeUnlockGate(result = true))
+
+        assertEquals(
+            0,
+            composeRule.onAllNodesWithTag("settings-modules").fetchSemanticsNodes().size,
+            "设置页没有应用入口",
+        )
+        listOf("全部应用", "首页应用", "编辑小组件", "全部模块", "首页与模块").forEach { label ->
+            assertEquals(
+                0,
+                composeRule.onAllNodesWithText(label).fetchSemanticsNodes().size,
+                "设置页不出现$label",
+            )
+        }
     }
 
     private fun setScreen(

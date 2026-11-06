@@ -30,7 +30,7 @@ internal object ExpertModule {
     @IntoSet
     fun entries(): EntryInstaller = EntryInstaller { scope -> scope.expertEntries() }
 
-    /** "全部模块"页中的专家模式模块。 */
+    /** "全部应用"页中的专家模式模块。 */
     @Provides
     @IntoSet
     fun module(): ModuleDescriptor =

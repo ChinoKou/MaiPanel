@@ -3,40 +3,37 @@ package io.github.chinokou.maipanel.feature.home.ui.catalog
 import android.content.Context
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.chinokou.maipanel.core.designsystem.theme.MaiTheme
 import io.github.chinokou.maipanel.core.navigation.AreaGroup
-import io.github.chinokou.maipanel.core.navigation.home.ModuleCatalogSection
 import io.github.chinokou.maipanel.core.navigation.module.ModuleDescriptor
 import io.github.chinokou.maipanel.feature.home.HomeTestModules
 import io.github.chinokou.maipanel.feature.home.R
-import io.github.chinokou.maipanel.feature.home.testCard
+import io.github.chinokou.maipanel.feature.home.ui.HomeTestTags
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 /**
- * "全部模块"页的四段配置（docs/ARCHITECTURE.md §11.2）。
+ * "全部应用"页的三段配置（docs/ARCHITECTURE.md §11.2、§10.2）。
  *
- * 页面高度取足够大的值，列表的所有分段都在组合中，测试按标题与顺序定位。
+ * 页面高度取足够大的值，列表的三段都在组合中，测试按标题与顺序定位。
  */
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "zh-rCN-w360dp-h4000dp-mdpi")
@@ -49,54 +46,37 @@ class ModuleCatalogTest {
     private val callbacks: RecordingCatalogCallbacks = RecordingCatalogCallbacks()
 
     /** 标题各不相同的模块，界面测试按标题定位。 */
-    private val modules: List<ModuleDescriptor> =
-        listOf(
-            HomeTestModules.module(id = "monitor", group = AreaGroup.Run, title = android.R.string.copy),
-            HomeTestModules.module(id = "system", group = AreaGroup.Run, title = android.R.string.paste),
-            HomeTestModules.module(id = "config", group = AreaGroup.Configure, title = android.R.string.cut),
-            HomeTestModules.module(id = "plugins", group = AreaGroup.Configure, title = android.R.string.selectAll),
-        )
-
-    /** 卡片标题与模块标题不同，界面测试按标题定位。 */
-    private val cards =
-        listOf(
-            testCard(id = "status", order = 1, title = android.R.string.yes),
-            testCard(id = "news", order = 2, title = android.R.string.no),
-        )
+    private val modules: List<ModuleDescriptor> = catalogModules(4)
 
     @Test
-    fun fourSectionsAreShown() {
-        render(ModuleCatalogUiState(drawerModules = modules, cards = cards))
+    fun threeSectionsAreShownWithoutWidgets() {
+        render(ModuleCatalogUiState(drawerModules = modules))
 
-        composeRule.onNodeWithText(text(R.string.home_catalog_section_drawer)).assertIsDisplayed()
-        composeRule.onNodeWithText(text(R.string.home_catalog_section_cards)).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.home_catalog_title)).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.home_catalog_section_apps)).assertIsDisplayed()
         composeRule.onNodeWithText(text(R.string.home_catalog_section_bottom_bar)).assertIsDisplayed()
-        composeRule.onAllNodesWithText(text(R.string.home_catalog_section_all)).onFirst().assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.home_catalog_section_all)).assertIsDisplayed()
+        assertEquals(
+            0,
+            composeRule.onAllNodesWithText(text(R.string.home_cards_section_visible)).fetchSemanticsNodes().size,
+            "全部应用页没有小组件段",
+        )
+        assertEquals(
+            0,
+            composeRule.onAllNodesWithText(text(R.string.home_cards_sheet_title)).fetchSemanticsNodes().size,
+            "全部应用页不出现编辑小组件面板的标题",
+        )
+        composeRule.onNodeWithText(text(R.string.home_catalog_switch_hint)).assertIsDisplayed()
     }
 
     @Test
     fun moduleSwitchChangesVisibilityImmediately() {
-        render(ModuleCatalogUiState(drawerModules = modules, cards = cards))
+        render(ModuleCatalogUiState(drawerModules = modules))
 
-        composeRule.onAllNodesWithText(context.getString(android.R.string.paste)).onLast().performClick()
+        composeRule.onAllNodesWithText(context.getString(R.string.test_catalog_app_title_2)).onLast().performClick()
         composeRule.waitForIdle()
 
-        assertEquals(listOf("system" to false), callbacks.moduleVisibility)
-    }
-
-    @Test
-    fun cardOrderAndVisibilityInvokeCallbacks() {
-        render(ModuleCatalogUiState(drawerModules = modules, cards = cards))
-
-        composeRule
-            .onAllNodes(hasContentDescription(text(R.string.home_action_move_down)) and isEnabled())
-            .onLast()
-            .performClick()
-        composeRule.onNodeWithText(context.getString(android.R.string.yes)).performClick()
-        composeRule.waitForIdle()
-
-        assertEquals(listOf("status"), callbacks.movedCardsDown)
-        assertEquals(listOf("status" to false), callbacks.cardVisibility)
+        assertEquals(listOf("module-2" to false), callbacks.moduleVisibility)
     }
 
     @Test
@@ -104,7 +84,6 @@ class ModuleCatalogTest {
         render(
             ModuleCatalogUiState(
                 drawerModules = modules,
-                cards = cards,
                 draftOrder = modules.reversed(),
             ),
         )
@@ -119,37 +98,50 @@ class ModuleCatalogTest {
 
     @Test
     fun drawerMoveActionsOfferUpAndDown() {
-        render(ModuleCatalogUiState(drawerModules = modules, cards = cards))
+        render(ModuleCatalogUiState(drawerModules = modules))
 
         composeRule.onAllNodesWithContentDescription(text(R.string.home_action_move_down)).onFirst().performClick()
         composeRule.waitForIdle()
 
-        assertEquals(listOf("monitor"), callbacks.movedDrawerDown)
+        assertEquals(listOf("module-1"), callbacks.movedDrawerDown)
     }
 
     @Test
     fun modulesBeyondCapacityAreMarkedAsNotShown() {
-        val manyModules: List<ModuleDescriptor> =
-            (1..8).map { index -> HomeTestModules.module(id = "module-$index", group = AreaGroup.Run) }
+        val manyModules: List<ModuleDescriptor> = catalogModules(8)
         render(ModuleCatalogUiState(drawerModules = manyModules))
 
         assertEquals(
             1,
             composeRule.onAllNodesWithText(text(R.string.home_catalog_overflow)).fetchSemanticsNodes().size,
-            "4 列时多出 1 个模块标为未显示",
+            "4 列时多出 1 个应用标为未显示",
         )
+        composeRule
+            .onNodeWithTag(HomeTestTags.catalogModuleRow("module-8"))
+            .assert(hasAnyDescendant(hasText(text(R.string.home_catalog_overflow))))
+    }
+
+    @Test
+    fun overflowMarkFollowsTheDraftOrder() {
+        val manyModules: List<ModuleDescriptor> = catalogModules(8)
+        render(
+            ModuleCatalogUiState(
+                drawerModules = manyModules,
+                draftOrder = manyModules.reversed(),
+            ),
+        )
+
+        composeRule
+            .onNodeWithTag(HomeTestTags.catalogModuleRow("module-1"))
+            .assert(hasAnyDescendant(hasText(text(R.string.home_catalog_overflow))))
     }
 
     @Test
     fun bottomBarSectionShowsTheFixedHomeAndMountedModules() {
-        val navModules: List<ModuleDescriptor> =
-            listOf(
-                HomeTestModules.module(id = "monitor", group = AreaGroup.Run, title = android.R.string.copy),
-            )
+        val navModules: List<ModuleDescriptor> = listOf(navModule(index = 9))
         render(
             ModuleCatalogUiState(
                 drawerModules = modules,
-                cards = cards,
                 navModules = navModules,
             ),
         )
@@ -158,19 +150,16 @@ class ModuleCatalogTest {
             context.getString(io.github.chinokou.maipanel.core.navigation.R.string.home_module_title)
         composeRule.onNodeWithText(homeTitle).assertIsDisplayed()
         composeRule.onNodeWithText(text(R.string.home_catalog_nav_fixed)).assertIsDisplayed()
-        composeRule.onAllNodesWithText(context.getString(android.R.string.copy)).onFirst().assertIsDisplayed()
+        composeRule.onNodeWithText(context.getString(R.string.test_catalog_app_title_9)).assertIsDisplayed()
     }
 
     @Test
     fun bottomBarSectionMountsAndUnmounts() {
-        val navModules: List<ModuleDescriptor> =
-            listOf(HomeTestModules.module(id = "monitor", group = AreaGroup.Run, title = android.R.string.copy))
-        val mountable: List<ModuleDescriptor> =
-            listOf(HomeTestModules.module(id = "system", group = AreaGroup.Run, title = android.R.string.paste))
+        val navModules: List<ModuleDescriptor> = listOf(navModule(index = 9))
+        val mountable: List<ModuleDescriptor> = listOf(navModule(index = 10))
         render(
             ModuleCatalogUiState(
                 drawerModules = modules,
-                cards = cards,
                 navModules = navModules,
                 mountableModules = mountable,
             ),
@@ -180,21 +169,16 @@ class ModuleCatalogTest {
         composeRule.onNodeWithText(text(R.string.home_catalog_nav_add)).performClick()
         composeRule.waitForIdle()
 
-        assertEquals(listOf("monitor"), callbacks.unmountedNavModules)
-        assertEquals(listOf("system"), callbacks.mountedNavModules)
+        assertEquals(listOf("nav-9"), callbacks.unmountedNavModules)
+        assertEquals(listOf("nav-10"), callbacks.mountedNavModules)
     }
 
     @Test
     fun bottomBarDraftHasSaveAndCancel() {
-        val navModules: List<ModuleDescriptor> =
-            listOf(
-                HomeTestModules.module(id = "monitor", group = AreaGroup.Run, title = android.R.string.copy),
-                HomeTestModules.module(id = "system", group = AreaGroup.Run, title = android.R.string.paste),
-            )
+        val navModules: List<ModuleDescriptor> = listOf(navModule(index = 9), navModule(index = 10))
         render(
             ModuleCatalogUiState(
                 drawerModules = modules,
-                cards = cards,
                 navModules = navModules,
                 draftNavOrder = navModules.reversed(),
             ),
@@ -213,7 +197,6 @@ class ModuleCatalogTest {
         render(
             ModuleCatalogUiState(
                 drawerModules = modules,
-                cards = cards,
                 navMessage = R.string.home_catalog_nav_limit,
             ),
         )
@@ -227,80 +210,51 @@ class ModuleCatalogTest {
 
     @Test
     @Config(qualifiers = "zh-rCN-w360dp-h900dp-mdpi")
-    fun opensAtTheRequestedSection() {
-        val manyModules: List<ModuleDescriptor> =
-            (1..20).map { index -> HomeTestModules.module(id = "module-$index", group = AreaGroup.Run) }
+    fun opensAtTheTopWithoutSectionParameter() {
         val listState = LazyListState()
-        render(
-            ModuleCatalogUiState(drawerModules = manyModules, cards = cards),
-            initialSection = ModuleCatalogSection.Cards,
-            listState = listState,
-        )
+        render(ModuleCatalogUiState(drawerModules = catalogModules(20)), listState = listState)
 
-        assertEquals(
-            ModuleCatalogSection.Cards.ordinal,
-            listState.firstVisibleItemIndex,
-            "打开时列表定位到卡片分段",
-        )
-        composeRule.onNodeWithText(text(R.string.home_catalog_section_cards)).assertIsDisplayed()
+        assertEquals(0, listState.firstVisibleItemIndex, "全部应用页从顶部开始")
+        composeRule.onNodeWithText(text(R.string.home_catalog_section_apps)).assertIsDisplayed()
     }
 
-    @Test
-    @Config(qualifiers = "zh-rCN-w360dp-h900dp-mdpi")
-    fun opensAtTheAllModulesSectionInALongList() {
-        val manyModules: List<ModuleDescriptor> =
-            (1..20).map { index -> HomeTestModules.module(id = "module-$index", group = AreaGroup.Run) }
-        val listState = LazyListState()
-        render(
-            ModuleCatalogUiState(drawerModules = manyModules, cards = cards),
-            initialSection = ModuleCatalogSection.AllModules,
-            listState = listState,
-        )
-
-        assertEquals(
-            ModuleCatalogSection.AllModules.ordinal,
-            listState.firstVisibleItemIndex,
-            "长列表下第四段能停在列表顶部",
-        )
-        composeRule.onAllNodesWithText(text(R.string.home_catalog_section_all)).onLast().assertIsDisplayed()
-    }
-
-    @Test
-    @Config(qualifiers = "zh-rCN-w360dp-h900dp-mdpi")
-    fun positionsAfterTheContentArrives() {
-        val manyModules: List<ModuleDescriptor> =
-            (1..20).map { index -> HomeTestModules.module(id = "module-$index", group = AreaGroup.Run) }
-        val listState = LazyListState()
-        var state: ModuleCatalogUiState by mutableStateOf(ModuleCatalogUiState())
-        composeRule.setContent {
-            MaiTheme(darkTheme = false, dynamicColor = false) {
-                ModuleCatalogScreen(
-                    state = state,
-                    columns = 4,
-                    callbacks = callbacks.callbacks(),
-                    initialSection = ModuleCatalogSection.AllModules,
-                    listState = listState,
-                )
-            }
+    private fun catalogModules(count: Int): List<ModuleDescriptor> =
+        (1..count).map { index ->
+            HomeTestModules.module(
+                id = "module-$index",
+                group = AreaGroup.entries[index % AreaGroup.entries.size],
+                title = catalogTitle(index),
+                shortTitle = catalogTitle(index),
+            )
         }
-        composeRule.waitForIdle()
 
-        composeRule.runOnIdle { state = ModuleCatalogUiState(drawerModules = manyModules, cards = cards) }
-        composeRule.waitForIdle()
-
-        assertEquals(
-            ModuleCatalogSection.AllModules.ordinal,
-            listState.firstVisibleItemIndex,
-            "内容在首帧之后到达时也定位到请求的分段",
+    private fun navModule(index: Int): ModuleDescriptor =
+        HomeTestModules.module(
+            id = "nav-$index",
+            group = AreaGroup.Run,
+            title = catalogTitle(index),
+            shortTitle = catalogTitle(index),
         )
-        composeRule.onAllNodesWithText(text(R.string.home_catalog_section_all)).onLast().assertIsDisplayed()
-    }
+
+    private fun catalogTitle(index: Int): Int =
+        when (index) {
+            1 -> R.string.test_catalog_app_title_1
+            2 -> R.string.test_catalog_app_title_2
+            3 -> R.string.test_catalog_app_title_3
+            4 -> R.string.test_catalog_app_title_4
+            5 -> R.string.test_catalog_app_title_5
+            6 -> R.string.test_catalog_app_title_6
+            7 -> R.string.test_catalog_app_title_7
+            8 -> R.string.test_catalog_app_title_8
+            9 -> R.string.test_catalog_app_title_9
+            10 -> R.string.test_catalog_app_title_10
+            else -> R.string.test_catalog_app_title_16
+        }
 
     private fun text(resourceId: Int): String = context.getString(resourceId)
 
     private fun render(
         state: ModuleCatalogUiState,
-        initialSection: ModuleCatalogSection = ModuleCatalogSection.Drawer,
         listState: LazyListState? = null,
     ) {
         composeRule.setContent {
@@ -309,7 +263,6 @@ class ModuleCatalogTest {
                     state = state,
                     columns = 4,
                     callbacks = callbacks.callbacks(),
-                    initialSection = initialSection,
                     listState = listState ?: rememberLazyListState(),
                 )
             }

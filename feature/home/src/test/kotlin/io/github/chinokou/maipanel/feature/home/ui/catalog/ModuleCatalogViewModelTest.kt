@@ -8,7 +8,6 @@ import io.github.chinokou.maipanel.core.testing.InMemoryPreferencesStore
 import io.github.chinokou.maipanel.core.testing.MainDispatcherRule
 import io.github.chinokou.maipanel.feature.home.HomeTestModules
 import io.github.chinokou.maipanel.feature.home.R
-import io.github.chinokou.maipanel.feature.home.domain.HomeEditController
 import io.github.chinokou.maipanel.feature.home.domain.HomeLayoutController
 import io.github.chinokou.maipanel.feature.home.domain.HomeLayoutRepository
 import io.github.chinokou.maipanel.feature.home.domain.NavMountController
@@ -23,7 +22,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
-/** "全部模块"页的写入时机（docs/ARCHITECTURE.md §11.2、§10.2）。 */
+/** "全部应用"页的写入时机（docs/ARCHITECTURE.md §11.2、§10.2）。 */
 class ModuleCatalogViewModelTest {
     @get:Rule
     val mainDispatcherRule: MainDispatcherRule = MainDispatcherRule()
@@ -43,7 +42,6 @@ class ModuleCatalogViewModelTest {
         ModuleCatalogViewModel(
             layoutRepository = repository,
             navMountController = NavMountController(layoutRepository = repository, moduleDescriptors = modules.toSet()),
-            editController = HomeEditController(),
         )
 
     @Test
@@ -89,20 +87,6 @@ class ModuleCatalogViewModelTest {
                     repository.layout.first { layout -> layout.drawerModules.any { it.id == "optional" } }
                 }.drawerModules.map { module -> module.id }
             assertEquals("optional", drawer.last())
-        }
-
-    @Test
-    fun cardOrderIsWrittenImmediately() =
-        runBlocking {
-            viewModel.awaitDrawer()
-
-            viewModel.moveCard(cardId = "news", up = true)
-            val preferences: AppPreferences =
-                withTimeout(WAIT_TIMEOUT_MILLIS) {
-                    store.preferences.first { current -> current.homeCardIds.firstOrNull() == "news" }
-                }
-
-            assertEquals(listOf("news", "status"), preferences.homeCardIds)
         }
 
     @Test
@@ -185,7 +169,6 @@ class ModuleCatalogViewModelTest {
                     layoutRepository = fullRepository,
                     navMountController =
                         NavMountController(layoutRepository = fullRepository, moduleDescriptors = fullModules.toSet()),
-                    editController = HomeEditController(),
                 )
             fullViewModel.awaitDrawer()
 
@@ -211,7 +194,6 @@ class ModuleCatalogViewModelTest {
                 ModuleCatalogViewModel(
                     layoutRepository = navRepository,
                     navMountController = NavMountController(layoutRepository = navRepository, moduleDescriptors = modules.toSet()),
-                    editController = HomeEditController(),
                 )
             navViewModel.awaitDrawer()
             navViewModel.awaitNav(listOf("system", "monitor"))
@@ -234,7 +216,6 @@ class ModuleCatalogViewModelTest {
                 ModuleCatalogViewModel(
                     layoutRepository = navRepository,
                     navMountController = NavMountController(layoutRepository = navRepository, moduleDescriptors = modules.toSet()),
-                    editController = HomeEditController(),
                 )
             navViewModel.awaitDrawer()
             navViewModel.awaitNav(listOf("system", "monitor"))

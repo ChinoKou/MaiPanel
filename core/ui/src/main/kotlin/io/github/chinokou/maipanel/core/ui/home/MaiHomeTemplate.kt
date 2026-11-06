@@ -40,34 +40,30 @@ public fun homeGridColumns(
 ): Int = if (widthDp >= MIN_FIVE_COLUMN_WIDTH_DP && fontScale <= MAX_FIVE_COLUMN_FONT_SCALE) 5 else 4
 
 /**
- * 首页可见模块的上限：列数乘二减一（docs/ARCHITECTURE.md §11.2）。
+ * 首页可见应用的数量上限：列数乘二减一（docs/ARCHITECTURE.md §11.2）。
+ *
+ * 容量只计应用格，末尾的"更多"格不计入；5 列时 9 个应用加"更多"正好两行，4 列时 7 个应用加
+ * "更多"正好两行。
  *
  * @param columns 网格列数。
  */
 public fun homeModuleCapacity(columns: Int): Int = columns * 2 - 1
 
 /**
- * 首页网格中模块格子之前的网格项数量（docs/ARCHITECTURE.md §11.2）。
+ * 首页模板：顶部行在网格之外，网格里依次是实例卡、固定抽屉卡、可动小组件与小组件管理入口
+ * （docs/ARCHITECTURE.md §10.2、§11.2）。
  *
- * 模板在模块格子之前发出实例行，它占一个网格项；拖动排序的回调按网格项下标给出位置，
- * 页面用该数量把网格下标换算成模块列表下标。
- */
-public const val HOME_MODULE_GRID_LEADING_ITEMS: Int = 1
-
-/**
- * 首页模板：实例行、模块格子与卡片放在同一个网格里，顶部行在网格之外（docs/ARCHITECTURE.md §11.2）。
- *
- * 页面只有一个 `LazyVerticalGrid`，不存在同方向嵌套的惰性容器；顶部行不参与滚动，实例行占整行，
- * 模块格子占一列，卡片按各自的跨度排布。顶部行与网格承担状态栏与导航栏的内边距；外壳在提示条出现时
- * 消耗状态栏内边距，页面据此不重复留白。
+ * 页面只有一个 `LazyVerticalGrid`，不存在同方向嵌套的惰性容器；顶部行不参与滚动，其余四项都占整行。
+ * 顶部行与网格承担状态栏与导航栏的内边距；外壳在提示条出现时消耗状态栏内边距，页面据此不重复留白。
  *
  * @param columns 网格列数，取自 [homeGridColumns]。
  * @param modifier 修饰符。
- * @param gridState 网格的滚动状态；编辑态与可排序网格共用它。
+ * @param gridState 网格的滚动状态。
  * @param topBar 顶部行（设置、搜索与通知），在网格之外。
- * @param instanceRow 实例行，占整行。
- * @param moduleGrid 模块格子；网格下标从 [HOME_MODULE_GRID_LEADING_ITEMS] 开始。
- * @param cards 卡片，用 [homeCards] 发出。
+ * @param instanceRow 实例卡，占整行。
+ * @param drawerCard 固定抽屉卡，占整行。
+ * @param cards 可动小组件，用 [homeCards] 发出。
+ * @param cardEntry 小组件管理入口，占整行；始终出现在小组件之后。
  */
 @Composable
 public fun MaiHomeTemplate(
@@ -76,8 +72,9 @@ public fun MaiHomeTemplate(
     gridState: LazyGridState = rememberLazyGridState(),
     topBar: @Composable () -> Unit = {},
     instanceRow: @Composable () -> Unit = {},
-    moduleGrid: LazyGridScope.() -> Unit = {},
+    drawerCard: @Composable () -> Unit = {},
     cards: LazyGridScope.() -> Unit = {},
+    cardEntry: @Composable () -> Unit = {},
 ) {
     val windowClass = currentMaiWindowClass()
     Box(
@@ -108,13 +105,24 @@ public fun MaiHomeTemplate(
                 horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
             ) {
                 item(
-                    key = "home-instance-row",
+                    key = "home-instance-card",
                     span = { GridItemSpan(maxLineSpan) },
                 ) {
                     instanceRow()
                 }
-                moduleGrid()
+                item(
+                    key = "home-drawer-card",
+                    span = { GridItemSpan(maxLineSpan) },
+                ) {
+                    drawerCard()
+                }
                 cards()
+                item(
+                    key = "home-card-entry",
+                    span = { GridItemSpan(maxLineSpan) },
+                ) {
+                    cardEntry()
+                }
             }
         }
     }

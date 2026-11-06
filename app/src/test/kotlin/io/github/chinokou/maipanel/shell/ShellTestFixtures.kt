@@ -8,6 +8,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import io.github.chinokou.maipanel.R
 import io.github.chinokou.maipanel.core.data.profile.BackendProfile
 import io.github.chinokou.maipanel.core.data.profile.ProfileId
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
@@ -15,8 +16,11 @@ import io.github.chinokou.maipanel.core.navigation.AreaGroup
 import io.github.chinokou.maipanel.core.navigation.Destination
 import io.github.chinokou.maipanel.core.navigation.EntryInstaller
 import io.github.chinokou.maipanel.core.navigation.LocalMaiNavigator
+import io.github.chinokou.maipanel.core.navigation.MaiOverlays
 import io.github.chinokou.maipanel.core.navigation.destination
 import io.github.chinokou.maipanel.core.navigation.home.Home
+import io.github.chinokou.maipanel.core.navigation.home.HomeCards
+import io.github.chinokou.maipanel.core.navigation.home.ModuleCatalog
 import io.github.chinokou.maipanel.core.navigation.module.ModuleDescriptor
 import io.github.chinokou.maipanel.core.navigation.settings.Settings
 import io.github.chinokou.maipanel.core.network.endpoint.Scheme
@@ -75,8 +79,8 @@ internal class ProbeViewModel : ViewModel() {
 /**
  * 外壳测试的条目注册。
  *
- * 首页页记录 ViewModel 实例并提供进入子页面的按钮；子页面提供回到首页根页面的按钮；
- * 设置与模块页面只显示标记文字。
+ * 首页页记录 ViewModel 实例，并提供进入子页面、打开编辑小组件面板与打开搜索的按钮；"全部应用"页与
+ * 编辑小组件面板注册为探针内容。编辑小组件面板压进首页顶层的返回记录，供外壳验证入口与关闭。
  */
 internal fun probeInstaller(observed: MutableList<ProbeViewModel> = mutableListOf()): EntryInstaller =
     EntryInstaller { scope ->
@@ -92,6 +96,7 @@ private fun EntryProviderScope<NavKey>.registerProbeEntries(observed: MutableLis
         Column {
             Text(text = "home-page")
             Button(onClick = { navigator.navigate(TestChild) }) { Text(text = "前进") }
+            Button(onClick = { navigator.navigate(HomeCards) }) { Text(text = "编辑小组件") }
             Button(onClick = { search.open() }) { Text(text = "搜索") }
         }
     }
@@ -103,6 +108,8 @@ private fun EntryProviderScope<NavKey>.registerProbeEntries(observed: MutableLis
             Button(onClick = navigator::popToStart) { Text(text = "回到首页") }
         }
     }
+    destination<ModuleCatalog> { Text(text = "catalog-page") }
+    destination<HomeCards>(metadata = MaiOverlays.bottomSheet()) { Text(text = "cards-page") }
     destination<TestModuleNews> { Text(text = "module-news") }
     destination<TestModuleAbout> { Text(text = "module-about") }
     destination<TestModuleInstance> { Text(text = "module-instance") }
@@ -110,28 +117,30 @@ private fun EntryProviderScope<NavKey>.registerProbeEntries(observed: MutableLis
     destination<TestModuleExtra> { Text(text = "module-extra") }
 }
 
-/** 测试模块：运行分组，标题取首页的公告文案。 */
+/** 测试模块：运行分组，标题取外壳测试的中性应用名。 */
 internal val moduleNews: ModuleDescriptor =
     ModuleDescriptor(
         id = "news",
         group = AreaGroup.Run,
-        title = io.github.chinokou.maipanel.feature.home.R.string.home_news_title,
-        shortTitle = io.github.chinokou.maipanel.feature.home.R.string.home_news_title,
+        title = R.string.test_module_news_title,
+        shortTitle = R.string.test_module_news_short_title,
         icon = MaiIcons.Domain.statistics,
         keywords = android.R.array.emailAddressTypes,
         entry = TestModuleNews,
+        mountable = true,
     )
 
-/** 测试模块：运行分组，标题取设置的应用锁文案（中文排序在"通知"之后）。 */
+/** 测试模块：运行分组。 */
 internal val moduleAbout: ModuleDescriptor =
     ModuleDescriptor(
         id = "about",
         group = AreaGroup.Run,
-        title = io.github.chinokou.maipanel.feature.settings.R.string.settings_about_title,
-        shortTitle = io.github.chinokou.maipanel.feature.settings.R.string.settings_about_title,
+        title = R.string.test_module_about_title,
+        shortTitle = R.string.test_module_about_short_title,
         icon = MaiIcons.Status.info,
         keywords = android.R.array.emailAddressTypes,
         entry = TestModuleAbout,
+        mountable = true,
     )
 
 /** 测试模块：配置分组。 */
@@ -139,11 +148,12 @@ internal val moduleInstance: ModuleDescriptor =
     ModuleDescriptor(
         id = "instance",
         group = AreaGroup.Configure,
-        title = io.github.chinokou.maipanel.feature.settings.R.string.settings_instance_title,
-        shortTitle = io.github.chinokou.maipanel.feature.settings.R.string.settings_instance_title,
+        title = R.string.test_module_instance_title,
+        shortTitle = R.string.test_module_instance_short_title,
         icon = MaiIcons.Domain.connection,
         keywords = android.R.array.emailAddressTypes,
         entry = TestModuleInstance,
+        mountable = true,
     )
 
 /** 测试模块：简称长于两个字，底栏标签需要单行省略。 */
@@ -151,11 +161,12 @@ internal val moduleLongLabel: ModuleDescriptor =
     ModuleDescriptor(
         id = "long-label",
         group = AreaGroup.Interact,
-        title = io.github.chinokou.maipanel.feature.home.R.string.home_cards_long_press,
-        shortTitle = io.github.chinokou.maipanel.feature.home.R.string.home_cards_long_press,
+        title = R.string.test_module_long_title,
+        shortTitle = R.string.test_module_long_short_title,
         icon = MaiIcons.Domain.expert,
         keywords = android.R.array.emailAddressTypes,
         entry = TestModuleLongLabel,
+        mountable = true,
     )
 
 /** 测试模块：交互分组，补齐五项底栏的样本。 */
@@ -163,11 +174,12 @@ internal val moduleExtra: ModuleDescriptor =
     ModuleDescriptor(
         id = "extra",
         group = AreaGroup.Interact,
-        title = io.github.chinokou.maipanel.feature.home.R.string.home_cards_title,
-        shortTitle = io.github.chinokou.maipanel.feature.home.R.string.home_cards_title,
+        title = R.string.test_module_extra_title,
+        shortTitle = R.string.test_module_extra_short_title,
         icon = MaiIcons.Domain.chat,
         keywords = android.R.array.emailAddressTypes,
         entry = TestModuleExtra,
+        mountable = true,
     )
 
 /** 测试模块列表：三个分组。 */

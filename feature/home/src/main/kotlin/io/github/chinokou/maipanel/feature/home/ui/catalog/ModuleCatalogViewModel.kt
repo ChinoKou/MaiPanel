@@ -4,14 +4,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.chinokou.maipanel.core.navigation.module.ModuleDescriptor
-import io.github.chinokou.maipanel.core.ui.home.HomeCard
 import io.github.chinokou.maipanel.feature.home.R
-import io.github.chinokou.maipanel.feature.home.domain.HomeEditController
 import io.github.chinokou.maipanel.feature.home.domain.HomeLayout
 import io.github.chinokou.maipanel.feature.home.domain.HomeLayoutRepository
 import io.github.chinokou.maipanel.feature.home.domain.NavMountController
 import io.github.chinokou.maipanel.feature.home.domain.NavMountResult
-import io.github.chinokou.maipanel.feature.home.ui.home.moveItem
+import io.github.chinokou.maipanel.feature.home.domain.moveItem
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -20,14 +18,13 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * "全部模块"页的 ViewModel（docs/ARCHITECTURE.md §11.2、§10.2）。
+ * "全部应用"页的 ViewModel（docs/ARCHITECTURE.md §11.2、§10.2）。
  *
- * 开关、卡片排序、底栏的挂载与卸载立即写入设置；抽屉排序与底栏排序先改草稿，"保存"写入、"取消"
- * 只丢弃本次拖动。挂载被拒绝时给出提示，提示在一次操作后被替换。
+ * 应用显示开关、底栏的挂载与卸载立即写入设置；首页应用区排序与底栏排序先改草稿，"保存"写入，
+ * "取消"只丢弃本次排序。挂载被拒绝时给出提示，提示在一次操作后被替换。
  *
  * @param layoutRepository 布局与设置的写入点。
  * @param navMountController 底栏挂载与卸载。
- * @param editController "编辑首页"的跨页面请求。
  */
 @HiltViewModel
 internal class ModuleCatalogViewModel
@@ -35,7 +32,6 @@ internal class ModuleCatalogViewModel
     constructor(
         private val layoutRepository: HomeLayoutRepository,
         private val navMountController: NavMountController,
-        private val editController: HomeEditController,
     ) : ViewModel() {
         private val mutableState: MutableStateFlow<ModuleCatalogUiState> = MutableStateFlow(ModuleCatalogUiState())
 
@@ -48,7 +44,7 @@ internal class ModuleCatalogViewModel
             }
         }
 
-        /** 移动抽屉排序的草稿；第一次移动时从当前顺序建立草稿。 */
+        /** 移动首页应用区排序的草稿；第一次移动时从当前顺序建立草稿。 */
         fun moveDrawerModule(
             from: Int,
             to: Int,
@@ -58,7 +54,7 @@ internal class ModuleCatalogViewModel
             mutableState.update { state -> state.copy(draftOrder = moveItem(draft, from = from, to = to)) }
         }
 
-        /** 上移一个抽屉模块（拖动之外的替代动作）。 */
+        /** 上移一个首页应用区的应用。 */
         fun moveDrawerModuleUp(moduleId: String) {
             val current: ModuleCatalogUiState = mutableState.value
             val draft: List<ModuleDescriptor> = current.draftOrder ?: current.drawerModules
@@ -69,7 +65,7 @@ internal class ModuleCatalogViewModel
             moveDrawerModule(from = index, to = index - 1)
         }
 
-        /** 下移一个抽屉模块（拖动之外的替代动作）。 */
+        /** 下移一个首页应用区的应用。 */
         fun moveDrawerModuleDown(moduleId: String) {
             val current: ModuleCatalogUiState = mutableState.value
             val draft: List<ModuleDescriptor> = current.draftOrder ?: current.drawerModules
@@ -80,7 +76,7 @@ internal class ModuleCatalogViewModel
             moveDrawerModule(from = index, to = index + 1)
         }
 
-        /** 保存抽屉排序；没有草稿时不做任何事。 */
+        /** 保存首页应用区排序；没有草稿时不做任何事。 */
         fun saveDrawerOrder() {
             val draft: List<ModuleDescriptor> = mutableState.value.draftOrder ?: return
             mutableState.update { state -> state.copy(draftOrder = null) }
@@ -89,12 +85,12 @@ internal class ModuleCatalogViewModel
             }
         }
 
-        /** 取消抽屉排序：只丢弃本次草稿。 */
+        /** 取消首页应用区排序：只丢弃本次草稿。 */
         fun cancelDrawerOrder() {
             mutableState.update { state -> state.copy(draftOrder = null) }
         }
 
-        /** 显示或隐藏一个模块；立即写入。默认不显示在首页的模块在显示时记入首页顺序。 */
+        /** 显示或隐藏一个应用；立即写入。默认不显示在首页的应用在显示时记入首页顺序。 */
         fun setModuleVisible(
             moduleId: String,
             visible: Boolean,
@@ -127,58 +123,7 @@ internal class ModuleCatalogViewModel
             }
         }
 
-        /** 显示或隐藏一张卡片；立即写入。 */
-        fun setCardVisible(
-            cardId: String,
-            visible: Boolean,
-        ) {
-            viewModelScope.launch {
-                layoutRepository.update { layout ->
-                    if (visible) {
-                        val card: HomeCard = layout.hiddenCards.firstOrNull { candidate -> candidate.id == cardId } ?: return@update layout
-                        layout.copy(
-                            cards = layout.cards + card,
-                            hiddenCards = layout.hiddenCards.filterNot { candidate -> candidate.id == cardId },
-                        )
-                    } else {
-                        val card: HomeCard = layout.cards.firstOrNull { candidate -> candidate.id == cardId } ?: return@update layout
-                        layout.copy(
-                            cards = layout.cards.filterNot { candidate -> candidate.id == cardId },
-                            hiddenCards = layout.hiddenCards + card,
-                        )
-                    }
-                }
-            }
-        }
-
-        /** 卡片排序的替代动作：上移或下移一张卡片；立即写入。 */
-        fun moveCard(
-            cardId: String,
-            up: Boolean,
-        ) {
-            val current: ModuleCatalogUiState = mutableState.value
-            val ordered: List<HomeCard> = current.cards + current.hiddenCards
-            val index: Int = ordered.indexOfFirst { card -> card.id == cardId }
-            if (index < 0) {
-                return
-            }
-            val target: Int = if (up) index - 1 else index + 1
-            val moved: List<HomeCard> = moveItem(ordered, from = index, to = target)
-            if (moved === ordered) {
-                return
-            }
-            val hiddenIds: Set<String> = current.hiddenCards.map { card -> card.id }.toSet()
-            viewModelScope.launch {
-                layoutRepository.update { layout ->
-                    layout.copy(
-                        cards = moved.filterNot { card -> card.id in hiddenIds },
-                        hiddenCards = moved.filter { card -> card.id in hiddenIds },
-                    )
-                }
-            }
-        }
-
-        /** 把一个模块加入底栏；结果在写入完成后返回，被拒绝时给出提示。 */
+        /** 把一个应用加入底栏；结果在写入完成后返回，被拒绝时给出提示。 */
         fun mountNavModule(moduleId: String) {
             viewModelScope.launch {
                 val result: NavMountResult = navMountController.mount(moduleId)
@@ -193,12 +138,12 @@ internal class ModuleCatalogViewModel
             }
         }
 
-        /** 把一个模块移出底栏；立即写入。 */
+        /** 把一个应用移出底栏；立即写入。 */
         fun unmountNavModule(moduleId: String) {
             viewModelScope.launch { navMountController.unmount(moduleId) }
         }
 
-        /** 上移一个底栏条目（拖动之外的替代动作）；第一次移动时从当前顺序建立草稿。 */
+        /** 上移一个底栏条目；第一次移动时从当前顺序建立草稿。 */
         fun moveNavModuleUp(moduleId: String) {
             val current: ModuleCatalogUiState = mutableState.value
             val draft: List<ModuleDescriptor> = current.draftNavOrder ?: current.navModules
@@ -209,7 +154,7 @@ internal class ModuleCatalogViewModel
             mutableState.update { state -> state.copy(draftNavOrder = moveItem(draft, from = index, to = index - 1)) }
         }
 
-        /** 下移一个底栏条目（拖动之外的替代动作）。 */
+        /** 下移一个底栏条目。 */
         fun moveNavModuleDown(moduleId: String) {
             val current: ModuleCatalogUiState = mutableState.value
             val draft: List<ModuleDescriptor> = current.draftNavOrder ?: current.navModules
@@ -239,11 +184,6 @@ internal class ModuleCatalogViewModel
             mutableState.update { state -> state.copy(navMessage = null) }
         }
 
-        /** 请求首页进入编辑态；导航由调用方拉回首页。 */
-        fun requestHomeEdit() {
-            editController.request()
-        }
-
         private fun applyLayout(layout: HomeLayout) {
             mutableState.update { state ->
                 val allModules: List<ModuleDescriptor> = layout.drawerModules + layout.hiddenModules
@@ -253,8 +193,6 @@ internal class ModuleCatalogViewModel
                 state.copy(
                     drawerModules = layout.drawerModules,
                     hiddenModules = layout.hiddenModules,
-                    cards = layout.cards,
-                    hiddenCards = layout.hiddenCards,
                     navModules = navModules,
                     mountableModules =
                         allModules.filter { module -> module.mountable && module.id !in navIds },

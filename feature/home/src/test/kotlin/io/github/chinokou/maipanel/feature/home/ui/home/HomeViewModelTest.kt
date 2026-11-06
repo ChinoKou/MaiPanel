@@ -9,7 +9,6 @@ import io.github.chinokou.maipanel.core.testing.MainDispatcherRule
 import io.github.chinokou.maipanel.core.testing.TestSessionEnvironment
 import io.github.chinokou.maipanel.core.ui.home.HomeCard
 import io.github.chinokou.maipanel.feature.home.HomeTestModules
-import io.github.chinokou.maipanel.feature.home.domain.HomeEditController
 import io.github.chinokou.maipanel.feature.home.domain.HomeLayoutController
 import io.github.chinokou.maipanel.feature.home.domain.HomeLayoutRepository
 import io.github.chinokou.maipanel.feature.home.domain.HomeRepository
@@ -24,8 +23,6 @@ import org.junit.Test
 import java.util.Locale
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
 
 /** 首页的 ViewModel（docs/ARCHITECTURE.md §11.1、§11.2）。 */
 class HomeViewModelTest {
@@ -60,9 +57,7 @@ class HomeViewModelTest {
                 }
 
             assertEquals(listOf("plugins", "monitor", "system"), state.moduleOrder.map { module -> module.id })
-            assertEquals(listOf("config"), state.hiddenModules.map { module -> module.id })
-            assertEquals(listOf("news"), state.cards.map { card -> card.id })
-            assertEquals(listOf("status"), state.hiddenCards.map { card -> card.id })
+            assertEquals(listOf("news"), state.cards.map { card -> card.id }, "首页只投影可见小组件")
         }
 
     @Test
@@ -115,49 +110,6 @@ class HomeViewModelTest {
             assertFalse(state.hasNoticeBadge)
         }
 
-    @Test
-    fun completeEditingWritesDraftAndCancelDiscardsIt() =
-        runBlocking {
-            val sessionEnvironment: TestSessionEnvironment = readyEnvironment()
-            val store: InMemoryPreferencesStore = InMemoryPreferencesStore()
-            val viewModel: HomeViewModel = newViewModel(sessionEnvironment, store)
-            viewModel.awaitState { current -> current.moduleOrder.isNotEmpty() }
-
-            viewModel.startEditing()
-            assertNotNull(viewModel.state.value.edit)
-            viewModel.moveModule(from = 0, to = 1)
-            viewModel.toggleModuleHidden("config")
-            viewModel.completeEditing()
-            val written: AppPreferences =
-                store.preferences.awaitValueBlocking { preferences -> preferences.homeModuleIds.isNotEmpty() }
-
-            assertEquals(null, viewModel.state.value.edit, "完成后退出编辑态")
-            assertEquals(listOf("system", "monitor", "plugins"), written.homeModuleIds)
-            assertEquals(setOf("config"), written.hiddenModuleIds)
-
-            viewModel.startEditing()
-            viewModel.moveModule(from = 0, to = 2)
-            viewModel.cancelEditing()
-
-            assertEquals(null, viewModel.state.value.edit)
-            assertEquals(written, store.preferences.first(), "取消不写入设置")
-        }
-
-    @Test
-    fun editRequestFromCatalogEntersEditing() =
-        runBlocking {
-            val sessionEnvironment: TestSessionEnvironment = readyEnvironment()
-            val editController: HomeEditController = HomeEditController()
-            val viewModel: HomeViewModel = newViewModel(sessionEnvironment, editController = editController)
-            viewModel.awaitState { current -> current.moduleOrder.isNotEmpty() }
-
-            editController.request()
-            viewModel.awaitState { current -> current.edit != null }
-
-            assertNotNull(viewModel.state.value.edit, "跨页面的编辑请求进入编辑态")
-            assertFalse(editController.requested.value, "请求处理后被清除")
-        }
-
     private suspend fun readyEnvironment(): TestSessionEnvironment {
         val created = TestSessionEnvironment()
         environment = created
@@ -177,7 +129,6 @@ class HomeViewModelTest {
         environment: TestSessionEnvironment,
         store: InMemoryPreferencesStore = InMemoryPreferencesStore(),
         noticeRepository: UpdateNoticeRepository = noticeRepository(environment),
-        editController: HomeEditController = HomeEditController(),
         modules: List<ModuleDescriptor> = HomeTestModules.four,
         cards: List<HomeCard> = testCards,
     ): HomeViewModel {
@@ -192,7 +143,6 @@ class HomeViewModelTest {
         return HomeViewModel(
             layoutRepository = layoutRepository,
             updateNoticeRepository = noticeRepository,
-            editController = editController,
             profileStore = environment.profileStore,
             sessionController = environment.controller,
         )

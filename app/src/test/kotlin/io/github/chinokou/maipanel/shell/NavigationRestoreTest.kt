@@ -19,6 +19,7 @@ import io.github.chinokou.maipanel.core.ui.risk.LocalUnlockGate
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 
 /**
  * 导航状态的保存与实例切换（docs/ARCHITECTURE.md §10.3 第 5 条、§3.7 第 1 条）。
@@ -90,6 +91,37 @@ class NavigationRestoreTest {
 
         composeRule.onNodeWithText("home-page").assertExists()
         composeRule.onNodeWithText("child-page").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rCN-w1280dp-h900dp-mdpi")
+    fun processRecreationKeepsTheAllAppsPage() {
+        val restorationTester = StateRestorationTester(composeRule)
+        restorationTester.setContent { Harness() }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("全部应用").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("catalog-page").assertExists()
+
+        restorationTester.emulateSavedInstanceStateRestore()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("catalog-page").assertExists()
+    }
+
+    @Test
+    fun processRecreationKeepsTheWidgetPanelOverlay() {
+        val restorationTester = StateRestorationTester(composeRule)
+        restorationTester.setContent { Harness() }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("编辑小组件").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("cards-page").assertExists()
+
+        restorationTester.emulateSavedInstanceStateRestore()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("cards-page").assertExists()
     }
 
     @Composable

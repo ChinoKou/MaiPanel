@@ -34,10 +34,6 @@
     <string name="settings_instance_title">Instances</string>
     <string name="settings_instance_subtitle">Add, edit and switch instances</string>
 
-    <string name="settings_section_modules">Home and modules</string>
-    <string name="settings_modules_title">All modules</string>
-    <string name="settings_modules_subtitle">Home layout, module order and visibility</string>
-
     <string name="settings_section_about">About</string>
     <string name="settings_about_title">About</string>
     <string name="settings_about_subtitle">App version and project documentation</string>

@@ -7,24 +7,19 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.github.chinokou.maipanel.core.navigation.home.ModuleCatalogSection
 import io.github.chinokou.maipanel.core.ui.home.homeGridColumns
 
 /**
- * "全部模块"页的 Route（docs/ARCHITECTURE.md §11.1）。
+ * "全部应用"页的 Route（docs/ARCHITECTURE.md §11.1）。
  *
- * @param onBack 返回首页。
- * @param onBackToHome 回到首页顶层的根页面；"编辑"把导航拉回首页后进入编辑态。
- * @param section 打开时定位到的分段。
+ * @param onBack 返回上一页。
  * @param modifier 修饰符。
  * @param viewModel 页面状态。
  */
 @Composable
 internal fun ModuleCatalogRoute(
     onBack: () -> Unit,
-    onBackToHome: () -> Unit,
     modifier: Modifier = Modifier,
-    section: ModuleCatalogSection = ModuleCatalogSection.Drawer,
     viewModel: ModuleCatalogViewModel = hiltViewModel(),
 ) {
     val state: ModuleCatalogUiState by viewModel.state.collectAsStateWithLifecycle()
@@ -37,18 +32,11 @@ internal fun ModuleCatalogRoute(
         callbacks =
             ModuleCatalogCallbacks(
                 onBack = onBack,
-                onOpenHomeEdit = {
-                    viewModel.requestHomeEdit()
-                    onBackToHome()
-                },
                 onSaveDrawerOrder = viewModel::saveDrawerOrder,
                 onCancelDrawerOrder = viewModel::cancelDrawerOrder,
                 onMoveDrawerModuleUp = viewModel::moveDrawerModuleUp,
                 onMoveDrawerModuleDown = viewModel::moveDrawerModuleDown,
                 onSetModuleVisible = viewModel::setModuleVisible,
-                onMoveCardUp = { cardId -> viewModel.moveCard(cardId = cardId, up = true) },
-                onMoveCardDown = { cardId -> viewModel.moveCard(cardId = cardId, up = false) },
-                onSetCardVisible = viewModel::setCardVisible,
                 onMountNavModule = viewModel::mountNavModule,
                 onUnmountNavModule = viewModel::unmountNavModule,
                 onMoveNavModuleUp = viewModel::moveNavModuleUp,
@@ -58,6 +46,5 @@ internal fun ModuleCatalogRoute(
                 onDismissNavMessage = viewModel::dismissNavMessage,
             ),
         modifier = modifier,
-        initialSection = section,
     )
 }

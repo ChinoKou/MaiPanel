@@ -12,7 +12,7 @@ import org.junit.Test
 class NavModulesTest {
     @Test
     fun keepsRegisteredMountableModulesInTheGivenOrder() {
-        val modules: List<ModuleDescriptor> = listOf(chat, journal, settings)
+        val modules: List<ModuleDescriptor> = listOf(chat, journal, unmountable)
 
         val resolved: List<String> = resolveNavModules(listOf("journal", "chat"), modules).map { it.id }
 
@@ -21,10 +21,10 @@ class NavModulesTest {
 
     @Test
     fun dropsUnknownIdentifiersAndModulesThatCannotBeMounted() {
-        val modules: List<ModuleDescriptor> = listOf(chat, journal, settings)
+        val modules: List<ModuleDescriptor> = listOf(chat, journal, unmountable)
 
         val resolved: List<String> =
-            resolveNavModules(listOf("missing", "chat", "settings", "journal"), modules).map { it.id }
+            resolveNavModules(listOf("missing", "chat", "unmountable", "journal"), modules).map { it.id }
 
         assertEquals(listOf("chat", "journal"), resolved)
     }
@@ -76,7 +76,7 @@ class NavModulesTest {
     private val journal: ModuleDescriptor = module(id = "journal")
 
     /** 不可挂载的模块：没有独立页面的模块以此表示。 */
-    private val settings: ModuleDescriptor = module(id = "settings", mountable = false)
+    private val unmountable: ModuleDescriptor = module(id = "unmountable", mountable = false)
 
     private companion object {
         /** 测试只比较标识与顺序，资源 id 取非零的占位值。 */
