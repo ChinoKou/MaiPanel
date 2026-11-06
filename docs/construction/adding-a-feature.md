@@ -128,9 +128,9 @@ object MemoryModule {
 }
 ```
 
-`ModuleDescriptor` 的 `id` 是稳定标识，首页用它保存模块顺序与隐藏状态；修改 `id` 等于让用户的首页设置失效。`title` 用于"全部模块"页，`shortTitle` 用于首页格子与底栏，两者都要在两份语言资源中存在。`defaultHomeVisible = false` 表示模块默认只在"全部模块"页出现，用户显式打开后记入已保存的首页顺序；`mountable = false` 表示模块不能加入底栏（例如没有独立页面的能力区域）。可挂载的模块在"全部模块"页的"首页底部栏"段加入或移出底栏，挂载后它的入口就是顶层目的地，页面用 `MaiNavigator.isTopLevel` 判断是否显示返回。图标写 `MaiIcons.Domain.memory`；关键词是字符串数组资源。首页布局仓库构造时校验全部模块与卡片的标识、标题资源与卡片默认顺序，重复或缺失直接失败。
+`ModuleDescriptor` 的 `id` 是稳定标识，首页用它保存模块顺序与隐藏状态；修改 `id` 等于让用户的首页设置失效。`title` 用于"全部应用"页，`shortTitle` 用于首页格子与底栏，两者都要在两份语言资源中存在。`defaultHomeVisible = false` 表示模块默认只在"全部应用"页出现，用户显式打开后记入已保存的首页顺序；`mountable` 默认 false，只有拥有独立顶层页面的模块显式写 true，普通页面即使被声明为模块也不能默认进入底栏。可挂载的模块在"全部应用"页的"首页底部栏"段加入或移出底栏，挂载后它的入口就是顶层目的地，页面用 `MaiNavigator.isTopLevel` 判断是否显示返回。图标写 `MaiIcons.Domain.memory`；关键词是字符串数组资源。首页布局仓库构造时校验全部模块与卡片的标识、标题资源与卡片默认顺序，重复或缺失直接失败。
 
-提供给首页的卡片同样用 multibinding：`HomeCard` 的 `id` 是稳定标识，`defaultOrder` 决定默认顺序且不能重复，`defaultSpan` 决定占两列（`HomeCardSpan.Full`）或占一列（`HomeCardSpan.Half`），内容是 composable。卡片内容与其他页面一样只用设计令牌与 `Mai*` 组件：
+提供给首页的卡片同样用 multibinding：`HomeCard` 的 `id` 是稳定标识，`defaultOrder` 决定默认顺序且不能重复，`defaultSpan` 是相对跨度，`HomeCardSpan.Full` 占当前整行、`HomeCardSpan.Half` 占半行；内容是 composable。卡片内容与其他页面一样只用设计令牌与 `Mai*` 组件：
 
 ```kotlin
 @Provides
@@ -145,7 +145,7 @@ fun summaryCard(): HomeCard = HomeCard(
 }
 ```
 
-首页只负责排布、排序与隐藏，卡片的加载、错误与空状态由提供方自己处理；卡片容器用 `core:ui` 的状态容器展示内容。首页的编辑入口由 `feature:home` 提供：长按模块格子进入编辑，"全部模块"页的"编辑首页"经该模块的 `HomeEditController` 请求进入编辑；全局搜索由应用外壳持有，页面经 `core:ui` 的 `LocalGlobalSearch` 打开搜索覆盖层。feature 不直接读导航器。
+首页只负责排布、顺序与显示，小组件的加载、错误与空状态由提供方自己处理；小组件容器用 `core:ui` 的状态容器展示内容。应用的显示与顺序在首页"更多"格打开的"全部应用"页调整，小组件的顺序与显示在首页底部的"编辑小组件"面板调整，两者都由 `feature:home` 提供。全局搜索由应用外壳持有，页面经 `core:ui` 的 `LocalGlobalSearch` 打开搜索覆盖层。feature 不直接读导航器。
 
 ## 4. 施工顺序
 
@@ -166,7 +166,7 @@ fun summaryCard(): HomeCard = HomeCard(
 4. 数据页面提供"查看原始数据"入口（ARCHITECTURE §7.4）。
 5. UiState 中不出现 contract DTO、`Secret` 与网络类型；凭证页面使用 `SecureWindow`（ARCHITECTURE §9.2）。
 6. 界面元素只来自设计令牌、`Mai*` 组件、`core:ui` 与 `core:form`，不直接使用 Material3 与图标库（ARCHITECTURE R10）；文案来自字符串资源；不写具体 Core 版本号。
-7. 提供首页卡片时，卡片内容自带标题与状态处理，跨度按内容选择占两列或占一列；卡片不读取导航器，点击与跳转经回调交给首页。
+7. 提供首页卡片时，卡片内容自带标题与状态处理，跨度按内容选择占整行或占半行；卡片不读取导航器，点击与跳转经回调交给首页。
 
 ## 6. 测试
 
