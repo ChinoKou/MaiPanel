@@ -22,6 +22,7 @@ import io.github.chinokou.maipanel.core.common.platform.AppVersion
 import io.github.chinokou.maipanel.core.common.platform.LockAvailability
 import io.github.chinokou.maipanel.core.data.preferences.AppLockTimeouts
 import io.github.chinokou.maipanel.core.data.preferences.ThemeMode
+import io.github.chinokou.maipanel.core.data.preferences.ThemeStyle
 import io.github.chinokou.maipanel.core.designsystem.component.MaiListRow
 import io.github.chinokou.maipanel.core.designsystem.component.MaiPreviewSurface
 import io.github.chinokou.maipanel.core.designsystem.component.MaiPreviews
@@ -49,6 +50,7 @@ import java.time.Duration
 /** 设置页的回调；由 Route 传给无状态的页面。 */
 internal class SettingsCallbacks(
     val onThemeModeChange: (ThemeMode) -> Unit,
+    val onThemeStyleChange: (ThemeStyle) -> Unit,
     val onDynamicColorChange: (Boolean) -> Unit,
     val onLocaleChange: (List<String>) -> Unit,
     val onEnableLock: () -> Unit,
@@ -90,15 +92,50 @@ internal fun SettingsScreen(
                     titleModifier = Modifier.padding(horizontal = MaiSpacing.page),
                 ) {
                     ThemeSetting(state = state, onChange = callbacks.onThemeModeChange)
+                    Spacer(modifier = Modifier.height(MaiSpacing.field))
+                    ThemeStyleSetting(state = state, onChange = callbacks.onThemeStyleChange)
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                         Spacer(modifier = Modifier.height(MaiSpacing.field))
                         MaiSwitch(
                             checked = state.dynamicColor,
                             onCheckedChange = callbacks.onDynamicColorChange,
                             label = stringResource(R.string.settings_dynamic_color),
-                            modifier = Modifier.padding(horizontal = MaiSpacing.page),
+                            enabled = state.themeStyle != ThemeStyle.Millennium,
+                            modifier =
+                                Modifier
+                                    .padding(horizontal = MaiSpacing.page)
+                                    .testTag(SettingsTestTags.DYNAMIC_COLOR_SWITCH),
+                            stateDescription =
+                                if (state.themeStyle == ThemeStyle.Millennium) {
+                                    stringResource(R.string.settings_dynamic_color_millennium_hint)
+                                } else {
+                                    null
+                                },
                         )
+                        if (state.themeStyle == ThemeStyle.Millennium) {
+                            MaiText(
+                                text = stringResource(R.string.settings_dynamic_color_millennium_hint),
+                                role = MaiTextRole.Caption,
+                                tone = MaiTextTone.Secondary,
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = MaiSpacing.page)
+                                        .testTag(SettingsTestTags.DYNAMIC_COLOR_HINT),
+                            )
+                        }
                     }
+                    Spacer(modifier = Modifier.height(MaiSpacing.field))
+                    MaiText(
+                        text = stringResource(R.string.settings_high_contrast_hint),
+                        role = MaiTextRole.Caption,
+                        tone = MaiTextTone.Secondary,
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = MaiSpacing.page)
+                                .testTag(SettingsTestTags.HIGH_CONTRAST_HINT),
+                    )
                 }
             }
             item(key = "language") {
@@ -191,6 +228,40 @@ private fun ThemeSetting(
                     null
                 },
             onClick = { onChange(mode) },
+        )
+    }
+}
+
+@Composable
+private fun ThemeStyleSetting(
+    state: SettingsUiState,
+    onChange: (ThemeStyle) -> Unit,
+) {
+    MaiText(
+        text = stringResource(R.string.settings_theme_style_label),
+        role = MaiTextRole.Caption,
+        tone = MaiTextTone.Secondary,
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = MaiSpacing.page)
+                .testTag(SettingsTestTags.THEME_STYLE_LABEL),
+    )
+    ThemeStyle.entries.forEach { style ->
+        MaiListRow(
+            title = stringResource(themeStyleLabelRes(style)),
+            trailing =
+                if (state.themeStyle == style) {
+                    {
+                        MaiIcon(
+                            ref = MaiIcons.Status.success,
+                            contentDescription = stringResource(R.string.settings_selected),
+                        )
+                    }
+                } else {
+                    null
+                },
+            onClick = { onChange(style) },
         )
     }
 }
@@ -340,6 +411,12 @@ private fun themeLabelRes(mode: ThemeMode): Int =
         ThemeMode.Dark -> R.string.settings_theme_dark
     }
 
+private fun themeStyleLabelRes(style: ThemeStyle): Int =
+    when (style) {
+        ThemeStyle.Original -> R.string.settings_theme_style_original
+        ThemeStyle.Millennium -> R.string.settings_theme_style_millennium
+    }
+
 /** 界面语言的选项；空列表表示跟随系统（docs/ARCHITECTURE.md §8 第 2 条）。 */
 private enum class LanguageChoices(
     val labelRes: Int,
@@ -353,9 +430,11 @@ private enum class LanguageChoices(
 private fun settingsSampleState(
     lockAvailability: LockAvailability = LockAvailability.Available,
     appLockEnabled: Boolean = true,
+    themeStyle: ThemeStyle = ThemeStyle.Original,
 ): SettingsUiState =
     SettingsUiState(
         themeMode = ThemeMode.System,
+        themeStyle = themeStyle,
         dynamicColor = true,
         appLockEnabled = appLockEnabled,
         appLockTimeout = AppLockTimeouts.oneMinute,
@@ -368,6 +447,7 @@ private fun settingsSampleState(
 private val PreviewCallbacks: SettingsCallbacks =
     SettingsCallbacks(
         onThemeModeChange = {},
+        onThemeStyleChange = {},
         onDynamicColorChange = {},
         onLocaleChange = {},
         onEnableLock = {},

@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import io.github.chinokou.maipanel.core.designsystem.theme.MaiTheme
+import io.github.chinokou.maipanel.core.designsystem.theme.MaiThemeStyle
 import io.github.chinokou.maipanel.feature.chat.ui.chat.ChatScreen
 import io.github.chinokou.maipanel.feature.chat.ui.chat.ChatUiState
 import org.junit.Rule
@@ -35,12 +36,25 @@ class ChatScreenshotTest {
         capture(darkTheme = true, name = "compact-zh/chat-dark")
     }
 
+    @Test
+    @Config(qualifiers = COMPACT_ZH)
+    fun millenniumCompactChat() {
+        capture(darkTheme = false, name = "millennium-compact-zh/chat", style = MaiThemeStyle.Millennium)
+    }
+
+    @Test
+    @Config(qualifiers = COMPACT_ZH)
+    fun millenniumCompactChatDark() {
+        capture(darkTheme = true, name = "millennium-compact-dark/chat-dark", style = MaiThemeStyle.Millennium)
+    }
+
     private fun capture(
         darkTheme: Boolean,
         name: String,
+        style: MaiThemeStyle = MaiThemeStyle.Original,
     ) {
         composeRule.setContent {
-            Host(darkTheme = darkTheme) {
+            Host(darkTheme = darkTheme, style = style) {
                 ChatScreen(state = ChatUiState(), onBack = {})
             }
         }
@@ -51,9 +65,10 @@ class ChatScreenshotTest {
     @Composable
     private fun Host(
         darkTheme: Boolean,
+        style: MaiThemeStyle,
         content: @Composable () -> Unit,
     ) {
-        MaiTheme(darkTheme = darkTheme, dynamicColor = false) {
+        MaiTheme(style = style, darkTheme = darkTheme, dynamicColor = false) {
             content()
         }
     }

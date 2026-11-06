@@ -1,6 +1,13 @@
 package io.github.chinokou.maipanel.core.designsystem.component
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
@@ -9,14 +16,21 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import io.github.chinokou.maipanel.core.common.icon.MaiIconRef
 import io.github.chinokou.maipanel.core.designsystem.R
@@ -168,6 +182,9 @@ public fun MaiLoadingState(
 /**
  * 进度条：确定与不确定两种形态，百分比文字可以关闭。
  *
+ * 自绘分段格：色段 8dp、间隔 2dp，底色为分隔线色；确定形态按进度填充色段，不确定形态用同样的
+ * 色段循环移动。
+ *
  * @param progress 进度，取值 0 到 1；为 null 表示不确定形态。
  * @param modifier 修饰符。
  * @param showLabel 是否显示百分比文字。
@@ -182,20 +199,50 @@ public fun MaiProgress(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(MaiSpacing.inline / 2),
     ) {
-        if (progress == null) {
-            LinearProgressIndicator(
-                modifier = Modifier.fillMaxWidth(),
-                color = MaiColor.info,
-            )
-            return@Column
-        }
-        val clamped: Float = progress.coerceIn(0f, 1f)
-        LinearProgressIndicator(
-            progress = { clamped },
-            modifier = Modifier.fillMaxWidth(),
-            color = MaiColor.info,
+        val clamped: Float? = progress?.coerceIn(0f, 1f)
+        val trackColor: Color = MaiColor.divider
+        val activeColor: Color = MaiColor.info
+        val indeterminatePhase: Float =
+            if (clamped == null) {
+                val transition = rememberInfiniteTransition(label = "maiProgress")
+                val phase by
+                    transition.animateFloat(
+                        initialValue = 0f,
+                        targetValue = 1f,
+                        animationSpec =
+                            infiniteRepeatable(
+                                animation = tween(durationMillis = PROGRESS_CYCLE_MILLIS, easing = LinearEasing),
+                                repeatMode = RepeatMode.Restart,
+                            ),
+                        label = "maiProgressPhase",
+                    )
+                phase
+            } else {
+                0f
+            }
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .height(MaiComponentMetrics.progressHeight)
+                    .testTag(MaiTestTags.SIMPLE_PROGRESS)
+                    .semantics {
+                        progressBarRangeInfo =
+                            if (clamped == null) {
+                                ProgressBarRangeInfo.Indeterminate
+                            } else {
+                                ProgressBarRangeInfo(current = clamped, range = 0f..1f, steps = 0)
+                            }
+                    }.drawBehind {
+                        drawSegmentedProgress(
+                            fraction = clamped,
+                            indeterminatePhase = indeterminatePhase,
+                            trackColor = trackColor,
+                            activeColor = activeColor,
+                        )
+                    },
         )
-        if (showLabel) {
+        if (clamped != null && showLabel) {
             MaiText(
                 text = "${(clamped * 100).roundToInt()} %",
                 role = MaiTextRole.Number,
@@ -204,6 +251,51 @@ public fun MaiProgress(
         }
     }
 }
+
+/** 按固定色段与间隔画进度；不确定形态让一段色段循环移动。 */
+private fun DrawScope.drawSegmentedProgress(
+    fraction: Float?,
+    indeterminatePhase: Float,
+    trackColor: Color,
+    activeColor: Color,
+) {
+    val segmentPx: Float = MaiComponentMetrics.progressSegmentWidth.toPx()
+    val gapPx: Float = MaiComponentMetrics.progressSegmentGap.toPx()
+    val pitchPx: Float = segmentPx + gapPx
+    if (pitchPx <= 0f) {
+        return
+    }
+    val count: Int = ((size.width + gapPx) / pitchPx).toInt().coerceAtLeast(0)
+    if (count == 0) {
+        return
+    }
+    val headIndex: Int = (indeterminatePhase * count).toInt()
+    for (index in 0 until count) {
+        val left: Float = index * pitchPx
+        val width: Float = (segmentPx).coerceAtMost(size.width - left)
+        if (width <= 0f) {
+            return
+        }
+        val active: Boolean =
+            if (fraction == null) {
+                val shifted: Int = ((index - headIndex) % count + count) % count
+                shifted < INDETERMINATE_WINDOW_SEGMENTS
+            } else {
+                fraction >= (index + 0.5f) / count
+            }
+        drawRect(
+            color = if (active) activeColor else trackColor,
+            topLeft = Offset(left, 0f),
+            size = Size(width, size.height),
+        )
+    }
+}
+
+/** 不确定形态同时点亮的色段数量。 */
+private const val INDETERMINATE_WINDOW_SEGMENTS: Int = 3
+
+/** 不确定形态一轮循环的时长。 */
+private const val PROGRESS_CYCLE_MILLIS: Int = 1400
 
 @MaiPreviews
 @Composable

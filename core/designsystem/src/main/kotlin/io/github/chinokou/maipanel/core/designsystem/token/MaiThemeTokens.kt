@@ -98,7 +98,8 @@ public data class MaiSpacingTokens(
  * 线宽、圆角、厚度与阴影（docs/ARCHITECTURE.md §11.4 第 1 条）。
  *
  * 厚度参与布局：`keycapDepth` 与 `keycapPressedDepth` 记入键帽高度，`floatDepth` 作为面板与
- * 浮层的底部内边距，`screenInset` 作为屏幕的四周内边距。原版全部取零，材质因此是平的。
+ * 浮层的底部内边距，`screenInset` 作为屏幕的外沿。`screenPadding*` 是屏幕内容相对外沿的内边距，
+ * 四边分开给出，原版全为零、千禧为 12/12/12/4。
  */
 public data class MaiDepthTokens(
     public val lineWidth: Dp,
@@ -112,20 +113,30 @@ public data class MaiDepthTokens(
     public val pressOffset: Dp,
     public val floatDepth: Dp,
     public val screenInset: Dp,
+    public val screenPaddingStart: Dp,
+    public val screenPaddingTop: Dp,
+    public val screenPaddingEnd: Dp,
+    public val screenPaddingBottom: Dp,
     public val elevationCard: Dp,
     public val elevationSheet: Dp,
     public val elevationDialog: Dp,
     public val elevationPressed: Dp,
 )
 
-/** 纹理取值（docs/ARCHITECTURE.md §11.4 第 1 条）；周期与直径按 dp 给出。 */
+/**
+ * 纹理取值（docs/ARCHITECTURE.md §11.4 第 1 条）；周期与直径按 dp 给出。
+ *
+ * 每种纹理有暗色与亮色两层，亮层相对暗层偏移半个周期；两层画在同一张缓存瓦片里。
+ */
 public data class MaiTextureTokens(
     public val speckPeriod: Dp,
     public val speckDiameter: Dp,
     public val speckColor: Color,
+    public val speckColorSecondary: Color,
     public val gridPeriod: Dp,
     public val gridWidth: Dp,
     public val gridColor: Color,
+    public val gridColorSecondary: Color,
 )
 
 /** 时长与曲线（docs/ARCHITECTURE.md §11.4 第 1 条）。 */

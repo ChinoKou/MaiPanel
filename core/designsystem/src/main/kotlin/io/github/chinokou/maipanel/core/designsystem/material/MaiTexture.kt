@@ -16,7 +16,8 @@ import kotlin.math.roundToInt
  * 承载面的纹理瓦片（docs/ARCHITECTURE.md §11.4 第 2 条）。
  *
  * 瓦片按像素周期生成一次，按密度与颜色缓存在进程内；同一块屏幕上的全部承载面共用同一批瓦片。
- * 绘制方以窗口原点为相位基准平铺，相邻承载面的点阵因此连续。
+ * 每种纹理有暗色与亮色两层，亮层相对暗层偏移半个周期，两层画在同一张瓦片里。绘制方以窗口原点
+ * 为相位基准平铺，相邻承载面的点阵因此连续。
  */
 internal object MaiTexture {
     /** 纹理种类。 */
@@ -33,6 +34,7 @@ internal object MaiTexture {
         val periodPx: Int,
         val sizePx: Int,
         val colorArgb: Int,
+        val secondaryColorArgb: Int,
     )
 
     private val cache: MutableMap<TileKey, ImageBitmap> = mutableMapOf()
@@ -41,63 +43,112 @@ internal object MaiTexture {
     internal val cacheEntryCount: Int
         get() = cache.size
 
-    /** 点阵瓦片：一个周期内画一个圆点。 */
+    /** 点阵瓦片：暗色点阵在格心，亮色点阵在格角，两者相差半个周期。 */
     internal fun speckTile(
         density: Density,
         texture: MaiTextureTokens,
     ): ImageBitmap {
         val periodPx: Int = with(density) { texture.speckPeriod.roundToPx() }.coerceAtLeast(1)
         val diameterPx: Int = with(density) { texture.speckDiameter.roundToPx() }.coerceAtLeast(1)
+        val tilePx: Int = periodPx * 2
         return tile(
-            key = TileKey(Kind.Speck, periodPx, diameterPx, texture.speckColor.toArgbInt()),
-            periodPx = periodPx,
+            key =
+                TileKey(
+                    kind = Kind.Speck,
+                    periodPx = periodPx,
+                    sizePx = diameterPx,
+                    colorArgb = texture.speckColor.toArgbInt(),
+                    secondaryColorArgb = texture.speckColorSecondary.toArgbInt(),
+                ),
+            tilePx = tilePx,
         ) {
-            drawCircle(
-                color = texture.speckColor,
-                radius = diameterPx / 2f,
-                center = Offset(periodPx / 2f, periodPx / 2f),
-            )
+            val radius: Float = diameterPx / 2f
+            val half: Float = periodPx / 2f
+            for (row in 0 until 2) {
+                for (column in 0 until 2) {
+                    drawCircle(
+                        color = texture.speckColor,
+                        radius = radius,
+                        center = Offset(half + column * periodPx, half + row * periodPx),
+                    )
+                }
+            }
+            // 亮层在格角：瓦片四边与四角的圆点按边界复制，平铺后接缝两侧各补半个圆点。
+            val corners: List<Int> = listOf(0, periodPx, tilePx)
+            for (y in corners) {
+                for (x in corners) {
+                    drawCircle(
+                        color = texture.speckColorSecondary,
+                        radius = radius,
+                        center = Offset(x.toFloat(), y.toFloat()),
+                    )
+                }
+            }
         }
     }
 
-    /** 网格瓦片：一个周期内画左边与上边两条线。 */
+    /** 网格瓦片：暗色线在格边，亮色线偏移半个周期。 */
     internal fun gridTile(
         density: Density,
         texture: MaiTextureTokens,
     ): ImageBitmap {
         val periodPx: Int = with(density) { texture.gridPeriod.roundToPx() }.coerceAtLeast(1)
         val widthPx: Int = with(density) { texture.gridWidth.roundToPx() }.coerceAtLeast(1)
+        val tilePx: Int = periodPx * 2
         return tile(
-            key = TileKey(Kind.Grid, periodPx, widthPx, texture.gridColor.toArgbInt()),
-            periodPx = periodPx,
+            key =
+                TileKey(
+                    kind = Kind.Grid,
+                    periodPx = periodPx,
+                    sizePx = widthPx,
+                    colorArgb = texture.gridColor.toArgbInt(),
+                    secondaryColorArgb = texture.gridColorSecondary.toArgbInt(),
+                ),
+            tilePx = tilePx,
         ) {
-            drawLine(
-                color = texture.gridColor,
-                start = Offset(0f, 0f),
-                end = Offset(0f, periodPx.toFloat()),
-                strokeWidth = widthPx.toFloat(),
-            )
-            drawLine(
-                color = texture.gridColor,
-                start = Offset(0f, 0f),
-                end = Offset(periodPx.toFloat(), 0f),
-                strokeWidth = widthPx.toFloat(),
-            )
+            listOf(0, periodPx).forEach { position ->
+                drawLine(
+                    color = texture.gridColor,
+                    start = Offset(position.toFloat(), 0f),
+                    end = Offset(position.toFloat(), tilePx.toFloat()),
+                    strokeWidth = widthPx.toFloat(),
+                )
+                drawLine(
+                    color = texture.gridColor,
+                    start = Offset(0f, position.toFloat()),
+                    end = Offset(tilePx.toFloat(), position.toFloat()),
+                    strokeWidth = widthPx.toFloat(),
+                )
+            }
+            listOf(periodPx / 2f, periodPx * 3 / 2f).forEach { position ->
+                drawLine(
+                    color = texture.gridColorSecondary,
+                    start = Offset(position, 0f),
+                    end = Offset(position, tilePx.toFloat()),
+                    strokeWidth = widthPx.toFloat(),
+                )
+                drawLine(
+                    color = texture.gridColorSecondary,
+                    start = Offset(0f, position),
+                    end = Offset(tilePx.toFloat(), position),
+                    strokeWidth = widthPx.toFloat(),
+                )
+            }
         }
     }
 
     private fun tile(
         key: TileKey,
-        periodPx: Int,
+        tilePx: Int,
         draw: DrawScope.() -> Unit,
     ): ImageBitmap =
         cache.getOrPut(key) {
-            val bitmap: ImageBitmap = ImageBitmap(periodPx, periodPx)
+            val bitmap: ImageBitmap = ImageBitmap(tilePx, tilePx)
             CanvasDrawScope().draw(
                 density = Density(1f),
                 layoutDirection = LayoutDirection.Ltr,
                 canvas = Canvas(bitmap),
-                size = Size(periodPx.toFloat(), periodPx.toFloat()),
+                size = Size(tilePx.toFloat(), tilePx.toFloat()),
                 block = draw,
             )
             bitmap

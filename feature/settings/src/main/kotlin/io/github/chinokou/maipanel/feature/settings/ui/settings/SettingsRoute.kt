@@ -33,6 +33,7 @@ internal fun SettingsRoute(
         callbacks =
             SettingsCallbacks(
                 onThemeModeChange = viewModel::setThemeMode,
+                onThemeStyleChange = viewModel::setThemeStyle,
                 onDynamicColorChange = viewModel::setDynamicColor,
                 onLocaleChange = viewModel::setLanguage,
                 onEnableLock = viewModel::enableLock,

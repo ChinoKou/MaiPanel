@@ -8,15 +8,16 @@ import java.time.Duration
  *
  * 文件内容是带版本字段的 kotlinx.serialization JSON，版本低于 1 或高于当前版本按数据损坏处理并重置为
  * 默认设置；迁移链把旧版本逐级升级到当前版本：版本 1 升级到版本 2 时丢弃概览的固定入口字段，版本 2
- * 升级到版本 3 时写入底栏挂载的默认值。超时以秒保存：读取时只有文件无法解析才整份重置，单个字段的
- * 非法取值只让该字段取默认值，其余字段照常读取。
+ * 升级到版本 3 时写入底栏挂载的默认值。主题模式与主题风格以字符串保存，读取时归一为枚举。超时以秒
+ * 保存：读取时只有文件无法解析才整份重置，单个字段的非法取值只让该字段取默认值，其余字段照常读取。
  *
- * 字段默认值取自 [AppPreferences] 的默认设置，空文件的默认设置与内存中的默认设置只有一处事实来源。
+ * 开发期间新增的字段直接进入当前版本模型并取默认值，不新增迁移级（§8 第 9 条）。
  */
 @Serializable
 internal data class PreferencesDocument(
     val version: Int = PREFERENCES_DOCUMENT_VERSION,
     val themeMode: String = EmptyFileDefaults.themeMode.name.lowercase(),
+    val themeStyle: String = EmptyFileDefaults.themeStyle.name.lowercase(),
     val dynamicColor: Boolean = EmptyFileDefaults.dynamicColor,
     val appLockEnabled: Boolean = EmptyFileDefaults.appLockEnabled,
     val appLockTimeoutSeconds: Long = EmptyFileDefaults.appLockTimeout.seconds,
@@ -42,7 +43,7 @@ internal data class PreferencesRead(
 /**
  * 把文件内容归一为设置；纯函数。
  *
- * 主题模式与超时不在允许取值时只让该字段取默认值，其余字段照常读取。文件内容不改写：
+ * 主题模式、主题风格与超时不在允许取值时只让该字段取默认值，其余字段照常读取。文件内容不改写：
  * 整份重置会同时丢掉主题、应用锁与首页布局。
  */
 internal fun PreferencesDocument.toPreferences(): PreferencesRead {
@@ -51,6 +52,11 @@ internal fun PreferencesDocument.toPreferences(): PreferencesRead {
         ThemeMode.entries.firstOrNull { candidate -> candidate.name.equals(themeMode, ignoreCase = true) }
     if (mode == null) {
         invalidFields += FIELD_THEME_MODE
+    }
+    val style: ThemeStyle? =
+        ThemeStyle.entries.firstOrNull { candidate -> candidate.name.equals(themeStyle, ignoreCase = true) }
+    if (style == null) {
+        invalidFields += FIELD_THEME_STYLE
     }
     val timeout: Duration = Duration.ofSeconds(appLockTimeoutSeconds)
     val timeoutAllowed: Boolean = timeout in AppLockTimeouts.allowed
@@ -61,6 +67,7 @@ internal fun PreferencesDocument.toPreferences(): PreferencesRead {
         preferences =
             AppPreferences(
                 themeMode = mode ?: ThemeMode.System,
+                themeStyle = style ?: ThemeStyle.Original,
                 dynamicColor = dynamicColor,
                 appLockEnabled = appLockEnabled,
                 appLockTimeout = if (timeoutAllowed) timeout else AppLockTimeouts.default,
@@ -82,6 +89,7 @@ internal fun AppPreferences.toDocument(): PreferencesDocument {
     return PreferencesDocument(
         version = PREFERENCES_DOCUMENT_VERSION,
         themeMode = themeMode.name.lowercase(),
+        themeStyle = themeStyle.name.lowercase(),
         dynamicColor = dynamicColor,
         appLockEnabled = appLockEnabled,
         appLockTimeoutSeconds = appLockTimeout.seconds,
@@ -94,5 +102,7 @@ internal fun AppPreferences.toDocument(): PreferencesDocument {
 }
 
 private const val FIELD_THEME_MODE: String = "themeMode"
+
+private const val FIELD_THEME_STYLE: String = "themeStyle"
 
 private const val FIELD_APP_LOCK_TIMEOUT: String = "appLockTimeout"

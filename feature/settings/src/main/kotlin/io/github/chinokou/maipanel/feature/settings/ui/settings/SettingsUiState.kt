@@ -2,6 +2,7 @@ package io.github.chinokou.maipanel.feature.settings.ui.settings
 
 import io.github.chinokou.maipanel.core.common.platform.LockAvailability
 import io.github.chinokou.maipanel.core.data.preferences.ThemeMode
+import io.github.chinokou.maipanel.core.data.preferences.ThemeStyle
 import java.time.Duration
 
 /**
@@ -11,6 +12,7 @@ import java.time.Duration
  * 状态里不出现 `core:contract` 的类型。
  *
  * @param themeMode 主题模式。
+ * @param themeStyle 主题风格。
  * @param dynamicColor 是否使用动态色彩。
  * @param appLockEnabled 应用锁是否开启。
  * @param appLockTimeout 应用锁超时。
@@ -21,6 +23,7 @@ import java.time.Duration
  */
 internal data class SettingsUiState(
     val themeMode: ThemeMode,
+    val themeStyle: ThemeStyle,
     val dynamicColor: Boolean,
     val appLockEnabled: Boolean,
     val appLockTimeout: Duration,

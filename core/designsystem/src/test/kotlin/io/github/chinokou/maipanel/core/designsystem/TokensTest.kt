@@ -85,7 +85,7 @@ class TokensTest {
         assertEquals(color.onSurface, tokens.color.scopeText)
         assertEquals(color.outlineVariant, tokens.color.scopeGrid)
         assertEquals(color.outlineVariant, tokens.color.drop)
-        assertEquals(color.onSurface.copy(alpha = 0.32f), tokens.color.floatShadow)
+        assertEquals(color.scrim.copy(alpha = 0.32f), tokens.color.floatShadow)
         assertEquals(color.surface, tokens.color.bevelBright)
         assertEquals(color.outlineVariant, tokens.color.bevelDark)
         assertEquals(extended.domains, tokens.color.domains)

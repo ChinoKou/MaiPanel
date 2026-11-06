@@ -21,6 +21,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.chinokou.maipanel.core.common.platform.LockAvailability
 import io.github.chinokou.maipanel.core.data.preferences.AppLockTimeouts
 import io.github.chinokou.maipanel.core.data.preferences.ThemeMode
+import io.github.chinokou.maipanel.core.data.preferences.ThemeStyle
 import io.github.chinokou.maipanel.core.designsystem.theme.MaiTheme
 import io.github.chinokou.maipanel.core.navigation.Destination
 import io.github.chinokou.maipanel.core.navigation.connection.ConnectionDestination
@@ -165,6 +166,47 @@ class SettingsScreenTest {
     }
 
     @Test
+    fun themeStyleSelectionWritesStyle() {
+        val state: MutableState<SettingsUiState> = setScreen(gate = FakeUnlockGate(result = true))
+
+        composeRule.onNodeWithText("千禧").performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(ThemeStyle.Millennium, state.value.themeStyle)
+    }
+
+    @Test
+    fun millenniumDisablesDynamicColorWithHint() {
+        setScreen(
+            gate = FakeUnlockGate(result = true),
+            initialState = SettingsTestData.state(themeStyle = ThemeStyle.Millennium),
+        )
+
+        composeRule.onNodeWithTag(SettingsTestTags.DYNAMIC_COLOR_SWITCH).assertIsNotEnabled()
+        composeRule.onNodeWithTag(SettingsTestTags.DYNAMIC_COLOR_HINT).assertIsDisplayed()
+        composeRule.onNodeWithText("千禧主题使用固定色板，动态色彩不可用。").assertIsDisplayed()
+    }
+
+    @Test
+    fun originalStyleKeepsDynamicColorAvailable() {
+        setScreen(gate = FakeUnlockGate(result = true))
+
+        composeRule.onNodeWithTag(SettingsTestTags.DYNAMIC_COLOR_SWITCH).assertIsEnabled()
+        composeRule.onNodeWithTag(SettingsTestTags.DYNAMIC_COLOR_HINT).assertDoesNotExist()
+    }
+
+    @Test
+    fun highContrastHintIsShownInBothStyles() {
+        setScreen(gate = FakeUnlockGate(result = true))
+        composeRule.onNodeWithTag(SettingsTestTags.HIGH_CONTRAST_HINT).assertIsDisplayed()
+
+        composeRule.onNodeWithText("千禧").performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag(SettingsTestTags.HIGH_CONTRAST_HINT).assertIsDisplayed()
+    }
+
+    @Test
     fun instanceManagementOpensProfileList() {
         setScreen(gate = FakeUnlockGate(result = true))
 
@@ -213,6 +255,7 @@ class SettingsScreenTest {
                         callbacks =
                             SettingsCallbacks(
                                 onThemeModeChange = { mode -> state.value = state.value.copy(themeMode = mode) },
+                                onThemeStyleChange = { style -> state.value = state.value.copy(themeStyle = style) },
                                 onDynamicColorChange = { enabled ->
                                     state.value = state.value.copy(dynamicColor = enabled)
                                 },

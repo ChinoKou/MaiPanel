@@ -27,6 +27,7 @@ import io.github.chinokou.maipanel.core.common.result.ApiError
 import io.github.chinokou.maipanel.core.common.result.NetworkFailure
 import io.github.chinokou.maipanel.core.common.result.RequestSummary
 import io.github.chinokou.maipanel.core.designsystem.theme.MaiTheme
+import io.github.chinokou.maipanel.core.designsystem.theme.MaiThemeStyle
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.navigation.AreaGroup
 import io.github.chinokou.maipanel.core.navigation.module.ModuleDescriptor
@@ -326,9 +327,120 @@ class HomeScreenshotTest {
         }
     }
 
+    private fun captureCatalogMillennium() {
+        capture(
+            darkTheme = false,
+            name = "millennium-compact-zh/module-catalog-top",
+            style = MaiThemeStyle.Millennium,
+            beforeCapture = {
+                composeRule.onNode(hasScrollToIndexAction()).performScrollToIndex(0)
+                composeRule.waitForIdle()
+            },
+        ) {
+            ModuleCatalogScreen(
+                state = sampleCatalogState(),
+                columns = 5,
+                callbacks = sampleCatalogCallbacks(),
+            )
+        }
+    }
+
+    @Test
+    @Config(qualifiers = COMPACT_EN)
+    fun millenniumEnglishHome() {
+        capture(darkTheme = false, name = "millennium-compact-en/home", style = MaiThemeStyle.Millennium) {
+            HomeSample()
+        }
+    }
+
+    @Test
+    @Config(qualifiers = COMPACT_ZH)
+    fun millenniumCompactLightHome() {
+        capture(darkTheme = false, name = "millennium-compact-zh/home-light", style = MaiThemeStyle.Millennium) {
+            HomeSample()
+        }
+    }
+
+    @Test
+    @Config(qualifiers = COMPACT_ZH)
+    fun millenniumCompactDarkHome() {
+        capture(
+            darkTheme = true,
+            name = "millennium-compact-dark/home-dark",
+            style = MaiThemeStyle.Millennium,
+        ) {
+            HomeSample()
+        }
+    }
+
+    @Test
+    @Config(qualifiers = COMPACT_ZH)
+    fun millenniumCompactHomeFontScale() {
+        capture(
+            darkTheme = false,
+            name = "millennium-compact-zh/home-font-scale",
+            style = MaiThemeStyle.Millennium,
+        ) {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(2f)) {
+                HomeSample()
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = COMPACT_ZH)
+    fun millenniumWidgetPanel() {
+        capture(
+            darkTheme = false,
+            name = "millennium-compact-zh/home-cards-sheet",
+            style = MaiThemeStyle.Millennium,
+            assertions = {
+                composeRule.onNodeWithText(context.getString(R.string.home_cards_section_visible)).assertIsDisplayed()
+            },
+        ) {
+            WidgetPanelSample()
+        }
+    }
+
+    @Test
+    @Config(qualifiers = COMPACT_ZH)
+    fun millenniumModuleCatalogTop() {
+        captureCatalogMillennium()
+    }
+
+    @Test
+    @Config(qualifiers = COMPACT_ZH)
+    fun millenniumNotifications() {
+        capture(
+            darkTheme = false,
+            name = "millennium-compact-zh/notifications",
+            style = MaiThemeStyle.Millennium,
+        ) {
+            NotificationsScreen(
+                state =
+                    NotificationsUiState(
+                        news = ContentState.Content(sampleNews()),
+                        updateNotice =
+                            UpdateNoticeState(
+                                notice = ContentState.Content(sampleUpdateNotice()),
+                                acknowledge = SubmitState.Idle,
+                            ),
+                    ),
+                callbacks =
+                    NotificationsCallbacks(
+                        onBack = {},
+                        onOpenNotice = {},
+                        onRetry = {},
+                        onViewRawData = {},
+                    ),
+            )
+        }
+    }
+
     private fun capture(
         darkTheme: Boolean,
         name: String,
+        style: MaiThemeStyle = MaiThemeStyle.Original,
         assertions: () -> Unit = {},
         beforeCapture: () -> Unit = {},
         content: @Composable () -> Unit,
@@ -338,7 +450,7 @@ class HomeScreenshotTest {
                 LocalUnlockGate provides FakeUnlockGate(result = true),
                 LocalLinkOpener provides FakeLinkOpener(result = LinkResult.Opened),
             ) {
-                MaiTheme(darkTheme = darkTheme, dynamicColor = false) {
+                MaiTheme(style = style, darkTheme = darkTheme, dynamicColor = false) {
                     content()
                 }
             }

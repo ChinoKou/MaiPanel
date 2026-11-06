@@ -1,6 +1,5 @@
 package io.github.chinokou.maipanel.core.ui.home
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,7 +20,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
+import io.github.chinokou.maipanel.core.designsystem.material.MaiSurface
+import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceKind
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.ui.template.currentMaiWindowClass
 import io.github.chinokou.maipanel.core.ui.template.pageVerticalPadding
@@ -77,51 +77,56 @@ public fun MaiHomeTemplate(
     cardEntry: @Composable () -> Unit = {},
 ) {
     val windowClass = currentMaiWindowClass()
-    Box(
-        modifier = modifier.fillMaxSize().background(MaiColor.background),
-        contentAlignment = Alignment.TopCenter,
+    MaiSurface(
+        kind = MaiSurfaceKind.Shell,
+        modifier = modifier.fillMaxSize(),
     ) {
-        Column(
-            modifier =
-                Modifier
-                    .widthIn(max = MaxContentWidth)
-                    .fillMaxSize()
-                    .windowInsetsPadding(WindowInsets.statusBars)
-                    .windowInsetsPadding(WindowInsets.navigationBars),
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.TopCenter,
         ) {
-            topBar()
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(columns),
-                state = gridState,
-                modifier = Modifier.fillMaxSize(),
-                contentPadding =
-                    PaddingValues(
-                        start = MaiSpacing.page,
-                        end = MaiSpacing.page,
-                        top = windowClass.pageVerticalPadding,
-                        bottom = MaiSpacing.page,
-                    ),
-                verticalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
-                horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
+            Column(
+                modifier =
+                    Modifier
+                        .widthIn(max = MaxContentWidth)
+                        .fillMaxSize()
+                        .windowInsetsPadding(WindowInsets.statusBars)
+                        .windowInsetsPadding(WindowInsets.navigationBars),
             ) {
-                item(
-                    key = "home-instance-card",
-                    span = { GridItemSpan(maxLineSpan) },
+                topBar()
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(columns),
+                    state = gridState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding =
+                        PaddingValues(
+                            start = MaiSpacing.page,
+                            end = MaiSpacing.page,
+                            top = windowClass.pageVerticalPadding,
+                            bottom = MaiSpacing.page,
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
+                    horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
                 ) {
-                    instanceRow()
-                }
-                item(
-                    key = "home-drawer-card",
-                    span = { GridItemSpan(maxLineSpan) },
-                ) {
-                    drawerCard()
-                }
-                cards()
-                item(
-                    key = "home-card-entry",
-                    span = { GridItemSpan(maxLineSpan) },
-                ) {
-                    cardEntry()
+                    item(
+                        key = "home-instance-card",
+                        span = { GridItemSpan(maxLineSpan) },
+                    ) {
+                        instanceRow()
+                    }
+                    item(
+                        key = "home-drawer-card",
+                        span = { GridItemSpan(maxLineSpan) },
+                    ) {
+                        drawerCard()
+                    }
+                    cards()
+                    item(
+                        key = "home-card-entry",
+                        span = { GridItemSpan(maxLineSpan) },
+                    ) {
+                        cardEntry()
+                    }
                 }
             }
         }

@@ -14,6 +14,15 @@ public enum class ThemeMode {
     Dark,
 }
 
+/** 主题风格（docs/ARCHITECTURE.md §8、§11.4）。 */
+public enum class ThemeStyle {
+    /** 原版：Material3 观感。 */
+    Original,
+
+    /** 千禧：机壳、面板、下沉屏幕与键帽。 */
+    Millennium,
+}
+
 /**
  * 应用锁超时的允许取值（docs/ARCHITECTURE.md §8）。
  *
@@ -62,6 +71,7 @@ public val DefaultNavModuleIds: List<String> = listOf("chat", "journal")
  */
 public data class AppPreferences(
     public val themeMode: ThemeMode = ThemeMode.System,
+    public val themeStyle: ThemeStyle = ThemeStyle.Original,
     public val dynamicColor: Boolean = true,
     public val appLockEnabled: Boolean = false,
     public val appLockTimeout: Duration = AppLockTimeouts.default,

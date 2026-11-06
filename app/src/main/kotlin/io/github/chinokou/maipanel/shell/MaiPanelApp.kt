@@ -40,6 +40,7 @@ import io.github.chinokou.maipanel.core.data.profile.BackendProfile
 import io.github.chinokou.maipanel.core.designsystem.component.MaiText
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTextTone
 import io.github.chinokou.maipanel.core.designsystem.theme.MaiTheme
+import io.github.chinokou.maipanel.core.designsystem.theme.MaiThemeStyle
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
@@ -93,7 +94,8 @@ internal fun MaiPanelApp(
             ThemeMode.Light -> false
             ThemeMode.Dark -> true
         }
-    MaiTheme(darkTheme = darkTheme, dynamicColor = preferences.dynamicColor) {
+    val themeStyle: MaiThemeStyle = themeStyleOf(preferences.themeStyle)
+    MaiTheme(style = themeStyle, darkTheme = darkTheme, dynamicColor = preferences.dynamicColor) {
         CompositionLocalProvider(
             LocalUnlockGate provides unlockGate,
             LocalLinkOpener provides rememberLinkOpener(),
@@ -127,6 +129,7 @@ internal fun MaiPanelApp(
                                         (sessionState as? SessionState.Ready)?.compatibility == CoreSupport.Unverified,
                                     appViewModel = appViewModel,
                                     dispatchers = shellViewModel.dispatchers,
+                                    themeStyle = themeStyle,
                                 )
                             }
                         },

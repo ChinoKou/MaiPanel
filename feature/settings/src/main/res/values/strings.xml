@@ -6,7 +6,12 @@
     <string name="settings_theme_system">跟随系统</string>
     <string name="settings_theme_light">浅色</string>
     <string name="settings_theme_dark">深色</string>
+    <string name="settings_theme_style_label">主题风格</string>
+    <string name="settings_theme_style_original">原版</string>
+    <string name="settings_theme_style_millennium">千禧</string>
     <string name="settings_dynamic_color">动态色彩</string>
+    <string name="settings_dynamic_color_millennium_hint">千禧主题使用固定色板，动态色彩不可用。</string>
+    <string name="settings_high_contrast_hint">系统对比度设置会加强文字、结构线与焦点轮廓的对比度。</string>
     <string name="settings_selected">已选择</string>
 
     <string name="settings_section_language">语言</string>

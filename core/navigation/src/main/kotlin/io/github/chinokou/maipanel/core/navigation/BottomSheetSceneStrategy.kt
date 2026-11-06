@@ -1,5 +1,6 @@
 package io.github.chinokou.maipanel.core.navigation
 
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ModalBottomSheetProperties
@@ -38,10 +39,15 @@ internal class BottomSheetScene(
     override val content: @Composable () -> Unit = {
         val state: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
         sheetState = state
+        val appearance: BottomSheetAppearance? = LocalBottomSheetAppearance.current
         ModalBottomSheet(
             onDismissRequest = onBack,
             properties = properties,
             sheetState = state,
+            shape = appearance?.shape ?: BottomSheetDefaults.ExpandedShape,
+            containerColor = appearance?.containerColor ?: BottomSheetDefaults.ContainerColor,
+            scrimColor = appearance?.scrimColor ?: BottomSheetDefaults.ScrimColor,
+            dragHandle = appearance?.dragHandle,
         ) {
             entry.Content()
         }

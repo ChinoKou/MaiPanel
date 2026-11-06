@@ -18,9 +18,12 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.chinokou.maipanel.core.designsystem.theme.MaiTheme
+import io.github.chinokou.maipanel.core.designsystem.theme.MaiThemeStyle
+import io.github.chinokou.maipanel.core.designsystem.theme.millenniumStaticTokens
 import io.github.chinokou.maipanel.core.designsystem.token.LocalMaiThemeTokens
 import io.github.chinokou.maipanel.core.designsystem.token.MaiThemeTokens
 import org.junit.Assert.assertEquals
@@ -197,9 +200,11 @@ class MaiSurfaceTest {
                         speckPeriod = 4.dp,
                         speckDiameter = 1.dp,
                         speckColor = tokens.color.bevelDark,
+                        speckColorSecondary = tokens.color.bevelBright,
                         gridPeriod = 4.dp,
                         gridWidth = 1.dp,
                         gridColor = tokens.color.scopeGrid,
+                        gridColorSecondary = tokens.color.divider,
                     ),
             )
         }) { tokens ->
@@ -225,9 +230,11 @@ class MaiSurfaceTest {
                         speckPeriod = 4.dp,
                         speckDiameter = 1.dp,
                         speckColor = tokens.color.bevelDark,
+                        speckColorSecondary = tokens.color.bevelBright,
                         gridPeriod = 4.dp,
                         gridWidth = 1.dp,
                         gridColor = tokens.color.scopeGrid,
+                        gridColorSecondary = tokens.color.divider,
                     ),
             )
         }) {
@@ -280,5 +287,115 @@ class MaiSurfaceTest {
         val bandPixel: Color = pixels[pixels.width / 2, pixels.height - 2]
         assertEquals("内容应当画在底色之上", contentColor, facePixel)
         assertNotEquals("厚度带没有被内容覆盖", contentColor, bandPixel)
+    }
+
+    @Test
+    fun millenniumDepthsArePartOfLayout() {
+        var tokens: MaiThemeTokens? = null
+        composeRule.setContent {
+            MaiTheme(style = MaiThemeStyle.Millennium, darkTheme = false, dynamicColor = false, contrast = 0f) {
+                tokens = LocalMaiThemeTokens.current
+                Box {
+                    MaiSurface(kind = MaiSurfaceKind.Keycap, modifier = Modifier.testTag("keycap")) {
+                        Box(modifier = Modifier.size(contentSize))
+                    }
+                    MaiSurface(kind = MaiSurfaceKind.Panel, modifier = Modifier.testTag("panel")) {
+                        Box(modifier = Modifier.size(contentSize))
+                    }
+                    MaiSurface(kind = MaiSurfaceKind.Screen, modifier = Modifier.testTag("screen")) {
+                        Box(modifier = Modifier.size(contentSize))
+                    }
+                }
+            }
+        }
+
+        val captured: MaiThemeTokens = checkNotNull(tokens)
+        composeRule.onNodeWithTag("keycap").assertHeightIsEqualTo(contentSize + captured.depth.keycapDepth)
+        composeRule.onNodeWithTag("panel").assertHeightIsEqualTo(contentSize + captured.depth.floatDepth)
+        val screenHeight: Dp =
+            contentSize +
+                captured.depth.screenInset * 2 +
+                captured.depth.screenPaddingTop +
+                captured.depth.screenPaddingBottom
+        composeRule.onNodeWithTag("screen").assertHeightIsEqualTo(screenHeight)
+    }
+
+    @Test
+    fun millenniumKeycapShrinksToThePressedDepth() {
+        val keycapContent = 56.dp
+        composeRule.setContent {
+            MaiTheme(style = MaiThemeStyle.Millennium, darkTheme = false, dynamicColor = false, contrast = 0f) {
+                MaiSurface(
+                    kind = MaiSurfaceKind.Keycap,
+                    modifier = Modifier.testTag("surface"),
+                    onClick = {},
+                ) {
+                    Box(modifier = Modifier.size(keycapContent))
+                }
+            }
+        }
+
+        composeRule.onNodeWithTag("surface").assertHeightIsEqualTo(keycapContent + 5.dp)
+        composeRule.onNodeWithTag("surface").performTouchInput { down(center) }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("surface").assertHeightIsEqualTo(keycapContent + 1.dp)
+        composeRule.onNodeWithTag("surface").performTouchInput { up() }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("surface").assertHeightIsEqualTo(keycapContent + 5.dp)
+    }
+
+    /** 点阵与网格各自绘制：机壳与面板带点阵，屏幕带网格，键帽不带纹理。 */
+    @Test
+    fun millenniumTexturesAreDrawnOnEachSurface() {
+        composeRule.setContent {
+            MaiTheme(style = MaiThemeStyle.Millennium, darkTheme = false, dynamicColor = false, contrast = 0f) {
+                Box {
+                    MaiSurface(kind = MaiSurfaceKind.Shell, modifier = Modifier.testTag("shell")) {
+                        Box(modifier = Modifier.size(120.dp))
+                    }
+                }
+            }
+        }
+
+        val tokens: MaiThemeTokens = millenniumStaticTokens(darkTheme = false, contrast = 0f)
+        val pixels = composeRule.onNodeWithTag("shell").captureToImage().toPixelMap()
+        val base: Color = tokens.color.background
+        var different: Int = 0
+        for (x in 0 until pixels.width) {
+            for (y in 0 until pixels.height) {
+                if (pixels[x, y] != base) {
+                    different += 1
+                }
+            }
+        }
+        assertTrue("机壳上应当出现点阵像素", different > 0)
+    }
+
+    @Test
+    fun millenniumPanelDrawsStructureLineAndBevels() {
+        composeRule.setContent {
+            MaiTheme(style = MaiThemeStyle.Millennium, darkTheme = false, dynamicColor = false, contrast = 0f) {
+                MaiSurface(kind = MaiSurfaceKind.Panel, modifier = Modifier.testTag("panel")) {
+                    Box(modifier = Modifier.size(120.dp))
+                }
+            }
+        }
+
+        val tokens: MaiThemeTokens = millenniumStaticTokens(darkTheme = false, contrast = 0f)
+        val pixels = composeRule.onNodeWithTag("panel").captureToImage().toPixelMap()
+        assertEquals("外沿结构线取描边色", tokens.color.border, pixels[pixels.width / 2, 1])
+        assertEquals("内侧顶部亮边取斜面亮色", tokens.color.bevelBright, pixels[pixels.width / 2, 3])
+    }
+
+    @Test
+    fun texturePhaseIsContinuousAcrossSurfaces() {
+        val first: Offset = texturePhase(windowOrigin = Offset(13f, 27f), periodPx = 5f)
+        val same: Offset = texturePhase(windowOrigin = Offset(13f + 10f, 27f - 15f), periodPx = 5f)
+        val other: Offset = texturePhase(windowOrigin = Offset(13f, 27f), periodPx = 3f)
+
+        assertEquals("平移整数个周期后相位不变", first, same)
+        assertNotEquals("周期变化后相位按新周期取余", first, other)
+        assertEquals(3f, first.x, 0.0001f)
+        assertEquals(2f, first.y, 0.0001f)
     }
 }

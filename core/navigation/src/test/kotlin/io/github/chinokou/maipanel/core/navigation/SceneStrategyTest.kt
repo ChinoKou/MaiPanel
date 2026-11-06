@@ -1,6 +1,9 @@
 package io.github.chinokou.maipanel.core.navigation
 
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -61,6 +64,37 @@ class SceneStrategyTest {
 
         composeRule.onNodeWithText("对话框内容").assertIsDisplayed()
         composeRule.onNodeWithText("首页内容").assertIsDisplayed()
+    }
+
+    @Test
+    fun bottomSheetAppearanceIsPassedToTheSheet() {
+        composeRule.setContent {
+            CompositionLocalProvider(
+                LocalBottomSheetAppearance provides
+                    BottomSheetAppearance(
+                        shape = RectangleShape,
+                        containerColor = Color(0xFFEBE4D2),
+                        scrimColor = Color(0x474A443A),
+                        dragHandle = { Text(text = "自定义拖拽条") },
+                    ),
+            ) {
+                val provider =
+                    entryProvider<NavKey> {
+                        entry<Home> { Text(text = "首页内容") }
+                        entry<OverlaySheet>(metadata = MaiOverlays.bottomSheet().values) { Text(text = "面板内容") }
+                    }
+                NavDisplay(
+                    backStack = rememberNavBackStack(Home, OverlaySheet),
+                    sceneStrategies = rememberMaiSceneStrategies(),
+                    onBack = {},
+                    entryProvider = provider,
+                )
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("面板内容").assertIsDisplayed()
+        composeRule.onNodeWithText("自定义拖拽条").assertExists()
     }
 
     @Test

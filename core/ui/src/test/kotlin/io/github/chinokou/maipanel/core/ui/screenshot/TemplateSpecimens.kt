@@ -1,7 +1,5 @@
 package io.github.chinokou.maipanel.core.ui.screenshot
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -16,8 +14,9 @@ import io.github.chinokou.maipanel.core.designsystem.component.MaiFilterOption
 import io.github.chinokou.maipanel.core.designsystem.component.MaiListRow
 import io.github.chinokou.maipanel.core.designsystem.component.MaiSection
 import io.github.chinokou.maipanel.core.designsystem.component.MaiText
+import io.github.chinokou.maipanel.core.designsystem.material.MaiSurface
+import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceKind
 import io.github.chinokou.maipanel.core.designsystem.theme.MaiTheme
-import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
 import io.github.chinokou.maipanel.core.ui.state.ContentState
 import io.github.chinokou.maipanel.core.ui.state.MaiStateContainer
 import io.github.chinokou.maipanel.core.ui.template.MaiCollectionTemplate
@@ -137,7 +136,10 @@ internal fun StatePartialSpecimen() {
 @Composable
 private fun StateSpecimen(state: ContentState<String>) {
     MaiTheme(dynamicColor = false) {
-        Box(modifier = Modifier.fillMaxSize().background(color = MaiColor.background)) {
+        MaiSurface(
+            kind = MaiSurfaceKind.Shell,
+            modifier = Modifier.fillMaxSize(),
+        ) {
             MaiStateContainer(
                 state = state,
                 onRetry = {},

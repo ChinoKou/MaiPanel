@@ -11,9 +11,11 @@ import io.github.chinokou.maipanel.core.common.platform.LockAvailability
 import io.github.chinokou.maipanel.core.common.platform.LockAvailabilityProbe
 import io.github.chinokou.maipanel.core.data.preferences.AppPreferences
 import io.github.chinokou.maipanel.core.data.preferences.PreferencesStore
+import io.github.chinokou.maipanel.core.data.preferences.ThemeStyle
 import io.github.chinokou.maipanel.core.data.profile.BackendProfile
 import io.github.chinokou.maipanel.core.data.profile.ProfileId
 import io.github.chinokou.maipanel.core.data.profile.ProfileStore
+import io.github.chinokou.maipanel.core.designsystem.theme.MaiThemeStyle
 import io.github.chinokou.maipanel.core.navigation.EntryInstaller
 import io.github.chinokou.maipanel.core.navigation.module.ModuleDescriptor
 import io.github.chinokou.maipanel.core.navigation.module.resolveNavModules
@@ -168,3 +170,14 @@ internal class ShellViewModel
 
 /** 没有活动会话时的条目级 ViewModel 存储键。 */
 internal const val NO_SESSION_SCOPE: String = "no-session"
+
+/**
+ * 把设置里的主题风格映射为设计系统的主题风格（docs/ARCHITECTURE.md §8、§11.4）。
+ *
+ * 两个枚举各有两个取值，映射穷举；新增风格时编译器会在这里报错。
+ */
+internal fun themeStyleOf(style: ThemeStyle): MaiThemeStyle =
+    when (style) {
+        ThemeStyle.Original -> MaiThemeStyle.Original
+        ThemeStyle.Millennium -> MaiThemeStyle.Millennium
+    }

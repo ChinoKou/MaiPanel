@@ -13,7 +13,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import io.github.chinokou.maipanel.core.common.platform.LinkResult
 import io.github.chinokou.maipanel.core.common.platform.LockAvailability
+import io.github.chinokou.maipanel.core.data.preferences.ThemeStyle
 import io.github.chinokou.maipanel.core.designsystem.theme.MaiTheme
+import io.github.chinokou.maipanel.core.designsystem.theme.MaiThemeStyle
 import io.github.chinokou.maipanel.core.testing.FakeLinkOpener
 import io.github.chinokou.maipanel.core.testing.FakeUnlockGate
 import io.github.chinokou.maipanel.core.ui.link.LocalLinkOpener
@@ -128,13 +130,60 @@ class SettingsScreenshotTest {
         }
     }
 
+    @Test
+    @Config(qualifiers = COMPACT_ZH)
+    fun millenniumChineseSettings() {
+        capture(darkTheme = false, name = "millennium-compact-zh/settings", style = MaiThemeStyle.Millennium) {
+            SettingsSample(state = SettingsTestData.state(themeStyle = ThemeStyle.Millennium))
+        }
+    }
+
+    @Test
+    @Config(qualifiers = COMPACT_ZH)
+    fun millenniumDarkSettings() {
+        capture(darkTheme = true, name = "millennium-compact-dark/settings", style = MaiThemeStyle.Millennium) {
+            SettingsSample(state = SettingsTestData.state(themeStyle = ThemeStyle.Millennium))
+        }
+    }
+
+    @Test
+    @Config(qualifiers = COMPACT_EN)
+    fun millenniumEnglishSettings() {
+        capture(darkTheme = false, name = "millennium-compact-en/settings", style = MaiThemeStyle.Millennium) {
+            SettingsSample(state = SettingsTestData.state(themeStyle = ThemeStyle.Millennium))
+        }
+    }
+
+    @Test
+    @Config(qualifiers = COMPACT_ZH)
+    fun millenniumFontScaleSettings() {
+        capture(
+            darkTheme = false,
+            name = "millennium-compact-zh/settings-font-scale",
+            style = MaiThemeStyle.Millennium,
+        ) {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(2f)) {
+                SettingsSample(state = SettingsTestData.state(themeStyle = ThemeStyle.Millennium))
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = COMPACT_ZH)
+    fun millenniumAbout() {
+        capture(darkTheme = false, name = "millennium-compact-zh/about", style = MaiThemeStyle.Millennium) {
+            AboutSample()
+        }
+    }
+
     private fun capture(
         darkTheme: Boolean,
         name: String,
+        style: MaiThemeStyle = MaiThemeStyle.Original,
         content: @Composable () -> Unit,
     ) {
         composeRule.setContent {
-            Host(darkTheme = darkTheme) { content() }
+            Host(darkTheme = darkTheme, style = style) { content() }
         }
         composeRule.waitForIdle()
         composeRule.onRoot().captureRoboImage("$name.png")
@@ -143,13 +192,14 @@ class SettingsScreenshotTest {
     @Composable
     private fun Host(
         darkTheme: Boolean,
+        style: MaiThemeStyle = MaiThemeStyle.Original,
         content: @Composable () -> Unit,
     ) {
         CompositionLocalProvider(
             LocalUnlockGate provides FakeUnlockGate(result = true),
             LocalLinkOpener provides FakeLinkOpener(result = LinkResult.Opened),
         ) {
-            MaiTheme(darkTheme = darkTheme, dynamicColor = false) {
+            MaiTheme(style = style, darkTheme = darkTheme, dynamicColor = false) {
                 content()
             }
         }
@@ -188,6 +238,7 @@ class SettingsScreenshotTest {
         private val SAMPLE_CALLBACKS: SettingsCallbacks =
             SettingsCallbacks(
                 onThemeModeChange = {},
+                onThemeStyleChange = {},
                 onDynamicColorChange = {},
                 onLocaleChange = {},
                 onEnableLock = {},

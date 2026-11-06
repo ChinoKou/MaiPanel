@@ -381,7 +381,7 @@ internal val MaiHighContrastDarkScheme: ColorScheme =
 internal val MaiLightExtendedColors: MaiExtendedColors =
     MaiExtendedColors(
         success = Color(0xFF216C38),
-        warning = Color(0xFFA16500),
+        warning = Color(0xFF7A5200),
         danger = Color(0xFFA64340),
         info = Color(0xFF006C86),
         domains =

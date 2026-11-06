@@ -12,6 +12,7 @@ import io.github.chinokou.maipanel.core.data.preferences.AppLockTimeouts
 import io.github.chinokou.maipanel.core.data.preferences.AppPreferences
 import io.github.chinokou.maipanel.core.data.preferences.PreferencesStore
 import io.github.chinokou.maipanel.core.data.preferences.ThemeMode
+import io.github.chinokou.maipanel.core.data.preferences.ThemeStyle
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -41,6 +42,7 @@ internal class SettingsViewModel
             MutableStateFlow(
                 SettingsUiState(
                     themeMode = defaultPreferences.themeMode,
+                    themeStyle = defaultPreferences.themeStyle,
                     dynamicColor = defaultPreferences.dynamicColor,
                     appLockEnabled = defaultPreferences.appLockEnabled,
                     appLockTimeout = defaultPreferences.appLockTimeout,
@@ -63,6 +65,11 @@ internal class SettingsViewModel
         /** 写入主题模式。 */
         fun setThemeMode(mode: ThemeMode) {
             updatePreferences { preferences -> preferences.copy(themeMode = mode) }
+        }
+
+        /** 写入主题风格。 */
+        fun setThemeStyle(style: ThemeStyle) {
+            updatePreferences { preferences -> preferences.copy(themeStyle = style) }
         }
 
         /** 写入动态色彩开关。 */
@@ -106,6 +113,7 @@ internal class SettingsViewModel
             mutableState.update { current ->
                 current.copy(
                     themeMode = preferences.themeMode,
+                    themeStyle = preferences.themeStyle,
                     dynamicColor = preferences.dynamicColor,
                     appLockEnabled = preferences.appLockEnabled,
                     appLockTimeout = preferences.appLockTimeout,

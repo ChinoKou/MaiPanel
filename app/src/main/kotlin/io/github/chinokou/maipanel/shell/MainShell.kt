@@ -4,9 +4,10 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,11 +20,6 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -33,14 +29,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
@@ -50,19 +47,27 @@ import io.github.chinokou.maipanel.R
 import io.github.chinokou.maipanel.core.common.coroutines.AppDispatchers
 import io.github.chinokou.maipanel.core.common.icon.MaiIconRef
 import io.github.chinokou.maipanel.core.data.profile.BackendProfile
+import io.github.chinokou.maipanel.core.designsystem.component.MaiNavigationEntry
+import io.github.chinokou.maipanel.core.designsystem.component.MaiNavigationItem
+import io.github.chinokou.maipanel.core.designsystem.component.MaiNavigationLayout
+import io.github.chinokou.maipanel.core.designsystem.component.MaiNavigationSuite
+import io.github.chinokou.maipanel.core.designsystem.component.MaiSheetHeatGrille
 import io.github.chinokou.maipanel.core.designsystem.component.MaiText
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTextTone
-import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
 import io.github.chinokou.maipanel.core.designsystem.material.MaiSurface
 import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceKind
+import io.github.chinokou.maipanel.core.designsystem.theme.MaiThemeStyle
 import io.github.chinokou.maipanel.core.designsystem.token.LocalMaiThemeTokens
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
+import io.github.chinokou.maipanel.core.designsystem.token.MaiShape
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
 import io.github.chinokou.maipanel.core.navigation.AreaGroup
+import io.github.chinokou.maipanel.core.navigation.BottomSheetAppearance
 import io.github.chinokou.maipanel.core.navigation.Destination
 import io.github.chinokou.maipanel.core.navigation.EntryInstaller
+import io.github.chinokou.maipanel.core.navigation.LocalBottomSheetAppearance
 import io.github.chinokou.maipanel.core.navigation.LocalMaiNavigator
 import io.github.chinokou.maipanel.core.navigation.TopLevelNavigation
 import io.github.chinokou.maipanel.core.navigation.decoratedEntries
@@ -96,6 +101,7 @@ import androidx.lifecycle.viewmodel.ViewModelStoreOwner as viewModelStoreOwnerOf
  * @param unverified 服务端版本未经验证；显示全局提示条。
  * @param appViewModel Activity 级的会话存储持有者。
  * @param dispatchers 协程调度器。
+ * @param themeStyle 当前主题风格；导航底部面板的外观按它选择。
  * @param modifier 修饰符。
  */
 @Composable
@@ -109,6 +115,7 @@ internal fun MainShell(
     appViewModel: AppViewModel,
     dispatchers: AppDispatchers,
     modifier: Modifier = Modifier,
+    themeStyle: MaiThemeStyle = MaiThemeStyle.Original,
 ) {
     val topLevels: List<Destination> =
         remember(navModules) {
@@ -145,6 +152,7 @@ internal fun MainShell(
         }
     val windowClass = currentMaiWindowClass()
     val navItems: List<ShellNavItem> = remember(navModules) { shellNavItems(navModules = navModules) }
+    val sheetAppearance: BottomSheetAppearance? = shellBottomSheetAppearance(themeStyle)
     val chrome: ShellChrome =
         when {
             topLevels.size < 2 -> ShellChrome.None
@@ -155,6 +163,7 @@ internal fun MainShell(
     CompositionLocalProvider(
         LocalMaiNavigator provides navigator,
         LocalGlobalSearch provides searchController,
+        LocalBottomSheetAppearance provides sheetAppearance,
     ) {
         Box(modifier = modifier.fillMaxSize()) {
             Column(modifier = Modifier.fillMaxSize()) {
@@ -339,32 +348,28 @@ private fun ShellScaffold(
     }
 }
 
-/** compact 宽度的底栏；标签取简称、单行省略（docs/ARCHITECTURE.md §11.9）。 */
+/** compact 宽度的底栏；键帽条目由导航套件渲染，标签取简称、单行省略（docs/ARCHITECTURE.md §11.9）。 */
 @Composable
 private fun ShellBottomBar(
     navItems: List<ShellNavItem>,
     current: Destination,
     onSelect: (Destination) -> Unit,
 ) {
-    NavigationBar(
-        containerColor = MaiColor.background,
-        contentColor = MaiColor.content,
-    ) {
-        navItems.forEach { shellItem ->
-            NavigationBarItem(
-                selected = shellItem.destination == current,
-                onClick = { onSelect(shellItem.destination) },
-                icon = { MaiIcon(ref = shellItem.icon, contentDescription = null) },
-                label = {
-                    MaiText(
-                        text = stringResource(shellItem.label),
-                        role = MaiTextRole.Caption,
-                        maxLines = 1,
-                    )
-                },
-            )
-        }
-    }
+    val bottomInset: Dp = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    MaiNavigationSuite(
+        items = navItems.map { shellItem -> shellItem.toNavigationItem() },
+        selectedId = navItems.firstOrNull { shellItem -> shellItem.destination == current }?.id.orEmpty(),
+        onSelect = { id -> navItems.firstOrNull { shellItem -> shellItem.id == id }?.let { onSelect(it.destination) } },
+        modifier = Modifier.fillMaxWidth(),
+        layout = MaiNavigationLayout.Bottom,
+        contentPadding =
+            PaddingValues(
+                start = NAV_CONTENT_PADDING,
+                top = NAV_CONTENT_PADDING,
+                end = NAV_CONTENT_PADDING,
+                bottom = NAV_CONTENT_PADDING + bottomInset,
+            ),
+    )
 }
 
 /** medium 宽度的侧栏；条目与选中规则与底栏相同。 */
@@ -374,39 +379,87 @@ private fun ShellRail(
     current: Destination,
     onSelect: (Destination) -> Unit,
 ) {
-    NavigationRail(
-        containerColor = MaiColor.background,
-        contentColor = MaiColor.content,
-    ) {
-        navItems.forEach { shellItem ->
-            NavigationRailItem(
-                selected = shellItem.destination == current,
-                onClick = { onSelect(shellItem.destination) },
-                icon = { MaiIcon(ref = shellItem.icon, contentDescription = null) },
-                label = {
-                    MaiText(
-                        text = stringResource(shellItem.label),
-                        role = MaiTextRole.Caption,
-                        maxLines = 1,
-                    )
-                },
+    val topInset: Dp = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val bottomInset: Dp = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    Box(modifier = Modifier.fillMaxHeight()) {
+        MaiSurface(kind = MaiSurfaceKind.Shell, modifier = Modifier.fillMaxHeight()) {
+            MaiNavigationSuite(
+                items = navItems.map { shellItem -> shellItem.toNavigationItem() },
+                selectedId = navItems.firstOrNull { shellItem -> shellItem.destination == current }?.id.orEmpty(),
+                onSelect = { id -> navItems.firstOrNull { shellItem -> shellItem.id == id }?.let { onSelect(it.destination) } },
+                layout = MaiNavigationLayout.Rail,
+                contentPadding =
+                    PaddingValues(
+                        start = NAV_CONTENT_PADDING,
+                        top = NAV_CONTENT_PADDING + topInset,
+                        end = NAV_CONTENT_PADDING,
+                        bottom = NAV_CONTENT_PADDING + bottomInset,
+                    ),
             )
         }
     }
 }
 
+/** 展开抽屉；抽屉条目的宽度与标签样式由设计系统给出，选择由调用方处理。 */
+@Composable
+private fun ShellDrawerEntry(
+    item: ShellNavItem,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    MaiNavigationEntry(
+        item = item.toDrawerItem(),
+        selected = selected,
+        onClick = onClick,
+    )
+}
+
+/** 导航底部面板的外观：千禧取方角、面板底、token 遮罩与散热栅格；原版返回空，沿用 Material3 默认外观。 */
+@Composable
+internal fun shellBottomSheetAppearance(themeStyle: MaiThemeStyle): BottomSheetAppearance? =
+    if (themeStyle == MaiThemeStyle.Millennium) {
+        BottomSheetAppearance(
+            shape = MaiShape.sheet,
+            containerColor = MaiColor.surface,
+            scrimColor = MaiColor.floatShadow,
+            dragHandle = { MaiSheetHeatGrille() },
+        )
+    } else {
+        null
+    }
+
 /** 导航套件的条目：简称、标题、图标与目的地。 */
 private data class ShellNavItem(
+    val id: String,
     @param:StringRes val label: Int,
     @param:StringRes val title: Int,
     val icon: MaiIconRef,
     val destination: Destination,
 )
 
+/** 底栏与侧栏使用的条目：文字取简称。 */
+@Composable
+private fun ShellNavItem.toNavigationItem(): MaiNavigationItem =
+    MaiNavigationItem(
+        id = id,
+        label = stringResource(label),
+        icon = icon,
+    )
+
+/** 抽屉使用的条目：文字取完整标题。 */
+@Composable
+private fun ShellNavItem.toDrawerItem(): MaiNavigationItem =
+    MaiNavigationItem(
+        id = id,
+        label = stringResource(title),
+        icon = icon,
+    )
+
 /** 首页与底栏挂载模块的条目，首页固定在最前。 */
 private fun shellNavItems(navModules: List<ModuleDescriptor>): List<ShellNavItem> =
     listOf(
         ShellNavItem(
+            id = HOME_NAV_ID,
             label = HomeModule.shortTitle,
             title = HomeModule.title,
             icon = HomeModule.icon,
@@ -415,12 +468,19 @@ private fun shellNavItems(navModules: List<ModuleDescriptor>): List<ShellNavItem
     ) +
         navModules.map { module ->
             ShellNavItem(
+                id = module.id,
                 label = module.shortTitle,
                 title = module.title,
                 icon = module.icon,
                 destination = module.entry,
             )
         }
+
+/** 首页在导航套件里的标识。 */
+private const val HOME_NAV_ID: String = "home"
+
+/** 导航容器的基础内边距；系统栏安全区由外壳加在它上面。 */
+private val NAV_CONTENT_PADDING: Dp = 10.dp
 
 /** 交给 `NavDisplay` 的条目与转场；导航套件换形态时保持同一个实例。 */
 @Composable
@@ -478,9 +538,8 @@ private fun ShellDrawer(
         LazyColumn(modifier = Modifier.fillMaxSize()) {
             items(count = navItems.size, key = { index -> "shell-top-$index" }) { index ->
                 val shellItem: ShellNavItem = navItems[index]
-                DrawerRow(
-                    title = stringResource(shellItem.title),
-                    icon = shellItem.icon,
+                ShellDrawerEntry(
+                    item = shellItem,
                     selected = shellItem.destination == current,
                     onClick = { navigator.select(shellItem.destination) },
                 )
@@ -500,16 +559,19 @@ private fun ShellDrawer(
                     item(key = "shell-group-${group.name}") {
                         MaiText(
                             text = stringResource(group.titleRes),
-                            role = MaiTextRole.Subtitle,
+                            role = MaiTextRole.Caption,
                             tone = MaiTextTone.Secondary,
-                            modifier = Modifier.padding(horizontal = MaiSpacing.page, vertical = MaiSpacing.inline),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = MaiSpacing.page, vertical = MaiSpacing.inline)
+                                    .semantics { heading() },
                         )
                     }
                     items(count = groupModules.size, key = { index -> "shell-module-${groupModules[index].id}" }) { index ->
                         val module: ModuleDescriptor = groupModules[index]
-                        DrawerRow(
-                            title = stringResource(module.title),
-                            icon = module.icon,
+                        ShellDrawerEntry(
+                            item = module.toShellNavItem(),
                             selected =
                                 if (module.id in mountedIds) {
                                     current == module.entry
@@ -522,9 +584,15 @@ private fun ShellDrawer(
                 }
             }
             item(key = "shell-all-modules") {
-                DrawerRow(
-                    title = stringResource(R.string.shell_nav_all_apps),
-                    icon = MaiIcons.Action.more,
+                ShellDrawerEntry(
+                    item =
+                        ShellNavItem(
+                            id = "all-apps",
+                            label = R.string.shell_nav_all_apps,
+                            title = R.string.shell_nav_all_apps,
+                            icon = MaiIcons.Action.more,
+                            destination = ModuleCatalog,
+                        ),
                     selected = false,
                     onClick = onOpenCatalog,
                 )
@@ -533,37 +601,15 @@ private fun ShellDrawer(
     }
 }
 
-/** 抽屉中的一行：图标与标题，选中时用底色与强调文字表达。 */
-@Composable
-private fun DrawerRow(
-    title: String,
-    icon: MaiIconRef,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .selectable(selected = selected, role = Role.Tab, onClick = onClick)
-                .background(if (selected) MaiColor.surfaceSunken else Color.Transparent)
-                .padding(horizontal = MaiSpacing.page, vertical = MaiSpacing.listItem),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        MaiIcon(
-            ref = icon,
-            contentDescription = null,
-            tint = if (selected) MaiColor.accentText else MaiColor.content,
-        )
-        Spacer(modifier = Modifier.width(MaiSpacing.inline))
-        MaiText(
-            text = title,
-            role = MaiTextRole.Body,
-            tone = if (selected) MaiTextTone.AccentText else MaiTextTone.Content,
-            maxLines = 1,
-        )
-    }
-}
+/** 模块在抽屉里的条目描述。 */
+private fun ModuleDescriptor.toShellNavItem(): ShellNavItem =
+    ShellNavItem(
+        id = id,
+        label = shortTitle,
+        title = title,
+        icon = icon,
+        destination = entry,
+    )
 
 /** expanded 抽屉的宽度。 */
 private val DRAWER_WIDTH: Dp

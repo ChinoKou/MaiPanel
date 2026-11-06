@@ -2,6 +2,7 @@ package io.github.chinokou.maipanel.core.designsystem.component
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Surface
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -24,6 +24,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -32,13 +33,13 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import io.github.chinokou.maipanel.core.designsystem.R
 import io.github.chinokou.maipanel.core.designsystem.material.MaiSurface
 import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceKind
 import io.github.chinokou.maipanel.core.designsystem.safe.MaiRiskLevel
 import io.github.chinokou.maipanel.core.designsystem.safe.requiresConfirmationText
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
-import io.github.chinokou.maipanel.core.designsystem.token.MaiElevation
 import io.github.chinokou.maipanel.core.designsystem.token.MaiShape
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
@@ -137,13 +138,19 @@ public fun MaiConfirmPanel(
                 text = confirmLabel,
                 onClick = onConfirm,
                 modifier = Modifier.testTag(MaiTestTags.CONFIRM_ACTION),
+                style =
+                    if (riskLevel == MaiRiskLevel.Irreversible || riskLevel == MaiRiskLevel.Destructive) {
+                        MaiButtonStyle.Danger
+                    } else {
+                        MaiButtonStyle.Primary
+                    },
                 enabled = confirmed,
             )
         },
     )
 }
 
-/** 对话框的公共外壳：`Dialog` 加面板材质，标题在上、按钮在右下。 */
+/** 对话框的公共外壳：全屏遮罩加面板材质，标题在上、按钮在右下。 */
 @Composable
 private fun MaiDialogCard(
     title: String,
@@ -152,24 +159,44 @@ private fun MaiDialogCard(
     body: @Composable () -> Unit,
     buttons: @Composable () -> Unit,
 ) {
-    Dialog(onDismissRequest = onDismiss) {
-        MaiSurface(
-            kind = MaiSurfaceKind.Panel,
-            shape = MaiShape.dialog,
-            modifier = modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(MaiSpacing.section),
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .background(MaiColor.floatShadow)
+                    .pointerInput(onDismiss) {
+                        detectTapGestures { onDismiss() }
+                    },
+            contentAlignment = Alignment.Center,
         ) {
-            Column {
-                MaiText(text = title, role = MaiTextRole.Subtitle)
-                Spacer(modifier = Modifier.height(MaiSpacing.field))
-                body()
-                Spacer(modifier = Modifier.height(MaiSpacing.section))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    buttons()
+            MaiSurface(
+                kind = MaiSurfaceKind.Panel,
+                shape = MaiShape.dialog,
+                modifier =
+                    modifier
+                        .fillMaxWidth()
+                        .padding(MaiSpacing.page)
+                        .pointerInput(Unit) {
+                            detectTapGestures { }
+                        },
+                contentPadding = PaddingValues(MaiSpacing.section),
+            ) {
+                Column {
+                    MaiText(text = title, role = MaiTextRole.Subtitle)
+                    Spacer(modifier = Modifier.height(MaiSpacing.field))
+                    body()
+                    Spacer(modifier = Modifier.height(MaiSpacing.section))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        buttons()
+                    }
                 }
             }
         }
@@ -177,10 +204,44 @@ private fun MaiDialogCard(
 }
 
 /**
+ * 底部面板手柄的散热栅格（docs/ARCHITECTURE.md §11.4 第 2 条）。
+ *
+ * 导航底部面板与页面内 [MaiBottomSheet] 共用同一份栅格绘制；栅格是装饰，内容描述说明这是拖拽条。
+ *
+ * @param modifier 修饰符。
+ */
+@Composable
+public fun MaiSheetHeatGrille(modifier: Modifier = Modifier) {
+    val slatColor = MaiColor.border
+    val slatWidth = MaiComponentMetrics.sheetHandleSlatWidth
+    val slatCount = 7
+    val description: String = stringResource(R.string.mai_bottom_sheet_handle)
+    Row(
+        modifier =
+            modifier
+                .size(
+                    width = MaiComponentMetrics.sheetHandleWidth,
+                    height = MaiComponentMetrics.sheetHandleHeight,
+                ).semantics { contentDescription = description },
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        repeat(slatCount) {
+            Box(
+                modifier =
+                    Modifier
+                        .size(width = slatWidth, height = MaiComponentMetrics.sheetHandleHeight)
+                        .background(color = slatColor),
+            )
+        }
+    }
+}
+
+/**
  * 底部面板：半展开与全展开两种状态。
  *
- * 展开状态由调用方保存，切换时内容仍在组合中，因此选择与输入不会丢失。手柄与容器材质在后续主题
- * 计划里重写。
+ * 容器是面板材质，手柄是散热栅格；展开状态由调用方保存，切换时内容仍在组合中，因此选择与输入
+ * 不会丢失。导航底部面板的外观由 `core:navigation` 的 `BottomSheetAppearance` 提供，两者不嵌套。
  *
  * @param expanded 是否全展开。
  * @param onExpandedChange 展开状态变化回调。
@@ -198,13 +259,9 @@ public fun MaiBottomSheet(
         stringResource(
             if (expanded) R.string.mai_bottom_sheet_expanded else R.string.mai_bottom_sheet_collapsed,
         )
-    val handleDescription: String = stringResource(R.string.mai_bottom_sheet_handle)
-    Surface(
+    MaiSurface(
+        kind = MaiSurfaceKind.Panel,
         modifier = modifier.fillMaxWidth().fillMaxHeight(if (expanded) 1f else 0.5f),
-        shape = MaiShape.sheet,
-        color = MaiColor.surface,
-        tonalElevation = MaiElevation.sheet,
-        contentColor = MaiColor.content,
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             Row(
@@ -215,21 +272,13 @@ public fun MaiBottomSheet(
                         .minimumInteractiveComponentSize()
                         .clickable { onExpandedChange(!expanded) }
                         .semantics {
-                            contentDescription = handleDescription
                             role = Role.Button
                             stateDescription = stateText
                         }.padding(vertical = MaiSpacing.inline),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(
-                    modifier =
-                        Modifier
-                            .size(
-                                width = MaiComponentMetrics.sheetHandleWidth,
-                                height = MaiComponentMetrics.sheetHandleHeight,
-                            ).background(color = MaiColor.border, shape = MaiShape.pill),
-                )
+                MaiSheetHeatGrille()
             }
             Column(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = MaiSpacing.page),

@@ -1,7 +1,6 @@
 package io.github.chinokou.maipanel.shell
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.SideEffect
 import androidx.lifecycle.ViewModel
@@ -11,6 +10,7 @@ import androidx.navigation3.runtime.NavKey
 import io.github.chinokou.maipanel.R
 import io.github.chinokou.maipanel.core.data.profile.BackendProfile
 import io.github.chinokou.maipanel.core.data.profile.ProfileId
+import io.github.chinokou.maipanel.core.designsystem.component.MaiButton
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
 import io.github.chinokou.maipanel.core.navigation.AreaGroup
 import io.github.chinokou.maipanel.core.navigation.Destination
@@ -95,9 +95,9 @@ private fun EntryProviderScope<NavKey>.registerProbeEntries(observed: MutableLis
         SideEffect { observed += viewModel }
         Column {
             Text(text = "home-page")
-            Button(onClick = { navigator.navigate(TestChild) }) { Text(text = "前进") }
-            Button(onClick = { navigator.navigate(HomeCards) }) { Text(text = "编辑小组件") }
-            Button(onClick = { search.open() }) { Text(text = "搜索") }
+            MaiButton(text = "前进", onClick = { navigator.navigate(TestChild) })
+            MaiButton(text = "编辑小组件", onClick = { navigator.navigate(HomeCards) })
+            MaiButton(text = "搜索", onClick = { search.open() })
         }
     }
     destination<Settings> { Text(text = "settings-page") }
@@ -105,7 +105,7 @@ private fun EntryProviderScope<NavKey>.registerProbeEntries(observed: MutableLis
         val navigator = LocalMaiNavigator.current
         Column {
             Text(text = "child-page")
-            Button(onClick = navigator::popToStart) { Text(text = "回到首页") }
+            MaiButton(text = "回到首页", onClick = navigator::popToStart)
         }
     }
     destination<ModuleCatalog> { Text(text = "catalog-page") }

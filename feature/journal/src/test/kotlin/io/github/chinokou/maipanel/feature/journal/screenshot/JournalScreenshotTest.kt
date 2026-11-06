@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import io.github.chinokou.maipanel.core.designsystem.theme.MaiTheme
+import io.github.chinokou.maipanel.core.designsystem.theme.MaiThemeStyle
 import io.github.chinokou.maipanel.feature.journal.ui.journal.JournalScreen
 import io.github.chinokou.maipanel.feature.journal.ui.journal.JournalUiState
 import org.junit.Rule
@@ -29,9 +30,18 @@ class JournalScreenshotTest {
         capture(name = "compact-zh/journal")
     }
 
-    private fun capture(name: String) {
+    @Test
+    @Config(qualifiers = COMPACT_ZH)
+    fun millenniumCompactJournal() {
+        capture(name = "millennium-compact-zh/journal", style = MaiThemeStyle.Millennium)
+    }
+
+    private fun capture(
+        name: String,
+        style: MaiThemeStyle = MaiThemeStyle.Original,
+    ) {
         composeRule.setContent {
-            Host {
+            Host(style = style) {
                 JournalScreen(state = JournalUiState(), onBack = {})
             }
         }
@@ -40,8 +50,11 @@ class JournalScreenshotTest {
     }
 
     @Composable
-    private fun Host(content: @Composable () -> Unit) {
-        MaiTheme(darkTheme = false, dynamicColor = false) {
+    private fun Host(
+        style: MaiThemeStyle,
+        content: @Composable () -> Unit,
+    ) {
+        MaiTheme(style = style, darkTheme = false, dynamicColor = false) {
             content()
         }
     }

@@ -21,7 +21,10 @@ import io.github.chinokou.maipanel.core.designsystem.component.MaiStatus
 import io.github.chinokou.maipanel.core.designsystem.component.MaiStatusPill
 import io.github.chinokou.maipanel.core.designsystem.component.MaiText
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTextTone
+import io.github.chinokou.maipanel.core.designsystem.material.MaiSurface
+import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceKind
 import io.github.chinokou.maipanel.core.designsystem.theme.MaiTheme
+import io.github.chinokou.maipanel.core.designsystem.theme.MaiThemeStyle
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
 import io.github.chinokou.maipanel.core.designsystem.token.MaiShape
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
@@ -29,68 +32,82 @@ import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
 
 /** 主题样本：颜色角色、状态色、领域色与文字样式，浅色与深色共用一套内容。 */
 @Composable
-internal fun ThemeSpecimen(darkTheme: Boolean) {
-    MaiTheme(darkTheme = darkTheme, dynamicColor = false) {
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .background(MaiColor.background)
-                    .padding(MaiSpacing.page),
-            verticalArrangement = Arrangement.spacedBy(MaiSpacing.field),
+internal fun ThemeSpecimen(
+    darkTheme: Boolean,
+    style: MaiThemeStyle = MaiThemeStyle.Original,
+    contrast: Float = 0f,
+    dynamicColor: Boolean = false,
+) {
+    MaiTheme(
+        style = style,
+        darkTheme = darkTheme,
+        dynamicColor = dynamicColor,
+        contrast = contrast,
+    ) {
+        MaiSurface(
+            kind = MaiSurfaceKind.Shell,
+            modifier = Modifier.fillMaxSize(),
         ) {
-            MaiText(text = "主题样本", role = MaiTextRole.Title)
-            MaiText(
-                text = if (darkTheme) "深色方案" else "浅色方案",
-                role = MaiTextRole.Caption,
-                tone = MaiTextTone.Secondary,
-            )
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .padding(MaiSpacing.page),
+                verticalArrangement = Arrangement.spacedBy(MaiSpacing.field),
+            ) {
+                MaiText(text = "主题样本", role = MaiTextRole.Title)
+                MaiText(
+                    text = if (darkTheme) "深色方案" else "浅色方案",
+                    role = MaiTextRole.Caption,
+                    tone = MaiTextTone.Secondary,
+                )
 
-            Row(horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline)) {
-                ColorSwatch(label = "primary", color = MaterialTheme.colorScheme.primary)
-                ColorSwatch(label = "container", color = MaterialTheme.colorScheme.primaryContainer)
-                ColorSwatch(label = "secondary", color = MaterialTheme.colorScheme.secondary)
-                ColorSwatch(label = "tertiary", color = MaterialTheme.colorScheme.tertiary)
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline)) {
-                ColorSwatch(label = "surface", color = MaiColor.surface)
-                ColorSwatch(label = "variant", color = MaiColor.surfaceVariant)
-                ColorSwatch(label = "border", color = MaiColor.border)
-                ColorSwatch(label = "error", color = MaterialTheme.colorScheme.error)
-            }
-
-            MaiText(text = "状态", role = MaiTextRole.Subtitle)
-            Row(horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline)) {
-                MaiStatusPill(text = "成功", status = MaiStatus.Success)
-                MaiStatusPill(text = "警告", status = MaiStatus.Warning)
-                MaiStatusPill(text = "危险", status = MaiStatus.Danger)
-                MaiStatusPill(text = "信息", status = MaiStatus.Info)
-            }
-
-            MaiText(text = "领域", role = MaiTextRole.Subtitle)
-            Row(horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline)) {
-                MaiColor.domains.forEach { domain ->
-                    Box(
-                        modifier =
-                            Modifier
-                                .size(width = 40.dp, height = 24.dp)
-                                .background(color = domain, shape = MaiShape.pill),
-                    )
+                Row(horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline)) {
+                    ColorSwatch(label = "primary", color = MaterialTheme.colorScheme.primary)
+                    ColorSwatch(label = "container", color = MaterialTheme.colorScheme.primaryContainer)
+                    ColorSwatch(label = "secondary", color = MaterialTheme.colorScheme.secondary)
+                    ColorSwatch(label = "tertiary", color = MaterialTheme.colorScheme.tertiary)
                 }
-            }
+                Row(horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline)) {
+                    ColorSwatch(label = "surface", color = MaiColor.surface)
+                    ColorSwatch(label = "variant", color = MaiColor.surfaceVariant)
+                    ColorSwatch(label = "border", color = MaiColor.border)
+                    ColorSwatch(label = "error", color = MaterialTheme.colorScheme.error)
+                }
 
-            MaiText(text = "文字样式", role = MaiTextRole.Subtitle)
-            MaiText(text = "标题", role = MaiTextRole.Title)
-            MaiText(text = "副标题", role = MaiTextRole.Subtitle)
-            MaiText(text = "正文样式，用于说明一段内容。", role = MaiTextRole.Body)
-            MaiText(text = "辅助说明", role = MaiTextRole.Caption, tone = MaiTextTone.Secondary)
-            MaiText(text = "1,234,567", role = MaiTextRole.Number)
-            MaiText(text = "{\"status\":\"ok\"}", role = MaiTextRole.Code)
+                MaiText(text = "状态", role = MaiTextRole.Subtitle)
+                Row(horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline)) {
+                    MaiStatusPill(text = "成功", status = MaiStatus.Success)
+                    MaiStatusPill(text = "警告", status = MaiStatus.Warning)
+                    MaiStatusPill(text = "危险", status = MaiStatus.Danger)
+                    MaiStatusPill(text = "信息", status = MaiStatus.Info)
+                }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline)) {
-                MaiButton(text = "主要", onClick = {})
-                MaiButton(text = "次要", onClick = {}, style = MaiButtonStyle.Secondary)
-                MaiButton(text = "文字", onClick = {}, style = MaiButtonStyle.Text)
+                MaiText(text = "领域", role = MaiTextRole.Subtitle)
+                Row(horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline)) {
+                    MaiColor.domains.forEach { domain ->
+                        Box(
+                            modifier =
+                                Modifier
+                                    .size(width = 40.dp, height = 24.dp)
+                                    .background(color = domain, shape = MaiShape.pill),
+                        )
+                    }
+                }
+
+                MaiText(text = "文字样式", role = MaiTextRole.Subtitle)
+                MaiText(text = "标题", role = MaiTextRole.Title)
+                MaiText(text = "副标题", role = MaiTextRole.Subtitle)
+                MaiText(text = "正文样式，用于说明一段内容。", role = MaiTextRole.Body)
+                MaiText(text = "辅助说明", role = MaiTextRole.Caption, tone = MaiTextTone.Secondary)
+                MaiText(text = "1,234,567", role = MaiTextRole.Number)
+                MaiText(text = "{\"status\":\"ok\"}", role = MaiTextRole.Code)
+
+                Row(horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline)) {
+                    MaiButton(text = "主要", onClick = {})
+                    MaiButton(text = "次要", onClick = {}, style = MaiButtonStyle.Secondary)
+                    MaiButton(text = "文字", onClick = {}, style = MaiButtonStyle.Text)
+                }
             }
         }
     }

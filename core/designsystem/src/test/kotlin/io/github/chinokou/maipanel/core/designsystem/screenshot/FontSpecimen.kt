@@ -1,6 +1,5 @@
 package io.github.chinokou.maipanel.core.designsystem.screenshot
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,6 +10,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import io.github.chinokou.maipanel.core.designsystem.font.MaiFonts
 import io.github.chinokou.maipanel.core.designsystem.font.pixelTextStyle
+import io.github.chinokou.maipanel.core.designsystem.material.MaiSurface
+import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceKind
 import io.github.chinokou.maipanel.core.designsystem.theme.MaiTheme
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
@@ -59,31 +60,35 @@ internal fun FontSpecimen() {
     val language: String = if (locales.isEmpty()) "zh" else locales.get(0).language
     val sample: FontSampleText = if (language == "zh") chineseSample else englishSample
     MaiTheme(dynamicColor = false) {
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .background(MaiColor.background)
-                    .padding(MaiSpacing.page),
-            verticalArrangement = Arrangement.spacedBy(MaiSpacing.field),
+        MaiSurface(
+            kind = MaiSurfaceKind.Shell,
+            modifier = Modifier.fillMaxSize(),
         ) {
-            Text(
-                text = sample.pixelLatin,
-                style = MaiFonts.pixelTextStyle(MaiTypography.body),
-            )
-            Text(
-                text = sample.mono,
-                style = MaiTypography.code.copy(fontFamily = MaiFonts.mono),
-            )
-            Text(text = sample.mixed, style = MaiTypography.body)
-            Text(
-                text = sample.numeric,
-                style = MaiFonts.pixelTextStyle(MaiTypography.numeric),
-            )
-            Text(text = sample.chineseFallback, style = MaiTypography.body)
-            Text(text = sample.monoPath, style = MaiTypography.code)
-            Text(text = sample.body, style = MaiTypography.body)
-            Text(text = sample.label, style = MaiTypography.label)
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .padding(MaiSpacing.page),
+                verticalArrangement = Arrangement.spacedBy(MaiSpacing.field),
+            ) {
+                Text(
+                    text = sample.pixelLatin,
+                    style = MaiFonts.pixelTextStyle(MaiTypography.body),
+                )
+                Text(
+                    text = sample.mono,
+                    style = MaiTypography.code.copy(fontFamily = MaiFonts.mono),
+                )
+                Text(text = sample.mixed, style = MaiTypography.body)
+                Text(
+                    text = sample.numeric,
+                    style = MaiFonts.pixelTextStyle(MaiTypography.numeric),
+                )
+                Text(text = sample.chineseFallback, style = MaiTypography.body)
+                Text(text = sample.monoPath, style = MaiTypography.code)
+                Text(text = sample.body, style = MaiTypography.body)
+                Text(text = sample.label, style = MaiTypography.label)
+            }
         }
     }
 }

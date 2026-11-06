@@ -4,6 +4,7 @@ import io.github.chinokou.maipanel.core.common.platform.AppVersion
 import io.github.chinokou.maipanel.core.common.platform.LockAvailability
 import io.github.chinokou.maipanel.core.data.preferences.AppLockTimeouts
 import io.github.chinokou.maipanel.core.data.preferences.ThemeMode
+import io.github.chinokou.maipanel.core.data.preferences.ThemeStyle
 import io.github.chinokou.maipanel.core.testing.fixedAppVersion
 import io.github.chinokou.maipanel.feature.settings.ui.settings.SettingsUiState
 import io.github.chinokou.maipanel.feature.settings.ui.settings.coreRangeText
@@ -22,6 +23,7 @@ internal object SettingsTestData {
     /** 内容状态；每个字段可以单独覆盖。 */
     fun state(
         themeMode: ThemeMode = ThemeMode.System,
+        themeStyle: ThemeStyle = ThemeStyle.Original,
         dynamicColor: Boolean = true,
         appLockEnabled: Boolean = true,
         appLockTimeout: Duration = AppLockTimeouts.oneMinute,
@@ -30,6 +32,7 @@ internal object SettingsTestData {
     ): SettingsUiState =
         SettingsUiState(
             themeMode = themeMode,
+            themeStyle = themeStyle,
             dynamicColor = dynamicColor,
             appLockEnabled = appLockEnabled,
             appLockTimeout = appLockTimeout,

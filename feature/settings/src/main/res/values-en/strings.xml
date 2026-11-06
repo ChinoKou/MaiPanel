@@ -6,7 +6,12 @@
     <string name="settings_theme_system">Follow system</string>
     <string name="settings_theme_light">Light</string>
     <string name="settings_theme_dark">Dark</string>
+    <string name="settings_theme_style_label">Theme style</string>
+    <string name="settings_theme_style_original">Original</string>
+    <string name="settings_theme_style_millennium">Millennium</string>
     <string name="settings_dynamic_color">Dynamic color</string>
+    <string name="settings_dynamic_color_millennium_hint">The Millennium theme uses a fixed palette, so dynamic color is unavailable.</string>
+    <string name="settings_high_contrast_hint">The system contrast setting strengthens text, outlines and focus rings.</string>
     <string name="settings_selected">Selected</string>
 
     <string name="settings_section_language">Language</string>

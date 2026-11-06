@@ -1,6 +1,8 @@
 package io.github.chinokou.maipanel.core.designsystem.component
 
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 /**
  * 组件的固有几何（docs/ARCHITECTURE.md §11.4 第 1 条）。
@@ -9,12 +11,6 @@ import androidx.compose.ui.unit.dp
  * 线宽与动效仍从 token 取得。千禧主题重写组件形状时在这里替换取值。
  */
 internal object MaiComponentMetrics {
-    /** 状态标签底色的不透明度。 */
-    const val STATUS_PILL_BACKGROUND_ALPHA: Float = 0.12f
-
-    /** 状态标签描边的不透明度。 */
-    const val STATUS_PILL_BORDER_ALPHA: Float = 0.4f
-
     /** 状态标签图标的边长。 */
     val statusPillIconSize = 16.dp
 
@@ -27,12 +23,60 @@ internal object MaiComponentMetrics {
     /** 状态页加载指示的直径。 */
     val stateProgressSize = 32.dp
 
-    /** 底部面板手柄的宽度。 */
-    val sheetHandleWidth = 32.dp
+    /** 底部面板手柄的宽度，也是散热栅格的总宽。 */
+    val sheetHandleWidth = 56.dp
 
     /** 底部面板手柄的高度。 */
-    val sheetHandleHeight = 4.dp
+    val sheetHandleHeight = 8.dp
+
+    /** 散热栅格的叶片宽度。 */
+    val sheetHandleSlatWidth = 3.dp
 
     /** 通知角标圆点的直径。 */
     val badgeSize = 10.dp
+
+    /** 导航套件的容器内边距。 */
+    val navPadding = 10.dp
+
+    /** 导航条目之间的间距。 */
+    val navItemSpacing = 4.dp
+
+    /** 侧栏的宽度。 */
+    val navRailWidth = 80.dp
+
+    /** 选中条目的额外底座厚度。 */
+    val navSelectedExtraDepth = 2.dp
+
+    /** 导航条目中图标与标签的间距。 */
+    val navIconLabelSpacing = 2.dp
+
+    /** 底栏与侧栏标签的字号。 */
+    val navLabelSize: TextUnit = 11.sp
+
+    /** 开关轨道的宽度。 */
+    val switchTrackWidth = 52.dp
+
+    /** 开关轨道的高度。 */
+    val switchTrackHeight = 32.dp
+
+    /** 开关滑块的边长。 */
+    val switchThumbSize = 16.dp
+
+    /** 开关滑块的边距。 */
+    val switchThumbInset = 8.dp
+
+    /** 进度条的高度。 */
+    val progressHeight = 8.dp
+
+    /** 进度条色段的宽度。 */
+    val progressSegmentWidth = 8.dp
+
+    /** 进度条色段的间隔。 */
+    val progressSegmentGap = 2.dp
+
+    /** 滑块轨道的粗细。 */
+    val sliderTrackThickness = 6.dp
+
+    /** 滑块方形滑块的边长。 */
+    val sliderThumbSize = 16.dp
 }

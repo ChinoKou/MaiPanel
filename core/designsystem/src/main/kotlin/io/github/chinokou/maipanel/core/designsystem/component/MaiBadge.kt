@@ -27,7 +27,7 @@ public fun MaiBadge(
         modifier =
             modifier
                 .size(MaiComponentMetrics.badgeSize)
-                .background(color = MaiColor.dangerText, shape = MaiShape.pill)
+                .background(color = MaiColor.primaryAction, shape = MaiShape.pill)
                 .semantics { this.contentDescription = contentDescription },
     )
 }

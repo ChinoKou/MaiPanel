@@ -15,6 +15,18 @@ internal object SettingsTestTags {
     /** 界面语言的选择。 */
     const val LANGUAGE: String = "settings-language"
 
+    /** 主题风格分组的标题。 */
+    const val THEME_STYLE_LABEL: String = "settings-theme-style-label"
+
+    /** 动态色彩开关。 */
+    const val DYNAMIC_COLOR_SWITCH: String = "settings-dynamic-color-switch"
+
+    /** 千禧下动态色彩不可用的说明。 */
+    const val DYNAMIC_COLOR_HINT: String = "settings-dynamic-color-hint"
+
+    /** 高对比度说明。 */
+    const val HIGH_CONTRAST_HINT: String = "settings-high-contrast-hint"
+
     /** 实例管理入口。 */
     const val INSTANCE_ROW: String = "settings-instance"
 

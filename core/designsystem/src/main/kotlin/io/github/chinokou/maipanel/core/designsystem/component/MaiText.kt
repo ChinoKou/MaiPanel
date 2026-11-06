@@ -37,6 +37,15 @@ public enum class MaiTextTone {
 
     /** 危险状态作为文字使用。 */
     DangerText,
+
+    /** 成功状态作为文字使用。 */
+    SuccessText,
+
+    /** 警告状态作为文字使用。 */
+    WarningText,
+
+    /** 信息状态作为文字使用。 */
+    InfoText,
 }
 
 /**
@@ -82,6 +91,9 @@ private fun MaiTextTone.color(): Color =
         MaiTextTone.OnDanger -> MaiColor.onDanger
         MaiTextTone.AccentText -> MaiColor.accentText
         MaiTextTone.DangerText -> MaiColor.dangerText
+        MaiTextTone.SuccessText -> MaiColor.successText
+        MaiTextTone.WarningText -> MaiColor.warningText
+        MaiTextTone.InfoText -> MaiColor.infoText
     }
 
 @MaiPreviews

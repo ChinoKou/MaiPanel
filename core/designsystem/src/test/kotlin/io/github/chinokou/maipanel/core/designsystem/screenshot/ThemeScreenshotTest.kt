@@ -6,6 +6,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
+import io.github.chinokou.maipanel.core.designsystem.theme.MaiThemeStyle
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -42,5 +43,47 @@ class ThemeScreenshotTest {
             }
         }
         composeRule.onRoot().captureRoboImage("theme-font-scale-2.png")
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rCN-w360dp-h800dp-mdpi")
+    fun millenniumThemeLightCompact() {
+        composeRule.setContent { ThemeSpecimen(darkTheme = false, style = MaiThemeStyle.Millennium) }
+        composeRule.onRoot().captureRoboImage("millennium-theme-light-compact.png")
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w840dp-h900dp-mdpi")
+    fun millenniumThemeDarkExpanded() {
+        composeRule.setContent { ThemeSpecimen(darkTheme = true, style = MaiThemeStyle.Millennium) }
+        composeRule.onRoot().captureRoboImage("millennium-theme-dark-expanded.png")
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rCN-w360dp-h800dp-mdpi")
+    fun millenniumThemeFontScale2() {
+        composeRule.setContent {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(2f)) {
+                ThemeSpecimen(darkTheme = false, style = MaiThemeStyle.Millennium)
+            }
+        }
+        composeRule.onRoot().captureRoboImage("millennium-theme-font-scale-2.png")
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rCN-w360dp-h800dp-mdpi")
+    fun millenniumThemeHighContrast() {
+        composeRule.setContent {
+            ThemeSpecimen(darkTheme = false, style = MaiThemeStyle.Millennium, contrast = 0.8f)
+        }
+        composeRule.onRoot().captureRoboImage("millennium-theme-high-contrast.png")
+    }
+
+    /** 动态色彩只在原版生效；千禧使用固定色板。 */
+    @Test
+    @Config(qualifiers = "zh-rCN-w360dp-h800dp-mdpi", sdk = [34])
+    fun originalThemeWithDynamicColor() {
+        composeRule.setContent { ThemeSpecimen(darkTheme = false, dynamicColor = true) }
+        composeRule.onRoot().captureRoboImage("original-theme-dynamic-light.png")
     }
 }

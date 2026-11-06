@@ -15,4 +15,10 @@ internal object MaiTestTags {
     const val CONFIRM_INPUT: String = "mai-confirm-panel-input"
     const val CONFIRM_ACTION: String = "mai-confirm-panel-confirm"
     const val BOTTOM_SHEET_HANDLE: String = "mai-bottom-sheet-handle"
+    const val SWITCH_TRACK: String = "mai-switch-track"
+    const val SIMPLE_PROGRESS: String = "mai-progress"
+    const val NAVIGATION_SUITE: String = "mai-navigation-suite"
+
+    /** 导航条目的标记，按条目标识区分。 */
+    fun navigationEntry(id: String): String = "mai-navigation-entry-$id"
 }

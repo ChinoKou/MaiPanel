@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -17,7 +18,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.chinokou.maipanel.R
 import io.github.chinokou.maipanel.core.common.coroutines.DefaultAppDispatchers
 import io.github.chinokou.maipanel.core.designsystem.theme.MaiTheme
+import io.github.chinokou.maipanel.core.designsystem.theme.MaiThemeStyle
 import io.github.chinokou.maipanel.core.navigation.module.ModuleDescriptor
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -186,6 +189,37 @@ class MainShellTest {
     }
 
     @Test
+    fun millenniumBottomSheetUsesTheHeatGrilleHandle() {
+        render(themeStyle = MaiThemeStyle.Millennium)
+
+        composeRule.onNodeWithText("编辑小组件").performClick()
+        composeRule.waitForIdle()
+
+        val handleDescription: String =
+            composeRule.activity.getString(io.github.chinokou.maipanel.core.designsystem.R.string.mai_bottom_sheet_handle)
+        val handles =
+            composeRule
+                .onAllNodes(hasContentDescription(handleDescription))
+                .fetchSemanticsNodes()
+        assertTrue("导航底部面板应当带散热栅格手柄", handles.isNotEmpty())
+    }
+
+    @Test
+    fun originalBottomSheetUsesTheMaterialHandle() {
+        render(themeStyle = MaiThemeStyle.Original)
+
+        composeRule.onNodeWithText("编辑小组件").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("cards-page").assertIsDisplayed()
+
+        val handleDescription: String =
+            composeRule.activity.getString(io.github.chinokou.maipanel.core.designsystem.R.string.mai_bottom_sheet_handle)
+        composeRule
+            .onAllNodes(hasContentDescription(handleDescription))
+            .assertCountEquals(0)
+    }
+
+    @Test
     fun bottomBarLabelsAreNotShownWithASingleTopLevel() {
         render(navModules = emptyList())
 
@@ -197,9 +231,10 @@ class MainShellTest {
         unverified: Boolean = false,
         navModules: List<ModuleDescriptor> = testNavModules,
         navModulesProvider: () -> List<ModuleDescriptor> = { navModules },
+        themeStyle: MaiThemeStyle = MaiThemeStyle.Original,
     ) {
         composeRule.setContent {
-            MaiTheme(darkTheme = false, dynamicColor = false) {
+            MaiTheme(style = themeStyle, darkTheme = false, dynamicColor = false) {
                 MainShell(
                     profile = testProfile(),
                     sessionId = "session-1",
@@ -209,6 +244,7 @@ class MainShellTest {
                     unverified = unverified,
                     appViewModel = appViewModel,
                     dispatchers = DefaultAppDispatchers,
+                    themeStyle = themeStyle,
                 )
             }
         }

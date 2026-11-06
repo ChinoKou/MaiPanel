@@ -6,6 +6,7 @@ import io.github.chinokou.maipanel.core.contract.compat.CoreCompatibility
 import io.github.chinokou.maipanel.core.data.preferences.AppLockTimeouts
 import io.github.chinokou.maipanel.core.data.preferences.AppPreferences
 import io.github.chinokou.maipanel.core.data.preferences.ThemeMode
+import io.github.chinokou.maipanel.core.data.preferences.ThemeStyle
 import io.github.chinokou.maipanel.core.testing.FakeLocaleController
 import io.github.chinokou.maipanel.core.testing.FakeLockAvailabilityProbe
 import io.github.chinokou.maipanel.core.testing.InMemoryPreferencesStore
@@ -36,6 +37,7 @@ class SettingsViewModelTest {
                     initial =
                         AppPreferences(
                             themeMode = ThemeMode.Dark,
+                            themeStyle = ThemeStyle.Millennium,
                             dynamicColor = false,
                             appLockEnabled = true,
                             appLockTimeout = AppLockTimeouts.thirtySeconds,
@@ -50,6 +52,7 @@ class SettingsViewModelTest {
 
             val state: SettingsUiState = viewModel.state.value
             assertEquals(ThemeMode.Dark, state.themeMode)
+            assertEquals(ThemeStyle.Millennium, state.themeStyle)
             assertEquals(false, state.dynamicColor)
             assertEquals(true, state.appLockEnabled)
             assertEquals(AppLockTimeouts.thirtySeconds, state.appLockTimeout)
@@ -69,6 +72,18 @@ class SettingsViewModelTest {
 
             assertEquals(ThemeMode.Dark, viewModel.state.value.themeMode)
             assertEquals(ThemeMode.Dark, store.preferences.first().themeMode)
+        }
+
+    @Test
+    fun themeStyleIsWrittenToStore() =
+        runTest {
+            val store: InMemoryPreferencesStore = InMemoryPreferencesStore()
+            val viewModel: SettingsViewModel = newViewModel(store = store)
+
+            viewModel.setThemeStyle(ThemeStyle.Millennium)
+
+            assertEquals(ThemeStyle.Millennium, viewModel.state.value.themeStyle)
+            assertEquals(ThemeStyle.Millennium, store.preferences.first().themeStyle)
         }
 
     @Test
