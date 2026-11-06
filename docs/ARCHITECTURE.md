@@ -450,7 +450,7 @@ flowchart LR
 | Store | 内容 | 写入时机 | 备份 |
 |---|---|---|---|
 | `ProfileStore` | 实例档案列表、当前实例 id | 用户编辑实例或切换实例 | 参与 |
-| `PreferencesStore` | 主题、动态色彩、应用锁开关与超时、首页模块与卡片的顺序和可见性、底栏挂载的模块标识 | 用户修改设置 | 参与 |
+| `PreferencesStore` | 主题模式与主题风格、动态色彩、应用锁开关与超时、首页模块与卡片的顺序和可见性、底栏挂载的模块标识 | 用户修改设置 | 参与 |
 | `DraftStore` | 编辑器草稿（§11.6） | 输入停顿、离开页面、应用进入后台；保存成功后删除 | 不参与 |
 | `TransferStore` | 后台传输记录：方向、目标、本机文件位置、ETag、状态与结果 | 状态变化：创建、开始、暂停、失败、完成、取消 | 不参与 |
 
@@ -462,7 +462,7 @@ flowchart LR
 6. TokenVault 数据、草稿、传输记录与全部缓存不参与备份。恢复到新设备后，实例档案还在、凭证不在，会话按"无凭证"进入 `NeedsLogin`。
 7. DataStore 文件的位置由 `app/platform/storage` 提供。
 8. `PreferencesStore` 的文档版本是 3；迁移链把旧版本逐级升级：版本 1 的文件在读取时删除 `pinnedAreaIds` 并升级到 2，版本 2 的文件写入底栏挂载的默认值（麦麦聊天与麦麦日志）并升级到 3。写入一律是当前版本。版本未知或无法解析时按损坏文件处理，界面回到默认设置。
-9. 开发期间未发布的新增字段直接进入当前设置文档模型并取默认值，不新增迁移级；推送前统一调整应用版本与各文档版本常量，只调整一次。现有迁移链保留，不回溯改写。
+9. 开发期间未发布的新增字段直接进入当前设置文档模型并取默认值，不新增迁移级；推送前统一调整应用版本与各文档版本常量，只调整一次。现有迁移链保留，不回溯改写。主题模式与主题风格以字符串保存，读取时归一为枚举；非法取值只让该字段取默认值并记日志，其余字段照常读取，文件内容不改写。
 
 ## 9. 安全边界
 
@@ -527,7 +527,7 @@ flowchart LR
 
 1. 导航使用 Navigation 3。全部 NavKey 定义在 `core:navigation`：根为 `interface Destination : NavKey`，每个能力区域一个子接口，kotlinx.serialization 覆盖整个层级，back stack 在进程重建后恢复。根接口不用 `sealed`：测试源集与后续模块都要实现它，sealed 禁止跨模块继承；具体 NavKey 的类型集合由各计划与工具检查维护。
 2. 每个 feature 以 Hilt multibinding 提供 entry builder，类型是 `core:navigation` 定义的 `EntryInstaller`（`fun interface`，唯一方法接收 `EntryProviderScope<NavKey>`），`:app` 汇总后交给 `NavDisplay`。feature 用 `core:navigation` 的注册函数声明条目与窗格、浮层 metadata，不直接构造 metadata。
-3. 每个顶层目的地有自己的 back stack。顶层清单来自底栏挂载：首页固定最前，挂载的模块按设置顺序排列，一共不超过五个；清单变化时条目随之增删，移除顶层时它的返回记录与保存状态一起消失，重新挂载时从模块入口开始。挂载一个模块时把它从其他顶层的返回记录中移除：同一个 key 不能同时出现在两份返回记录里，`decoratedEntries` 会同时交出起始顶层与当前顶层。保存的当前顶层在下次组合时按清单校验，不在清单中时换回起始顶层（首页）并把结果写回保存值；导航器的 `current` 是当前顶层，`currentEntry` 是当前顶层的最后一项。导航器提供 `goBack`、`canGoBack`、`popToStart` 与 `isTopLevel`，回到顶层根页面不清除保存的导航状态；`navigate` 收到清单中的顶层 key 时转为切换顶层，其余压进当前顶层。页面用 `isTopLevel` 在顶层与普通页面两种形态之间选择是否显示返回。外壳的导航部件围绕同一个内容槽组合，窗口宽度类别变化只更换底栏、侧栏或抽屉与内容内边距，`NavDisplay` 不重建。列表-详情、对话框、底部面板的场景策略在 `core:navigation`；feature 用 `core:navigation` 的 `MaiPanes` 函数生成窗格 metadata，不直接使用自适应导航库。
+3. 每个顶层目的地有自己的 back stack。顶层清单来自底栏挂载：首页固定最前，挂载的模块按设置顺序排列，一共不超过五个；清单变化时条目随之增删，移除顶层时它的返回记录与保存状态一起消失，重新挂载时从模块入口开始。挂载一个模块时把它从其他顶层的返回记录中移除：同一个 key 不能同时出现在两份返回记录里，`decoratedEntries` 会同时交出起始顶层与当前顶层。保存的当前顶层在下次组合时按清单校验，不在清单中时换回起始顶层（首页）并把结果写回保存值；导航器的 `current` 是当前顶层，`currentEntry` 是当前顶层的最后一项。导航器提供 `goBack`、`canGoBack`、`popToStart` 与 `isTopLevel`，回到顶层根页面不清除保存的导航状态；`navigate` 收到清单中的顶层 key 时转为切换顶层，其余压进当前顶层。页面用 `isTopLevel` 在顶层与普通页面两种形态之间选择是否显示返回。外壳的导航部件围绕同一个内容槽组合，窗口宽度类别变化只更换底栏、侧栏或抽屉与内容内边距，`NavDisplay` 不重建。列表-详情、对话框、底部面板的场景策略在 `core:navigation`；feature 用 `core:navigation` 的 `MaiPanes` 函数生成窗格 metadata，不直接使用自适应导航库。导航底部面板的形状、容器色、遮罩与拖拽条由外壳按主题 token 经 `BottomSheetAppearance` 向下提供，`BottomSheetSceneStrategy` 把它交给 `ModalBottomSheet`；页面内的底部面板组件不读取这份外观。
 4. ViewModel 经 ViewModelStore entry decorator 绑定到 NavEntry。
 5. 导航状态以实例档案 id 为 key 保存，切换实例时全部 back stack 重建，同一实例在进程重建后恢复导航位置；entry 级 ViewModel 的存储由会话作用域持有，会话 id 改变时清除，旧会话的状态不会进入新会话；存储由 Activity 级持有者按会话 id 提供，跨 Activity 重建存活。
 
@@ -581,12 +581,12 @@ flowchart LR
 
 ### 11.4 设计系统
 
-1. 设计令牌分六组，由 `MaiThemeTokens` 汇总：`MaiColorTokens`（语义颜色与材质色）、`MaiSpacingTokens`（页面、分组、卡片、字段、列表行与行内间距）、`MaiDepthTokens`（线宽、四档圆角、键帽与浮层厚度、屏幕外沿、阴影高度）、可选的 `MaiTextureTokens`（点阵与网格）、`MaiMotionTokens`（三段时长与曲线）、`MaiFeedbackTokens`（反馈方式与涟漪开关）；排版由 `MaiTypeTokens` 给出九个样式与字体族。访问对象 `MaiColor`、`MaiSpacing`、`MaiShape`、`MaiTypography`、`MaiMotion` 与 `MaiElevation` 只读 `LocalMaiThemeTokens`；控件尺寸 `MaiSize` 是普通对象，控件高度与触摸目标不随主题变化。`core:designsystem` 的 `theme` 包以外的代码与 `core:ui` 不引用 `MaterialTheme` 的三组方案，由架构测试检查。组件的固有几何（状态标签的不透明度、状态标签图标的边长、进度环的直径与线宽、底部面板手柄尺寸、通知角标圆点的直径）集中放在内部常量对象里，随主题变化的颜色、间距、线宽与动效仍取自 token。
-2. 主题支持浅色、深色、Android 12 及以上的动态色彩、品牌色板，以及跟随系统对比度设置的高对比度方案。`MaiTheme` 接收主题风格（`MaiThemeStyle`），按风格构造 token，并向下提供 token、完整的 `MaterialTheme` 方案、`LocalMaiIconSet`、`LocalIndication` 与 `LocalRippleConfiguration`；Material 的配色按风格解析后进入颜色令牌，形状由深度令牌派生，文字样式由排版令牌映射到 Material 的排版角色。动态色彩只在原版风格生效。状态在颜色之外还以图标、文字或形状表达。
-3. 承载面原语 `MaiSurface` 有五种：机壳、面板、屏幕、示波屏、键帽。厚度参与布局：键帽厚度记入控件高度，面板与浮层的厚度作为底部内边距，屏幕的外沿作为四周内边距；底色画在内容之下。点阵与网格纹理由承载面各自绘制，瓦片按密度缓存，相位以窗口原点为基准，相邻承载面的纹理连续。可点击承载面驱动按压状态，厚度与位移按短时长令牌做动画，并在原版使用 Material 涟漪、在千禧使用方头焦点轮廓。
+1. 设计令牌分六组，由 `MaiThemeTokens` 汇总：`MaiColorTokens`（语义颜色与材质色）、`MaiSpacingTokens`（页面、分组、卡片、字段、列表行与行内间距）、`MaiDepthTokens`（线宽、四档圆角、键帽与浮层厚度、屏幕外沿、阴影高度）、可选的 `MaiTextureTokens`（点阵与网格）、`MaiMotionTokens`（三段时长与曲线）、`MaiFeedbackTokens`（反馈方式与涟漪开关）；排版由 `MaiTypeTokens` 给出九个样式与字体族。访问对象 `MaiColor`、`MaiSpacing`、`MaiShape`、`MaiTypography`、`MaiMotion` 与 `MaiElevation` 只读 `LocalMaiThemeTokens`；控件尺寸 `MaiSize` 是普通对象，控件高度与触摸目标不随主题变化。`core:designsystem` 的 `theme` 包以外的代码与 `core:ui` 不引用 `MaterialTheme` 的三组方案，由架构测试检查。组件的固有几何（状态标签图标的边长、进度环的直径与线宽、导航键帽与容器内边距、开关轨道与滑块、分段进度的色段、滑块轨道、底部面板的散热栅格、通知角标圆点的直径）集中放在内部常量对象里，随主题变化的颜色、间距、线宽与动效仍取自 token。
+2. 主题支持浅色、深色、Android 12 及以上的动态色彩、品牌色板，以及跟随系统对比度设置的高对比度方案。`MaiTheme` 接收主题风格（`MaiThemeStyle`），按风格构造 token，并向下提供 token、完整的 `MaterialTheme` 方案、`LocalMaiIconSet`、`LocalIndication` 与 `LocalRippleConfiguration`；Material 的配色按风格解析后进入颜色令牌，形状由深度令牌派生，文字样式由排版令牌映射到 Material 的排版角色。动态色彩只在原版风格生效；千禧使用固定色板、无涟漪与方头焦点轮廓。主题风格切换立即生效，只更换 token 与 Material 方案，不重建内容子树，也不做整树交叉淡入。正文、次要文字、危险文字、强调文字与状态文字对机壳、面板与屏幕三种承载面达到 4.5:1；焦点轮廓与状态图标达到 3:1，系统对比度加强时只调整对比度相关角色。状态在颜色之外还以图标、文字或形状表达。
+3. 承载面原语 `MaiSurface` 有五种：机壳、面板、屏幕、示波屏、键帽。页面根（`MaiScaffold` 与首页模板）是机壳，卡片、浮层与导航部件是面板，输入类控件是屏幕，可点击控件是键帽。厚度参与布局：键帽厚度记入控件高度，面板与浮层的厚度作为底部内边距，屏幕的外沿与内容内边距作为四周留白；底色画在内容之下。点阵与网格纹理各有暗、亮两层，由承载面各自绘制，瓦片按密度与颜色缓存，相位以窗口原点为基准，相邻承载面的纹理连续；亮层圆点在格角，瓦片四边的圆点按边界复制。可点击承载面驱动按压状态，厚度与位移按短时长令牌做动画，并在原版使用 Material 涟漪、在千禧使用方头焦点轮廓；残留的 Material3 组件拿不到主题反馈时，调用方用 `Modifier.maiFocusRing()` 补绘。
 4. 图标以 `core:common` 的 `MaiIconRef` 表示。源文件在 `core/designsystem/src/main/icons/`，是 24×24 视口、只含 `path` 元素的 SVG，来自 Lucide（ISC 许可），文件头注释写明上游文件与授权。`:tools:gen-icons` 读取源文件生成 `MaiIconsGenerated.kt`：`Round` 与 `Square` 两套变体，生成物带内容校验值，禁止手改。`MaiIconSet` 按标识给出矢量，`LocalMaiIconSet` 由主题提供，`MaiIcon` 从图标集取图；缺标识就地抛出。新增图标按同一流程加源文件与标识。
-5. 随包字体两款：Departure Mono（像素拉丁）与 JetBrains Mono Medium（等宽），都是 OFL 授权，放在 `res/font`；`MaiFonts.pixelLatin` 与 `MaiFonts.mono` 给出字体族。像素字体的字号按最终像素取整，行高随字号；中文不指定字体族，由系统字体回退。字体与图标的授权文本在 `assets/licenses/`，条目由 `core:designsystem` 的 `legal` 包提供，关于页据此显示。
-6. `Mai*` 组件对 Material3 做项目级封装，按类别有框架与导航（`MaiScaffold`、`MaiTopBar`、`MaiNavigation`）、容器（`MaiCard`、`MaiSection`、`MaiStatusPill`、`MaiBadge`）、输入（`MaiTextField`、`MaiNumberField`、`MaiSecretField`、`MaiSelectField`）、浮层（`MaiBottomSheet`、`MaiDialog`、`MaiConfirmPanel`）、列表与状态（`MaiListRow`、`MaiFilterBar`、`MaiEmptyState`、`MaiErrorState`、`MaiLoadingState`、`MaiProgress`）、文字与图标（`MaiText`、`MaiIcon`、`MaiIcons`）、承载面（`MaiSurface`）。输入类的载体是自绘的屏幕材质，对话框用面板材质；每个组件提供语义属性、最小触摸尺寸与预览样本。
+5. 随包字体两款：Departure Mono（像素拉丁）与 JetBrains Mono Medium（等宽），都是 OFL 授权，放在 `res/font`；`MaiFonts.pixelLatin` 与 `MaiFonts.mono` 给出字体族。像素字体只用于展示文字（`display`、`title` 与底栏标签以外的展示场景），按钮、导航与正文使用系统无衬线；像素字体的字号按最终像素取整，行高随字号，字号放大时不重复乘缩放比例；中文不指定字体族，由系统字体回退。字体与图标的授权文本在 `assets/licenses/`，条目由 `core:designsystem` 的 `legal` 包提供，关于页据此显示。
+6. `Mai*` 组件对 Material3 做项目级封装，按类别有框架与导航（`MaiScaffold`、`MaiTopBar`、`MaiNavigationSuite`、`MaiNavigationEntry`）、容器（`MaiCard`、`MaiSection`、`MaiStatusPill`、`MaiBadge`）、输入（`MaiTextField`、`MaiNumberField`、`MaiSecretField`、`MaiSelectField`）、浮层（`MaiBottomSheet`、`MaiDialog`、`MaiConfirmPanel`、`MaiSheetHeatGrille`）、列表与状态（`MaiListRow`、`MaiFilterBar`、`MaiEmptyState`、`MaiErrorState`、`MaiLoadingState`、`MaiProgress`）、文字与图标（`MaiText`、`MaiIcon`、`MaiIcons`）、承载面（`MaiSurface`）。按钮、开关、筛选芯片、进度与导航条目自绘，形状与厚度取 token；输入类的载体是自绘的屏幕材质，对话框与导航底部面板用面板材质；每个组件提供语义属性、最小触摸尺寸与预览样本。
 7. 页面转场用设计令牌的时长：顶层目的地之间切换用中等时长，进入能力区域内部与其余跳转用长时长；转场是淡入淡出，过渡期间两个场景同时组合。
 8. feature 的界面元素只来自设计令牌、`Mai*` 组件、`core:ui` 与 `core:form`（R10），不写字面颜色与尺寸。
 
@@ -672,12 +672,12 @@ flowchart LR
 2. 时间、数量与文件大小使用本地化格式。
 3. 触摸目标不小于 48dp；纯图标控件有内容描述；自定义控件提供 role、stateDescription 与可执行动作。首页应用区的顺序在"全部应用"页用上移、下移按钮调整，首页显示用开关调整；小组件的顺序与显示在"编辑小组件"面板用上移、下移、添加与移除按钮调整，不依赖拖动手势。触摸目标只由 `MaiSize.touchTarget` 定义一次，组件经 `heightIn(min = ...)` 与 `minimumInteractiveComponentSize()` 取用。
 4. 动态错误、保存结果与连接状态以 live region 播报；颜色之外另有文字、图标或形状表达。
-5. 字号放大到 2.0 时不遮挡主要操作、不截断内容；图谱、图表、日志与复杂编辑器提供可读的替代视图。
+5. 字号放大到 2.0 时不遮挡主要操作、不截断内容；像素字体的最终像素按字号取整、行高随字号，中英混排由系统字体回退；正文、次要文字、危险文字、强调文字与状态文字对三种承载面达到 4.5:1，焦点轮廓与状态图标达到 3:1，系统高对比度开启时相关角色加强且材质色不变。图谱、图表、日志与复杂编辑器提供可读的替代视图。
 
 ### 11.10 预览与界面验证
 
-1. 每个公共组件与页面的预览覆盖：浅色、深色与动态色彩；compact、medium、expanded 宽度；中文、英文与长文本；字号放大；状态容器的全部状态；大数据量、无数据与极端错误文案。
-2. 截图测试从该矩阵中选取组合录制基线（§13）。
+1. 每个公共组件与页面的预览覆盖：原版与千禧两种主题风格、浅色、深色与动态色彩；compact、medium、expanded 宽度；中文、英文与长文本；字号放大；状态容器的全部状态；大数据量、无数据与极端错误文案。
+2. 截图测试从该矩阵中选取组合录制基线（§13）：主题风格、明暗、宽度、字号与语言是矩阵的列。
 
 ## 12. 平台适配
 
@@ -721,7 +721,7 @@ flowchart LR
    - `StreamEndpoint` 与 `TransferEndpoint`：执行前需要写操作，或会让服务端调用外部服务（代码仓库、模型提供商），不在 `liveTest` 中执行，由单元测试以 `FakeMaiBotServer` 与 fixtures 覆盖。
 
    按上述条件没有执行的声明（参数无法取得、会改变实例状态或会调用外部服务），在测试报告中列为未覆盖。
-4. 截图基线只在有意修改界面时重新录制，录制与比对用同一套测试代码。当前基线在 compact、medium、expanded 三种宽度与中英两种语言下共 103 张。录制后逐张打开核对画面；视觉核对只提供参考，界面是否可读、可用以用户体验结果为准，数量、尺寸与哈希不构成完成证据。
+4. 截图基线只在有意修改界面时重新录制，录制与比对用同一套测试代码。当前基线在 compact、medium、expanded 三种宽度、中英两种语言、原版与千禧两种主题风格下共 138 张。录制后逐张打开核对画面；视觉核对只提供参考，界面是否可读、可用以用户体验结果为准，数量、尺寸与哈希不构成完成证据。
 5. 运行时依赖清单由 `:app` 的 `generateRuntimeLibraries<变体>` 任务从各变体的运行时类路径生成到 `app/build/generated/runtimeLibraries/<变体>/assets/licenses/runtime-libraries.txt`，每个外部构件一行、只写 `group:name`、按字母排序；生成目录经 AGP 的 generated assets 进入打包，不写入源码树。许可文本每种许可一份放在 `feature/settings/src/main/assets/licenses/`；`:app` 的单元测试读取 debug 任务的输出，检查清单格式、每个构件都有映射、被引用的文本非空。
 6. 性能预算在 Baseline Profile 与 Macrobenchmark 就位之后作为发布质量检查，不阻塞契约施工。
 7. 发布质量检查要求契约覆盖测试报告的 `Pending` 端点数为零。
