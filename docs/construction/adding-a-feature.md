@@ -128,7 +128,7 @@ object MemoryModule {
 }
 ```
 
-`ModuleDescriptor` 的 `id` 是稳定标识，首页用它保存模块顺序与隐藏状态；修改 `id` 等于让用户的首页设置失效。`title` 用于"全部模块"页，`shortTitle` 用于首页格子，两者都要在两份语言资源中存在。`defaultHomeVisible = false` 表示模块默认只在"全部模块"页出现，用户显式打开后记入已保存的首页顺序；`mountable = false` 表示模块不能加入底栏（底栏挂载在 17 接入）。图标写 `MaiIcons.Domain.memory`；关键词是字符串数组资源。首页布局仓库构造时校验全部模块与卡片的标识、标题资源与卡片默认顺序，重复或缺失直接失败。
+`ModuleDescriptor` 的 `id` 是稳定标识，首页用它保存模块顺序与隐藏状态；修改 `id` 等于让用户的首页设置失效。`title` 用于"全部模块"页，`shortTitle` 用于首页格子与底栏，两者都要在两份语言资源中存在。`defaultHomeVisible = false` 表示模块默认只在"全部模块"页出现，用户显式打开后记入已保存的首页顺序；`mountable = false` 表示模块不能加入底栏（例如没有独立页面的能力区域）。可挂载的模块在"全部模块"页的"首页底部栏"段加入或移出底栏，挂载后它的入口就是顶层目的地，页面用 `MaiNavigator.isTopLevel` 判断是否显示返回。图标写 `MaiIcons.Domain.memory`；关键词是字符串数组资源。首页布局仓库构造时校验全部模块与卡片的标识、标题资源与卡片默认顺序，重复或缺失直接失败。
 
 提供给首页的卡片同样用 multibinding：`HomeCard` 的 `id` 是稳定标识，`defaultOrder` 决定默认顺序且不能重复，`defaultSpan` 决定占两列（`HomeCardSpan.Full`）或占一列（`HomeCardSpan.Half`），内容是 composable。卡片内容与其他页面一样只用设计令牌与 `Mai*` 组件：
 

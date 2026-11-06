@@ -96,7 +96,7 @@ Gradle 模块与目录一一对应：模块路径 `:a:b` 对应目录 `a/b/`，�
   - `common/`、`contract/`、`security/`、`network/`、`data/`、`session/`：JVM 模块
   - `designsystem/`、`ui/`、`form/`、`navigation/`：Android 模块
   - `testing/`：测试替身与 fixtures
-- `feature/`：`connection/`、`home/`、`statistics/`、`config/`、`plugins/`、`resources/`、`memory/`、`chat/`、`agent/`、`monitor/`、`transfer/`、`system/`、`expert/`、`settings/`
+- `feature/`：`connection/`、`home/`、`statistics/`、`config/`、`plugins/`、`resources/`、`memory/`、`chat/`、`journal/`、`agent/`、`monitor/`、`transfer/`、`system/`、`expert/`、`settings/`
 - `tools/gen-endpoints/`：`:tools:gen-endpoints`
 - `tools/gen-icons/`：`:tools:gen-icons`
 - `benchmark/`：`:benchmark`
@@ -422,10 +422,12 @@ flowchart LR
 |---|---|---|
 | `system` | 连接建立时下发 `ready` | `core:network`（连接就绪判定） |
 | `chat` | `call`：打开与关闭会话、发送消息、修改昵称；事件推送 | `feature:chat` |
-| `logs` | 订阅：快照 + 日志条目 | `feature:monitor` |
+| `logs` | 订阅：快照 + 日志条目 | `feature:journal` |
 | `plugin_progress` | 订阅：安装与更新进度 | `feature:plugins` |
 | `plugin_runtime` | 订阅：插件装载状态变更信号 | `feature:plugins`（刷新运行时信息与扩展页面注册表） |
 | `maisaka_monitor` | 订阅 + `call`（历史加载），增量编码 | `feature:monitor` |
+
+监控页保留运行过程视图（推理过程与回放、推理监控），日志页展示原始输出（实时日志、筛选与跟随）。
 
 ### 7.3 插件扩展
 
@@ -448,7 +450,7 @@ flowchart LR
 | Store | 内容 | 写入时机 | 备份 |
 |---|---|---|---|
 | `ProfileStore` | 实例档案列表、当前实例 id | 用户编辑实例或切换实例 | 参与 |
-| `PreferencesStore` | 主题、动态色彩、应用锁开关与超时、首页模块与卡片的顺序和可见性 | 用户修改设置 | 参与 |
+| `PreferencesStore` | 主题、动态色彩、应用锁开关与超时、首页模块与卡片的顺序和可见性、底栏挂载的模块标识 | 用户修改设置 | 参与 |
 | `DraftStore` | 编辑器草稿（§11.6） | 输入停顿、离开页面、应用进入后台；保存成功后删除 | 不参与 |
 | `TransferStore` | 后台传输记录：方向、目标、本机文件位置、ETag、状态与结果 | 状态变化：创建、开始、暂停、失败、完成、取消 | 不参与 |
 
@@ -459,7 +461,7 @@ flowchart LR
 5. 草稿按实例 id 与编辑目标区分：同一实例的同一个目标至多一份草稿，值为修改过的字段路径与提交形态；首次配置的编辑目标是 `setup/bot`、`setup/personality` 与 `setup/models`。
 6. TokenVault 数据、草稿、传输记录与全部缓存不参与备份。恢复到新设备后，实例档案还在、凭证不在，会话按"无凭证"进入 `NeedsLogin`。
 7. DataStore 文件的位置由 `app/platform/storage` 提供。
-8. `PreferencesStore` 的文档版本是 2；版本 1 的文件在读取时由迁移函数删除 `pinnedAreaIds` 并升级，写入一律是当前版本。版本未知或无法解析时按损坏文件处理，界面回到默认设置。
+8. `PreferencesStore` 的文档版本是 3；迁移链把旧版本逐级升级：版本 1 的文件在读取时删除 `pinnedAreaIds` 并升级到 2，版本 2 的文件写入底栏挂载的默认值（麦麦聊天与麦麦日志）并升级到 3。写入一律是当前版本。版本未知或无法解析时按损坏文件处理，界面回到默认设置。
 
 ## 9. 安全边界
 
@@ -491,18 +493,21 @@ flowchart LR
 
 ### 10.2 主界面与模块目录
 
-顶层目的地只有一个：首页（`feature:home`）。设置、通知、"全部模块"与模块页面都压进同一个顶层的 back stack，页面顶部提供返回；顶层的根页面没有系统返回。首页自己提供设置入口、全局搜索入口与通知入口，通知入口带未读角标。
+顶层目的地是首页与底栏挂载的模块：首页（`feature:home`）固定在最前，挂载的模块按设置顺序排在后面，一共不超过五个。设置、通知、未挂载的模块页与其余普通页面都压进当前顶层的 back stack，页面顶部提供返回；顶层的根页面没有系统返回。首页自己提供设置入口、全局搜索入口与通知入口，通知入口带未读角标。
 
 首页的顶部行（设置、搜索、通知）在网格之外；实例行、模块格子与卡片放在同一个 `LazyVerticalGrid` 里，随该网格滚动；内容区在宽窗口居中，最宽 840dp。可见模块数不超过"列数乘二减一"，列数按窗口宽度与字号缩放（宽度不小于 360dp 且字号缩放不超过 1.3 时 5 列，否则 4 列）。列数装不下的模块在"全部模块"页标为"未显示在首页"，"更多"格打开该页。
 
-模块由各 feature 以 Hilt multibinding 提供的 `ModuleDescriptor` 描述（稳定标识、分组、标题、简称、图标、搜索关键词、入口 NavKey、默认首页可见、是否可挂载）。字段只使用 Compose 与资源类型：图标是 `core:common` 的 `MaiIconRef`，标题与简称是字符串资源 id，关键词是字符串数组资源 id；feature 从 `core:designsystem` 的 `MaiIcons` 取得 `MaiIconRef`，`core:navigation` 因此不依赖 `core:designsystem`。首页按本地化标题在分组内排序，未登记的标识在显示时忽略、在写入设置时清除，重复标识或缺少资源的注册表在首页布局仓库构造时失败。默认不显示在首页的模块保持隐藏，直到它的标识出现在已保存的首页顺序中。插件扩展页面的动态条目属于后续计划，应用外壳用统一的插件图标显示。
+模块由各 feature 以 Hilt multibinding 提供的 `ModuleDescriptor` 描述（稳定标识、分组、标题、简称、图标、搜索关键词、入口 NavKey、默认首页可见、是否可挂载）。字段只使用 Compose 与资源类型：图标是 `core:common` 的 `MaiIconRef`，标题与简称是字符串资源 id，关键词是字符串数组资源 id；feature 从 `core:designsystem` 的 `MaiIcons` 取得 `MaiIconRef`，`core:navigation` 因此不依赖 `core:designsystem`。首页自身的标识、标题、简称与图标定义在 `core:navigation` 的 `HomeModule`，外壳与 `feature:home` 共用一份。首页按本地化标题在分组内排序，未登记的标识在显示时忽略、在写入设置时清除，重复标识或缺少资源的注册表在首页布局仓库构造时失败。默认不显示在首页的模块保持隐藏，直到它的标识出现在已保存的首页顺序中。插件扩展页面的动态条目属于后续计划，应用外壳用统一的插件图标显示。
+
+底栏挂载的模块标识保存在应用设置里，顺序即底栏顺序；读取时丢弃未登记、不可挂载、重复与超过四项的标识，写入时清除。挂载与卸载在"全部模块"页的"首页底部栏"段完成：挂载后模块成为顶层，卸载后仍在其他顶层返回记录中的页面作为普通页面保留。外壳按窗口宽度选择导航形态：compact 是底栏、medium 是侧栏，条目由首页与挂载模块组成，标签取简称、单行显示并省略；expanded 是抽屉，先列顶层条目，再按分组列出全部模块，末尾是"全部模块"入口。选中状态在底栏与侧栏按当前顶层表达，抽屉里挂载的模块同样按当前顶层高亮，未挂载的模块按当前顶层的最后一项高亮。
 
 首页卡片同样以 Hilt multibinding 提供：每张卡片有稳定标识、标题、默认顺序与默认跨度（占两列或占一列），内容由提供方的 composable 渲染。首页的模块格子与卡片都支持长按进入编辑：编辑态里拖动抓手排序，或用无障碍动作上移、下移、隐藏；完成写入设置，取消丢弃草稿。卡片还可以在"全部模块"页直接调整顺序与可见性。
 
 | 分组 | 能力区域 | 主要页面 |
 |---|---|---|
 | 运行 | `feature:system` | 运行状态、重启与重载配置、自更新与更新历史、本地缓存清理、AI 文档搜索 |
-| 运行 | `feature:monitor` | 实时日志、推理过程与回放、推理监控 |
+| 运行 | `feature:monitor` | 推理过程与回放、推理监控 |
+| 运行 | `feature:journal` | 实时日志、筛选与跟随 |
 | 运行 | `feature:statistics` | 统计看板、详细统计、模型用量、任务用量 |
 | 配置 | `feature:config` | Bot 配置、Bot 账号、模型提供商与模型、任务模型分配、模型配置版本、提示词与版本、适配器配置文件、MCP 状态 |
 | 扩展 | `feature:plugins` | 已安装插件、插件市场、安装更新卸载与进度、插件配置、运行时组件与命令、适配器管理、市场来源、扩展页面 |
@@ -513,15 +518,15 @@ flowchart LR
 | 交互 | `feature:agent` | Agent 对话、远程电脑桌面 |
 | 工具 | `feature:expert` | 端点目录、原始请求、实时域控制台 |
 
-"全部模块"页有四个分段：首页抽屉（编辑首页、容量提示、保存与取消草稿）、首页卡片（开关与顺序）、首页底部栏（占位）、全部模块（按分组列出，标出没有显示在首页的模块）。
+"全部模块"页有四个分段：首页抽屉（编辑首页、容量提示、保存与取消草稿）、首页卡片（开关与顺序）、首页底部栏（挂载、移出与排序）、全部模块（按分组列出，标出没有显示在首页的模块）。
 
-`feature:home` 提供首页、"全部模块"页、通知列表与通知详情，以及实例状态、版本兼容、公告与更新提示四张卡片；更新提示的确认是不可撤销的写入，确认前需要风险确认。`feature:settings` 提供主题与动态色彩、语言、应用锁、实例管理入口、"全部模块"入口，以及"关于"（应用版本与支持的 Core 版本范围）与开源许可（运行时库、字体与图标）。`feature:connection` 提供实例列表与编辑、实例切换、登录、首次配置向导、访问令牌管理与本地网络授权引导。
+`feature:home` 提供首页、"全部模块"页、通知列表与通知详情，以及实例状态、版本兼容、公告与更新提示四张卡片；更新提示的确认是不可撤销的写入，确认前需要风险确认。`feature:settings` 提供主题与动态色彩、语言、应用锁、实例管理入口、"全部模块"入口，以及"关于"（应用版本与支持的 Core 版本范围）与开源许可（运行时库、字体与图标）。`feature:connection` 提供实例列表与编辑、实例切换、登录、首次配置向导、访问令牌管理与本地网络授权引导。`feature:chat` 提供本地聊天室与聊天流管理，`feature:journal` 提供实时日志、筛选与跟随。
 
 ### 10.3 导航实现
 
 1. 导航使用 Navigation 3。全部 NavKey 定义在 `core:navigation`：根为 `interface Destination : NavKey`，每个能力区域一个子接口，kotlinx.serialization 覆盖整个层级，back stack 在进程重建后恢复。根接口不用 `sealed`：测试源集与后续模块都要实现它，sealed 禁止跨模块继承；具体 NavKey 的类型集合由各计划与工具检查维护。
 2. 每个 feature 以 Hilt multibinding 提供 entry builder，类型是 `core:navigation` 定义的 `EntryInstaller`（`fun interface`，唯一方法接收 `EntryProviderScope<NavKey>`），`:app` 汇总后交给 `NavDisplay`。feature 用 `core:navigation` 的注册函数声明条目与窗格、浮层 metadata，不直接构造 metadata。
-3. 每个顶层目的地有自己的 back stack。顶层清单目前只有首页一项，后续计划加入更多顶层；保存的当前顶层在下次组合时按清单校验，不在清单中时换回起始顶层并把结果写回保存值。导航器提供 `goBack`、`canGoBack` 与 `popToStart`，回到顶层根页面不清除保存的导航状态。列表-详情、对话框、底部面板的场景策略在 `core:navigation`；feature 用 `core:navigation` 的 `MaiPanes` 函数生成窗格 metadata，不直接使用自适应导航库。
+3. 每个顶层目的地有自己的 back stack。顶层清单来自底栏挂载：首页固定最前，挂载的模块按设置顺序排列，一共不超过五个；清单变化时条目随之增删，移除顶层时它的返回记录与保存状态一起消失，重新挂载时从模块入口开始。挂载一个模块时把它从其他顶层的返回记录中移除：同一个 key 不能同时出现在两份返回记录里，`decoratedEntries` 会同时交出起始顶层与当前顶层。保存的当前顶层在下次组合时按清单校验，不在清单中时换回起始顶层（首页）并把结果写回保存值；导航器的 `current` 是当前顶层，`currentEntry` 是当前顶层的最后一项。导航器提供 `goBack`、`canGoBack`、`popToStart` 与 `isTopLevel`，回到顶层根页面不清除保存的导航状态；`navigate` 收到清单中的顶层 key 时转为切换顶层，其余压进当前顶层。页面用 `isTopLevel` 在顶层与普通页面两种形态之间选择是否显示返回。外壳的导航部件围绕同一个内容槽组合，窗口宽度类别变化只更换底栏、侧栏或抽屉与内容内边距，`NavDisplay` 不重建。列表-详情、对话框、底部面板的场景策略在 `core:navigation`；feature 用 `core:navigation` 的 `MaiPanes` 函数生成窗格 metadata，不直接使用自适应导航库。
 4. ViewModel 经 ViewModelStore entry decorator 绑定到 NavEntry。
 5. 导航状态以实例档案 id 为 key 保存，切换实例时全部 back stack 重建，同一实例在进程重建后恢复导航位置；entry 级 ViewModel 的存储由会话作用域持有，会话 id 改变时清除，旧会话的状态不会进入新会话；存储由 Activity 级持有者按会话 id 提供，跨 Activity 重建存活。
 
@@ -555,7 +560,7 @@ flowchart LR
 | Collection | 筛选排序栏、分页列表、选择与批量操作、空状态；顶部可带返回 | 与 Detail 组成列表-详情 | 全部模块、通知、人物、表达方式、黑话、表情包库、已安装插件、插件市场、文件管理、聊天流、记忆记录、导入任务 |
 | Detail | 对象摘要、分组内容、主要操作 | 作为详情窗格 | 插件详情、人物详情、聊天流详情、Episode |
 | Editor | 字段或文本编辑、草稿、与服务端基线的差异、保存状态 | 编辑区与差异或预览并排 | Bot 配置、模型配置、提示词、插件配置、记忆配置、适配器配置文件 |
-| Monitor | 实时流、过滤器、暂停与跟随、条目详情 | 流与详情并排 | 实时日志、推理监控、插件安装进度 |
+| Monitor | 实时流、过滤器、暂停与跟随、条目详情 | 流与详情并排 | 麦麦日志、推理监控、插件安装进度 |
 | Workspace | 列表、编辑器、预览或详情的多窗格组合 | 两栏或三栏，compact 时逐级收起 | 本地聊天室、Agent 对话、远程电脑桌面、记忆图谱、检索调优、专家模式 |
 
 1. 每个页面有一个主要操作，放在底部可达区域或固定操作栏；次要操作进入上下文菜单或详情窗格。
@@ -564,7 +569,8 @@ flowchart LR
 4. 底部面板有半展开与全展开两种状态，切换时不丢失选择。
 5. 重要操作不只通过滑动手势提供。
 6. 首页模板的网格容量与卡片跨度：可见模块数不超过列数乘二减一，卡片占两列或一列；隐藏与排序结果写入应用设置，编辑态之外不写设置。
-7. Collection 模板作为普通页面时顶部提供返回，作为顶层页面时不显示返回。
+7. Collection 与 Monitor 模板作为普通页面时顶部提供返回，作为顶层页面时不显示返回。
+8. Workspace 模板的 compact 宽度一次显示一个窗格，初始窗格由调用方给出（默认是列表），用顶部的窗格切换按钮逐级进入。
 
 ### 11.3 自适应布局
 
@@ -713,7 +719,7 @@ flowchart LR
    - `StreamEndpoint` 与 `TransferEndpoint`：执行前需要写操作，或会让服务端调用外部服务（代码仓库、模型提供商），不在 `liveTest` 中执行，由单元测试以 `FakeMaiBotServer` 与 fixtures 覆盖。
 
    按上述条件没有执行的声明（参数无法取得、会改变实例状态或会调用外部服务），在测试报告中列为未覆盖。
-4. 截图基线只在有意修改界面时重新录制，录制与比对用同一套测试代码。当前基线在 compact、medium、expanded 三种宽度与中英两种语言下共 93 张。
+4. 截图基线只在有意修改界面时重新录制，录制与比对用同一套测试代码。当前基线在 compact、medium、expanded 三种宽度与中英两种语言下共 101 张。
 5. 运行时依赖清单由 `:app` 的 `generateRuntimeLibraries<变体>` 任务从各变体的运行时类路径生成到 `app/build/generated/runtimeLibraries/<变体>/assets/licenses/runtime-libraries.txt`，每个外部构件一行、只写 `group:name`、按字母排序；生成目录经 AGP 的 generated assets 进入打包，不写入源码树。许可文本每种许可一份放在 `feature/settings/src/main/assets/licenses/`；`:app` 的单元测试读取 debug 任务的输出，检查清单格式、每个构件都有映射、被引用的文本非空。
 6. 性能预算在 Baseline Profile 与 Macrobenchmark 就位之后作为发布质量检查，不阻塞契约施工。
 7. 发布质量检查要求契约覆盖测试报告的 `Pending` 端点数为零。
