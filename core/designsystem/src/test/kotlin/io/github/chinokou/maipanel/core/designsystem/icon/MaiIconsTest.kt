@@ -33,7 +33,6 @@ class MaiIconsTest {
             MaiIcons.Action.sort to "sort",
             MaiIcons.Action.notifications to "bell",
             MaiIcons.Action.more to "more",
-            MaiIcons.Action.drag to "drag",
             MaiIcons.Status.success to "check",
             MaiIcons.Status.warning to "warning",
             MaiIcons.Status.error to "error",
@@ -44,6 +43,7 @@ class MaiIconsTest {
             MaiIcons.Domain.memory to "memory",
             MaiIcons.Domain.plugins to "plugins",
             MaiIcons.Domain.monitor to "monitor",
+            MaiIcons.Domain.journal to "journal",
             MaiIcons.Domain.statistics to "stats",
             MaiIcons.Domain.expert to "expert",
         )

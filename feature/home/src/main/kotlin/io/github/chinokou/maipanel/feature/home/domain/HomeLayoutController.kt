@@ -4,7 +4,6 @@ import io.github.chinokou.maipanel.core.data.preferences.AppPreferences
 import io.github.chinokou.maipanel.core.navigation.module.ModuleDescriptor
 import io.github.chinokou.maipanel.core.navigation.module.resolveNavModules
 import io.github.chinokou.maipanel.core.ui.home.HomeCard
-import io.github.chinokou.maipanel.core.ui.home.homeModuleCapacity
 import java.text.Collator
 import java.util.Locale
 
@@ -24,14 +23,7 @@ internal data class HomeLayout(
     val cards: List<HomeCard>,
     val hiddenCards: List<HomeCard>,
     val navModuleIds: List<String>,
-) {
-    /**
-     * 按列数截取后的抽屉模块。
-     *
-     * @param columns 网格列数。
-     */
-    fun visibleModules(columns: Int): List<ModuleDescriptor> = drawerModules.take(homeModuleCapacity(columns))
-}
+)
 
 /**
  * 首页布局的纯计算（docs/ARCHITECTURE.md §11.2、§10.2）。
@@ -122,28 +114,6 @@ internal class HomeLayoutController(
             hiddenCardIds = layout.hiddenCards.map { card -> card.id }.toSet(),
             navModuleIds = layout.navModuleIds,
         )
-
-    /**
-     * 交换顺序中的两项；越界时返回原列表。
-     *
-     * @param ids 顺序。
-     * @param from 起始下标。
-     * @param to 目标下标。
-     */
-    fun <T> move(
-        items: List<T>,
-        from: Int,
-        to: Int,
-    ): List<T> {
-        if (from !in items.indices || to !in items.indices || from == to) {
-            return items
-        }
-        return items.toMutableList().apply {
-            val moving: T = this[from]
-            removeAt(from)
-            add(to, moving)
-        }
-    }
 
     private fun <T> applySavedOrder(
         savedIds: List<String>,

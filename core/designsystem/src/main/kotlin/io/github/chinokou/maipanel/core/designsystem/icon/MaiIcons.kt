@@ -67,9 +67,6 @@ public object MaiIcons {
 
         /** 更多内容。 */
         public val more: MaiIconRef = MaiIconRef("more")
-
-        /** 拖动排序的抓手。 */
-        public val drag: MaiIconRef = MaiIconRef("drag")
     }
 
     /** 状态：与文字一起表达结果，颜色之外另有图标。 */

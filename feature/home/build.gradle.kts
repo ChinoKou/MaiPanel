@@ -5,8 +5,6 @@ plugins {
 dependencies {
     // Route 以 repeatOnLifecycle 收集状态轮询（docs/ARCHITECTURE.md §11.6 第 1 条）。
     implementation(libs.androidx.lifecycle.runtime.ktx)
-    // 界面测试用官方 TestLifecycleOwner 驱动生命周期，测试替身不自建。
-    testImplementation(libs.androidx.lifecycle.runtime.testing)
 }
 
 @OptIn(com.github.takahirom.roborazzi.ExperimentalRoborazziApi::class)

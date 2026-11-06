@@ -19,6 +19,9 @@ internal object MaiTestTags {
     const val SIMPLE_PROGRESS: String = "mai-progress"
     const val NAVIGATION_SUITE: String = "mai-navigation-suite"
 
+    /** 下拉选择的菜单项，按选项标识区分。 */
+    fun selectOption(id: String): String = "mai-select-field-option-$id"
+
     /** 导航条目的标记，按条目标识区分。 */
     fun navigationEntry(id: String): String = "mai-navigation-entry-$id"
 }

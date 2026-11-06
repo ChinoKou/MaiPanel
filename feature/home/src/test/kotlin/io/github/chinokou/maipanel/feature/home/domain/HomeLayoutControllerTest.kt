@@ -12,7 +12,7 @@ import java.util.Locale
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** 首页布局的纯计算（docs/ARCHITECTURE.md §11.2）。 */
+/** 首页布局的纯计算与顺序移动辅助函数（docs/ARCHITECTURE.md §11.2）。 */
 class HomeLayoutControllerTest {
     private val titles: Map<String, String> =
         mapOf(
@@ -103,14 +103,14 @@ class HomeLayoutControllerTest {
     }
 
     @Test
-    fun visibleModulesAreTruncatedByColumnCapacity() {
+    fun drawerModulesKeepEveryVisibleModuleForTheCardToTruncate() {
         val modules: List<ModuleDescriptor> =
             (1..10).map { index -> HomeTestModules.module(id = "module-$index", group = AreaGroup.Run) }
         val layout: HomeLayout = controller.resolve(AppPreferences(), modules, emptyList())
 
-        assertEquals(10, layout.drawerModules.size)
-        assertEquals(9, layout.visibleModules(columns = 5).size, "5 列时最多 9 个模块")
-        assertEquals(7, layout.visibleModules(columns = 4).size, "4 列时最多 7 个模块")
+        assertEquals(10, layout.drawerModules.size, "布局保留全部可见模块")
+        assertEquals(9, homeModuleCapacity(columns = 5), "5 列时抽屉卡显示 9 个应用")
+        assertEquals(7, homeModuleCapacity(columns = 4), "4 列时抽屉卡显示 7 个应用")
         assertEquals(1, layout.drawerModules.drop(homeModuleCapacity(5)).size)
         assertEquals(3, layout.drawerModules.drop(homeModuleCapacity(4)).size)
     }
@@ -153,12 +153,12 @@ class HomeLayoutControllerTest {
     }
 
     @Test
-    fun moveSwapsItemsAndIgnoresOutOfBounds() {
+    fun moveItemMovesAnItemAndIgnoresOutOfBounds() {
         val items: List<String> = listOf("a", "b", "c")
 
-        assertEquals(listOf("b", "a", "c"), controller.move(items, from = 0, to = 1))
-        assertEquals(listOf("b", "c", "a"), controller.move(items, from = 0, to = 2))
-        assertEquals(items, controller.move(items, from = -1, to = 2))
-        assertEquals(items, controller.move(items, from = 0, to = 9))
+        assertEquals(listOf("b", "a", "c"), moveItem(items, from = 0, to = 1))
+        assertEquals(listOf("b", "c", "a"), moveItem(items, from = 0, to = 2))
+        assertEquals(items, moveItem(items, from = -1, to = 2))
+        assertEquals(items, moveItem(items, from = 0, to = 9))
     }
 }

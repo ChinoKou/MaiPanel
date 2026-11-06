@@ -22,7 +22,7 @@ import io.github.chinokou.maipanel.core.designsystem.theme.MaiTheme
 import io.github.chinokou.maipanel.core.designsystem.token.LocalMaiThemeTokens
 import io.github.chinokou.maipanel.core.designsystem.token.MaiMotionTokens
 import io.github.chinokou.maipanel.core.navigation.Destination
-import io.github.chinokou.maipanel.core.navigation.overview.Overview
+import io.github.chinokou.maipanel.core.navigation.home.Home
 import io.github.chinokou.maipanel.core.navigation.settings.Settings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -44,7 +44,7 @@ class MaiTransitionTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private val topLevels: Set<Destination> = setOf(Overview, Settings)
+    private val topLevels: Set<Destination> = setOf(Home, Settings)
 
     private fun setUpTheme() {
         composeRule.setContent {
@@ -132,9 +132,9 @@ class MaiTransitionTest {
     fun onlyBothTopLevelScenesCountAsTopLevelSwitch() {
         val keys: Set<Any> = topLevelContentKeys(topLevels)
 
-        assertTrue(isTopLevelSwitch(topLevelContentKey(Overview), topLevelContentKey(Settings), keys))
-        assertFalse(isTopLevelSwitch(topLevelContentKey(Overview), "nested-scene", keys))
-        assertFalse(isTopLevelSwitch("nested-scene", topLevelContentKey(Overview), keys))
+        assertTrue(isTopLevelSwitch(topLevelContentKey(Home), topLevelContentKey(Settings), keys))
+        assertFalse(isTopLevelSwitch(topLevelContentKey(Home), "nested-scene", keys))
+        assertFalse(isTopLevelSwitch("nested-scene", topLevelContentKey(Home), keys))
         assertEquals(2, keys.size)
     }
 
@@ -142,7 +142,7 @@ class MaiTransitionTest {
     @Test
     fun popBetweenTopLevelsUsesMediumTiming() {
         val initial = TestScene(sceneKey = topLevelContentKey(Settings), label = "设置页")
-        val targetScene = TestScene(sceneKey = topLevelContentKey(Overview), label = "概览页")
+        val targetScene = TestScene(sceneKey = topLevelContentKey(Home), label = "首页")
         val produced: ContentTransform? = capturePopTransition(initial = initial, target = targetScene)
 
         val transform: ContentTransform = checkNotNull(produced) { "返回方向的转场工厂没有被调用" }
@@ -160,7 +160,7 @@ class MaiTransitionTest {
     @Test
     fun popFromNestedPageUsesLongTiming() {
         val initial = TestScene(sceneKey = "nested-scene", label = "嵌套页")
-        val targetScene = TestScene(sceneKey = topLevelContentKey(Overview), label = "概览页")
+        val targetScene = TestScene(sceneKey = topLevelContentKey(Home), label = "首页")
         val produced: ContentTransform? = capturePopTransition(initial = initial, target = targetScene)
 
         val transform: ContentTransform = checkNotNull(produced) { "返回方向的转场工厂没有被调用" }
@@ -201,9 +201,9 @@ class MaiTransitionTest {
     /** 真实组合里的 AnimatedContent 范围内调用转场工厂，转场结束后只保留目标场景。 */
     @Test
     fun transitionAppliesInsideARealAnimatedContentScope() {
-        val overview = TestScene(sceneKey = topLevelContentKey(Overview), label = "概览页")
+        val home = TestScene(sceneKey = topLevelContentKey(Home), label = "首页")
         val settings = TestScene(sceneKey = topLevelContentKey(Settings), label = "设置页")
-        var target: Scene<NavKey> by mutableStateOf(overview)
+        var target: Scene<NavKey> by mutableStateOf(home)
         var produced: ContentTransform? = null
 
         composeRule.setContent {
@@ -218,11 +218,11 @@ class MaiTransitionTest {
             }
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("概览页").assertExists()
+        composeRule.onNodeWithText("首页").assertExists()
 
         target = settings
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("概览页").assertDoesNotExist()
+        composeRule.onNodeWithText("首页").assertDoesNotExist()
         composeRule.onNodeWithText("设置页").assertExists()
         assertNotNull("AnimatedContent 应当调用转场工厂", produced)
     }
@@ -235,7 +235,7 @@ class MaiTransitionTest {
             get() = sceneKey
 
         override val entries: List<NavEntry<NavKey>> =
-            listOf(NavEntry(key = Overview, content = { _ -> }))
+            listOf(NavEntry(key = Home, content = { _ -> }))
 
         override val previousEntries: List<NavEntry<NavKey>>
             get() = entries

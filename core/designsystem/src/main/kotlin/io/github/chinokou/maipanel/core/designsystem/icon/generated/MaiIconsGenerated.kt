@@ -1,5 +1,5 @@
 // 由 core:designsystem/src/main/icons 的 SVG 源文件生成，禁止手改；重新生成的方法见 docs/ARCHITECTURE.md §11.4
-// 内容校验值（SHA-256）：5c2e5c390f07118c52aee7fe994989d1ba83c40b3a7b22d9ad22022e720ee3ed
+// 内容校验值（SHA-256）：a733c5a53bb15257b51597bc01ced9e7f3068cce4d2b1254259f652e8c14236a
 package io.github.chinokou.maipanel.core.designsystem.icon.generated
 
 import androidx.compose.ui.graphics.StrokeCap
@@ -272,40 +272,6 @@ internal val roundIconVectors: List<MaiIconVector> =
                     ),
                     MaiIconPath(
                         pathData = "M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2",
-                        filled = false,
-                    ),
-                ),
-        ),
-        MaiIconVector(
-            id = "drag",
-            autoMirror = false,
-            strokeLineWidth = 1.8f,
-            strokeLineCap = StrokeCap.Round,
-            strokeLineJoin = StrokeJoin.Round,
-            paths =
-                listOf(
-                    MaiIconPath(
-                        pathData = "M 8 12 a 1 1 0 1 0 2 0 a 1 1 0 1 0 -2 0 Z",
-                        filled = false,
-                    ),
-                    MaiIconPath(
-                        pathData = "M 8 5 a 1 1 0 1 0 2 0 a 1 1 0 1 0 -2 0 Z",
-                        filled = false,
-                    ),
-                    MaiIconPath(
-                        pathData = "M 8 19 a 1 1 0 1 0 2 0 a 1 1 0 1 0 -2 0 Z",
-                        filled = false,
-                    ),
-                    MaiIconPath(
-                        pathData = "M 14 12 a 1 1 0 1 0 2 0 a 1 1 0 1 0 -2 0 Z",
-                        filled = false,
-                    ),
-                    MaiIconPath(
-                        pathData = "M 14 5 a 1 1 0 1 0 2 0 a 1 1 0 1 0 -2 0 Z",
-                        filled = false,
-                    ),
-                    MaiIconPath(
-                        pathData = "M 14 19 a 1 1 0 1 0 2 0 a 1 1 0 1 0 -2 0 Z",
                         filled = false,
                     ),
                 ),
@@ -1195,40 +1161,6 @@ internal val squareIconVectors: List<MaiIconVector> =
                 ),
         ),
         MaiIconVector(
-            id = "drag",
-            autoMirror = false,
-            strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
-            strokeLineJoin = StrokeJoin.Miter,
-            paths =
-                listOf(
-                    MaiIconPath(
-                        pathData = "M 8 12 a 1 1 0 1 0 2 0 a 1 1 0 1 0 -2 0 Z",
-                        filled = false,
-                    ),
-                    MaiIconPath(
-                        pathData = "M 8 5 a 1 1 0 1 0 2 0 a 1 1 0 1 0 -2 0 Z",
-                        filled = false,
-                    ),
-                    MaiIconPath(
-                        pathData = "M 8 19 a 1 1 0 1 0 2 0 a 1 1 0 1 0 -2 0 Z",
-                        filled = false,
-                    ),
-                    MaiIconPath(
-                        pathData = "M 14 12 a 1 1 0 1 0 2 0 a 1 1 0 1 0 -2 0 Z",
-                        filled = false,
-                    ),
-                    MaiIconPath(
-                        pathData = "M 14 5 a 1 1 0 1 0 2 0 a 1 1 0 1 0 -2 0 Z",
-                        filled = false,
-                    ),
-                    MaiIconPath(
-                        pathData = "M 14 19 a 1 1 0 1 0 2 0 a 1 1 0 1 0 -2 0 Z",
-                        filled = false,
-                    ),
-                ),
-        ),
-        MaiIconVector(
             id = "edit",
             autoMirror = false,
             strokeLineWidth = 2.5f,
@@ -1858,4 +1790,4 @@ internal val squareIconVectors: List<MaiIconVector> =
     )
 
 /** 图标源数据的内容校验值（docs/ARCHITECTURE.md R12）。 */
-internal const val ICON_CONTENT_SHA256: String = "5c2e5c390f07118c52aee7fe994989d1ba83c40b3a7b22d9ad22022e720ee3ed"
+internal const val ICON_CONTENT_SHA256: String = "a733c5a53bb15257b51597bc01ced9e7f3068cce4d2b1254259f652e8c14236a"

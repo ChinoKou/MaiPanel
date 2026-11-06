@@ -459,7 +459,7 @@ private fun ShellNavItem.toDrawerItem(): MaiNavigationItem =
 private fun shellNavItems(navModules: List<ModuleDescriptor>): List<ShellNavItem> =
     listOf(
         ShellNavItem(
-            id = HOME_NAV_ID,
+            id = HomeModule.id,
             label = HomeModule.shortTitle,
             title = HomeModule.title,
             icon = HomeModule.icon,
@@ -475,9 +475,6 @@ private fun shellNavItems(navModules: List<ModuleDescriptor>): List<ShellNavItem
                 destination = module.entry,
             )
         }
-
-/** 首页在导航套件里的标识。 */
-private const val HOME_NAV_ID: String = "home"
 
 /** 导航容器的基础内边距；系统栏安全区由外壳加在它上面。 */
 private val NAV_CONTENT_PADDING: Dp = 10.dp

@@ -43,6 +43,7 @@ import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
 import io.github.chinokou.maipanel.core.designsystem.material.MaiSurface
 import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceKind
+import io.github.chinokou.maipanel.core.designsystem.material.maiFocusRing
 import io.github.chinokou.maipanel.core.designsystem.token.LocalMaiThemeTokens
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
 import io.github.chinokou.maipanel.core.designsystem.token.MaiMotion
@@ -71,7 +72,8 @@ public data class MaiSelectOption(
  *
  * 锚点是下沉屏幕材质的一行：左侧标签、中间当前值、右侧展开图标，视觉高度 46dp，外包最小触摸
  * 目标。展开状态只存在于组合中，滚出视口或禁用时重置；菜单宽度取锚点宽度，展开时不读取每帧的
- * 窗口位置。
+ * 窗口位置。菜单项是 Material3 的 `DropdownMenuItem`，拿不到主题提供的触控反馈；千禧主题在菜单项
+ * 上补绘方头焦点轮廓（docs/ARCHITECTURE.md §11.4 第 3 条）。
  *
  * @param options 可选项。
  * @param selectedId 当前选项标识；为空时不显示选中项。
@@ -194,24 +196,13 @@ public fun MaiSelectField(
                         .testTag(MaiTestTags.SELECT_MENU),
             ) {
                 options.forEach { option ->
-                    DropdownMenuItem(
-                        text = {
-                            Column(verticalArrangement = Arrangement.spacedBy(MaiSpacing.inline / 2)) {
-                                MaiText(text = option.label, role = MaiTextRole.Body)
-                                option.description?.let { optionDescription ->
-                                    MaiText(
-                                        text = optionDescription,
-                                        role = MaiTextRole.Caption,
-                                        tone = MaiTextTone.Secondary,
-                                    )
-                                }
-                            }
-                        },
+                    MaiSelectOptionItem(
+                        option = option,
                         onClick = {
                             expanded = false
                             onSelect(option.id)
                         },
-                        enabled = option.enabled,
+                        modifier = Modifier.testTag(MaiTestTags.selectOption(option.id)),
                     )
                 }
             }
@@ -228,6 +219,47 @@ public fun MaiSelectField(
             )
         }
     }
+}
+
+/**
+ * 下拉菜单的一个选项行（docs/ARCHITECTURE.md §11.4 第 3 条）。
+ *
+ * 菜单项是 Material3 的 `DropdownMenuItem`，拿不到主题提供的触控反馈；千禧主题在行上补绘方头焦点
+ * 轮廓，原版沿用菜单项自己的涟漪。
+ *
+ * @param option 选项。
+ * @param onClick 选择回调。
+ * @param modifier 修饰符。
+ */
+@Composable
+internal fun MaiSelectOptionItem(
+    option: MaiSelectOption,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val focusRing: Modifier =
+        if (LocalMaiThemeTokens.current.feedback.rippleEnabled) {
+            Modifier
+        } else {
+            Modifier.maiFocusRing()
+        }
+    DropdownMenuItem(
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(MaiSpacing.inline / 2)) {
+                MaiText(text = option.label, role = MaiTextRole.Body)
+                option.description?.let { optionDescription ->
+                    MaiText(
+                        text = optionDescription,
+                        role = MaiTextRole.Caption,
+                        tone = MaiTextTone.Secondary,
+                    )
+                }
+            }
+        },
+        onClick = onClick,
+        enabled = option.enabled,
+        modifier = modifier.then(focusRing),
+    )
 }
 
 @MaiPreviews
