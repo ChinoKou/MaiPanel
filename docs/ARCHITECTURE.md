@@ -80,7 +80,7 @@ Gradle 模块与目录一一对应：模块路径 `:a:b` 对应目录 `a/b/`，�
 - `app/`：`:app`
   - `src/main/kotlin/io/github/chinokou/maipanel/`
     - `MaiPanelApplication.kt`、`MainActivity.kt`
-    - `shell/`：应用外壳，含启动状态机、自适应导航框架、功能目录与全局搜索、应用锁界面、全局提示条
+    - `shell/`：应用外壳，含启动状态机、顶层导航、全局搜索覆盖层、应用锁界面、全局提示条
     - `platform/security/`：基于 Android Keystore 的 TokenVault 实现
     - `platform/lock/`：应用锁的解锁对话与可用性探测（生物识别与设备凭据）
     - `platform/webview/`：沙箱网页宿主，WebView 的唯一位置
@@ -96,7 +96,7 @@ Gradle 模块与目录一一对应：模块路径 `:a:b` 对应目录 `a/b/`，�
   - `common/`、`contract/`、`security/`、`network/`、`data/`、`session/`：JVM 模块
   - `designsystem/`、`ui/`、`form/`、`navigation/`：Android 模块
   - `testing/`：测试替身与 fixtures
-- `feature/`：`connection/`、`overview/`、`statistics/`、`config/`、`plugins/`、`resources/`、`memory/`、`chat/`、`agent/`、`monitor/`、`transfer/`、`system/`、`expert/`、`settings/`
+- `feature/`：`connection/`、`home/`、`statistics/`、`config/`、`plugins/`、`resources/`、`memory/`、`chat/`、`agent/`、`monitor/`、`transfer/`、`system/`、`expert/`、`settings/`
 - `tools/gen-endpoints/`：`:tools:gen-endpoints`
 - `tools/gen-icons/`：`:tools:gen-icons`
 - `benchmark/`：`:benchmark`
@@ -110,7 +110,7 @@ Gradle 模块与目录一一对应：模块路径 `:a:b` 对应目录 `a/b/`，�
 
 | 模块 | 目录 | 类型 | 职责 |
 |---|---|---|---|
-| `:app` | `app/` | Android 应用 | 应用外壳、平台适配实现（`platform/*`）、依赖注入装配；唯一依赖全部 feature 的模块 |
+| `:app` | `app/` | Android 应用 | 应用外壳、平台适配实现（`platform/*`）、依赖注入装配、运行时依赖清单生成（§11.5）；唯一依赖全部 feature 的模块 |
 | `:core:common` | `core/common/` | JVM | `ApiResult` 家族、`Logger` 接口、协程调度器与 `Clock` 抽象、通用值类型、图标的稳定标识 `MaiIconRef`、应用锁的锁定判定、单调时钟与应用版本值类型；界面使用的平台能力接口（`platform` 包：解锁、应用锁可用性、应用语言），由 `:app` 的 `platform/*` 实现；`LinkOpener` 的接口也在这里定义，实现放在 `core:ui` |
 | `:core:contract` | `core/contract/` | JVM | 按服务端领域分包的 DTO、Parser 与类型化声明（Api 接口可带 Retrofit 注解；`RealtimeEndpoint`、`StreamEndpoint`、`TransferEndpoint`、`ImageEndpoint`）、WebSocket 帧与事件类型、请求参数的客户端预设（如模型提供商模板）；`generated/Endpoints.kt`、`EndpointDispositions.kt`、`compat/CoreCompatibility.kt` |
 | `:core:security` | `core/security/` | JVM | `Secret`（含 `@ExposedSecretApi` 准入注解与 JSON 序列化器）、`CredentialRef`、`TokenVault` 接口、`VaultKeyProvider`（密钥来源的可注入接口） |
@@ -118,9 +118,9 @@ Gradle 模块与目录一一对应：模块路径 `:a:b` 对应目录 `a/b/`，�
 | `:core:data` | `core/data/` | JVM | 本机持久化：实例档案、应用设置、编辑器草稿、传输记录；DataStore + kotlinx.serialization（§8） |
 | `:core:session` | `core/session/` | JVM | 当前实例、握手、登录与登出、实例切换、会话状态机；向 feature 提供当前 BackendSession |
 | `:core:designsystem` | `core/designsystem/` | Android | 主题装配与设计令牌（颜色、间距、深度、纹理、排版、动效、反馈）、五种承载面与按压反馈、图标集与字体、字体与图标的许可数据、基础组件（`Mai*`） |
-| `:core:ui` | `core/ui/` | Android | 与业务无关的复合界面能力（§11.5）、页面模板（§11.2）与 `MediaSource`（§6.6）；第三方界面库只在本模块内部使用 |
+| `:core:ui` | `core/ui/` | Android | 与业务无关的复合界面能力（§11.5）、页面模板与首页卡片宿主（§11.2）、`MediaSource`（§6.6）；第三方界面库只在本模块内部使用 |
 | `:core:form` | `core/form/` | Android | 动态表单引擎，以及服务端两种配置 schema 方言到表单模型的适配 |
-| `:core:navigation` | `core/navigation/` | Android | 全部 NavKey、能力区域描述、导航器、场景策略 |
+| `:core:navigation` | `core/navigation/` | Android | 全部 NavKey、模块描述、导航器、场景策略 |
 | `:core:testing` | `core/testing/` | JVM | 测试替身（`FakeClock`、`FakeMaiBotServer`、各 Store 与 `TokenVault` 的替身）、fixtures、测试会话构建、契约声明扫描（契约覆盖测试与 liveTest 共用） |
 | `:feature:<name>` | `feature/<name>/` | Android | 一个能力区域的页面、ViewModel 与领域逻辑（§7.1） |
 | `:tools:gen-endpoints` | `tools/gen-endpoints/` | Kotlin JVM 应用 | 从契约快照生成 `Endpoints.kt` |
@@ -207,7 +207,7 @@ flowchart TD
 | R7 | 401、429、WS 4001 只经 `core:network` 的 `AuthEvents` 发出，由 `core:session` 消费；调用点不自行重试 |
 | R8 | WebView 只出现在 `app/platform/webview` |
 | R9 | 项目使用的版本号只写在四处：`gradle/libs.versions.toml`（依赖、插件、SDK 级别、Java 版本、应用版本）、`CoreCompatibility.kt`（Core 支持范围）、Gradle 启动配置（Gradle 与运行它的 JDK）、`settings.gradle.kts` 的 plugins 块（settings 插件）；其他代码、测试、注释、文档与默认值都不写这些版本号，§1 的不变项除外 |
-| R10 | feature 不直接使用 Material3 与图标库，界面元素只来自 `core:designsystem`、`core:ui` 与 `core:form`；其他第三方界面库（图表、Markdown、编辑器、媒体播放）只在 `core:ui` 内部使用；图片加载库由 `core:ui` 与 `app/platform/image` 使用（§12） |
+| R10 | feature 不直接使用 Material3 与图标库，界面元素只来自 `core:designsystem`、`core:ui` 与 `core:form`；其他第三方界面库（图表、Markdown、编辑器、媒体播放、可排序网格）只在 `core:ui` 内部使用；图片加载库由 `core:ui` 与 `app/platform/image` 使用（§12） |
 | R11 | 一个 BackendSession 的请求只发往该会话的端点；请求管线把目标不同源的请求当作编程错误，就地崩溃 |
 | R12 | 生成物禁止手改 |
 | R13 | `core` 模块开启 Kotlin explicit API 模式，公开声明都显式写出可见性与类型 |
@@ -217,7 +217,7 @@ flowchart TD
 3. R5 的类型基础：凭证只以 `Secret` 表示，`toString` 输出掩码，读取原值的 API 需要 `@ExposedSecretApi` 准入；准入只出现在 `core:security`、`core:network`、`core:session`、`app/platform/security` 与 §9.2 的凭证展示页面。请求体以 `Secret` 为字段类型，由 `core:security` 的序列化器写出原值，调用方不需要准入。
 4. R9 的 Gradle 启动配置是 `gradle/wrapper/gradle-wrapper.properties` 与 `gradle/gradle-daemon-jvm.properties`：两者在构建脚本执行之前就被读取，无法引用版本目录，只经 `wrapper` 与 `updateDaemonJvm` 任务更新；settings 插件在版本目录可用之前解析，版本只能写在 plugins 块中。描述平台行为适用范围的 Android 版本（如"Android 13 及以上"）不属于 R9 所指的版本号。
 5. R10 的结构基础：Material3 与图标库只由 `core:designsystem`、`core:ui`、`core:form`、`core:navigation` 与 `:app` 声明，其他第三方界面库只由 `core:ui` 声明（图片加载库另由 `:app` 声明），一律用 `implementation`；`core:navigation` 可以声明 `material3-adaptive-navigation3`（导航场景策略）与 `navigation3-ui`；`Mai*` 组件与 `core:ui` 组件的公开签名只使用 Compose 基础类型和本项目类型。feature 的编译类路径上因此看不到这些库。
-6. R12 的检查：生成物带内容校验值，校验值按端点数据计算，与代码格式无关；契约覆盖测试重新计算并比对，手改即失败。
+6. R12 的检查：生成物带内容校验值，校验值按端点数据计算，与代码格式无关；契约覆盖测试重新计算并比对，手改即失败。运行时依赖清单同样是生成物：由 `:app` 的构建任务从运行时类路径生成，`:app` 的单元测试检查每个构件都有许可映射、被引用的许可文本非空。
 7. R13 由编译器保证（§5.3）。
 
 ## 6. 连接与会话
@@ -408,10 +408,10 @@ flowchart LR
 | 文件（`/api/webui/files/**`、`/api/files/transfers/{token}`） | `files` | HTTP、原始字节、传输令牌 | `feature:transfer`；聊天附件：`feature:chat` |
 | 记忆（`/api/webui/memory/**`） | `memory` | HTTP、multipart、任务轮询、带请求体的 DELETE | `feature:memory` |
 | 推理过程（`/api/webui/reasoning-process/**`） | `reasoning` | HTTP | `feature:monitor` |
-| 统计（`/api/webui/statistics/**`） | `statistics` | HTTP | `feature:statistics`；概览摘要：`feature:overview` |
-| 系统（`/api/webui/system/**`、`/api/webui/news`、`/api/webui/search/ai/stream`） | `system` | HTTP、NDJSON | `feature:system`；公告（`/api/webui/news`）、实例状态（`system/status`）与更新提示（`system/update-notice/**`）：`feature:overview`；推理监控媒体（`system/maisaka-monitor/media/**`）：`feature:monitor` |
+| 统计（`/api/webui/statistics/**`） | `statistics` | HTTP | `feature:statistics`（统计摘要卡片属于后续阶段，经 `feature:home` 的卡片宿主提供） |
+| 系统（`/api/webui/system/**`、`/api/webui/news`、`/api/webui/search/ai/stream`） | `system` | HTTP、NDJSON | `feature:system`；公告（`/api/webui/news`）、实例状态（`system/status`）与更新提示（`system/update-notice/**`）：`feature:home`；推理监控媒体（`system/maisaka-monitor/media/**`）：`feature:monitor` |
 | Bot 账号（`/api/webui/bot-accounts/**`） | `system` | HTTP | `feature:config` |
-| 插件（`/api/webui/plugins/**`） | `plugins` | HTTP、multipart、WebSocket 进度 | `feature:plugins`；首页卡片：`feature:overview` |
+| 插件（`/api/webui/plugins/**`） | `plugins` | HTTP、multipart、WebSocket 进度 | `feature:plugins`；首页卡片：`feature:home` 的卡片宿主 |
 | 记忆旧前缀兼容族（`/api/` 下的 `config`、`config/auto_save`、`edge/**`、`episodes/**`、`graph/**`、`import/**`、`memory/**`、`node/**`、`person_profile/**`、`query/**`、`retrieval_tuning/**`、`runtime/**`、`save/**`、`source/**`、`timeline/**`） | 无 | 无 | `Alias`，主端点在 `/api/webui/memory/**`；没有主端点对应的条目按 §2 判定 |
 | 配置兼容族（`/api/config/raw`、`/api/config/schema`、`/api/config/schema/bot`） | 无 | 无 | `Alias`，主端点在 `/api/webui/config/**` |
 | 非 API 路由（`/maibot_statistics.html`、`/robots.txt`、SPA 回退） | 无 | 无 | `Raw`，经专家模式访问 |
@@ -429,10 +429,10 @@ flowchart LR
 
 ### 7.3 插件扩展
 
-1. 扩展页面注册表由 `feature:plugins` 读取，收到 `plugin_runtime` 信号时刷新；每个扩展页面作为动态条目进入功能目录（§10.2）。注册表声明的协议版本或能力超出客户端支持范围时，该页面显示不可用及原因。
+1. 扩展页面注册表由 `feature:plugins` 读取，收到 `plugin_runtime` 信号时刷新；每个扩展页面作为动态模块进入首页与"全部模块"页（§10.2）。注册表声明的协议版本或能力超出客户端支持范围时，该页面显示不可用及原因。
 2. 声明式页面：服务端下发 WebUINode 树（布局、文本、统计、进度、图片、表格、图表、分页与输入控件），附带 query 与 action 绑定、确认与轮询设置。`feature:plugins` 用 `core:ui` 与 `core:form` 原生渲染并执行绑定。
 3. 自定义页面：HTML 文档由会话原生获取，放进沙箱网页宿主（§9.3）。页面与原生之间只有一条消息通道；`feature:plugins` 在这条通道上实现扩展 SDK 的 query、action、upload、navigate，遵守服务端规定的并发、超时与上传类型限制。
-4. 配置页运行时组件（二维码、状态、动作）由 `feature:plugins` 渲染；插件首页卡片的内容（文本、对象或对象数组）由 `feature:overview` 渲染。
+4. 配置页运行时组件（二维码、状态、动作）由 `feature:plugins` 渲染；插件首页卡片的内容（文本、对象或对象数组）由 `feature:home` 的卡片宿主注册，内容仍由 `feature:plugins` 提供。
 
 ### 7.4 接口能力归宿
 
@@ -448,7 +448,7 @@ flowchart LR
 | Store | 内容 | 写入时机 | 备份 |
 |---|---|---|---|
 | `ProfileStore` | 实例档案列表、当前实例 id | 用户编辑实例或切换实例 | 参与 |
-| `PreferencesStore` | 主题、动态色彩、应用锁开关与超时、概览固定入口 | 用户修改设置 | 参与 |
+| `PreferencesStore` | 主题、动态色彩、应用锁开关与超时、首页模块与卡片的顺序和可见性 | 用户修改设置 | 参与 |
 | `DraftStore` | 编辑器草稿（§11.6） | 输入停顿、离开页面、应用进入后台；保存成功后删除 | 不参与 |
 | `TransferStore` | 后台传输记录：方向、目标、本机文件位置、ETag、状态与结果 | 状态变化：创建、开始、暂停、失败、完成、取消 | 不参与 |
 
@@ -459,6 +459,7 @@ flowchart LR
 5. 草稿按实例 id 与编辑目标区分：同一实例的同一个目标至多一份草稿，值为修改过的字段路径与提交形态；首次配置的编辑目标是 `setup/bot`、`setup/personality` 与 `setup/models`。
 6. TokenVault 数据、草稿、传输记录与全部缓存不参与备份。恢复到新设备后，实例档案还在、凭证不在，会话按"无凭证"进入 `NeedsLogin`。
 7. DataStore 文件的位置由 `app/platform/storage` 提供。
+8. `PreferencesStore` 的文档版本是 2；版本 1 的文件在读取时由迁移函数删除 `pinnedAreaIds` 并升级，写入一律是当前版本。版本未知或无法解析时按损坏文件处理，界面回到默认设置。
 
 ## 9. 安全边界
 
@@ -488,11 +489,15 @@ flowchart LR
 
 应用外壳按 `SessionState` 显示页面：无实例时显示添加实例页；连接中显示进度；`LocalNetworkPermissionRequired`、`Unreachable`、`NotMaiBot`、`Incompatible` 显示说明页与可执行的操作；`NeedsLogin` 显示登录页；`SetupRequired` 显示首次配置向导；`Ready` 显示主界面。应用锁覆盖在全部状态之上。
 
-### 10.2 主界面与功能目录
+### 10.2 主界面与模块目录
 
-顶层目的地有三个：概览（`feature:overview`）、功能目录（应用外壳）、设置（`feature:settings`）。功能目录的 NavKey `Catalog` 定义在 `core:navigation` 的 `shell` 包，条目由应用外壳注册。窗口宽度为 compact 时用底部导航栏，medium 时用侧边导航栏，expanded 时用常驻抽屉并直接列出功能目录。顶栏显示当前实例，提供实例切换入口（`feature:connection` 的目的地，以底部面板显示）与全局搜索。
+顶层目的地只有一个：首页（`feature:home`）。设置、通知、"全部模块"与模块页面都压进同一个顶层的 back stack，页面顶部提供返回；顶层的根页面没有系统返回。首页自己提供设置入口、全局搜索入口与通知入口，通知入口带未读角标。
 
-功能目录由各 feature 以 Hilt multibinding 提供的 `AreaDescriptor`（稳定标识、分组、标题、图标、搜索关键词、入口 NavKey）生成，再加上插件扩展页面的动态条目。`AreaDescriptor` 的字段只使用 Compose 与资源类型：图标是 `core:common` 的 `MaiIconRef`，标题是字符串资源 id，关键词是字符串数组资源 id；feature 从 `core:designsystem` 的 `MaiIcons` 取得 `MaiIconRef`，`core:navigation` 因此不依赖 `core:designsystem`。动态条目由 `feature:plugins` 经 `core:navigation` 定义的 `DynamicAreaSource` 提供（标题与 NavKey 的流），应用外壳用统一的插件图标显示。分组按下表的固定顺序排列，组内按本地化标题排序。全局搜索覆盖区域描述、子目的地关键词与专家模式端点目录。
+首页的顶部行（设置、搜索、通知）在网格之外；实例行、模块格子与卡片放在同一个 `LazyVerticalGrid` 里，随该网格滚动；内容区在宽窗口居中，最宽 840dp。可见模块数不超过"列数乘二减一"，列数按窗口宽度与字号缩放（宽度不小于 360dp 且字号缩放不超过 1.3 时 5 列，否则 4 列）。列数装不下的模块在"全部模块"页标为"未显示在首页"，"更多"格打开该页。
+
+模块由各 feature 以 Hilt multibinding 提供的 `ModuleDescriptor` 描述（稳定标识、分组、标题、简称、图标、搜索关键词、入口 NavKey、默认首页可见、是否可挂载）。字段只使用 Compose 与资源类型：图标是 `core:common` 的 `MaiIconRef`，标题与简称是字符串资源 id，关键词是字符串数组资源 id；feature 从 `core:designsystem` 的 `MaiIcons` 取得 `MaiIconRef`，`core:navigation` 因此不依赖 `core:designsystem`。首页按本地化标题在分组内排序，未登记的标识在显示时忽略、在写入设置时清除，重复标识或缺少资源的注册表在首页布局仓库构造时失败。默认不显示在首页的模块保持隐藏，直到它的标识出现在已保存的首页顺序中。插件扩展页面的动态条目属于后续计划，应用外壳用统一的插件图标显示。
+
+首页卡片同样以 Hilt multibinding 提供：每张卡片有稳定标识、标题、默认顺序与默认跨度（占两列或占一列），内容由提供方的 composable 渲染。首页的模块格子与卡片都支持长按进入编辑：编辑态里拖动抓手排序，或用无障碍动作上移、下移、隐藏；完成写入设置，取消丢弃草稿。卡片还可以在"全部模块"页直接调整顺序与可见性。
 
 | 分组 | 能力区域 | 主要页面 |
 |---|---|---|
@@ -508,13 +513,15 @@ flowchart LR
 | 交互 | `feature:agent` | Agent 对话、远程电脑桌面 |
 | 工具 | `feature:expert` | 端点目录、原始请求、实时域控制台 |
 
-`feature:overview` 提供实例状态、版本与兼容提示、公告与更新提示、统计摘要、插件首页卡片与固定入口；`feature:settings` 提供主题与动态色彩、语言、应用锁、实例管理入口，以及"关于"（应用版本与支持的 Core 版本范围）；`feature:connection` 提供实例列表与编辑、实例切换、登录、首次配置向导、访问令牌管理与本地网络授权引导。
+"全部模块"页有四个分段：首页抽屉（编辑首页、容量提示、保存与取消草稿）、首页卡片（开关与顺序）、首页底部栏（占位）、全部模块（按分组列出，标出没有显示在首页的模块）。
+
+`feature:home` 提供首页、"全部模块"页、通知列表与通知详情，以及实例状态、版本兼容、公告与更新提示四张卡片；更新提示的确认是不可撤销的写入，确认前需要风险确认。`feature:settings` 提供主题与动态色彩、语言、应用锁、实例管理入口、"全部模块"入口，以及"关于"（应用版本与支持的 Core 版本范围）与开源许可（运行时库、字体与图标）。`feature:connection` 提供实例列表与编辑、实例切换、登录、首次配置向导、访问令牌管理与本地网络授权引导。
 
 ### 10.3 导航实现
 
 1. 导航使用 Navigation 3。全部 NavKey 定义在 `core:navigation`：根为 `interface Destination : NavKey`，每个能力区域一个子接口，kotlinx.serialization 覆盖整个层级，back stack 在进程重建后恢复。根接口不用 `sealed`：测试源集与后续模块都要实现它，sealed 禁止跨模块继承；具体 NavKey 的类型集合由各计划与工具检查维护。
 2. 每个 feature 以 Hilt multibinding 提供 entry builder，类型是 `core:navigation` 定义的 `EntryInstaller`（`fun interface`，唯一方法接收 `EntryProviderScope<NavKey>`），`:app` 汇总后交给 `NavDisplay`。feature 用 `core:navigation` 的注册函数声明条目与窗格、浮层 metadata，不直接构造 metadata。
-3. 每个顶层目的地有自己的 back stack。列表-详情、对话框、底部面板的场景策略在 `core:navigation`；feature 用 `core:navigation` 的 `MaiPanes` 函数生成窗格 metadata，不直接使用自适应导航库。
+3. 每个顶层目的地有自己的 back stack。顶层清单目前只有首页一项，后续计划加入更多顶层；保存的当前顶层在下次组合时按清单校验，不在清单中时换回起始顶层并把结果写回保存值。导航器提供 `goBack`、`canGoBack` 与 `popToStart`，回到顶层根页面不清除保存的导航状态。列表-详情、对话框、底部面板的场景策略在 `core:navigation`；feature 用 `core:navigation` 的 `MaiPanes` 函数生成窗格 metadata，不直接使用自适应导航库。
 4. ViewModel 经 ViewModelStore entry decorator 绑定到 NavEntry。
 5. 导航状态以实例档案 id 为 key 保存，切换实例时全部 back stack 重建，同一实例在进程重建后恢复导航位置；entry 级 ViewModel 的存储由会话作用域持有，会话 id 改变时清除，旧会话的状态不会进入新会话；存储由 Activity 级持有者按会话 id 提供，跨 Activity 重建存活。
 
@@ -543,8 +550,9 @@ flowchart LR
 
 | 模板 | 结构 | 宽窗口 | 典型页面 |
 |---|---|---|---|
-| Overview | 摘要卡片、状态条、快捷操作、最近事件 | 卡片按列排布 | 概览、运行状态、统计看板 |
-| Collection | 筛选排序栏、分页列表、选择与批量操作、空状态 | 与 Detail 组成列表-详情 | 人物、表达方式、黑话、表情包库、已安装插件、插件市场、文件管理、聊天流、记忆记录、导入任务 |
+| Home | 顶部行在网格之外；实例行、模块格子与卡片的单个网格，长按进入编辑 | 内容居中，最宽 840dp | 首页 |
+| Overview | 摘要卡片、状态条、快捷操作、最近事件 | 卡片按列排布 | 运行状态、统计看板、统计摘要 |
+| Collection | 筛选排序栏、分页列表、选择与批量操作、空状态；顶部可带返回 | 与 Detail 组成列表-详情 | 全部模块、通知、人物、表达方式、黑话、表情包库、已安装插件、插件市场、文件管理、聊天流、记忆记录、导入任务 |
 | Detail | 对象摘要、分组内容、主要操作 | 作为详情窗格 | 插件详情、人物详情、聊天流详情、Episode |
 | Editor | 字段或文本编辑、草稿、与服务端基线的差异、保存状态 | 编辑区与差异或预览并排 | Bot 配置、模型配置、提示词、插件配置、记忆配置、适配器配置文件 |
 | Monitor | 实时流、过滤器、暂停与跟随、条目详情 | 流与详情并排 | 实时日志、推理监控、插件安装进度 |
@@ -555,6 +563,8 @@ flowchart LR
 3. 筛选、排序与搜索栏可以随内容滚动，当前筛选状态始终可见。
 4. 底部面板有半展开与全展开两种状态，切换时不丢失选择。
 5. 重要操作不只通过滑动手势提供。
+6. 首页模板的网格容量与卡片跨度：可见模块数不超过列数乘二减一，卡片占两列或一列；隐藏与排序结果写入应用设置，编辑态之外不写设置。
+7. Collection 模板作为普通页面时顶部提供返回，作为顶层页面时不显示返回。
 
 ### 11.3 自适应布局
 
@@ -564,12 +574,12 @@ flowchart LR
 
 ### 11.4 设计系统
 
-1. 设计令牌分六组，由 `MaiThemeTokens` 汇总：`MaiColorTokens`（语义颜色与材质色）、`MaiSpacingTokens`（页面、分组、卡片、字段、列表行与行内间距）、`MaiDepthTokens`（线宽、四档圆角、键帽与浮层厚度、屏幕外沿、阴影高度）、可选的 `MaiTextureTokens`（点阵与网格）、`MaiMotionTokens`（三段时长与曲线）、`MaiFeedbackTokens`（反馈方式与涟漪开关）；排版由 `MaiTypeTokens` 给出九个样式与字体族。访问对象 `MaiColor`、`MaiSpacing`、`MaiShape`、`MaiTypography`、`MaiMotion` 与 `MaiElevation` 只读 `LocalMaiThemeTokens`；控件尺寸 `MaiSize` 是普通对象，控件高度与触摸目标不随主题变化。`core:designsystem` 的 `theme` 包以外的代码与 `core:ui` 不引用 `MaterialTheme` 的三组方案，由架构测试检查。组件的固有几何（状态标签的不透明度、状态标签图标的边长、进度环的直径与线宽、底部面板手柄尺寸）集中放在内部常量对象里，随主题变化的颜色、间距、线宽与动效仍取自 token。
+1. 设计令牌分六组，由 `MaiThemeTokens` 汇总：`MaiColorTokens`（语义颜色与材质色）、`MaiSpacingTokens`（页面、分组、卡片、字段、列表行与行内间距）、`MaiDepthTokens`（线宽、四档圆角、键帽与浮层厚度、屏幕外沿、阴影高度）、可选的 `MaiTextureTokens`（点阵与网格）、`MaiMotionTokens`（三段时长与曲线）、`MaiFeedbackTokens`（反馈方式与涟漪开关）；排版由 `MaiTypeTokens` 给出九个样式与字体族。访问对象 `MaiColor`、`MaiSpacing`、`MaiShape`、`MaiTypography`、`MaiMotion` 与 `MaiElevation` 只读 `LocalMaiThemeTokens`；控件尺寸 `MaiSize` 是普通对象，控件高度与触摸目标不随主题变化。`core:designsystem` 的 `theme` 包以外的代码与 `core:ui` 不引用 `MaterialTheme` 的三组方案，由架构测试检查。组件的固有几何（状态标签的不透明度、状态标签图标的边长、进度环的直径与线宽、底部面板手柄尺寸、通知角标圆点的直径）集中放在内部常量对象里，随主题变化的颜色、间距、线宽与动效仍取自 token。
 2. 主题支持浅色、深色、Android 12 及以上的动态色彩、品牌色板，以及跟随系统对比度设置的高对比度方案。`MaiTheme` 接收主题风格（`MaiThemeStyle`），按风格构造 token，并向下提供 token、完整的 `MaterialTheme` 方案、`LocalMaiIconSet`、`LocalIndication` 与 `LocalRippleConfiguration`；Material 的配色按风格解析后进入颜色令牌，形状由深度令牌派生，文字样式由排版令牌映射到 Material 的排版角色。动态色彩只在原版风格生效。状态在颜色之外还以图标、文字或形状表达。
 3. 承载面原语 `MaiSurface` 有五种：机壳、面板、屏幕、示波屏、键帽。厚度参与布局：键帽厚度记入控件高度，面板与浮层的厚度作为底部内边距，屏幕的外沿作为四周内边距；底色画在内容之下。点阵与网格纹理由承载面各自绘制，瓦片按密度缓存，相位以窗口原点为基准，相邻承载面的纹理连续。可点击承载面驱动按压状态，厚度与位移按短时长令牌做动画，并在原版使用 Material 涟漪、在千禧使用方头焦点轮廓。
 4. 图标以 `core:common` 的 `MaiIconRef` 表示。源文件在 `core/designsystem/src/main/icons/`，是 24×24 视口、只含 `path` 元素的 SVG，来自 Lucide（ISC 许可），文件头注释写明上游文件与授权。`:tools:gen-icons` 读取源文件生成 `MaiIconsGenerated.kt`：`Round` 与 `Square` 两套变体，生成物带内容校验值，禁止手改。`MaiIconSet` 按标识给出矢量，`LocalMaiIconSet` 由主题提供，`MaiIcon` 从图标集取图；缺标识就地抛出。新增图标按同一流程加源文件与标识。
 5. 随包字体两款：Departure Mono（像素拉丁）与 JetBrains Mono Medium（等宽），都是 OFL 授权，放在 `res/font`；`MaiFonts.pixelLatin` 与 `MaiFonts.mono` 给出字体族。像素字体的字号按最终像素取整，行高随字号；中文不指定字体族，由系统字体回退。字体与图标的授权文本在 `assets/licenses/`，条目由 `core:designsystem` 的 `legal` 包提供，关于页据此显示。
-6. `Mai*` 组件对 Material3 做项目级封装，按类别有框架与导航（`MaiScaffold`、`MaiTopBar`、`MaiNavigation`）、容器（`MaiCard`、`MaiSection`、`MaiStatusPill`）、输入（`MaiTextField`、`MaiNumberField`、`MaiSecretField`、`MaiSelectField`）、浮层（`MaiBottomSheet`、`MaiDialog`、`MaiConfirmPanel`）、列表与状态（`MaiListRow`、`MaiFilterBar`、`MaiEmptyState`、`MaiErrorState`、`MaiLoadingState`、`MaiProgress`）、文字与图标（`MaiText`、`MaiIcon`、`MaiIcons`）、承载面（`MaiSurface`）。输入类的载体是自绘的屏幕材质，对话框用面板材质；每个组件提供语义属性、最小触摸尺寸与预览样本。
+6. `Mai*` 组件对 Material3 做项目级封装，按类别有框架与导航（`MaiScaffold`、`MaiTopBar`、`MaiNavigation`）、容器（`MaiCard`、`MaiSection`、`MaiStatusPill`、`MaiBadge`）、输入（`MaiTextField`、`MaiNumberField`、`MaiSecretField`、`MaiSelectField`）、浮层（`MaiBottomSheet`、`MaiDialog`、`MaiConfirmPanel`）、列表与状态（`MaiListRow`、`MaiFilterBar`、`MaiEmptyState`、`MaiErrorState`、`MaiLoadingState`、`MaiProgress`）、文字与图标（`MaiText`、`MaiIcon`、`MaiIcons`）、承载面（`MaiSurface`）。输入类的载体是自绘的屏幕材质，对话框用面板材质；每个组件提供语义属性、最小触摸尺寸与预览样本。
 7. 页面转场用设计令牌的时长：顶层目的地之间切换用中等时长，进入能力区域内部与其余跳转用长时长；转场是淡入淡出，过渡期间两个场景同时组合。
 8. feature 的界面元素只来自设计令牌、`Mai*` 组件、`core:ui` 与 `core:form`（R10），不写字面颜色与尺寸。
 
@@ -580,18 +590,20 @@ flowchart LR
 | 设计令牌与基础组件 | `core:designsystem` 的 `token` 包与 `component` 包 | 全部界面模块 |
 | 承载面与触控反馈 | `core:designsystem` 的 `material` 包（`MaiSurface`、`MaiIndication`、`MaiTexture`） | 全部界面模块 |
 | 图标与字体 | `core:designsystem` 的 `icon` 包与 `font` 包；图标源文件在 `core/designsystem/src/main/icons/`，生成物由 `:tools:gen-icons` 产出 | 全部界面模块 |
-| 字体与图标许可 | `core:designsystem` 的 `legal` 包与 `assets/licenses/` | `feature:settings`（关于页） |
+| 字体与图标许可 | `core:designsystem` 的 `legal` 包与 `assets/licenses/` | `feature:settings`（开源许可页） |
+| 运行时库许可 | 清单由 `:app` 的 `generateRuntimeLibraries<变体>` 任务生成到构建目录，经 AGP 的 generated assets 进入打包；映射 `LicenseCatalog`、许可文本与合并页面在 `feature:settings` 的 `legal` 包与 `assets/licenses/` | `feature:settings`（开源许可页） |
 | 页面状态容器 | `core:ui` 的 `state` 包 | 全部 feature |
 | 页面模板与自适应框架 | `core:ui` 的 `template` 包 | 全部 feature |
-| 集合 | `core:ui` 的 `collection` 包 | system、resources、memory、plugins、chat、transfer |
+| 首页模板、卡片宿主与可排序网格 | `core:ui` 的 `home` 包（`MaiHomeTemplate`、`HomeCard`、`homeCards`、`MaiReorderableGrid*`、`LocalGlobalSearch`） | `feature:home`；后续的卡片提供方 |
+| 集合 | `core:ui` 的 `collection` 包 | home、system、resources、memory、plugins、chat、transfer |
 | 日志查看器 | `core:ui` 的 `log` 包 | monitor、plugins |
-| 图表 | `core:ui` 的 `chart` 包 | statistics、overview、memory、plugins |
+| 图表 | `core:ui` 的 `chart` 包 | statistics、memory、plugins |
 | 关系图 | `core:ui` 的 `graph` 包 | memory |
 | 文本与代码编辑器 | `core:ui` 的 `editor` 包 | config、plugins、memory、expert |
 | 时间线 | `core:ui` 的 `timeline` 包 | memory、agent、system、monitor |
 | JSON 树 | `core:ui` 的 `json` 包 | expert |
 | 十六进制查看 | `core:ui` 的 `hex` 包 | expert |
-| Markdown 与链接打开 | `core:ui` 的 `markdown` 包；链接打开的接口 `LinkOpener` 在 `core:common` 的 `platform` 包，实现入口 `rememberLinkOpener` 与 `LocalLinkOpener` 在 `core:ui` 的 `link` 包 | plugins、system、overview |
+| Markdown 与链接打开 | `core:ui` 的 `markdown` 包；链接打开的接口 `LinkOpener` 在 `core:common` 的 `platform` 包，实现入口 `rememberLinkOpener` 与 `LocalLinkOpener` 在 `core:ui` 的 `link` 包 | plugins、system、home |
 | 媒体与 `MediaSource` | `core:ui` 的 `media` 包 | system、resources、chat、memory、agent、monitor、plugins、expert |
 | 风险确认 | 确认流程在 `core:ui` 的 `risk` 包；等级类型 `MaiRiskLevel` 与确认面板在 `core:designsystem` | 全部写操作 |
 | 应用锁状态 | `core:common` 的 `lock` 包 | `:app`、`feature:settings` |
@@ -650,7 +662,7 @@ flowchart LR
 
 1. 界面文案中英双语，放在各模块的字符串资源中。服务端返回的多语言字段按当前界面语言、`zh_CN`、`en_US`、字段键的顺序取值。
 2. 时间、数量与文件大小使用本地化格式。
-3. 触摸目标不小于 48dp；纯图标控件有内容描述；自定义控件提供 role、stateDescription 与可执行动作。触摸目标只由 `MaiSize.touchTarget` 定义一次，组件经 `heightIn(min = ...)` 与 `minimumInteractiveComponentSize()` 取用。
+3. 触摸目标不小于 48dp；纯图标控件有内容描述；自定义控件提供 role、stateDescription 与可执行动作。首页编辑态的模块格子提供"上移""下移""从首页隐藏"三个自定义无障碍动作，拖动只在抓手内开始。触摸目标只由 `MaiSize.touchTarget` 定义一次，组件经 `heightIn(min = ...)` 与 `minimumInteractiveComponentSize()` 取用。
 4. 动态错误、保存结果与连接状态以 live region 播报；颜色之外另有文字、图标或形状表达。
 5. 字号放大到 2.0 时不遮挡主要操作、不截断内容；图谱、图表、日志与复杂编辑器提供可读的替代视图。
 
@@ -686,6 +698,7 @@ flowchart LR
 | JVM 单元测试 | contract 解析（fixtures）、请求管线、实时通道、流读取与传输通道（`FakeMaiBotServer`）、会话状态机、Store、Repository 与 ViewModel | `testDebugUnitTest` |
 | 契约覆盖测试 | §2 的六项检查、生成物校验值与 `Pending` 端点报告 | `:core:contract` 的单元测试 |
 | 架构测试 | §5.4 中由 Konsist 检查的规则 | `:app` 的单元测试，以全部模块的 Kotlin 源码为输入 |
+| 运行时依赖清单与许可映射 | 生成清单的格式、每个构件的映射、被引用许可文本的非空 | `:app` 的单元测试，清单由 `generateRuntimeLibraries<变体>` 任务生成到构建目录并作为 generated assets 打包 |
 | 模块依赖检查 | §5.2 的允许依赖表 | 构建的配置阶段（§5.3） |
 | 界面测试 | Compose 语义测试与 Roborazzi 截图比对，在 Robolectric 上运行；截图基线入 git | 语义测试在 `testDebugUnitTest`；截图比对用 `verifyRoborazziDebug` |
 | 实机测试 | 连接真实 MaiBot 实例，按本节第 3 条执行不改变实例状态的请求 | `liveTest`，不属于质量门 |
@@ -700,9 +713,10 @@ flowchart LR
    - `StreamEndpoint` 与 `TransferEndpoint`：执行前需要写操作，或会让服务端调用外部服务（代码仓库、模型提供商），不在 `liveTest` 中执行，由单元测试以 `FakeMaiBotServer` 与 fixtures 覆盖。
 
    按上述条件没有执行的声明（参数无法取得、会改变实例状态或会调用外部服务），在测试报告中列为未覆盖。
-4. 截图基线只在有意修改界面时重新录制，录制与比对用同一套测试代码。
-5. 性能预算在 Baseline Profile 与 Macrobenchmark 就位之后作为发布质量检查，不阻塞契约施工。
-6. 发布质量检查要求契约覆盖测试报告的 `Pending` 端点数为零。
+4. 截图基线只在有意修改界面时重新录制，录制与比对用同一套测试代码。当前基线在 compact、medium、expanded 三种宽度与中英两种语言下共 93 张。
+5. 运行时依赖清单由 `:app` 的 `generateRuntimeLibraries<变体>` 任务从各变体的运行时类路径生成到 `app/build/generated/runtimeLibraries/<变体>/assets/licenses/runtime-libraries.txt`，每个外部构件一行、只写 `group:name`、按字母排序；生成目录经 AGP 的 generated assets 进入打包，不写入源码树。许可文本每种许可一份放在 `feature/settings/src/main/assets/licenses/`；`:app` 的单元测试读取 debug 任务的输出，检查清单格式、每个构件都有映射、被引用的文本非空。
+6. 性能预算在 Baseline Profile 与 Macrobenchmark 就位之后作为发布质量检查，不阻塞契约施工。
+7. 发布质量检查要求契约覆盖测试报告的 `Pending` 端点数为零。
 
 ## 14. 按需创建
 

@@ -11,7 +11,7 @@
   - `domain/`：Repository 与领域模型
   - `ui/<页面>/`：每个页面一个子包，含 `XxxRoute.kt`、`XxxScreen.kt`、`XxxViewModel.kt`、`XxxUiState.kt` 与页面私有组件
   - `navigation/MemoryEntries.kt`：entry builder
-  - `di/MemoryModule.kt`：Hilt 模块，提供 entry builder 与 `AreaDescriptor`
+  - `di/MemoryModule.kt`：Hilt 模块，提供 entry builder、`ModuleDescriptor`，以及本区域提供给首页的卡片（`HomeCard`）
 - `feature/memory/src/main/res/values/strings.xml`：中文文案
 - `feature/memory/src/main/res/values-en/strings.xml`：英文文案
 - `feature/memory/src/test/kotlin/io/github/chinokou/maipanel/feature/memory/`：Repository、ViewModel 与界面测试
@@ -102,7 +102,7 @@ destination<MemoryDestination.Records>(metadata = MaiPanes.list("memory-records"
 }
 ```
 
-Hilt 模块以 multibinding 提供 entry builder 与功能目录条目。`EntryInstaller` 是 `core:navigation` 定义的 `fun interface`，唯一方法接收 `EntryProviderScope<NavKey>`：
+Hilt 模块以 multibinding 提供 entry builder 与模块描述。`EntryInstaller` 是 `core:navigation` 定义的 `fun interface`，唯一方法接收 `EntryProviderScope<NavKey>`：
 
 ```kotlin
 @Module
@@ -114,18 +114,38 @@ object MemoryModule {
 
     @Provides
     @IntoSet
-    fun area(): AreaDescriptor = AreaDescriptor(
+    fun module(): ModuleDescriptor = ModuleDescriptor(
         id = "memory",
         group = AreaGroup.Data,
         title = R.string.memory_area_title,
+        shortTitle = R.string.memory_area_short_title,
         icon = MaiIcons.Domain.memory,
         keywords = R.array.memory_area_keywords,
         entry = MemoryDestination.Records,
+        defaultHomeVisible = true,
+        mountable = true,
     )
 }
 ```
 
-`AreaDescriptor` 的 `id` 是稳定标识，供固定入口保存；图标写 `MaiIcons.Domain.memory`。
+`ModuleDescriptor` 的 `id` 是稳定标识，首页用它保存模块顺序与隐藏状态；修改 `id` 等于让用户的首页设置失效。`title` 用于"全部模块"页，`shortTitle` 用于首页格子，两者都要在两份语言资源中存在。`defaultHomeVisible = false` 表示模块默认只在"全部模块"页出现，用户显式打开后记入已保存的首页顺序；`mountable = false` 表示模块不能加入底栏（底栏挂载在 17 接入）。图标写 `MaiIcons.Domain.memory`；关键词是字符串数组资源。首页布局仓库构造时校验全部模块与卡片的标识、标题资源与卡片默认顺序，重复或缺失直接失败。
+
+提供给首页的卡片同样用 multibinding：`HomeCard` 的 `id` 是稳定标识，`defaultOrder` 决定默认顺序且不能重复，`defaultSpan` 决定占两列（`HomeCardSpan.Full`）或占一列（`HomeCardSpan.Half`），内容是 composable。卡片内容与其他页面一样只用设计令牌与 `Mai*` 组件：
+
+```kotlin
+@Provides
+@IntoSet
+fun summaryCard(): HomeCard = HomeCard(
+    id = "memory-summary",
+    title = R.string.memory_card_summary_title,
+    defaultOrder = 10,
+    defaultSpan = HomeCardSpan.Full,
+) {
+    MemorySummaryCardContent()
+}
+```
+
+首页只负责排布、排序与隐藏，卡片的加载、错误与空状态由提供方自己处理；卡片容器用 `core:ui` 的状态容器展示内容。首页的编辑入口由 `feature:home` 提供：长按模块格子进入编辑，"全部模块"页的"编辑首页"经该模块的 `HomeEditController` 请求进入编辑；全局搜索由应用外壳持有，页面经 `core:ui` 的 `LocalGlobalSearch` 打开搜索覆盖层。feature 不直接读导航器。
 
 ## 4. 施工顺序
 
@@ -134,7 +154,7 @@ object MemoryModule {
 3. 写 `domain/` 的 Repository：经 `core:session` 取得当前会话，调用 contract 声明，把 DTO 映射为领域模型，`ApiResult` 原样向上传递。
 4. 写 ViewModel 与 UiState：只依赖 Repository，以 `StateFlow<UiState>` 发布状态。
 5. 为每个页面选择 ARCHITECTURE §11.2 的页面模板，写 Route、Screen 与组件：复用 `core:ui` 与 `core:form`；多个 feature 都会用到的界面能力放进 ARCHITECTURE §11.5 指定的归属位置。
-6. 写 entry builder 与 Hilt 模块。
+6. 写 entry builder 与 Hilt 模块：注册 entry builder，提供 `ModuleDescriptor`；本区域有首页卡片时同时提供 `HomeCard`。
 7. 写中英文字符串资源。
 8. 写测试（第 6 节），运行质量门。
 
@@ -146,6 +166,7 @@ object MemoryModule {
 4. 数据页面提供"查看原始数据"入口（ARCHITECTURE §7.4）。
 5. UiState 中不出现 contract DTO、`Secret` 与网络类型；凭证页面使用 `SecureWindow`（ARCHITECTURE §9.2）。
 6. 界面元素只来自设计令牌、`Mai*` 组件、`core:ui` 与 `core:form`，不直接使用 Material3 与图标库（ARCHITECTURE R10）；文案来自字符串资源；不写具体 Core 版本号。
+7. 提供首页卡片时，卡片内容自带标题与状态处理，跨度按内容选择占两列或占一列；卡片不读取导航器，点击与跳转经回调交给首页。
 
 ## 6. 测试
 
