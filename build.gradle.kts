@@ -47,6 +47,10 @@ moduleGraphAssert {
             "releaseImplementation",
             "releaseCompileOnly",
             "releaseRuntimeOnly",
+            "shareApi",
+            "shareImplementation",
+            "shareCompileOnly",
+            "shareRuntimeOnly",
         )
     assertOnAnyBuild = true
 }
