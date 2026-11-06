@@ -78,7 +78,7 @@ class SessionScopeTest {
             CompositionLocalProvider(LocalLifecycleOwner provides lifecycleOwner) { ShellHost() }
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("overview-page").assertExists()
+        composeRule.onNodeWithText("home-page").assertExists()
 
         // Activity 重建：旧组合在 DESTROYED 生命周期下离场，条目 ViewModel 的清理被跳过。
         composeRule.runOnUiThread { lifecycleOwner.currentState = Lifecycle.State.DESTROYED }
@@ -93,7 +93,7 @@ class SessionScopeTest {
     fun sessionChangeClearsEntryViewModels() {
         composeRule.setContent { ShellHost() }
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("overview-page").assertExists()
+        composeRule.onNodeWithText("home-page").assertExists()
 
         composeRule.runOnIdle { sessionId = "session-2" }
         composeRule.waitForIdle()
@@ -144,7 +144,7 @@ class SessionScopeTest {
                                 profile = profile,
                                 sessionId = sessionId,
                                 installers = setOf(installer),
-                                areas = emptyList(),
+                                modules = emptyList(),
                                 unverified = false,
                                 appViewModel = appViewModel,
                                 dispatchers = DefaultAppDispatchers,

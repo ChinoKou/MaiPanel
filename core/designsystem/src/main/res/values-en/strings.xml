@@ -13,4 +13,5 @@
     <string name="mai_bottom_sheet_handle">Expand or collapse the panel</string>
     <string name="mai_bottom_sheet_collapsed">Collapsed</string>
     <string name="mai_bottom_sheet_expanded">Expanded</string>
+    <string name="mai_badge_unread">Unread content</string>
 </resources>

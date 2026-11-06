@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="expert_area_title">专家模式</string>
+    <string name="expert_area_short_title">端点</string>
     <string-array name="expert_area_keywords">
         <item>专家</item>
         <item>端点</item>

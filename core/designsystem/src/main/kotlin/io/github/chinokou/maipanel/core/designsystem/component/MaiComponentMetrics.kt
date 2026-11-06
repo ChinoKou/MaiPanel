@@ -32,4 +32,7 @@ internal object MaiComponentMetrics {
 
     /** 底部面板手柄的高度。 */
     val sheetHandleHeight = 4.dp
+
+    /** 通知角标圆点的直径。 */
+    val badgeSize = 10.dp
 }

@@ -4,9 +4,9 @@ import io.github.chinokou.maipanel.core.navigation.Destination
 import kotlinx.serialization.Serializable
 
 /**
- * 设置是顶层目的地，不进入功能目录，不提供 `AreaDescriptor`（docs/ARCHITECTURE.md §10.2）。
+ * 设置是首页顶层 back stack 中的普通页面，不提供模块描述（docs/ARCHITECTURE.md §10.2）。
  *
- * 关于是设置顶层的子目的地：从设置页的分组进入，返回回到设置页；对外壳而言只有一个顶层设置。
+ * 关于是设置的子目的地：从设置页的分组进入，返回回到设置页；设置页的返回回到首页。
  */
 @Serializable
 public data object Settings : Destination

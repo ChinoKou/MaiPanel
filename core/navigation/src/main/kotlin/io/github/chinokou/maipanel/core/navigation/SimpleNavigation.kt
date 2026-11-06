@@ -42,6 +42,12 @@ public class SimpleNavigation
         }
 
         override fun canGoBack(): Boolean = backStack.size > 1
+
+        override fun popToStart() {
+            while (backStack.size > 1) {
+                backStack.removeLastOrNull()
+            }
+        }
     }
 
 /**

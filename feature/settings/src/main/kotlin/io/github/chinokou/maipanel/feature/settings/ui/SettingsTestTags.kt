@@ -18,12 +18,21 @@ internal object SettingsTestTags {
     /** 实例管理入口。 */
     const val INSTANCE_ROW: String = "settings-instance"
 
+    /** 全部模块入口。 */
+    const val MODULES_ROW: String = "settings-modules"
+
     /** 关于入口。 */
     const val ABOUT_ROW: String = "settings-about"
+
+    /** 开源许可入口。 */
+    const val LICENSE_ROW: String = "settings-about-license"
 
     /** 解锁失败后的说明。 */
     const val UNLOCK_FAILED: String = "settings-app-lock-unlock-failed"
 
     /** 项目文档入口。 */
     const val ABOUT_DOCS_ROW: String = "settings-about-docs"
+
+    /** 许可全文的正文。 */
+    const val LICENSE_TEXT_BODY: String = "settings-license-text"
 }

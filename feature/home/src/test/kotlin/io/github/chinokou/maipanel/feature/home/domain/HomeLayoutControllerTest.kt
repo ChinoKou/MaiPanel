@@ -1,0 +1,138 @@
+package io.github.chinokou.maipanel.feature.home.domain
+
+import io.github.chinokou.maipanel.core.data.preferences.AppPreferences
+import io.github.chinokou.maipanel.core.navigation.AreaGroup
+import io.github.chinokou.maipanel.core.navigation.module.ModuleDescriptor
+import io.github.chinokou.maipanel.core.ui.home.HomeCardSpan
+import io.github.chinokou.maipanel.core.ui.home.homeModuleCapacity
+import io.github.chinokou.maipanel.feature.home.HomeTestModules
+import io.github.chinokou.maipanel.feature.home.testCard
+import org.junit.Test
+import java.util.Locale
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/** 首页布局的纯计算（docs/ARCHITECTURE.md §11.2）。 */
+class HomeLayoutControllerTest {
+    private val titles: Map<String, String> =
+        mapOf(
+            "system" to "System",
+            "monitor" to "Monitor",
+            "config" to "Config",
+            "plugins" to "Plugins",
+        )
+
+    private val controller: HomeLayoutController =
+        HomeLayoutController(titleOf = { module -> titles.getOrDefault(module.id, module.id) }, locale = Locale.ROOT)
+
+    @Test
+    fun defaultOrderUsesGroupOrderThenLocalizedTitle() {
+        val shuffled: List<ModuleDescriptor> =
+            listOf(HomeTestModules.plugins, HomeTestModules.system, HomeTestModules.monitor, HomeTestModules.config)
+
+        val ordered: List<String> = controller.defaultOrder(shuffled).map { module -> module.id }
+
+        assertEquals(listOf("monitor", "system", "config", "plugins"), ordered)
+    }
+
+    @Test
+    fun savedOrderComesFirstAndMissingModulesFollowDefaults() {
+        val preferences: AppPreferences =
+            AppPreferences(homeModuleIds = listOf("plugins", "monitor"))
+
+        val layout: HomeLayout = controller.resolve(preferences, HomeTestModules.four, emptyList())
+
+        assertEquals(listOf("plugins", "monitor", "system", "config"), layout.drawerModules.map { it.id })
+    }
+
+    @Test
+    fun hiddenModulesLeaveTheDrawerAndCanBeRestored() {
+        val preferences: AppPreferences = AppPreferences(hiddenModuleIds = setOf("system"))
+
+        val layout: HomeLayout = controller.resolve(preferences, HomeTestModules.four, emptyList())
+
+        assertEquals(listOf("monitor", "config", "plugins"), layout.drawerModules.map { module -> module.id })
+        assertEquals(listOf("system"), layout.hiddenModules.map { module -> module.id })
+        assertTrue("system" !in layout.drawerModules.map { module -> module.id })
+    }
+
+    @Test
+    fun unknownIdentifiersAreIgnoredAndClearedOnWrite() {
+        val preferences: AppPreferences =
+            AppPreferences(
+                homeModuleIds = listOf("missing", "config"),
+                hiddenModuleIds = setOf("missing", "plugins"),
+                homeCardIds = listOf("missing-card", "news"),
+                hiddenCardIds = setOf("missing-card"),
+            )
+
+        val layout: HomeLayout = controller.resolve(preferences, HomeTestModules.four, emptyList())
+        val normalized: AppPreferences = controller.normalize(preferences, HomeTestModules.four, emptyList())
+
+        assertEquals(listOf("config", "monitor", "system"), layout.drawerModules.map { module -> module.id })
+        assertEquals(listOf("config"), normalized.homeModuleIds)
+        assertEquals(setOf("plugins"), normalized.hiddenModuleIds)
+        assertEquals(emptyList(), normalized.homeCardIds)
+        assertEquals(emptySet(), normalized.hiddenCardIds)
+    }
+
+    @Test
+    fun visibleModulesAreTruncatedByColumnCapacity() {
+        val modules: List<ModuleDescriptor> =
+            (1..10).map { index -> HomeTestModules.module(id = "module-$index", group = AreaGroup.Run) }
+        val layout: HomeLayout = controller.resolve(AppPreferences(), modules, emptyList())
+
+        assertEquals(10, layout.drawerModules.size)
+        assertEquals(9, layout.visibleModules(columns = 5).size, "5 列时最多 9 个模块")
+        assertEquals(7, layout.visibleModules(columns = 4).size, "4 列时最多 7 个模块")
+        assertEquals(1, layout.drawerModules.drop(homeModuleCapacity(5)).size)
+        assertEquals(3, layout.drawerModules.drop(homeModuleCapacity(4)).size)
+    }
+
+    @Test
+    fun modulesThatAreHiddenByDefaultWaitForExplicitOrder() {
+        val optional: ModuleDescriptor =
+            HomeTestModules.module(id = "optional", group = AreaGroup.Run, defaultHomeVisible = false)
+        val modules: List<ModuleDescriptor> = listOf(HomeTestModules.system, optional)
+
+        val defaults: HomeLayout = controller.resolve(AppPreferences(), modules, emptyList())
+        val explicitlyOrdered: HomeLayout =
+            controller.resolve(
+                AppPreferences(homeModuleIds = listOf("optional", "system")),
+                modules,
+                emptyList(),
+            )
+
+        assertEquals(listOf("system"), defaults.drawerModules.map { module -> module.id })
+        assertEquals(listOf("optional"), defaults.hiddenModules.map { module -> module.id })
+        assertEquals(listOf("optional", "system"), explicitlyOrdered.drawerModules.map { module -> module.id })
+        assertEquals(emptyList(), explicitlyOrdered.hiddenModules)
+    }
+
+    @Test
+    fun cardsFollowSavedOrderAndHiddenCardsStayOut() {
+        val cards =
+            listOf(
+                testCard(id = "status", order = 1),
+                testCard(id = "news", order = 2, span = HomeCardSpan.Full),
+                testCard(id = "notice", order = 3),
+            )
+        val preferences: AppPreferences =
+            AppPreferences(homeCardIds = listOf("notice", "status"), hiddenCardIds = setOf("news"))
+
+        val layout: HomeLayout = controller.resolve(preferences, HomeTestModules.four, cards)
+
+        assertEquals(listOf("notice", "status"), layout.cards.map { card -> card.id })
+        assertEquals(listOf("news"), layout.hiddenCards.map { card -> card.id })
+    }
+
+    @Test
+    fun moveSwapsItemsAndIgnoresOutOfBounds() {
+        val items: List<String> = listOf("a", "b", "c")
+
+        assertEquals(listOf("b", "a", "c"), controller.move(items, from = 0, to = 1))
+        assertEquals(listOf("b", "c", "a"), controller.move(items, from = 0, to = 2))
+        assertEquals(items, controller.move(items, from = -1, to = 2))
+        assertEquals(items, controller.move(items, from = 0, to = 9))
+    }
+}

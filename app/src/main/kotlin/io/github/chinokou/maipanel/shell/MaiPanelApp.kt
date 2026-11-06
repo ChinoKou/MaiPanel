@@ -120,7 +120,7 @@ internal fun MaiPanelApp(
                                     profile = profile,
                                     sessionId = currentSessionId,
                                     installers = shellViewModel.entryInstallers,
-                                    areas = shellViewModel.areas,
+                                    modules = shellViewModel.modules,
                                     unverified =
                                         (sessionState as? SessionState.Ready)?.compatibility == CoreSupport.Unverified,
                                     appViewModel = appViewModel,

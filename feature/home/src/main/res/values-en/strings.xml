@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_title">Home</string>
+    <string name="home_open_settings">Settings</string>
+    <string name="home_open_search">Search</string>
+    <string name="home_open_notifications">Notifications</string>
+    <string name="home_open_notifications_unread">Notifications, unread update</string>
+    <string name="home_connection_connected">Connected</string>
+    <string name="home_connection_connecting">Connecting</string>
+    <string name="home_module_more">More</string>
+    <string name="home_action_edit">Long press to edit</string>
+    <string name="home_action_open_module">Open module</string>
+    <string name="home_action_move_up">Move up</string>
+    <string name="home_action_move_down">Move down</string>
+    <string name="home_action_hide_module">Hide from home</string>
+
+    <string name="home_edit_cancel">Cancel</string>
+    <string name="home_edit_complete">Done</string>
+    <string name="home_edit_capacity">Up to %1$d modules are shown</string>
+    <string name="home_edit_drag_handle">Drag to reorder</string>
+    <string name="home_edit_hidden_title">Hidden modules (%1$d)</string>
+    <string name="home_edit_hidden_hint">Tap an entry to put it back on Home.</string>
+    <string name="home_edit_hidden_restore">Restore</string>
+
+    <string name="home_cards_title">Home cards</string>
+    <string name="home_cards_edit_hint">Adjust card order and visibility in the “Home cards” section of “All modules”.</string>
+    <string name="home_cards_long_press">Open card ordering</string>
+
+    <string name="home_status_title">Instance status</string>
+    <string name="home_status_running">Running</string>
+    <string name="home_status_stopped">Stopped</string>
+    <string name="home_status_uptime">Uptime: %1$s</string>
+    <string name="home_status_version">Core version: %1$s</string>
+    <string name="home_status_started_at">Started at: %1$s</string>
+    <string name="home_uptime_days">%1$d d %2$d h %3$d min</string>
+    <string name="home_uptime_hours">%1$d h %2$d min</string>
+    <string name="home_uptime_minutes">%1$d min</string>
+    <string name="home_uptime_seconds">%1$d s</string>
+
+    <string name="home_compatibility_title">Version compatibility</string>
+    <string name="home_compatibility_verified">Compatible</string>
+    <string name="home_compatibility_unverified">Unverified</string>
+    <string name="home_compatibility_supported_message">The server version is within the supported range.</string>
+    <string name="home_compatibility_unverified_message">The server version is above the verified range; features keep working.</string>
+    <string name="home_compatibility_range">Supported Core range: %1$s to %2$s</string>
+
+    <string name="home_news_title">News</string>
+    <string name="home_news_empty">No news yet</string>
+    <string name="home_news_pinned">Pinned</string>
+    <string name="home_news_source">Source: %1$s</string>
+    <string name="home_news_published">Published %1$s</string>
+    <string name="home_news_open_all">View all news</string>
+    <string name="home_news_detail_title">News detail</string>
+    <string name="home_news_not_found">This news entry was not found.</string>
+    <string name="home_meta_separator"> · </string>
+
+    <string name="home_update_title">Update notice</string>
+    <string name="home_update_versions">Versions: %1$s</string>
+    <string name="home_update_current_version">Current version: %1$s</string>
+    <string name="home_update_from_version">Last acknowledged version: %1$s</string>
+    <string name="home_update_incompatible_title">Incompatible plugins</string>
+    <string name="home_update_plugin_versions">Installed %1$s; supports Core %2$s to %3$s</string>
+    <string name="home_update_plugin_available">Update available: %1$s</string>
+    <string name="home_update_plugin_unavailable">The market version is incompatible with this Core version</string>
+    <string name="home_update_plugin_not_found">This plugin is not in the market</string>
+    <string name="home_update_plugin_check_failed">Market check failed</string>
+    <string name="home_update_plugin_unknown">Update status unknown</string>
+    <string name="home_update_detail_title">Update notice</string>
+    <string name="home_update_ack_title">Acknowledge update notice</string>
+    <string name="home_update_ack_summary">After acknowledging, the server marks this notice as read and other clients no longer show it. This cannot be undone.</string>
+    <string name="home_action_acknowledge">Got it</string>
+    <string name="home_action_view_detail">View detail</string>
+    <string name="home_action_open_link">Open link</string>
+    <string name="home_action_close">Close</string>
+    <string name="home_link_no_browser">No browser available</string>
+    <string name="home_link_unsupported">Unsupported link</string>
+
+    <string name="home_notifications_title">Notifications</string>
+    <string name="home_notifications_unread">Unread</string>
+
+    <string name="home_catalog_title">All modules</string>
+    <string name="home_catalog_section_drawer">Home drawer</string>
+    <string name="home_catalog_section_cards">Home cards</string>
+    <string name="home_catalog_section_bottom_bar">Home bottom bar</string>
+    <string name="home_catalog_bottom_bar_placeholder">Bottom bar slots and ordering arrive in a later phase.</string>
+    <string name="home_catalog_section_all">All modules</string>
+    <string name="home_catalog_edit_home">Edit home</string>
+    <string name="home_catalog_save_order">Save order</string>
+    <string name="home_catalog_cancel_order">Discard order</string>
+    <string name="home_catalog_capacity">%2$d columns, up to %1$d modules.</string>
+    <string name="home_catalog_overflow">Not shown on Home</string>
+</resources>

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="expert_area_title">Expert mode</string>
+    <string name="expert_area_short_title">API</string>
     <string-array name="expert_area_keywords">
         <item>expert</item>
         <item>endpoint</item>

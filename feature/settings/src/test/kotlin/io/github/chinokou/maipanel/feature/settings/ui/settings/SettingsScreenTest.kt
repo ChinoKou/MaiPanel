@@ -210,6 +210,7 @@ class SettingsScreenTest {
                                 },
                                 onNavigate = { destination -> navigated = destination },
                             ),
+                        onBack = {},
                     )
                 }
             }

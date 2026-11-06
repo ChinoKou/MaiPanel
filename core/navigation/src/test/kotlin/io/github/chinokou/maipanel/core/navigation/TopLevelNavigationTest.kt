@@ -36,10 +36,13 @@ class TopLevelNavigationTest {
     private val topLevels: List<Destination> = listOf(Home, Catalog, SettingsTop)
 
     @Composable
-    private fun TopLevelContent(profileKey: () -> String) {
+    private fun TopLevelContent(
+        profileKey: () -> String,
+        levels: List<Destination> = topLevels,
+    ) {
         val owner: ViewModelStoreOwner = remember { viewModelStoreOwnerOf(ViewModelStore()) }
         val navigation: TopLevelNavigation =
-            rememberTopLevelNavigation(profileKey = profileKey(), start = Home, topLevels = topLevels)
+            rememberTopLevelNavigation(profileKey = profileKey(), start = Home, topLevels = levels)
         navigator = navigation
         val provider =
             entryProvider<NavKey> {
@@ -161,6 +164,42 @@ class TopLevelNavigationTest {
         composeRule.onNodeWithText("Catalog").assertIsDisplayed()
 
         composeRule.runOnIdle { profileKey = "profile-2" }
+        composeRule.waitForIdle()
+
+        assertEquals(Home, navigation().current)
+        composeRule.onNodeWithText("Home").assertIsDisplayed()
+    }
+
+    @Test
+    fun popToStartClearsNestedEntries() {
+        setContent()
+
+        composeRule.runOnIdle { navigation().navigate(Detail("1")) }
+        composeRule.waitForIdle()
+        composeRule.runOnIdle { navigation().navigate(Detail("2")) }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Detail-2").assertIsDisplayed()
+
+        composeRule.runOnIdle { navigation().popToStart() }
+        composeRule.waitForIdle()
+
+        assertEquals(Home, navigation().current)
+        composeRule.onNodeWithText("Home").assertIsDisplayed()
+        assertFalse(navigation().canGoBack())
+    }
+
+    @Test
+    fun removedTopLevelFallsBackToStartAndIsWrittenBack() {
+        var levels: List<Destination> by mutableStateOf(listOf(Home, Catalog, SettingsTop))
+        composeRule.setContent {
+            TopLevelContent(profileKey = { "profile-1" }, levels = levels)
+        }
+        composeRule.waitForIdle()
+        composeRule.runOnIdle { navigation().select(Catalog) }
+        composeRule.waitForIdle()
+        assertEquals(Catalog, navigation().current)
+
+        composeRule.runOnIdle { levels = listOf(Home, SettingsTop) }
         composeRule.waitForIdle()
 
         assertEquals(Home, navigation().current)

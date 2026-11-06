@@ -39,9 +39,9 @@ import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
-import io.github.chinokou.maipanel.core.navigation.AreaDescriptor
 import io.github.chinokou.maipanel.core.navigation.Destination
 import io.github.chinokou.maipanel.core.navigation.expert.rawDataPrefill
+import io.github.chinokou.maipanel.core.navigation.module.ModuleDescriptor
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
@@ -54,20 +54,20 @@ internal data class GlobalSearchCandidate(
 )
 
 /**
- * 由能力区域描述构造搜索候选（docs/ARCHITECTURE.md §10.2）。
+ * 由模块描述构造搜索候选（docs/ARCHITECTURE.md §10.2）。
  *
- * 标题与关键词取区域描述的资源。
+ * 标题与关键词取模块的资源。
  */
-internal fun areaSearchCandidates(
-    areas: List<AreaDescriptor>,
+internal fun moduleSearchCandidates(
+    modules: List<ModuleDescriptor>,
     resources: Resources,
 ): List<GlobalSearchCandidate> =
-    areas.map { area ->
+    modules.map { module ->
         GlobalSearchCandidate(
-            id = "area:${area.id}",
-            title = resources.getString(area.title),
-            keywords = resources.getStringArray(area.keywords).toList(),
-            destination = area.entry,
+            id = "module:${module.id}",
+            title = resources.getString(module.title),
+            keywords = resources.getStringArray(module.keywords).toList(),
+            destination = module.entry,
         )
     }
 
@@ -106,10 +106,10 @@ internal fun filterSearchCandidates(
 /**
  * 全局搜索的覆盖层（docs/ARCHITECTURE.md §10.2）。
  *
- * 搜索覆盖功能目录的区域标题与关键词、端点索引的方法与路径；输入停顿 [SEARCH_DEBOUNCE_MILLIS]
- * 毫秒后在计算调度器上计算，选中后经回调打开对应区域或预填的请求编辑器。
+ * 搜索覆盖功能目录的模块标题与关键词、端点索引的方法与路径；输入停顿 [SEARCH_DEBOUNCE_MILLIS]
+ * 毫秒后在计算调度器上计算，选中后经回调打开对应模块或预填的请求编辑器。
  *
- * @param areas 能力区域描述。
+ * @param modules 模块描述。
  * @param dispatchers 协程调度器。
  * @param onDismiss 关闭搜索。
  * @param onSelect 选中候选的目的地。
@@ -117,7 +117,7 @@ internal fun filterSearchCandidates(
  */
 @Composable
 internal fun GlobalSearchOverlay(
-    areas: List<AreaDescriptor>,
+    modules: List<ModuleDescriptor>,
     dispatchers: AppDispatchers,
     onDismiss: () -> Unit,
     onSelect: (Destination) -> Unit,
@@ -125,8 +125,8 @@ internal fun GlobalSearchOverlay(
 ) {
     val resources: Resources = LocalResources.current
     val candidates: List<GlobalSearchCandidate> =
-        remember(areas, resources) {
-            areaSearchCandidates(areas = areas, resources = resources) + endpointSearchCandidates()
+        remember(modules, resources) {
+            moduleSearchCandidates(modules = modules, resources = resources) + endpointSearchCandidates()
         }
     var query: String by rememberSaveable { mutableStateOf("") }
     var results: List<GlobalSearchCandidate> by remember(candidates) { mutableStateOf(candidates) }

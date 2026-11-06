@@ -39,14 +39,21 @@ import io.github.chinokou.maipanel.feature.settings.ui.settings.versionText
 /**
  * 关于页（docs/ARCHITECTURE.md §10.2、§11.2 的详情模板）。
  *
- * 显示应用版本与支持的 Core 版本范围；项目文档经系统浏览器打开，没有可用浏览器或链接不受支持时在页面
- * 内说明。
+ * 显示应用版本、支持的 Core 版本范围与开源许可入口；项目文档经系统浏览器打开，没有可用浏览器或链接
+ * 不受支持时在页面内说明。
+ *
+ * @param versionText 应用版本。
+ * @param coreRangeText 支持的 Core 版本范围。
+ * @param onBack 返回设置页。
+ * @param onOpenLicense 打开开源许可页。
+ * @param modifier 修饰符。
  */
 @Composable
 internal fun AboutScreen(
     versionText: String,
     coreRangeText: String,
     onBack: () -> Unit,
+    onOpenLicense: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val linkOpener: LinkOpener = LocalLinkOpener.current
@@ -69,6 +76,21 @@ internal fun AboutScreen(
                     MaiListRow(
                         title = stringResource(R.string.settings_about_core_range_label),
                         subtitle = coreRangeText,
+                    )
+                }
+            }
+            item(key = "legal") {
+                MaiSection(
+                    title = stringResource(R.string.settings_about_section_legal),
+                    titleModifier = Modifier.padding(horizontal = MaiSpacing.page),
+                ) {
+                    MaiListRow(
+                        title = stringResource(R.string.settings_about_license_label),
+                        subtitle = stringResource(R.string.settings_about_license_subtitle),
+                        leading = { MaiIcon(ref = MaiIcons.Action.notifications, contentDescription = null) },
+                        trailing = { MaiIcon(ref = MaiIcons.Navigation.expand, contentDescription = null) },
+                        onClick = onOpenLicense,
+                        modifier = Modifier.testTag(SettingsTestTags.LICENSE_ROW),
                     )
                 }
             }
@@ -131,6 +153,7 @@ private fun AboutScreenPreview() {
             versionText = aboutSampleVersionText(),
             coreRangeText = coreRangeText(),
             onBack = {},
+            onOpenLicense = {},
         )
     }
 }

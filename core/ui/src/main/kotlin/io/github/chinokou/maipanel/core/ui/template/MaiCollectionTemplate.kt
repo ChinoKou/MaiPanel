@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,6 +31,8 @@ import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
  *
  * @param title 页面标题。
  * @param modifier 修饰符。
+ * @param onBack 返回回调；为空时不显示返回按钮，用于没有上一页的状态说明页。
+ * @param listState 列表的滚动状态；页面需要定位到某个分段时传入。
  * @param filterBar 筛选栏槽；为空时不显示。
  * @param primaryAction 主要操作槽；为空时不显示。
  * @param items 列表内容。
@@ -37,6 +41,8 @@ import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 public fun MaiCollectionTemplate(
     title: String,
     modifier: Modifier = Modifier,
+    onBack: (() -> Unit)? = null,
+    listState: LazyListState = rememberLazyListState(),
     filterBar: (@Composable () -> Unit)? = null,
     primaryAction: (@Composable () -> Unit)? = null,
     items: LazyListScope.() -> Unit,
@@ -45,7 +51,7 @@ public fun MaiCollectionTemplate(
     val appendItems: LazyListScope.() -> Unit = items
     MaiScaffold(
         modifier = modifier,
-        topBar = { MaiTopBar(title = title) },
+        topBar = { MaiTopBar(title = title, onBack = onBack) },
         bottomBar = {
             if (primaryAction != null) {
                 Box(
@@ -59,6 +65,7 @@ public fun MaiCollectionTemplate(
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
+            state = listState,
             contentPadding =
                 PaddingValues(
                     top = windowClass.pageVerticalPadding,
@@ -87,6 +94,7 @@ private fun MaiCollectionTemplatePreview() {
     MaiPreviewSurface {
         MaiCollectionTemplate(
             title = "记录",
+            onBack = {},
             filterBar = {
                 MaiFilterBar(options = options, selectedId = "all", onSelect = {})
             },

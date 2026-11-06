@@ -1,5 +1,6 @@
 package io.github.chinokou.maipanel.feature.settings.screenshot
 
+import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -7,6 +8,7 @@ import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import io.github.chinokou.maipanel.core.common.platform.LinkResult
@@ -18,6 +20,10 @@ import io.github.chinokou.maipanel.core.ui.link.LocalLinkOpener
 import io.github.chinokou.maipanel.core.ui.risk.LocalUnlockGate
 import io.github.chinokou.maipanel.feature.settings.SettingsTestData
 import io.github.chinokou.maipanel.feature.settings.ui.about.AboutScreen
+import io.github.chinokou.maipanel.feature.settings.ui.legal.LicenseScreen
+import io.github.chinokou.maipanel.feature.settings.ui.legal.LicenseTextScreen
+import io.github.chinokou.maipanel.feature.settings.ui.legal.LicenseTextUiState
+import io.github.chinokou.maipanel.feature.settings.ui.legal.loadLicenseState
 import io.github.chinokou.maipanel.feature.settings.ui.settings.SettingsCallbacks
 import io.github.chinokou.maipanel.feature.settings.ui.settings.SettingsScreen
 import io.github.chinokou.maipanel.feature.settings.ui.settings.SettingsUiState
@@ -91,6 +97,37 @@ class SettingsScreenshotTest {
         }
     }
 
+    @Test
+    @Config(qualifiers = COMPACT_ZH)
+    fun compactChineseLicense() {
+        val context: Context = ApplicationProvider.getApplicationContext()
+        capture(darkTheme = false, name = "compact-zh/license") {
+            LicenseScreen(
+                state = loadLicenseState(context, SAMPLE_ARTIFACTS),
+                onBack = {},
+                onOpenLicenseText = {},
+            )
+        }
+    }
+
+    @Test
+    @Config(qualifiers = COMPACT_ZH)
+    fun compactChineseLicenseText() {
+        val context: Context = ApplicationProvider.getApplicationContext()
+        val text: String =
+            context.assets
+                .open("licenses/apache-2.0.txt")
+                .bufferedReader()
+                .use { reader -> reader.readText() }
+        capture(darkTheme = false, name = "compact-zh/license-text") {
+            LicenseTextScreen(
+                state = LicenseTextUiState.Content(text),
+                onBack = {},
+                onRetry = {},
+            )
+        }
+    }
+
     private fun capture(
         darkTheme: Boolean,
         name: String,
@@ -120,7 +157,7 @@ class SettingsScreenshotTest {
 
     @Composable
     private fun SettingsSample(state: SettingsUiState = SettingsTestData.state()) {
-        SettingsScreen(state = state, callbacks = SAMPLE_CALLBACKS, modifier = Modifier)
+        SettingsScreen(state = state, callbacks = SAMPLE_CALLBACKS, onBack = {}, modifier = Modifier)
     }
 
     @Composable
@@ -130,6 +167,7 @@ class SettingsScreenshotTest {
             versionText = state.versionText,
             coreRangeText = state.coreRangeText,
             onBack = {},
+            onOpenLicense = {},
             modifier = Modifier,
         )
     }
@@ -139,6 +177,13 @@ class SettingsScreenshotTest {
         private const val COMPACT_EN: String = "en-rUS-w360dp-h900dp-mdpi"
         private const val EXPANDED_ZH: String = "zh-rCN-w1280dp-h900dp-mdpi"
         private const val EXPANDED_EN: String = "en-rUS-w1280dp-h900dp-mdpi"
+
+        private val SAMPLE_ARTIFACTS: List<String> =
+            listOf(
+                "androidx.core:core",
+                "io.github.huarangmeng:codehighlight-parser-android",
+                "org.commonmark:commonmark",
+            )
 
         private val SAMPLE_CALLBACKS: SettingsCallbacks =
             SettingsCallbacks(

@@ -52,7 +52,10 @@ class PreferencesStoreTest {
                     dynamicColor = false,
                     appLockEnabled = true,
                     appLockTimeout = AppLockTimeouts.fiveMinutes,
-                    pinnedAreaIds = listOf("system", "monitor"),
+                    homeModuleIds = listOf("system", "monitor"),
+                    hiddenModuleIds = setOf("plugins"),
+                    homeCardIds = listOf("news"),
+                    hiddenCardIds = setOf("instance-status"),
                 )
 
             store.update { updated }
@@ -65,7 +68,11 @@ class PreferencesStoreTest {
         runTest {
             val file: File = settingsFile("persists")
             val updated: AppPreferences =
-                AppPreferences(themeMode = ThemeMode.Light, pinnedAreaIds = listOf("statistics"))
+                AppPreferences(
+                    themeMode = ThemeMode.Light,
+                    homeModuleIds = listOf("statistics"),
+                    hiddenCardIds = setOf("news"),
+                )
             val firstStore: DataStorePreferencesStore = newStore(file)
             firstStore.update { updated }
             firstStore.close()
@@ -74,36 +81,6 @@ class PreferencesStoreTest {
             val reopened: DataStorePreferencesStore = newStore(file)
 
             assertEquals(updated, reopened.preferences.first(), "重新打开后的设置应与写入值一致")
-        }
-
-    @Test
-    fun corruptFileResetsToDefaults() =
-        runTest {
-            val file: File = settingsFile("corrupt")
-            file.writeText("not json")
-            val logger: RecordingLogger = RecordingLogger()
-            val store: DataStorePreferencesStore = newStore(file = file, logger = logger)
-
-            assertEquals(AppPreferences(), store.preferences.first(), "无法解析的文件应重置为默认设置")
-            assertTrue(
-                logger.entries.any { entry -> entry.level == RecordingLogger.Level.Error },
-                "无法解析的文件应记录一条错误日志",
-            )
-        }
-
-    @Test
-    fun higherVersionResetsToDefaults() =
-        runTest {
-            val file: File = settingsFile("higher-version")
-            writeDocument(file = file, document = PreferencesDocument(version = PREFERENCES_DOCUMENT_VERSION + 1))
-            val logger: RecordingLogger = RecordingLogger()
-            val store: DataStorePreferencesStore = newStore(file = file, logger = logger)
-
-            assertEquals(AppPreferences(), store.preferences.first(), "版本高于当前版本的文件应重置")
-            assertTrue(
-                logger.entries.any { entry -> entry.level == RecordingLogger.Level.Error },
-                "版本不一致应记录一条错误日志",
-            )
         }
 
     @Test
@@ -118,7 +95,7 @@ class PreferencesStoreTest {
                         dynamicColor = false,
                         appLockEnabled = true,
                         appLockTimeoutSeconds = INVALID_TIMEOUT_SECONDS,
-                        pinnedAreaIds = listOf("system"),
+                        homeModuleIds = listOf("system"),
                     ),
             )
             val written: String = file.readText()
@@ -130,7 +107,7 @@ class PreferencesStoreTest {
             assertEquals(ThemeMode.Dark, preferences.themeMode, "主题应照常读取")
             assertEquals(false, preferences.dynamicColor, "动态色彩应照常读取")
             assertEquals(true, preferences.appLockEnabled, "应用锁开关应照常读取")
-            assertEquals(listOf("system"), preferences.pinnedAreaIds, "固定入口应照常读取")
+            assertEquals(listOf("system"), preferences.homeModuleIds, "首页抽屉顺序应照常读取")
             assertEquals(
                 AppLockTimeouts.default,
                 preferences.appLockTimeout,

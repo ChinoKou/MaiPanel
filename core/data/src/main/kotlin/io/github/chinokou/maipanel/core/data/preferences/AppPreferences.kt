@@ -47,13 +47,17 @@ public object AppLockTimeouts {
 /**
  * 应用设置（docs/ARCHITECTURE.md §8）。
  *
- * [pinnedAreaIds] 是功能目录的 `AreaDescriptor.id`；指向已不存在的区域时由概览页忽略，文件内容不改写。
- * [appLockTimeout] 使用 [Duration] 与 `Clock` 的时长表示一致。
+ * 首页布局的四个字段保存模块与卡片的顺序和隐藏状态：列表为空表示按默认排序；集合中的标识是已隐藏的
+ * 条目。读到未登记的标识时只在显示时忽略，写入时清除。[appLockTimeout] 使用 [Duration] 与 `Clock`
+ * 的时长表示一致。
  */
 public data class AppPreferences(
     public val themeMode: ThemeMode = ThemeMode.System,
     public val dynamicColor: Boolean = true,
     public val appLockEnabled: Boolean = false,
     public val appLockTimeout: Duration = AppLockTimeouts.default,
-    public val pinnedAreaIds: List<String> = emptyList(),
+    public val homeModuleIds: List<String> = emptyList(),
+    public val hiddenModuleIds: Set<String> = emptySet(),
+    public val homeCardIds: List<String> = emptyList(),
+    public val hiddenCardIds: Set<String> = emptySet(),
 )

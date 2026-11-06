@@ -14,15 +14,8 @@
     <string name="shell_lock_retry">Retry</string>
     <string name="shell_unverified_title">Version not verified</string>
     <string name="shell_unverified_message">The server version is newer than the verified range, so some features may not work. Supported range: %1$s - %2$s.</string>
-    <string name="shell_switch_profile">Switch instance</string>
     <string name="shell_search">Search</string>
-    <string name="shell_search_hint">Search the feature catalog</string>
+    <string name="shell_search_hint">Search modules and endpoints</string>
     <string name="shell_search_close">Close search</string>
     <string name="shell_search_empty">No matching results</string>
-    <string name="shell_catalog_title">Feature catalog</string>
-    <string name="shell_top_level_overview">Overview</string>
-    <string name="shell_top_level_settings">Settings</string>
-    <string name="shell_catalog_empty_title">No feature areas yet</string>
-    <string name="shell_catalog_empty_message">Feature areas will appear in later versions.</string>
-    <string name="shell_catalog_empty_action">Open settings</string>
 </resources>

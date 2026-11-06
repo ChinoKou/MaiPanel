@@ -14,8 +14,8 @@ import io.github.chinokou.maipanel.core.data.preferences.PreferencesStore
 import io.github.chinokou.maipanel.core.data.profile.BackendProfile
 import io.github.chinokou.maipanel.core.data.profile.ProfileId
 import io.github.chinokou.maipanel.core.data.profile.ProfileStore
-import io.github.chinokou.maipanel.core.navigation.AreaDescriptor
 import io.github.chinokou.maipanel.core.navigation.EntryInstaller
+import io.github.chinokou.maipanel.core.navigation.module.ModuleDescriptor
 import io.github.chinokou.maipanel.core.session.SessionController
 import io.github.chinokou.maipanel.core.session.SessionState
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -44,7 +44,7 @@ import javax.inject.Inject
  * @param appLockObserver 应用锁观察者；提供启动失败状态与重试。
  * @param lockAvailabilityProbe 设备解锁能力探测。
  * @param installers 各 feature 的条目注册。
- * @param areaDescriptors 功能目录的区域描述。
+ * @param moduleDescriptors 全部模块的稳定描述。
  */
 @HiltViewModel
 internal class ShellViewModel
@@ -57,15 +57,15 @@ internal class ShellViewModel
         private val appLockObserver: AppLockObserver,
         private val lockAvailabilityProbe: LockAvailabilityProbe,
         installers: Set<@JvmSuppressWildcards EntryInstaller>,
-        areaDescriptors: Set<@JvmSuppressWildcards AreaDescriptor>,
+        moduleDescriptors: Set<@JvmSuppressWildcards ModuleDescriptor>,
         private val logger: Logger,
         val dispatchers: AppDispatchers,
     ) : ViewModel() {
         /** 各 feature 的条目注册。 */
         val entryInstallers: Set<EntryInstaller> = installers
 
-        /** 功能目录的区域描述；顺序由功能目录页面按分组与本地化标题排列。 */
-        val areas: List<AreaDescriptor> = areaDescriptors.toList()
+        /** 全部模块描述；顺序由首页与"全部模块"页按分组与本地化标题排列。 */
+        val modules: List<ModuleDescriptor> = moduleDescriptors.toList()
 
         /** 会话状态。 */
         val sessionState: StateFlow<SessionState> = sessionController.state

@@ -45,7 +45,7 @@ class NavigationRestoreTest {
     fun returningFromConnectionGateRestoresPosition() {
         composeRule.setContent { Harness() }
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("overview-page").assertExists()
+        composeRule.onNodeWithText("home-page").assertExists()
 
         composeRule.onNodeWithText("前进").performClick()
         composeRule.waitForIdle()
@@ -88,7 +88,7 @@ class NavigationRestoreTest {
         composeRule.runOnIdle { profileId = "profile-2" }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("overview-page").assertExists()
+        composeRule.onNodeWithText("home-page").assertExists()
         composeRule.onNodeWithText("child-page").assertDoesNotExist()
     }
 
@@ -111,7 +111,7 @@ class NavigationRestoreTest {
                                 profile = profile,
                                 sessionId = sessionId,
                                 installers = setOf(installer),
-                                areas = emptyList(),
+                                modules = emptyList(),
                                 unverified = false,
                                 appViewModel = appViewModel,
                                 dispatchers = DefaultAppDispatchers,

@@ -38,7 +38,7 @@ class RawDataEntryTest {
         composeRule.setContent {
             MaiTheme(dynamicColor = false) {
                 GlobalSearchOverlay(
-                    areas = testAreas,
+                    modules = testModules,
                     dispatchers = FakeAppDispatchers(io = Dispatchers.Unconfined, default = Dispatchers.Unconfined),
                     onDismiss = {},
                     onSelect = { destination -> selected = destination },

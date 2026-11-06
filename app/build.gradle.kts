@@ -1,8 +1,96 @@
+import org.gradle.api.DefaultTask
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+import org.gradle.api.attributes.Attribute
+import org.gradle.api.file.ConfigurableFileCollection
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.provider.ListProperty
+import org.gradle.api.tasks.Input
+import org.gradle.api.tasks.InputFiles
+import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.PathSensitive
+import org.gradle.api.tasks.PathSensitivity
+import org.gradle.api.tasks.TaskAction
+
 plugins {
     id("maipanel.android.application")
     id("maipanel.android.compose")
     // 外壳测试的目的地需要 @Serializable（NavKey 由 rememberNavBackStack 保存）。
     alias(libs.plugins.kotlin.serialization)
+}
+
+/**
+ * 生成运行时依赖清单（docs/ARCHITECTURE.md §11.5）。
+ *
+ * 清单每行一个构件，只写 `group:name`、不写版本号；输出目录接入 AGP 的 generated assets，页面从合并后
+ * 的 assets 读取，许可映射在 `feature:settings` 的 `LicenseCatalog`。
+ */
+abstract class GenerateRuntimeLibraries : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val classpath: ConfigurableFileCollection
+
+    @get:Input
+    abstract val libraries: ListProperty<String>
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun generate() {
+        val directory = outputDir.get().asFile.resolve("licenses")
+        directory.mkdirs()
+        directory.resolve("runtime-libraries.txt").writeText(
+            libraries.get().joinToString(separator = "\n", postfix = "\n"),
+        )
+    }
+}
+
+// 运行时类路径的构件清单任务（docs/ARCHITECTURE.md §11.5）：
+// 清单只列外部构件，项目模块不进入；每个变体生成到构建目录，经 AGP 的 generated assets 进入打包，
+// 源码树保持干净。
+androidComponents {
+    onVariants { variant ->
+        val runtimeConfiguration = configurations.getByName("${variant.name}RuntimeClasspath")
+        val classesView =
+            runtimeConfiguration.incoming.artifactView {
+                attributes {
+                    attribute(Attribute.of("artifactType", String::class.java), "android-classes-jar")
+                }
+            }
+        val libraryModules =
+            classesView.artifacts.resolvedArtifacts.map { artifacts ->
+                artifacts
+                    .mapNotNull { artifact ->
+                        (artifact.id.componentIdentifier as? ModuleComponentIdentifier)?.let { id ->
+                            "${id.group}:${id.module}"
+                        }
+                    }.distinct()
+                    .sorted()
+            }
+        val variantName: String = variant.name.replaceFirstChar { character -> character.uppercase() }
+        val generateRuntimeLibraries =
+            tasks.register<GenerateRuntimeLibraries>("generateRuntimeLibraries$variantName") {
+                group = "build"
+                description = "生成 ${variant.name} 的运行时依赖清单并作为 assets 打包"
+                classpath.from(classesView.artifacts.artifactFiles)
+                libraries.set(libraryModules)
+                outputDir.set(layout.buildDirectory.dir("generated/runtimeLibraries/${variant.name}/assets"))
+            }
+        variant.sources.assets?.addGeneratedSourceDirectory(
+            generateRuntimeLibraries,
+            GenerateRuntimeLibraries::outputDir,
+        )
+    }
+}
+
+tasks.withType<Test>().configureEach {
+    // 许可测试读取 debug 生成任务的输出：清单变化时重新执行测试（docs/ARCHITECTURE.md §11.5）。
+    val runtimeLibraries =
+        layout.buildDirectory.file("generated/runtimeLibraries/debug/assets/licenses/runtime-libraries.txt")
+    inputs.file(runtimeLibraries).withPropertyName("runtimeLibraries")
+    systemProperty("maipanel.runtimeLibraries", runtimeLibraries.get().asFile.absolutePath)
+    systemProperty("maipanel.rootDir", rootProject.layout.projectDirectory.asFile.absolutePath)
+    dependsOn("generateRuntimeLibrariesDebug")
 }
 
 android {
@@ -45,7 +133,7 @@ dependencies {
     implementation(project(":core:navigation"))
     implementation(project(":feature:connection"))
     implementation(project(":feature:expert"))
-    implementation(project(":feature:overview"))
+    implementation(project(":feature:home"))
     implementation(project(":feature:settings"))
 
     // 平台与界面能力；Compose 基础依赖由 maipanel.android.compose 提供。

@@ -21,6 +21,9 @@ public interface MaiNavigator {
 
     /** 是否还能返回。 */
     public fun canGoBack(): Boolean
+
+    /** 回到当前顶层的根页面；已经在根页面时不做任何事。 */
+    public fun popToStart()
 }
 
 /**
@@ -33,16 +36,3 @@ public val LocalMaiNavigator: ProvidableCompositionLocal<MaiNavigator> =
     staticCompositionLocalOf {
         throw IllegalStateException("应用外壳必须提供 MaiNavigator（docs/ARCHITECTURE.md §10.3）")
     }
-
-/**
- * 从任意顶层打开能力区域：先切到目录顶层，再进入区域页。
- *
- * 概览的固定入口与外壳抽屉用同一条路径，区域页进入功能目录顶层的 back stack。
- */
-public fun MaiNavigator.openArea(
-    catalog: Destination,
-    entry: Destination,
-) {
-    select(catalog)
-    navigate(entry)
-}

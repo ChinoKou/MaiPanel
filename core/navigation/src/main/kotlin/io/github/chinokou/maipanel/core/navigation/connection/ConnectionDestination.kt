@@ -6,7 +6,7 @@ import kotlinx.serialization.Serializable
 /**
  * 实例连接与登录的目的地（docs/ARCHITECTURE.md §10.2、§10.3）。
  *
- * 实例连接不进入功能目录，不提供 `AreaDescriptor`：入口是顶栏的实例切换与设置页的实例管理。
+ * 实例连接不提供模块描述：入口是首页实例行打开的切换器与设置页的实例管理。
  * 登录、状态说明页与首次配置向导由 [ConnectionGate] 按会话状态显示，没有独立的 NavKey。
  */
 @Serializable

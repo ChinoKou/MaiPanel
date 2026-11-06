@@ -25,6 +25,12 @@ public object MaiIcons {
 
         /** 收起已展开的内容。 */
         public val collapse: MaiIconRef = MaiIconRef("collapse")
+
+        /** 首页。 */
+        public val home: MaiIconRef = MaiIconRef("home")
+
+        /** 设置。 */
+        public val settings: MaiIconRef = MaiIconRef("settings")
     }
 
     /** 操作：常见的增删改与查询动作。 */
@@ -55,6 +61,15 @@ public object MaiIcons {
 
         /** 排序。 */
         public val sort: MaiIconRef = MaiIconRef("sort")
+
+        /** 通知。 */
+        public val notifications: MaiIconRef = MaiIconRef("bell")
+
+        /** 更多内容。 */
+        public val more: MaiIconRef = MaiIconRef("more")
+
+        /** 拖动排序的抓手。 */
+        public val drag: MaiIconRef = MaiIconRef("drag")
     }
 
     /** 状态：与文字一起表达结果，颜色之外另有图标。 */

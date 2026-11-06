@@ -2,6 +2,7 @@ package io.github.chinokou.maipanel.core.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -22,6 +23,9 @@ import androidx.navigation3.runtime.serialization.NavKeySerializer
  *
  * 每个顶层目的地一个 back stack，只经 [rememberTopLevelNavigation] 创建。
  * 每次切换实例时 [profileKey] 改变，全部 back stack 与当前顶层重建。
+ *
+ * 保存的当前顶层可能来自旧版本（例如已取消的概览或功能目录顶层）：[current] 读取时按
+ * [topLevels] 校验，不在清单中的保存值以起始顶层代替，修复后的值由组合用 `SideEffect` 写回。
  */
 public class TopLevelNavigation
     internal constructor(
@@ -29,11 +33,11 @@ public class TopLevelNavigation
         internal val start: Destination,
         public val topLevels: List<Destination>,
         internal val backStacks: Map<Destination, NavBackStack<NavKey>>,
-        private val currentTopLevel: MutableState<Destination>,
+        private val savedTopLevel: MutableState<Destination>,
     ) : MaiNavigator {
-        /** 当前顶层目的地。 */
+        /** 当前顶层目的地；保存值不在 [topLevels] 中时是 [start]。 */
         public val current: Destination
-            get() = currentTopLevel.value
+            get() = savedTopLevel.value.takeIf { saved -> topLevels.contains(saved) } ?: start
 
         /** 当前顶层 back stack 的最后一项。 */
         public val currentEntry: Destination?
@@ -51,7 +55,7 @@ public class TopLevelNavigation
             require(topLevels.contains(topLevel)) {
                 "顶层目的地列表中没有 $topLevel（docs/ARCHITECTURE.md §10.3）"
             }
-            currentTopLevel.value = topLevel
+            savedTopLevel.value = topLevel
         }
 
         override fun goBack(): Boolean {
@@ -69,12 +73,20 @@ public class TopLevelNavigation
         }
 
         override fun canGoBack(): Boolean = backStacks.getValue(current).size > 1 || current != start
+
+        override fun popToStart() {
+            val backStack: NavBackStack<NavKey> = backStacks.getValue(current)
+            while (backStack.size > 1) {
+                backStack.removeLastOrNull()
+            }
+        }
     }
 
 /**
  * 取得多顶层导航器。
  *
- * 每个顶层 back stack 在 `key(profileKey, 顶层)` 内创建：切换实例时全部重建。
+ * 每个顶层 back stack 在 `key(profileKey, 顶层)` 内创建：切换实例时全部重建。保存的当前顶层不在
+ * [topLevels] 中时使用 [start]，并用 `SideEffect` 写回，恢复校验只在这里实现一次。
  *
  * @param profileKey 实例档案 id。
  * @param start 起始顶层目的地，必须是 [topLevels] 中的一项。
@@ -87,7 +99,7 @@ public fun rememberTopLevelNavigation(
     topLevels: List<Destination>,
 ): TopLevelNavigation {
     require(topLevels.contains(start)) { "起始目的地必须出现在顶层目的地列表中（docs/ARCHITECTURE.md §10.3）" }
-    val currentTopLevel: MutableState<Destination> =
+    val savedTopLevel: MutableState<Destination> =
         key(profileKey) {
             rememberSerializable(stateSerializer = NavKeySerializer<Destination>()) {
                 mutableStateOf(start)
@@ -99,15 +111,23 @@ public fun rememberTopLevelNavigation(
                 rememberNavBackStack(topLevel)
             }
         }
-    return remember(profileKey, start, topLevels) {
-        TopLevelNavigation(
-            profileKey = profileKey,
-            start = start,
-            topLevels = topLevels,
-            backStacks = backStacks,
-            currentTopLevel = currentTopLevel,
-        )
+    val navigation: TopLevelNavigation =
+        remember(profileKey, start, topLevels) {
+            TopLevelNavigation(
+                profileKey = profileKey,
+                start = start,
+                topLevels = topLevels,
+                backStacks = backStacks,
+                savedTopLevel = savedTopLevel,
+            )
+        }
+    val effective: Destination = navigation.current
+    SideEffect {
+        if (savedTopLevel.value != effective) {
+            savedTopLevel.value = effective
+        }
     }
+    return navigation
 }
 
 /**

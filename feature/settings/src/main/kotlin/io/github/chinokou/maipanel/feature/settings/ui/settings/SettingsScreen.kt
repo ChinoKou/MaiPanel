@@ -37,6 +37,7 @@ import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
 import io.github.chinokou.maipanel.core.navigation.Destination
 import io.github.chinokou.maipanel.core.navigation.connection.ConnectionDestination
+import io.github.chinokou.maipanel.core.navigation.home.ModuleCatalog
 import io.github.chinokou.maipanel.core.navigation.settings.About
 import io.github.chinokou.maipanel.core.ui.risk.LocalUnlockGate
 import io.github.chinokou.maipanel.core.ui.risk.PreviewUnlockGate
@@ -60,13 +61,19 @@ internal class SettingsCallbacks(
 /**
  * 设置页（docs/ARCHITECTURE.md §10.2、§11.2 的集合模板）。
  *
- * 页面提供主题、动态色彩、界面语言、应用锁与超时、实例管理与关于。打开应用锁先经解锁入口验证，
- * 验证失败时开关保持关闭并说明；设备没有可用凭据时开关不可用并说明原因。
+ * 页面提供主题、动态色彩、界面语言、应用锁与超时、实例管理、全部模块与关于。打开应用锁先经解锁入口
+ * 验证，验证失败时开关保持关闭并说明；设备没有可用凭据时开关不可用并说明原因。
+ *
+ * @param state 页面状态。
+ * @param callbacks 页面回调。
+ * @param onBack 返回首页。
+ * @param modifier 修饰符。
  */
 @Composable
 internal fun SettingsScreen(
     state: SettingsUiState,
     callbacks: SettingsCallbacks,
+    onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val unlockGate = LocalUnlockGate.current
@@ -75,6 +82,7 @@ internal fun SettingsScreen(
     MaiCollectionTemplate(
         title = stringResource(R.string.settings_title),
         modifier = modifier,
+        onBack = onBack,
         items = {
             item(key = "appearance") {
                 MaiSection(
@@ -141,6 +149,21 @@ internal fun SettingsScreen(
                         trailing = { MaiIcon(ref = MaiIcons.Navigation.expand, contentDescription = null) },
                         onClick = { callbacks.onNavigate(ConnectionDestination.ProfileList) },
                         modifier = Modifier.testTag(SettingsTestTags.INSTANCE_ROW),
+                    )
+                }
+            }
+            item(key = "modules") {
+                MaiSection(
+                    title = stringResource(R.string.settings_section_modules),
+                    titleModifier = Modifier.padding(horizontal = MaiSpacing.page),
+                ) {
+                    MaiListRow(
+                        title = stringResource(R.string.settings_modules_title),
+                        subtitle = stringResource(R.string.settings_modules_subtitle),
+                        leading = { MaiIcon(ref = MaiIcons.Navigation.settings, contentDescription = null) },
+                        trailing = { MaiIcon(ref = MaiIcons.Navigation.expand, contentDescription = null) },
+                        onClick = { callbacks.onNavigate(ModuleCatalog()) },
+                        modifier = Modifier.testTag(SettingsTestTags.MODULES_ROW),
                     )
                 }
             }
@@ -379,7 +402,7 @@ private fun SettingsPreviewHost(content: @Composable () -> Unit) {
 @Composable
 private fun SettingsScreenPreview() {
     SettingsPreviewHost {
-        SettingsScreen(state = settingsSampleState(), callbacks = PreviewCallbacks)
+        SettingsScreen(state = settingsSampleState(), callbacks = PreviewCallbacks, onBack = {})
     }
 }
 
@@ -394,6 +417,7 @@ private fun SettingsScreenNoCredentialPreview() {
                     appLockEnabled = false,
                 ),
             callbacks = PreviewCallbacks,
+            onBack = {},
         )
     }
 }

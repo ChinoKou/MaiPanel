@@ -14,12 +14,14 @@ import io.github.chinokou.maipanel.core.navigation.Destination
  *
  * 页面每次回到前台都重新探测设备解锁能力，系统设置里新增或移除锁屏后开关的可用性与原因随之更新。
  *
- * @param onNavigate 打开一个目的地；实例管理与关于由页面经它进入。
+ * @param onBack 返回首页。
+ * @param onNavigate 打开一个目的地；实例管理、全部模块与关于由页面经它进入。
  * @param modifier 修饰符。
  * @param viewModel 设置与关于共用的状态来源。
  */
 @Composable
 internal fun SettingsRoute(
+    onBack: () -> Unit,
     onNavigate: (Destination) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel(),
@@ -38,6 +40,7 @@ internal fun SettingsRoute(
                 onLockTimeoutChange = viewModel::setAppLockTimeout,
                 onNavigate = onNavigate,
             ),
+        onBack = onBack,
         modifier = modifier,
     )
 }
