@@ -18,4 +18,6 @@
     <string name="shell_search_close">Close search</string>
     <string name="shell_search_empty">No matching results</string>
     <string name="shell_nav_all_apps">All apps</string>
+    <string name="benchmark_report_label">Benchmark report</string>
+    <string name="benchmark_report_share">Share benchmark report</string>
 </resources>

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="benchmark_open_settings">应用设置</string>
+    <string name="benchmark_workload_environment">采集运行环境</string>
+    <string name="benchmark_workload_preparing">准备场景</string>
+    <string name="benchmark_workload_first">首次运行</string>
+    <string name="benchmark_workload_warmup">预热</string>
+    <string name="benchmark_workload_measuring">重复测量</string>
+    <string name="benchmark_workload_restoring">恢复页面</string>
+    <string name="benchmark_workload_reporting">保存报告</string>
+    <string name="benchmark_workload_round">第 %1$d / %2$d 轮</string>
+    <string name="benchmark_components_title">组件负载</string>
+    <string name="benchmark_components_item">组件组 %1$d</string>
+    <string name="benchmark_components_field">固定文本</string>
+    <string name="benchmark_components_switch">功能开关</string>
+    <string name="benchmark_stop">停止测试</string>
+    <string name="benchmark_workload_home">首页</string>
+    <string name="benchmark_workload_chat">聊天</string>
+    <string name="benchmark_workload_journal">日志</string>
+    <string name="benchmark_scenario_settings_return">设置页往返</string>
+    <string name="benchmark_scenario_settings_scroll">设置页滚动</string>
+    <string name="benchmark_scenario_top_level">首页、聊天与日志切换</string>
+    <string name="benchmark_scenario_instances">实例切换面板</string>
+    <string name="benchmark_scenario_system_back">真实系统边缘返回</string>
+    <string name="benchmark_scenario_cold_start">进程冷启动</string>
+    <string name="benchmark_scenario_components">组件负载 · %1$s</string>
+    <string name="benchmark_scenario_collection_on">采集对照 · 开启</string>
+    <string name="benchmark_scenario_collection_off">采集对照 · 关闭</string>
+</resources>

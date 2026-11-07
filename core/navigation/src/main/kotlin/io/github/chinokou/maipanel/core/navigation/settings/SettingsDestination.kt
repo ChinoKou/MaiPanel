@@ -14,3 +14,11 @@ public data object Settings : Destination
 /** 关于页：应用版本、支持的 Core 版本范围与项目文档入口（docs/ARCHITECTURE.md §10.2）。 */
 @Serializable
 public data object About : Destination
+
+/** 开发者工具页。 */
+@Serializable
+public data object DeveloperTools : Destination
+
+/** 自动性能基准、当前实例诊断与历史报告。 */
+@Serializable
+public data object Benchmarks : Destination

@@ -13,12 +13,14 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -37,8 +39,10 @@ import io.github.chinokou.maipanel.core.common.platform.UnlockGate
 import io.github.chinokou.maipanel.core.contract.compat.CoreSupport
 import io.github.chinokou.maipanel.core.data.preferences.ThemeMode
 import io.github.chinokou.maipanel.core.data.profile.BackendProfile
+import io.github.chinokou.maipanel.core.designsystem.component.MaiIconButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiText
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTextTone
+import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
 import io.github.chinokou.maipanel.core.designsystem.theme.MaiTheme
 import io.github.chinokou.maipanel.core.designsystem.theme.MaiThemeStyle
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
@@ -52,12 +56,15 @@ import io.github.chinokou.maipanel.core.navigation.connection.ConnectionDestinat
 import io.github.chinokou.maipanel.core.navigation.decoratedEntries
 import io.github.chinokou.maipanel.core.navigation.rememberMaiSceneStrategies
 import io.github.chinokou.maipanel.core.navigation.rememberSimpleNavigation
+import io.github.chinokou.maipanel.core.navigation.settings.Settings
 import io.github.chinokou.maipanel.core.session.SessionState
 import io.github.chinokou.maipanel.core.ui.link.LocalLinkOpener
 import io.github.chinokou.maipanel.core.ui.link.rememberLinkOpener
 import io.github.chinokou.maipanel.core.ui.risk.LocalUnlockGate
 import io.github.chinokou.maipanel.core.ui.secure.ProvideSecureWindow
 import io.github.chinokou.maipanel.core.ui.secure.SecureWindow
+import io.github.chinokou.maipanel.diagnostics.LocalBenchmarkRunner
+import io.github.chinokou.maipanel.diagnostics.benchmarkEntry
 import androidx.lifecycle.viewmodel.ViewModelStoreOwner as viewModelStoreOwnerOf
 
 /**
@@ -95,6 +102,19 @@ internal fun MaiPanelApp(
             ThemeMode.Dark -> true
         }
     val themeStyle: MaiThemeStyle = themeStyleOf(preferences.themeStyle)
+    val diagnostics = LocalBenchmarkRunner.current
+    val configuration = LocalConfiguration.current
+    val liveAvailable: Boolean = sessionState is SessionState.Ready
+    val sessionEditing: Boolean = sessionState is SessionState.SetupRequired
+    SideEffect {
+        diagnostics?.updateEnvironment(
+            themeStyle.name,
+            configuration.locales.toLanguageTags(),
+            liveAvailable,
+            darkTheme,
+            sessionEditing = sessionEditing,
+        )
+    }
     MaiTheme(style = themeStyle, darkTheme = darkTheme, dynamicColor = preferences.dynamicColor) {
         CompositionLocalProvider(
             LocalUnlockGate provides unlockGate,
@@ -288,9 +308,14 @@ private fun ConnectionContent(
         rememberSimpleNavigation(profileKey = profileKey, start = ConnectionDestination.ConnectionGate)
     val provider =
         remember(installers) {
-            entryProvider<NavKey> {
-                installers.forEach { installer -> installer.install(this) }
+            val production =
+                entryProvider<NavKey> {
+                    installers.forEach { installer -> installer.install(this) }
+                }
+            val decorated: (NavKey) -> androidx.navigation3.runtime.NavEntry<NavKey> = { key ->
+                benchmarkEntry(key, production(key)) { navigation.currentEntry }
             }
+            decorated
         }
     val scopeKey: String = sessionId ?: NO_SESSION_SCOPE
     val storeOwner: ViewModelStoreOwner =
@@ -304,14 +329,24 @@ private fun ConnectionContent(
     val sceneStrategies = rememberMaiSceneStrategies()
     val topLevels: Set<Destination> = setOf(ConnectionDestination.ConnectionGate)
     CompositionLocalProvider(LocalMaiNavigator provides navigation) {
-        NavDisplay(
-            entries = entries,
-            onBack = { navigation.goBack() },
-            sceneStrategies = sceneStrategies,
-            transitionSpec = maiScreenTransition(topLevels = topLevels),
-            popTransitionSpec = maiScreenPopTransition(topLevels = topLevels),
-            modifier = Modifier.fillMaxSize(),
-        )
+        Box(modifier = Modifier.fillMaxSize()) {
+            NavDisplay(
+                entries = entries,
+                onBack = { navigation.goBack() },
+                sceneStrategies = sceneStrategies,
+                transitionSpec = maiScreenTransition(topLevels = topLevels),
+                popTransitionSpec = maiScreenPopTransition(topLevels = topLevels),
+                modifier = Modifier.fillMaxSize(),
+            )
+            if (navigation.currentEntry == ConnectionDestination.ConnectionGate) {
+                MaiIconButton(
+                    icon = MaiIcons.Navigation.settings,
+                    contentDescription = stringResource(R.string.benchmark_open_settings),
+                    onClick = { navigation.navigate(Settings) },
+                    modifier = Modifier.align(Alignment.TopEnd).padding(MaiSpacing.page),
+                )
+            }
+        }
     }
 }
 

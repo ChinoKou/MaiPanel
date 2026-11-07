@@ -28,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -142,6 +143,7 @@ public fun MaiSelectField(
                         ).onSizeChanged { size -> anchorWidthPx = size.width }
                         .minimumInteractiveComponentSize()
                         .heightIn(min = MaiSize.touchTarget)
+                        .clip(MaiShape.field)
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = LocalIndication.current,
@@ -190,6 +192,9 @@ public fun MaiSelectField(
             DropdownMenu(
                 expanded = expanded && enabled,
                 onDismissRequest = { expanded = false },
+                shape = MaiShape.field,
+                containerColor = MaiColor.surface,
+                border = androidx.compose.foundation.BorderStroke(borderWidth, MaiColor.border),
                 modifier =
                     Modifier
                         .width(with(density) { anchorWidthPx.toDp() })

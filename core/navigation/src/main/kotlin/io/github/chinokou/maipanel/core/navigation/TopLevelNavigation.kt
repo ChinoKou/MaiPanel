@@ -85,7 +85,33 @@ public class TopLevelNavigation
         }
 
         override fun isTopLevel(key: Destination): Boolean = topLevels.contains(key)
+
+        /** 自动诊断保存当前导航位置；不改变任何目的地。 */
+        public fun snapshot(): TopLevelNavigationSnapshot =
+            TopLevelNavigationSnapshot(
+                selected = current,
+                entries = backStacks.mapValues { (_, entries) -> entries.map { entry -> entry as Destination } },
+            )
+
+        /** 诊断结束恢复保存的导航，顶层清单变化属于本次恢复的不变量破坏。 */
+        public fun restore(snapshot: TopLevelNavigationSnapshot) {
+            check(snapshot.entries.keys == backStacks.keys)
+            snapshot.entries.forEach { (topLevel, savedEntries) ->
+                val entries = backStacks.getValue(topLevel)
+                if (entries.toList() != savedEntries) {
+                    entries.clear()
+                    entries.addAll(savedEntries)
+                }
+            }
+            savedTopLevel.value = snapshot.selected
+        }
     }
+
+/** 保存同一实例内的全部顶层页面与当前选择，不包含业务输入。 */
+public data class TopLevelNavigationSnapshot(
+    public val selected: Destination,
+    public val entries: Map<Destination, List<Destination>>,
+)
 
 /**
  * 取得多顶层导航器。

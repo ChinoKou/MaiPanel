@@ -7,10 +7,14 @@ import io.github.chinokou.maipanel.core.navigation.LocalMaiNavigator
 import io.github.chinokou.maipanel.core.navigation.MaiNavigator
 import io.github.chinokou.maipanel.core.navigation.destination
 import io.github.chinokou.maipanel.core.navigation.settings.About
+import io.github.chinokou.maipanel.core.navigation.settings.Benchmarks
+import io.github.chinokou.maipanel.core.navigation.settings.DeveloperTools
 import io.github.chinokou.maipanel.core.navigation.settings.License
 import io.github.chinokou.maipanel.core.navigation.settings.LicenseText
 import io.github.chinokou.maipanel.core.navigation.settings.Settings
 import io.github.chinokou.maipanel.feature.settings.ui.about.AboutRoute
+import io.github.chinokou.maipanel.feature.settings.ui.diagnostics.BenchmarkRoute
+import io.github.chinokou.maipanel.feature.settings.ui.diagnostics.DeveloperToolsScreen
 import io.github.chinokou.maipanel.feature.settings.ui.legal.LicenseRoute
 import io.github.chinokou.maipanel.feature.settings.ui.legal.LicenseTextRoute
 import io.github.chinokou.maipanel.feature.settings.ui.settings.SettingsRoute
@@ -35,6 +39,17 @@ internal fun EntryProviderScope<NavKey>.settingsEntries() {
             onBack = navigator::goBack,
             onOpenLicense = { navigator.navigate(License) },
         )
+    }
+    destination<DeveloperTools>(metadata = EntryMetadata.None) {
+        val navigator: MaiNavigator = LocalMaiNavigator.current
+        DeveloperToolsScreen(
+            onBack = navigator::goBack,
+            onOpenBenchmarks = { navigator.navigate(Benchmarks) },
+        )
+    }
+    destination<Benchmarks>(metadata = EntryMetadata.None) {
+        val navigator: MaiNavigator = LocalMaiNavigator.current
+        BenchmarkRoute(onBack = navigator::goBack)
     }
     destination<License>(metadata = EntryMetadata.None) {
         val navigator: MaiNavigator = LocalMaiNavigator.current

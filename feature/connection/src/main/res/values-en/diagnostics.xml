@@ -1,0 +1,4 @@
+<resources>
+    <string name="connection_benchmark_profile_one">Benchmark instance one</string>
+    <string name="connection_benchmark_profile_two">Benchmark instance two</string>
+</resources>

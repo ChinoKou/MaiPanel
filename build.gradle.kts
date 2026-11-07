@@ -20,6 +20,7 @@ moduleGraphAssert {
         arrayOf(
             ":app -> :core:(common|contract|security|network|data|session|designsystem|ui|form|navigation)",
             ":app -> :feature:[a-z]+",
+            ":app -> :core:testing:fixtures",
             ":core:contract -> :core:(common|security)",
             ":core:security -> :core:common",
             ":core:network -> :core:(common|contract|security)",
@@ -30,6 +31,7 @@ moduleGraphAssert {
             ":core:form -> :core:(common|contract|security|designsystem|ui)",
             ":core:navigation -> :core:common",
             ":core:testing -> :core:(common|contract|security|network|data|session)",
+            ":core:testing -> :core:testing:fixtures",
             ":feature:[a-z]+ -> :core:(common|contract|network|data|session|designsystem|ui|form|navigation)",
             ":feature:connection -> :core:security",
         )
@@ -51,6 +53,10 @@ moduleGraphAssert {
             "shareImplementation",
             "shareCompileOnly",
             "shareRuntimeOnly",
+            "diagnosticApi",
+            "diagnosticImplementation",
+            "diagnosticCompileOnly",
+            "diagnosticRuntimeOnly",
         )
     assertOnAnyBuild = true
 }
@@ -78,6 +84,26 @@ gradle.projectsEvaluated {
         }
     check(violations.isEmpty()) {
         "测试源集的模块依赖只允许 :core:testing（docs/ARCHITECTURE.md §5.3 第 6 条）：$violations"
+    }
+    val fixtureViolations: List<String> =
+        rootProject.allprojects.flatMap { project ->
+            project.configurations.flatMap { configuration ->
+                configuration.dependencies
+                    .filterIsInstance<org.gradle.api.artifacts.ProjectDependency>()
+                    .filter { dependency -> dependency.path == ":core:testing:fixtures" }
+                    .mapNotNull {
+                        val allowed: Boolean =
+                            (project.path == ":core:testing" && configuration.name == "api") ||
+                                (
+                                    project.path == ":app" &&
+                                        configuration.name in setOf("debugImplementation", "diagnosticImplementation")
+                                )
+                        if (allowed) null else "${project.path}:${configuration.name} -> :core:testing:fixtures"
+                    }
+            }
+        }
+    check(fixtureViolations.isEmpty()) {
+        "fixtures 仅允许 core:testing 的 api 和 app 的 debugImplementation/diagnosticImplementation：$fixtureViolations"
     }
 }
 

@@ -10,4 +10,5 @@ import io.github.chinokou.maipanel.feature.connection.ui.profiles.ProfileListIte
 internal data class ProfileSwitcherUiState(
     val items: List<ProfileListItem> = emptyList(),
     val canManageToken: Boolean = false,
+    val loaded: Boolean = false,
 )

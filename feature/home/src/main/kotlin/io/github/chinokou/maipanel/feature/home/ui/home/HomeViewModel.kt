@@ -81,12 +81,21 @@ internal class HomeViewModel
                 state.copy(
                     moduleOrder = layout.drawerModules,
                     cards = layout.cards,
+                    layoutReady = true,
                 )
             }
         }
 
         private fun applyUpdateNotice(shared: UpdateNoticeState) {
             val hasBadge: Boolean = shared.notice is ContentState.Content
-            mutableState.update { state -> state.copy(hasNoticeBadge = hasBadge) }
+            mutableState.update { state ->
+                state.copy(
+                    hasNoticeBadge = hasBadge,
+                    updateNoticeReady = shared.notice != ContentState.Loading,
+                    updateNoticeFailed =
+                        shared.notice is ContentState.Failed ||
+                            (shared.notice is ContentState.Content && shared.notice.partialErrors.isNotEmpty()),
+                )
+            }
         }
     }

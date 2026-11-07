@@ -114,6 +114,7 @@ internal fun InstanceStatusCard(
     viewModel: InstanceStatusCardViewModel = hiltViewModel(key = "instance-status"),
 ) {
     val state: ContentState<InstanceStatus> by viewModel.state.collectAsStateWithLifecycle()
+    HomeBenchmarkData("instance-status", state, if (state is ContentState.Content) 1 else 0)
     val lifecycleOwner: LifecycleOwner = LocalLifecycleOwner.current
     val navigator: MaiNavigator = LocalMaiNavigator.current
     LaunchedEffect(viewModel, lifecycleOwner) {

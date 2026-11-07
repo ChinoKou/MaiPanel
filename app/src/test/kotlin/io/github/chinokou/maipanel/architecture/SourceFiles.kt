@@ -36,7 +36,8 @@ internal object SourceFiles {
             .replace(Regex("/\\*.*?\\*/", RegexOption.DOT_MATCHES_ALL), "")
             .replace(Regex("//[^\\n]*"), "")
 
-    private val checkedSourceSets: Set<String> = setOf("main", "debug", "release")
+    private val checkedSourceSets: Set<String> =
+        setOf("main", "debug", "release", "share", "diagnostic", "fixedWorkload", "liveWorkload")
 
     private val topLevelModules: Set<String> = setOf("app", "benchmark")
 
@@ -44,7 +45,7 @@ internal object SourceFiles {
 
     private val excludedPathPrefixes: List<String> = listOf("build-logic/", "docs/")
 
-    /** 参与架构检查的文件：各模块 main、debug、release 源集，排除 included build、文档目录与测试源集。 */
+    /** 参与架构检查的文件包含全部产品变体及共用负载源集，排除 included build、文档与测试源集。 */
     val production: List<KoFileDeclaration> by lazy {
         Konsist
             .scopeFromProject()
@@ -57,7 +58,7 @@ internal object SourceFiles {
     val KoFileDeclaration.relativePath: String
         get() = projectPath.replace('\\', '/').trimStart('/')
 
-    /** 所属模块：`app`、`benchmark`、`core/<名>`、`feature/<名>`、`tools/<名>`；其他目录没有归属。 */
+    /** 所属模块按仓库目录识别，包含轻量 fixtures 子模块。 */
     val KoFileDeclaration.module: String?
         get() {
             val modulePath: String = relativePath.substringBefore("/src/")
@@ -65,6 +66,7 @@ internal object SourceFiles {
             return when {
                 segments.size == 1 && segments.first() in topLevelModules -> segments.first()
                 segments.size == 2 && segments.first() in layeredModuleRoots -> modulePath
+                modulePath == "core/testing/fixtures" -> modulePath
                 else -> null
             }
         }

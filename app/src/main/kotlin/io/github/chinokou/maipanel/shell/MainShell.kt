@@ -82,6 +82,9 @@ import io.github.chinokou.maipanel.core.ui.home.GlobalSearchController
 import io.github.chinokou.maipanel.core.ui.home.LocalGlobalSearch
 import io.github.chinokou.maipanel.core.ui.template.MaiWidthClass
 import io.github.chinokou.maipanel.core.ui.template.currentMaiWindowClass
+import io.github.chinokou.maipanel.diagnostics.BenchmarkNavigationActions
+import io.github.chinokou.maipanel.diagnostics.LocalBenchmarkRunner
+import io.github.chinokou.maipanel.diagnostics.benchmarkEntry
 import androidx.lifecycle.viewmodel.ViewModelStoreOwner as viewModelStoreOwnerOf
 
 /**
@@ -129,10 +132,14 @@ internal fun MainShell(
         )
     val provider =
         remember(installers) {
-            entryProvider<NavKey> {
-                installers.forEach { installer -> installer.install(this) }
-            }
+            val production: (NavKey) -> NavEntry<NavKey> =
+                entryProvider<NavKey> {
+                    installers.forEach { installer -> installer.install(this) }
+                }
+            val decorated: (NavKey) -> NavEntry<NavKey> = { key -> benchmarkEntry(key, production(key)) { navigator.currentEntry } }
+            decorated
         }
+    LocalBenchmarkRunner.current?.let { runner -> BenchmarkNavigationActions(runner, navigator) }
     val storeOwner: ViewModelStoreOwner =
         remember(sessionId) { viewModelStoreOwnerOf(appViewModel.storeFor(sessionId)) }
     val entries =
@@ -150,16 +157,8 @@ internal fun MainShell(
                 }
             }
         }
-    val windowClass = currentMaiWindowClass()
     val navItems: List<ShellNavItem> = remember(navModules) { shellNavItems(navModules = navModules) }
     val sheetAppearance: BottomSheetAppearance? = shellBottomSheetAppearance(themeStyle)
-    val chrome: ShellChrome =
-        when {
-            topLevels.size < 2 -> ShellChrome.None
-            windowClass.width == MaiWidthClass.Compact -> ShellChrome.BottomBar
-            windowClass.width == MaiWidthClass.Medium -> ShellChrome.Rail
-            else -> ShellChrome.Drawer
-        }
     CompositionLocalProvider(
         LocalMaiNavigator provides navigator,
         LocalGlobalSearch provides searchController,
@@ -171,8 +170,12 @@ internal fun MainShell(
                     // 提示条在最上面时承担状态栏内边距，下面的页面不再重复留白（§11.3 第 3 条）。
                     UnverifiedBanner(modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars))
                 }
-                ShellScaffold(
-                    chrome = chrome,
+                ShellNavigationLayout(
+                    navItems = navItems,
+                    modules = modules,
+                    mountedIds = navModules.map { module -> module.id }.toSet(),
+                    navigator = navigator,
+                    onOpenCatalog = { navigator.navigate(ModuleCatalog) },
                     modifier =
                         Modifier
                             .fillMaxSize()
@@ -183,46 +186,13 @@ internal fun MainShell(
                                     Modifier
                                 },
                             ),
-                    bottomBar = {
-                        ShellBottomBar(
-                            navItems = navItems,
-                            current = navigator.current,
-                            onSelect = navigator::select,
-                        )
-                    },
-                    rail = {
-                        ShellRail(
-                            navItems = navItems,
-                            current = navigator.current,
-                            onSelect = navigator::select,
-                        )
-                    },
-                    drawer = {
-                        ShellDrawer(
-                            modules = modules,
-                            navItems = navItems,
-                            mountedIds = navModules.map { module -> module.id }.toSet(),
-                            navigator = navigator,
-                            onOpenCatalog = { navigator.navigate(ModuleCatalog) },
-                        )
-                    },
-                ) {
+                ) { contentModifier ->
                     // 内容只有一个组合位置：切换窗口类别只改变周围部件与内边距，NavDisplay 保持同一个实例。
                     ShellNavDisplay(
                         entries = entries,
                         navigator = navigator,
                         topLevels = topLevels,
-                        modifier =
-                            Modifier
-                                .fillMaxSize()
-                                .then(
-                                    if (chrome == ShellChrome.BottomBar) {
-                                        // 底栏自身承担导航栏的内边距，页面不再重复留白。
-                                        Modifier.consumeWindowInsets(WindowInsets.navigationBars)
-                                    } else {
-                                        Modifier
-                                    },
-                                ),
+                        modifier = contentModifier,
                     )
                 }
             }
@@ -242,7 +212,7 @@ internal fun MainShell(
 }
 
 /** 外壳的导航形态（docs/ARCHITECTURE.md §10.2）。 */
-private enum class ShellChrome {
+internal enum class ShellChrome {
     /** 没有导航套件：顶层少于两项。 */
     None,
 
@@ -255,6 +225,44 @@ private enum class ShellChrome {
     /** expanded 宽度的抽屉。 */
     Drawer,
 }
+
+/** 生产页面与固定负载共用窗口类别、导航部件与安全区处理。 */
+@Composable
+internal fun ShellNavigationLayout(
+    navItems: List<ShellNavItem>,
+    modules: List<ModuleDescriptor>,
+    mountedIds: Set<String>,
+    navigator: TopLevelNavigation,
+    onOpenCatalog: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable (Modifier) -> Unit,
+) {
+    val chrome: ShellChrome = shellChromeFor(navItems.size, currentMaiWindowClass().width)
+    ShellScaffold(
+        chrome = chrome,
+        modifier = modifier,
+        bottomBar = { ShellBottomBar(navItems, navigator.current, navigator::select) },
+        rail = { ShellRail(navItems, navigator.current, navigator::select) },
+        drawer = { ShellDrawer(modules, navItems, mountedIds, navigator, onOpenCatalog) },
+    ) {
+        content(
+            Modifier.fillMaxSize().then(
+                if (chrome == ShellChrome.BottomBar) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier,
+            ),
+        )
+    }
+}
+
+internal fun shellChromeFor(
+    topLevelCount: Int,
+    widthClass: MaiWidthClass,
+): ShellChrome =
+    when {
+        topLevelCount < 2 -> ShellChrome.None
+        widthClass == MaiWidthClass.Compact -> ShellChrome.BottomBar
+        widthClass == MaiWidthClass.Medium -> ShellChrome.Rail
+        else -> ShellChrome.Drawer
+    }
 
 /**
  * 外壳布局：导航部件按形态出现在内容周围。
@@ -271,7 +279,7 @@ private enum class ShellChrome {
  * @param content 内容区。
  */
 @Composable
-private fun ShellScaffold(
+internal fun ShellScaffold(
     chrome: ShellChrome,
     modifier: Modifier = Modifier,
     bottomBar: @Composable () -> Unit = {},
@@ -429,7 +437,7 @@ internal fun shellBottomSheetAppearance(themeStyle: MaiThemeStyle): BottomSheetA
     }
 
 /** 导航套件的条目：简称、标题、图标与目的地。 */
-private data class ShellNavItem(
+internal data class ShellNavItem(
     val id: String,
     @param:StringRes val label: Int,
     @param:StringRes val title: Int,

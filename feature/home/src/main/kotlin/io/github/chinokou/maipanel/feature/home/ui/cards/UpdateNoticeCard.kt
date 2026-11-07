@@ -59,6 +59,7 @@ internal fun UpdateNoticeCard(
     viewModel: UpdateNoticeCardViewModel = hiltViewModel(key = "update-notice"),
 ) {
     val shared: UpdateNoticeState by viewModel.state.collectAsStateWithLifecycle()
+    HomeBenchmarkData("update-notice", shared.notice, if (shared.notice is ContentState.Content) 1 else 0)
     if (shared.notice == ContentState.Empty) {
         return
     }

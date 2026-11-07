@@ -25,6 +25,10 @@ public class SimpleNavigation
         private val start: Destination,
         internal val backStack: NavBackStack<NavKey>,
     ) : MaiNavigator {
+        /** 当前目的地，供外壳确认活动场景。 */
+        public val currentEntry: Destination?
+            get() = backStack.lastOrNull() as Destination?
+
         override fun navigate(key: Destination) {
             backStack.add(key)
         }

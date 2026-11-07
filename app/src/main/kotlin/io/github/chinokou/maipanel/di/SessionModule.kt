@@ -12,6 +12,7 @@ import io.github.chinokou.maipanel.core.common.platform.AppVersion
 import io.github.chinokou.maipanel.core.common.time.Clock
 import io.github.chinokou.maipanel.core.data.profile.ProfileStore
 import io.github.chinokou.maipanel.core.network.auth.AuthEvents
+import io.github.chinokou.maipanel.core.network.diagnostics.RequestDiagnostics
 import io.github.chinokou.maipanel.core.network.session.BackendSessionFactory
 import io.github.chinokou.maipanel.core.network.session.IssuedSecretSink
 import io.github.chinokou.maipanel.core.network.session.SecretProvider
@@ -61,6 +62,7 @@ internal object SessionModule {
         secretProvider: SecretProvider,
         issuedSecretSink: IssuedSecretSink,
         dispatchers: AppDispatchers,
+        requestDiagnostics: RequestDiagnostics,
     ): BackendSessionFactory =
         BackendSessionFactory(
             logger = logger,
@@ -70,6 +72,7 @@ internal object SessionModule {
             secretProvider = secretProvider,
             issuedSecretSink = issuedSecretSink,
             dispatchers = dispatchers,
+            requestDiagnostics = requestDiagnostics,
         )
 
     /** Keystore 加密的 vault；密钥由 AndroidKeystore 提供。 */

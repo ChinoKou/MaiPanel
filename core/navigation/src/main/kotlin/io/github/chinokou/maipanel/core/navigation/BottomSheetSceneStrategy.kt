@@ -5,8 +5,13 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.SheetState
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.NavMetadataKey
@@ -49,7 +54,18 @@ internal class BottomSheetScene(
             scrimColor = appearance?.scrimColor ?: BottomSheetDefaults.ScrimColor,
             dragHandle = appearance?.dragHandle,
         ) {
-            entry.Content()
+            val observer: NavigationWindowObserver? = LocalNavigationWindowObserver.current
+            val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+            DisposableEffect(observer, window) {
+                val registration: AutoCloseable? = window?.let { observer?.attach(it) }
+                onDispose { registration?.close() }
+            }
+            CompositionLocalProvider(
+                LocalNavigationMotionSettled provides
+                    (!state.isAnimationRunning && state.currentValue == state.targetValue && state.currentValue != SheetValue.Hidden),
+            ) {
+                entry.Content()
+            }
         }
     }
 

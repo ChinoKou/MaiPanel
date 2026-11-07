@@ -6,6 +6,7 @@ import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.chinokou.maipanel.core.navigation.Destination
+import io.github.chinokou.maipanel.core.ui.diagnostics.BenchmarkData
 
 /**
  * 首页的 Route（docs/ARCHITECTURE.md §11.1）。
@@ -33,6 +34,13 @@ internal fun HomeRoute(
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state: HomeUiState by viewModel.state.collectAsStateWithLifecycle()
+    BenchmarkData(
+        "home",
+        "home",
+        state.layoutReady && state.updateNoticeReady,
+        mapOf("cardCount" to state.cards.size.toString(), "moduleCount" to state.moduleOrder.size.toString(), "input" to "live-production"),
+        if (state.updateNoticeFailed) "首页更新提示读取失败" else null,
+    )
     HomeScreen(
         state = state,
         callbacks =

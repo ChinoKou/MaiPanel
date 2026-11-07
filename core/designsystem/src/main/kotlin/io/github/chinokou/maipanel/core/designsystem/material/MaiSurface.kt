@@ -4,6 +4,7 @@ import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -202,7 +203,13 @@ internal fun MaiSurfaceStyled(
                 .onGloballyPositioned { coordinates -> windowOrigin = coordinates.positionInWindow() }
                 .then(elevationModifier)
                 .clip(shape)
-                .then(clickModifier)
+                .then(
+                    if (tokens.texture == null && (kind == MaiSurfaceKind.Screen || kind == MaiSurfaceKind.Scope)) {
+                        Modifier.border(tokens.depth.lineWidth, tokens.color.border, shape)
+                    } else {
+                        Modifier
+                    },
+                ).then(clickModifier)
                 .drawBehind {
                     drawMaiSurface(
                         kind = kind,
@@ -277,7 +284,7 @@ private fun DrawScope.drawMaiSurface(
     val lineWidth: Float = depthTokens.lineWidth.toPx()
     if (kind == MaiSurfaceKind.Screen || kind == MaiSurfaceKind.Scope) {
         drawScreenRecess(texture = texture, faceHeight = faceHeight)
-        if (lineWidth > 0f) {
+        if (texture != null && lineWidth > 0f) {
             drawStructureLine(color = colors.border, lineWidth = lineWidth, height = faceHeight)
         }
         if (texture != null && lineWidth > 0f) {

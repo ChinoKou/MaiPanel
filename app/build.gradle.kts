@@ -19,6 +19,7 @@ import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
+import java.security.MessageDigest
 import java.util.Properties
 import javax.xml.parsers.DocumentBuilderFactory
 
@@ -57,7 +58,7 @@ abstract class GenerateRuntimeLibraries : DefaultTask() {
 }
 
 /**
- * 发布配置校验：R8 包范围、语言过滤、share 变体与 dex 压缩、两个变体的混淆规则文件
+ * 发布配置校验：R8 包范围、语言过滤、share 与 diagnostic 变体、混淆规则与测量依赖
  * （docs/ARCHITECTURE.md §13 的发布质量检查行）。
  *
  * 全部取值在配置阶段从构建 DSL 与变体读取后经 Property 传入：配置缓存开启时任务动作里读不到 DSL。
@@ -91,6 +92,27 @@ abstract class VerifyReleaseConfig : DefaultTask() {
     /** share 变体实际生效的混淆规则文件。 */
     @get:Input
     abstract val shareProguardFiles: ListProperty<String>
+
+    @get:Input
+    abstract val diagnosticVariantPresent: Property<Boolean>
+
+    @get:Input
+    abstract val diagnosticDebuggable: Property<Boolean>
+
+    @get:Input
+    abstract val diagnosticOptimization: Property<Boolean>
+
+    @get:Input
+    abstract val diagnosticMatchingFallbacks: ListProperty<String>
+
+    @get:Input
+    abstract val diagnosticSigningConfig: Property<String>
+
+    @get:Input
+    abstract val diagnosticProguardFiles: ListProperty<String>
+
+    @get:Input
+    abstract val diagnosticLibraries: ListProperty<String>
 
     /** 项目自己的混淆规则文件的绝对路径。 */
     @get:Input
@@ -136,13 +158,46 @@ abstract class VerifyReleaseConfig : DefaultTask() {
         if (actualShareRules.none { path -> File(path) == rulesFile }) {
             problems += "share 变体的 proguardFiles 应包含 $rulesFile，实际是 $actualShareRules"
         }
+        if (!diagnosticVariantPresent.getOrElse(false)) {
+            problems += "diagnostic 构建变体不存在"
+        }
+        if (diagnosticDebuggable.getOrElse(true)) {
+            problems += "diagnostic 必须是非调试构建"
+        }
+        if (!diagnosticOptimization.getOrElse(false)) {
+            problems += "diagnostic 必须开启 R8"
+        }
+        if ("release" !in diagnosticMatchingFallbacks.getOrElse(emptyList())) {
+            problems += "diagnostic 的 matchingFallbacks 必须包含 release"
+        }
+        if (diagnosticSigningConfig.getOrElse("") != "debug") {
+            problems += "diagnostic 必须使用 debug 签名"
+        }
+        val actualDiagnosticRules: List<String> = diagnosticProguardFiles.getOrElse(emptyList())
+        if (actualDiagnosticRules.none { path -> File(path) == rulesFile }) {
+            problems += "diagnostic 的 proguardFiles 应包含 $rulesFile，实际是 $actualDiagnosticRules"
+        }
+        val forbiddenLibraries: List<String> =
+            diagnosticLibraries.getOrElse(emptyList()).filter { library ->
+                library.startsWith("junit:") ||
+                    library.startsWith("org.junit") ||
+                    library.startsWith("org.robolectric:") ||
+                    library.startsWith("androidx.test:") ||
+                    library.startsWith("androidx.test.") ||
+                    library.contains("mockwebserver") ||
+                    library.contains("kotlinx-coroutines-test")
+            }
+        if (forbiddenLibraries.isNotEmpty()) {
+            problems += "diagnostic 包含测试运行库：$forbiddenLibraries"
+        }
         if (problems.isNotEmpty()) {
             throw GradleException("verifyReleaseConfig 未通过：\n" + problems.joinToString("\n") { problem -> "- $problem" })
         }
         logger.lifecycle(
             "verifyReleaseConfig 通过：packageScope=$actualPackageScope，" +
                 "localeFilters=$actualLocaleFilters，share 变体存在，matchingFallbacks=$actualFallbacks，" +
-                "useLegacyPackaging=$actualLegacyDex，release 混淆规则=$actualReleaseRules，share 混淆规则=$actualShareRules",
+                "useLegacyPackaging=$actualLegacyDex，release 混淆规则=$actualReleaseRules，share 混淆规则=$actualShareRules，" +
+                "diagnostic 非调试、R8、回退、签名、混淆规则与依赖检查通过",
         )
     }
 }
@@ -304,6 +359,8 @@ abstract class VerifyReleaseArtifact : DefaultTask() {
     }
 }
 
+val configuredDiagnosticLibraries: ListProperty<String> = objects.listProperty(String::class.java).convention(emptyList())
+
 // 运行时类路径的构件清单任务（docs/ARCHITECTURE.md §11.5）：
 // 清单只列外部构件，项目模块不进入；每个变体生成到构建目录，经 AGP 的 generated assets 进入打包，
 // 源码树保持干净。
@@ -327,6 +384,9 @@ androidComponents {
                     .sorted()
             }
         val variantName: String = variant.name.replaceFirstChar { character -> character.uppercase() }
+        if (variant.buildType == "diagnostic") {
+            configuredDiagnosticLibraries.set(libraryModules)
+        }
         val generateRuntimeLibraries =
             tasks.register<GenerateRuntimeLibraries>("generateRuntimeLibraries$variantName") {
                 group = "build"
@@ -358,6 +418,24 @@ android {
     defaultConfig {
         applicationId = "io.github.chinokou.maipanel"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        val benchmarkCodeId: Provider<String> =
+            providers
+                .exec {
+                    commandLine("git", "describe", "--always", "--dirty", "--exclude=*", "--abbrev=12")
+                    workingDir(rootProject.layout.projectDirectory)
+                }.standardOutput.asText
+                .map(String::trim)
+        buildConfigField("String", "BENCHMARK_CODE_ID", "\"${benchmarkCodeId.get()}\"")
+        val fixtureRoot: File = rootProject.file("core/testing/fixtures/src/main/resources/fixtures")
+        val fixtureDigest: MessageDigest = MessageDigest.getInstance("SHA-256")
+        fileTree(fixtureRoot).files.sortedBy { file -> file.relativeTo(fixtureRoot).invariantSeparatorsPath }.forEach { file ->
+            fixtureDigest.update(file.relativeTo(fixtureRoot).invariantSeparatorsPath.toByteArray(Charsets.UTF_8))
+            fixtureDigest.update(0.toByte())
+            fixtureDigest.update(providers.fileContents(layout.file(providers.provider { file })).asBytes.get())
+            fixtureDigest.update(0.toByte())
+        }
+        val fixtureId: String = fixtureDigest.digest().joinToString("") { byte -> "%02x".format(byte) }
+        buildConfigField("String", "BENCHMARK_FIXTURE_ID", "\"$fixtureId\"")
     }
 
     // 签名材料只放在本机的 local.properties，不入版本控制；四项齐备时 release 使用该签名。
@@ -408,6 +486,15 @@ android {
             matchingFallbacks += "release"
             signingConfig = signingConfigs.getByName("debug")
         }
+        create("diagnostic") {
+            initWith(getByName("release"))
+            isDebuggable = false
+            matchingFallbacks += "release"
+            signingConfig = signingConfigs.getByName("debug")
+        }
+        configureEach {
+            buildConfigField("boolean", "BENCHMARK_R8_ENABLED", optimization.enable.toString())
+        }
     }
     buildFeatures {
         // AppVersion 读取 BuildConfig.VERSION_NAME 与 VERSION_CODE（docs/ARCHITECTURE.md §5.1）。
@@ -422,11 +509,22 @@ android {
     }
 }
 
+android {
+    sourceSets {
+        getByName("debug").kotlin.directories.add("src/fixedWorkload/kotlin")
+        getByName("diagnostic").kotlin.directories.add("src/fixedWorkload/kotlin")
+        getByName("release").kotlin.directories.add("src/liveWorkload/kotlin")
+        getByName("share").kotlin.directories.add("src/liveWorkload/kotlin")
+    }
+}
+
 // 发布配置校验接入 check；产物校验要构建 APK，作为验收步骤单独执行（docs/ARCHITECTURE.md §13）。
 val configuredShareVariant: Property<Boolean> = objects.property(Boolean::class.java).convention(false)
+val configuredDiagnosticVariant: Property<Boolean> = objects.property(Boolean::class.java).convention(false)
 val configuredShareLegacyDex: Property<Boolean> = objects.property(Boolean::class.java).convention(false)
 val configuredReleaseRules: ListProperty<String> = objects.listProperty(String::class.java).convention(emptyList())
 val configuredShareRules: ListProperty<String> = objects.listProperty(String::class.java).convention(emptyList())
+val configuredDiagnosticRules: ListProperty<String> = objects.listProperty(String::class.java).convention(emptyList())
 val packagedReleaseApkDir: DirectoryProperty = objects.directoryProperty()
 val packagedShareApkDir: DirectoryProperty = objects.directoryProperty()
 
@@ -452,18 +550,24 @@ androidComponents {
                 configuredShareRules.set(proguardFilePaths)
                 packagedShareApkDir.set(variant.artifacts.get(SingleArtifact.APK))
             }
+
+            "diagnostic" -> {
+                configuredDiagnosticVariant.set(true)
+                configuredDiagnosticRules.set(proguardFilePaths)
+            }
         }
     }
 }
 
 // share 构建类型的取值用 findByName：构建类型缺失时不在配置阶段终止，由任务动作报「share 构建变体不存在」。
 val shareBuildType = android.buildTypes.findByName("share")
+val diagnosticBuildType = android.buildTypes.findByName("diagnostic")
 val aapt2Executable: Provider<RegularFile> = androidComponents.sdkComponents.aapt2.flatMap { aapt2 -> aapt2.executable }
 
 val verifyReleaseConfig =
     tasks.register<VerifyReleaseConfig>("verifyReleaseConfig") {
         group = "verification"
-        description = "校验 release 的 R8 范围、语言过滤、share 变体与两个变体的混淆规则文件"
+        description = "校验发布配置与 diagnostic 的 R8、回退、签名、混淆规则和测试运行库隔离"
         packageScope.set(
             android.buildTypes
                 .getByName("release")
@@ -476,6 +580,13 @@ val verifyReleaseConfig =
         shareLegacyDexPackaging.set(configuredShareLegacyDex)
         releaseProguardFiles.set(configuredReleaseRules)
         shareProguardFiles.set(configuredShareRules)
+        diagnosticVariantPresent.set(configuredDiagnosticVariant)
+        diagnosticDebuggable.set(diagnosticBuildType?.isDebuggable ?: true)
+        diagnosticOptimization.set(diagnosticBuildType?.optimization?.enable ?: false)
+        diagnosticMatchingFallbacks.set(diagnosticBuildType?.matchingFallbacks.orEmpty())
+        diagnosticSigningConfig.set(diagnosticBuildType?.signingConfig?.name.orEmpty())
+        diagnosticProguardFiles.set(configuredDiagnosticRules)
+        diagnosticLibraries.set(configuredDiagnosticLibraries)
         projectRulesFile.set(
             layout.projectDirectory
                 .file("proguard-rules.pro")
@@ -518,6 +629,9 @@ dependencies {
     implementation(project(":feature:home"))
     implementation(project(":feature:journal"))
     implementation(project(":feature:settings"))
+
+    "debugImplementation"(project(":core:testing:fixtures"))
+    "diagnosticImplementation"(project(":core:testing:fixtures"))
 
     // 平台与界面能力；Compose 基础依赖由 maipanel.android.compose 提供。
     implementation(libs.androidx.activity.compose)

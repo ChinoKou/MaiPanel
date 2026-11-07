@@ -35,6 +35,16 @@
             </intent-filter>
         </activity>
 
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.diagnostics.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/diagnostics_file_paths" />
+        </provider>
+
         <!-- Android 12 及以下的按应用语言需要由 AppCompat 保存（docs/ARCHITECTURE.md §12 第 2 条）。 -->
         <service
             android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"

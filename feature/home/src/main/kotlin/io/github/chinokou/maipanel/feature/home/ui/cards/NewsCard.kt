@@ -99,6 +99,7 @@ internal fun NewsCard(
     viewModel: NewsCardViewModel = hiltViewModel(key = "news"),
 ) {
     val state: ContentState<List<NewsEntry>> by viewModel.state.collectAsStateWithLifecycle()
+    HomeBenchmarkData("news", state, (state as? ContentState.Content)?.value?.size ?: 0)
     val navigator: MaiNavigator = LocalMaiNavigator.current
     NewsCardContent(
         state = state,

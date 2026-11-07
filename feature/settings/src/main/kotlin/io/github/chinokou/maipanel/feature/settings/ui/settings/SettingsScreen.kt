@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -39,6 +40,9 @@ import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
 import io.github.chinokou.maipanel.core.navigation.Destination
 import io.github.chinokou.maipanel.core.navigation.connection.ConnectionDestination
 import io.github.chinokou.maipanel.core.navigation.settings.About
+import io.github.chinokou.maipanel.core.navigation.settings.DeveloperTools
+import io.github.chinokou.maipanel.core.ui.diagnostics.BenchmarkData
+import io.github.chinokou.maipanel.core.ui.diagnostics.BenchmarkLazyListAction
 import io.github.chinokou.maipanel.core.ui.risk.LocalUnlockGate
 import io.github.chinokou.maipanel.core.ui.risk.PreviewUnlockGate
 import io.github.chinokou.maipanel.core.ui.template.MaiCollectionTemplate
@@ -81,10 +85,14 @@ internal fun SettingsScreen(
     val unlockGate = LocalUnlockGate.current
     val scope = rememberCoroutineScope()
     var unlockFailed: Boolean by rememberSaveable { mutableStateOf(false) }
+    val listState = rememberLazyListState()
+    BenchmarkData("settings", "settings", true, mapOf("sectionCount" to "6", "input" to "production-settings"))
+    BenchmarkLazyListAction(actionId = "settings.scroll", targetId = "settings", state = listState)
     MaiCollectionTemplate(
         title = stringResource(R.string.settings_title),
         modifier = modifier,
         onBack = onBack,
+        listState = listState,
         items = {
             item(key = "appearance") {
                 MaiSection(
@@ -201,6 +209,21 @@ internal fun SettingsScreen(
                         trailing = { MaiIcon(ref = MaiIcons.Navigation.expand, contentDescription = null) },
                         onClick = { callbacks.onNavigate(About) },
                         modifier = Modifier.testTag(SettingsTestTags.ABOUT_ROW),
+                    )
+                }
+            }
+            item(key = "developer-tools") {
+                MaiSection(
+                    title = stringResource(R.string.settings_developer_tools),
+                    titleModifier = Modifier.padding(horizontal = MaiSpacing.page),
+                ) {
+                    MaiListRow(
+                        title = stringResource(R.string.settings_developer_tools),
+                        subtitle = stringResource(R.string.benchmark_entry_description),
+                        leading = { MaiIcon(ref = MaiIcons.Navigation.settings, contentDescription = null) },
+                        trailing = { MaiIcon(ref = MaiIcons.Navigation.expand, contentDescription = null) },
+                        onClick = { callbacks.onNavigate(DeveloperTools) },
+                        modifier = Modifier.testTag("settings-developer-tools"),
                     )
                 }
             }
@@ -455,6 +478,20 @@ private val PreviewCallbacks: SettingsCallbacks =
         onLockTimeoutChange = {},
         onNavigate = {},
     )
+
+/** 固定负载调用同一设置页面，输入稳定且不写入应用设置。 */
+@Composable
+public fun SettingsBenchmarkContent(
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    SettingsScreen(
+        state = settingsSampleState(appLockEnabled = false),
+        callbacks = PreviewCallbacks,
+        onBack = onBack,
+        modifier = modifier,
+    )
+}
 
 @Composable
 private fun SettingsPreviewHost(content: @Composable () -> Unit) {

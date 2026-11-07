@@ -18,6 +18,9 @@ internal data class HomeUiState(
     val instanceName: String = "",
     val connection: HomeConnection = HomeConnection.Connecting,
     val hasNoticeBadge: Boolean = false,
+    val layoutReady: Boolean = false,
+    val updateNoticeReady: Boolean = false,
+    val updateNoticeFailed: Boolean = false,
 )
 
 /** 实例卡的连接状态；首页只在会话就绪时显示，连接中来自切换实例的短暂时段。 */

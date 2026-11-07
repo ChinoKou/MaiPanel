@@ -10,6 +10,7 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.material3.adaptive)
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.kotlinx.coroutines.core)
     // 链接打开把字符串转换成 Uri；String.toUri 的 KTX 扩展在这个构件里。
     implementation(libs.androidx.core.ktx)

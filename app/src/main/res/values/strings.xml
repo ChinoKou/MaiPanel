@@ -18,4 +18,6 @@
     <string name="shell_search_close">关闭搜索</string>
     <string name="shell_search_empty">没有匹配的结果</string>
     <string name="shell_nav_all_apps">全部应用</string>
+    <string name="benchmark_report_label">性能基准报告</string>
+    <string name="benchmark_report_share">分享性能基准报告</string>
 </resources>

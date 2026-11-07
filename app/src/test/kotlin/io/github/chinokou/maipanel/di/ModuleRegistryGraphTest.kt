@@ -12,6 +12,7 @@ import io.github.chinokou.maipanel.core.navigation.AreaGroup
 import io.github.chinokou.maipanel.core.navigation.home.Home
 import io.github.chinokou.maipanel.core.navigation.module.ModuleDescriptor
 import io.github.chinokou.maipanel.core.navigation.module.resolveNavModules
+import io.github.chinokou.maipanel.core.ui.diagnostics.BenchmarkWorkload
 import io.github.chinokou.maipanel.core.ui.home.HomeCard
 import org.junit.Before
 import org.junit.Rule
@@ -42,6 +43,9 @@ class ModuleRegistryGraphTest {
 
     @Inject
     lateinit var homeCards: Set<@JvmSuppressWildcards HomeCard>
+
+    @Inject
+    lateinit var benchmarkWorkloads: Set<@JvmSuppressWildcards BenchmarkWorkload>
 
     private val context: Context = ApplicationProvider.getApplicationContext()
 
@@ -108,5 +112,12 @@ class ModuleRegistryGraphTest {
             )
         }
         assertTrue(homeCards.isNotEmpty(), "首页卡片由 feature:home 提供")
+    }
+
+    @Test
+    fun fixedBenchmarkContainsEveryProductionWorkloadExactlyOnce() {
+        val ids = benchmarkWorkloads.map { workload -> workload.id }
+        assertEquals(setOf("home", "catalog", "chat", "journal", "settings", "instances", "components"), ids.toSet())
+        assertEquals(ids.size, ids.toSet().size)
     }
 }

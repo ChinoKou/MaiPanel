@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.chinokou.maipanel.core.ui.diagnostics.BenchmarkData
 
 /**
  * 实例切换面板的 Route（docs/ARCHITECTURE.md §10.2）。
@@ -18,6 +19,15 @@ internal fun ProfileSwitcherRoute(
     viewModel: ProfileSwitcherViewModel = hiltViewModel(),
 ) {
     val state: ProfileSwitcherUiState by viewModel.state.collectAsStateWithLifecycle()
+    BenchmarkData(
+        "instances",
+        "profiles",
+        state.loaded,
+        mapOf(
+            "itemCount" to state.items.size.toString(),
+            "input" to "production-profile-store",
+        ),
+    )
     ProfileSwitcherScreen(
         state = state,
         onSelectProfile = { id: String ->

@@ -37,6 +37,7 @@ internal class ProfileSwitcherViewModel
                 ProfileSwitcherUiState(
                     items = profiles.toProfileItems(currentId = currentId, session = session),
                     canManageToken = session is SessionState.Ready || session is SessionState.SetupRequired,
+                    loaded = true,
                 )
             }.stateIn(
                 scope = viewModelScope,

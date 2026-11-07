@@ -3,6 +3,7 @@ plugins {
 }
 
 dependencies {
+    api(project(":core:testing:fixtures"))
     // ApiMethod 的公开签名含 EnvelopeKind，因此用 api 暴露。
     api(project(":core:contract"))
     // FakeTokenVault 的公开签名含 TokenVault、CredentialRef 与 Secret。

@@ -48,7 +48,7 @@ internal class HomeRepository(
             ?: throw IllegalStateException("首页要求存在活动会话：${sessionController.state.value}")
 }
 
-private fun SystemStatusDto.toDomain(): InstanceStatus =
+internal fun SystemStatusDto.toDomain(): InstanceStatus =
     InstanceStatus(
         running = running,
         uptime = Duration.ofMillis((uptime * MILLIS_PER_SECOND).roundToLong()),
@@ -56,7 +56,7 @@ private fun SystemStatusDto.toDomain(): InstanceStatus =
         startedAt = startInstant(),
     )
 
-private fun NewsItemDto.toDomain(): NewsEntry =
+internal fun NewsItemDto.toDomain(): NewsEntry =
     NewsEntry(
         id = id,
         title = title,
