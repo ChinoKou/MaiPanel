@@ -731,7 +731,7 @@ flowchart LR
 | 外部性能驱动 | Baseline Profile、Macrobenchmark、真实系统手势与冷启动 | `:benchmark`，按设备与驱动可用情况记录 |
 | 发布与测量构建 | release/share 体积和语言配置；diagnostic 的 R8、回退、签名、实际混淆规则与测试运行库隔离 | `:app:verifyReleaseConfig`、`:app:verifyReleaseArtifact` 与 diagnostic 设备冒烟 |
 
-1. 质量门是 `AGENTS.md` 规定的三条命令。JVM 模块的约定插件应用 Android Lint 插件（`com.android.lint`），并注册同名的 `lintDebug` 与 `testDebugUnitTest` 任务，分别依赖该模块的 `lint` 与 `test`，三条命令因此覆盖全部模块。
+1. 质量门是 `AGENTS.md` 规定的三条命令。迭代期按改动的模块执行同名的 `spotlessApply`、`spotlessCheck`、`lintDebug` 与 `testDebugUnitTest`，交付前按全树执行一次。JVM 模块的约定插件应用 Android Lint 插件（`com.android.lint`），并注册同名的 `lintDebug` 与 `testDebugUnitTest` 任务，分别依赖该模块的 `lint` 与 `test`，模块级命令与全树命令覆盖的范围一致。
 2. 测试替身只来自 `core:testing`；fixtures 按服务端领域分目录放在 `core/testing/fixtures/src/main/resources/fixtures/<领域>/`，各模块的测试经 `core:testing` 重新导出的 `Fixtures` 读取。
 3. `liveTest` 是 `:core:session` 的独立测试套件，实例地址与 Token 从环境变量读取，开始前按 `LIVE_TEST_TARGET` 核对实例版本。它只执行不改变实例状态、也不让服务端调用外部服务的请求，路径参数取自同一实例列表响应中的样本；各声明的判定标准：
    - Api 方法（GET）：响应解析成功。
