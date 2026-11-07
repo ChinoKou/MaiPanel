@@ -111,7 +111,7 @@ Gradle 模块与目录一一对应：模块路径 `:a:b` 对应目录 `a/b/`，�
 | 模块 | 目录 | 类型 | 职责 |
 |---|---|---|---|
 | `:app` | `app/` | Android 应用 | 应用外壳、平台适配实现（`platform/*`）、依赖注入装配、运行时依赖清单生成（§11.5）；唯一依赖全部 feature 的模块 |
-| `:core:common` | `core/common/` | JVM | `ApiResult` 家族、`Logger` 接口、协程调度器与 `Clock` 抽象、通用值类型、图标的稳定标识 `MaiIconRef`、应用锁的锁定判定、单调时钟与应用版本值类型；界面使用的平台能力接口（`platform` 包：解锁、应用锁可用性、应用语言），由 `:app` 的 `platform/*` 实现；`LinkOpener` 的接口也在这里定义，实现放在 `core:ui` |
+| `:core:common` | `core/common/` | JVM | `ApiResult` 家族、`Logger` 接口、协程调度器与 `Clock` 抽象、通用值类型、图标的稳定标识 `MaiIconRef`、应用锁的锁定判定、单调时钟与应用版本值类型；界面使用的平台能力接口（`platform` 包：解锁、应用锁可用性、应用语言），由 `:app` 的 `platform/*` 实现；`LinkOpener` 的接口也在这里定义，实现放在 `core:ui`；`diagnostics` 定义基准场景、事件、报告与控制接口 |
 | `:core:contract` | `core/contract/` | JVM | 按服务端领域分包的 DTO、Parser 与类型化声明（Api 接口可带 Retrofit 注解；`RealtimeEndpoint`、`StreamEndpoint`、`TransferEndpoint`、`ImageEndpoint`）、WebSocket 帧与事件类型、请求参数的客户端预设（如模型提供商模板）；`generated/Endpoints.kt`、`EndpointDispositions.kt`、`compat/CoreCompatibility.kt` |
 | `:core:security` | `core/security/` | JVM | `Secret`（含 `@ExposedSecretApi` 准入注解与 JSON 序列化器）、`CredentialRef`、`TokenVault` 接口、`VaultKeyProvider`（密钥来源的可注入接口） |
 | `:core:network` | `core/network/` | JVM | 连接值类型（`ServerEndpoint`、`TrustPolicy`）、`BackendSession` 与其工厂、请求管线、实时通道 `RealtimeChannel`、NDJSON 流读取 `StreamReader`、文件传输通道 `TransferChannel`、原始请求 `RawRequests`、错误建模、`AuthEvents` |
@@ -121,7 +121,8 @@ Gradle 模块与目录一一对应：模块路径 `:a:b` 对应目录 `a/b/`，�
 | `:core:ui` | `core/ui/` | Android | 与业务无关的复合界面能力（§11.5）、页面模板与首页卡片宿主（§11.2）、`MediaSource`（§6.6）；第三方界面库只在本模块内部使用 |
 | `:core:form` | `core/form/` | Android | 动态表单引擎，以及服务端两种配置 schema 方言到表单模型的适配 |
 | `:core:navigation` | `core/navigation/` | Android | 全部 NavKey、模块描述、导航器、场景策略 |
-| `:core:testing` | `core/testing/` | JVM | 测试替身（`FakeClock`、`FakeMaiBotServer`、各 Store 与 `TokenVault` 的替身）、fixtures、测试会话构建、契约声明扫描（契约覆盖测试与 liveTest 共用） |
+| `:core:testing` | `core/testing/` | JVM | 测试替身（`FakeClock`、`FakeMaiBotServer`、各 Store 与 `TokenVault` 的替身）、测试会话构建、契约声明扫描（契约覆盖测试与 liveTest 共用）；通过 api 重新导出 fixtures |
+| `:core:testing:fixtures` | `core/testing/fixtures/` | JVM | 唯一的脱敏 JSON 资源与 `Fixtures` 读取器，不含测试运行库；公开包名保持 `io.github.chinokou.maipanel.core.testing` |
 | `:feature:<name>` | `feature/<name>/` | Android | 一个能力区域的页面、ViewModel 与领域逻辑（§7.1） |
 | `:tools:gen-endpoints` | `tools/gen-endpoints/` | Kotlin JVM 应用 | 从契约快照生成 `Endpoints.kt` |
 | `:tools:gen-icons` | `tools/gen-icons/` | Kotlin JVM 应用 | 从图标源文件生成 `MaiIconsGenerated.kt` |
@@ -165,9 +166,10 @@ flowchart TD
 | `:core:ui` | `common`、`designsystem` |
 | `:core:form` | `common`、`contract`、`security`、`designsystem`、`ui` |
 | `:core:navigation` | `common` |
-| `:core:testing` | `common`、`contract`、`security`、`network`、`data`、`session` |
+| `:core:testing` | `common`、`contract`、`security`、`network`、`data`、`session`、`testing:fixtures`（api） |
+| `:core:testing:fixtures` | 无 |
 | `:feature:<name>` | `common`、`contract`、`network`、`data`、`session`、`designsystem`、`ui`、`form`、`navigation`；`:feature:connection` 另可依赖 `security` |
-| `:app` | `:core:testing` 以外的全部 `core` 模块与全部 `feature` 模块 |
+| `:app` | `:core:testing` 以外的全部 `core` 模块与全部 `feature` 模块；`testing:fixtures` 仅允许 debugImplementation 与 diagnosticImplementation |
 | `:tools:gen-endpoints` | 无 |
 | `:tools:gen-icons` | 无 |
 | `:benchmark` | 以测试目标方式依赖 `:app` |
@@ -193,6 +195,7 @@ flowchart TD
 5. 应用的 `versionCode` 与 `versionName` 由 `maipanel.android.application` 从版本目录读取。
 6. 测试源集的模块依赖单独检查：根构建在配置阶段检查名字含 `test` 的配置（`testImplementation`、`testDebugImplementation`、`androidTestImplementation` 等）中直接声明的项目依赖，只允许 `:core:testing`；`:benchmark` 以测试目标方式依赖 `:app`，不受这条检查限制。
 7. Android 模块的 Robolectric 沙箱 SDK 与图形模式由约定插件生成为单元测试的 `robolectric.properties`，SDK 取值来自版本目录；模块不手写该文件，单个测试类可用 `@Config` 覆盖。
+8. `:core:testing:fixtures` 的直接依赖声明由根构建检查，仅允许 `:core:testing` 的 api 与 `:app` 的 debugImplementation、diagnosticImplementation。module-graph-assert 同时检查 diagnosticApi、diagnosticImplementation、diagnosticCompileOnly、diagnosticRuntimeOnly。
 
 ### 5.4 硬性规则
 
@@ -618,6 +621,19 @@ flowchart LR
 | 安全窗口 | `core:ui` 的 `secure` 包 | connection、expert |
 | 网页宿主接口 | `core:ui` 的 `webhost` 包定义，`app/platform/webview` 实现 | monitor、plugins |
 | 动态表单 | `core:form` | config、plugins、memory、connection |
+| 性能基准协议与报告 | `core:common/diagnostics` 定义类型、统计与控制接口；`core:data/diagnostics` 复用本机 JSON 配置编码；`feature:settings` 提供开发者工具、运行、历史比较与报告界面 | `:app` 与场景提供方 |
+| 自动动作与固定负载 | `core:ui/diagnostics` 提供组合期动作登记、布局与就绪确认、生产内容负载接口；feature 以 multibinding 提供自身 Screen 的固定输入装配；`app/diagnostics` 执行、恢复和登记应用场景 | 全部可测页面 |
+
+性能基准遵守以下边界：
+
+1. 应用设置的开发者工具提供性能基准入口。用户启动后才安装 FrameMetrics 与请求监听、采样内存并保持屏幕点亮；停止、后台、应用锁定、旋转与异常均结束驱动和采集，在 finally 恢复本次修改的界面状态。运行器的寿命独立于被自动导航移除的页面。
+2. 动作以有类型的参数驱动实际页面回调和滚动容器，不依赖坐标或固定等待时间。每次动作有独立 generation，接受动作后的 `TargetLaidOut`、`DataReady` 与 `SceneSettled` 共同决定就绪；旧确认不能完成新动作。普通 Navigation 3 场景使用自身的布局与 RESUMED 生命周期，面板与外层运动分别由实际动画所有者确认完成。
+3. 固定负载的范围是 `ui-workload`：共用生产 Screen、DTO、领域映射、页面模板与 Navigation 3，不创建业务 Repository 的替身，不据此宣称真实请求与会话经过验证。`live-session` 使用当前实例的生产 Route、ViewModel 与请求管线，只自动执行浏览动作。
+4. debug 与 diagnostic 可以读取 `:core:testing:fixtures`，release/share 提供当前实例模式并明确固定负载不可用。debug/diagnostic 共用 `app/src/fixedWorkload` 装配，release/share 共用 `app/src/liveWorkload` 装配；资源目录只有一处，内容指纹由路径与原始内容生成。
+5. `app/platform/diagnostics` 负责环境、内存、GC、FrameMetrics、报告私有文件与系统导出。帧回调使用专用 Handler 和有界缓冲，按平台帧时间归属步骤；丢失回调报告、缓冲容量限制、首次绘制及不可取得的指标分别记录。各耗时可能重叠，不相加构造第二份总耗时；拿不到 Window 的浮层明确列出覆盖范围。
+6. 请求只保存方法、路径模板、时间、结果类别与本机匿名会话代号。报告不包含连接地址、鉴权凭证、正文和完整服务器文件路径。JSON 与可读报告来自同一结果对象；私有记录有容量限制，重启时未结束记录标记 Interrupted；FileProvider 只分享单份导出文件并提供临时读取权限。
+7. 报告保留首次运行、预热与每个测量轮次、场景与内容标识、环境变化和失败原因。nearest-rank 分位数使用 `ceil(p × n)`；样本不足时 P90/P95/P99 分别不可用，不给出跨设备总分或统一 FPS/毫秒通过线。采集开关对照使用相同内容和动作。真实系统边缘手势和进程冷启动声明 ExternalDriverRequired，应用内自动返回只代表应用回调路径。
+8. 性能基准入口显示测试配置，历史报告由用户打开；运行结束保留结果记录。界面测试与实例诊断分别选择，首次运行、预热、每场景正式轮数和累计测量记录分别表达。报告按场景汇总已完成的正式测量，每轮记录按需展开；报告、历史与比较选择的顶部返回和系统返回行为一致，页面内部返回经 `core:ui/navigation/MaiBackHandler` 接入。会话可用状态在 Compose 组合期间读取并传给运行器。
 
 ### 11.6 复杂能力的行为约束
 
@@ -693,6 +709,7 @@ flowchart LR
 | `platform/logging` | `Logger` 实现 |
 | `platform/locale` | 按应用语言的读写：清单的 `localeConfig` 与 `AppCompatDelegate.setApplicationLocales` |
 | `platform/storage` | DataStore 文件位置 |
+| `platform/diagnostics` | 手动性能基准的设备信息、窗口帧、内存与请求观察适配；私有报告、剪贴板与 FileProvider 导出 |
 
 1. `core:network` 经 `@PlatformAdapterApi` 准入的入口向 `app/platform/image` 提供当前会话的 HTTP 调用工厂；该入口不属于业务 API，准入只出现在 `app/platform`，由架构测试检查。
 2. 语言切换用 `AppCompatDelegate.setApplicationLocales`；清单声明 `android:localeConfig`，Android 12 及以下由 AndroidX 自动保存语言设置。
@@ -710,10 +727,12 @@ flowchart LR
 | 模块依赖检查 | §5.2 的允许依赖表 | 构建的配置阶段（§5.3） |
 | 界面测试 | Compose 语义测试与 Roborazzi 截图比对，在 Robolectric 上运行；截图基线入 git | 语义测试在 `testDebugUnitTest`；截图比对用 `verifyRoborazziDebug` |
 | 实机测试 | 连接真实 MaiBot 实例，按本节第 3 条执行不改变实例状态的请求 | `liveTest`，不属于质量门 |
-| 性能 | Baseline Profile 与 Macrobenchmark | `:benchmark`，发布质量检查 |
+| 性能基准 | 应用内场景、采集、恢复、报告与历史比较；固定输入和当前实例模式各自标明范围 | 设置的开发者工具手动运行；协议、运行器和平台行为由单元测试覆盖 |
+| 外部性能驱动 | Baseline Profile、Macrobenchmark、真实系统手势与冷启动 | `:benchmark`，按设备与驱动可用情况记录 |
+| 发布与测量构建 | release/share 体积和语言配置；diagnostic 的 R8、回退、签名、实际混淆规则与测试运行库隔离 | `:app:verifyReleaseConfig`、`:app:verifyReleaseArtifact` 与 diagnostic 设备冒烟 |
 
 1. 质量门是 `AGENTS.md` 规定的三条命令。JVM 模块的约定插件应用 Android Lint 插件（`com.android.lint`），并注册同名的 `lintDebug` 与 `testDebugUnitTest` 任务，分别依赖该模块的 `lint` 与 `test`，三条命令因此覆盖全部模块。
-2. 测试替身只来自 `core:testing`；fixtures 按服务端领域分目录放在 `core:testing` 的资源目录（`src/main/resources/fixtures/<领域>/`）中，各模块的测试经 `core:testing` 读取。
+2. 测试替身只来自 `core:testing`；fixtures 按服务端领域分目录放在 `core/testing/fixtures/src/main/resources/fixtures/<领域>/`，各模块的测试经 `core:testing` 重新导出的 `Fixtures` 读取。
 3. `liveTest` 是 `:core:session` 的独立测试套件，实例地址与 Token 从环境变量读取，开始前按 `LIVE_TEST_TARGET` 核对实例版本。它只执行不改变实例状态、也不让服务端调用外部服务的请求，路径参数取自同一实例列表响应中的样本；各声明的判定标准：
    - Api 方法（GET）：响应解析成功。
    - `RealtimeEndpoint`：连接后收到 `ready`；依次订阅 §7.2 中的订阅类域，订阅应答成功，限定等待时间内收到的快照与事件全部解码成功，然后退订。
@@ -721,10 +740,11 @@ flowchart LR
    - `StreamEndpoint` 与 `TransferEndpoint`：执行前需要写操作，或会让服务端调用外部服务（代码仓库、模型提供商），不在 `liveTest` 中执行，由单元测试以 `FakeMaiBotServer` 与 fixtures 覆盖。
 
    按上述条件没有执行的声明（参数无法取得、会改变实例状态或会调用外部服务），在测试报告中列为未覆盖。
-4. 截图基线只在有意修改界面时重新录制，录制与比对用同一套测试代码。当前基线在 compact、medium、expanded 三种宽度、中英两种语言、原版与千禧两种主题风格下共 138 张。录制后逐张打开核对画面；视觉核对只提供参考，界面是否可读、可用以用户体验结果为准，数量、尺寸与哈希不构成完成证据。
+4. 截图基线只在有意修改界面时重新录制，录制与比对用同一套测试代码。当前基线在 compact、medium、expanded 三种宽度、中英两种语言、原版与千禧两种主题风格下共 145 张。录制后逐张打开核对画面；视觉核对只提供参考，界面是否可读、可用以用户体验结果为准，数量、尺寸与哈希不构成完成证据。
 5. 运行时依赖清单由 `:app` 的 `generateRuntimeLibraries<变体>` 任务从各变体的运行时类路径生成到 `app/build/generated/runtimeLibraries/<变体>/assets/licenses/runtime-libraries.txt`，每个外部构件一行、只写 `group:name`、按字母排序；生成目录经 AGP 的 generated assets 进入打包，不写入源码树。许可文本每种许可一份放在 `feature/settings/src/main/assets/licenses/`；`:app` 的单元测试读取 debug 任务的输出，检查清单格式、每个构件都有映射、被引用的文本非空。
-6. 性能预算在 Baseline Profile 与 Macrobenchmark 就位之后作为发布质量检查，不阻塞契约施工。
+6. 性能验收以场景动作正确、样本与缺失信息可信、环境与负载变化可追溯为依据；按同环境重复轮次比较持续变化，不以跨设备固定时间判定通过。发布质量另检查体积：release 不高于 5.6 MiB，share 不高于 3.5 MiB；diagnostic 大小单独记录。diagnostic 继承 release 的 R8 与混淆规则，非调试、调试签名、matchingFallbacks 包含 release，运行时不得含 JUnit、Robolectric、MockWebServer、coroutines-test 等测试库。设备上验证 R8 后导航恢复、固定负载解码、自动场景与报告复制导出，未执行的设备项目明确保留状态。
 7. 发布质量检查要求契约覆盖测试报告的 `Pending` 端点数为零。
+8. 设备验收从应用设置的开发者工具进入，启动应用内场景并检查保存的报告。验证优化后的 diagnostic 构建、正式页面往返、停止与恢复、报告复制及系统分享；数据范围与尚未执行的项目随报告记录。
 
 ## 14. 按需创建
 
