@@ -519,11 +519,7 @@ private const val HOURLY_LABEL_PATTERN: String = "HH:mm"
 /** 日序列的横轴标签：月与日。 */
 private const val DAILY_LABEL_PATTERN: String = "MM-dd"
 
-private const val TREND_POINTS: Int = 6
-
 private const val MODEL_ROWS: Int = 10
-
-private const val DAILY_POINTS: Int = 7
 
 private const val SECONDS_PER_HOUR: Double = 3_600.0
 

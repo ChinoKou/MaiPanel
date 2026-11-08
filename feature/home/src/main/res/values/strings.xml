@@ -49,13 +49,6 @@
     <string name="home_uptime_minutes">%1$d 分钟</string>
     <string name="home_uptime_seconds">%1$d 秒</string>
 
-    <string name="home_compatibility_title">版本兼容</string>
-    <string name="home_compatibility_verified">版本兼容</string>
-    <string name="home_compatibility_unverified">未经验证</string>
-    <string name="home_compatibility_supported_message">服务端版本在支持范围内。</string>
-    <string name="home_compatibility_unverified_message">服务端版本高于已验证的上限，功能照常可用。</string>
-    <string name="home_compatibility_range">支持的 Core 版本范围：%1$s 至 %2$s</string>
-
     <string name="home_news_title">公告</string>
     <string name="home_news_empty">暂无公告</string>
     <string name="home_news_pinned">置顶</string>

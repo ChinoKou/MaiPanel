@@ -23,11 +23,8 @@
     <string name="statistics_label_messages">Messages: %1$s</string>
     <string name="statistics_label_replies">Replies: %1$s</string>
     <string name="statistics_label_online">Online time: %1$s</string>
-    <string name="statistics_label_model">%1$s (%2$s)</string>
-    <string name="statistics_label_share">Request share %1$s</string>
     <string name="statistics_range_mismatch_note">Other models are derived from the summary total</string>
     <string name="statistics_empty">No statistics</string>
-    <string name="statistics_loading">Loading</string>
     <string name="statistics_unit_seconds">%1$s s</string>
     <string name="statistics_unit_hours">%1$s h</string>
     <string name="statistics_unit_percent">%1$s%%</string>

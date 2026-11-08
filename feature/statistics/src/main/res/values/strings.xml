@@ -23,11 +23,8 @@
     <string name="statistics_label_messages">消息：%1$s</string>
     <string name="statistics_label_replies">回复：%1$s</string>
     <string name="statistics_label_online">在线时长：%1$s</string>
-    <string name="statistics_label_model">%1$s（%2$s）</string>
-    <string name="statistics_label_share">请求占比 %1$s</string>
     <string name="statistics_range_mismatch_note">其他部分按汇总合计计算</string>
     <string name="statistics_empty">没有统计数据</string>
-    <string name="statistics_loading">读取中</string>
     <string name="statistics_unit_seconds">%1$s 秒</string>
     <string name="statistics_unit_hours">%1$s 小时</string>
     <string name="statistics_unit_percent">%1$s%%</string>

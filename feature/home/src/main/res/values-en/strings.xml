@@ -49,13 +49,6 @@
     <string name="home_uptime_minutes">%1$d min</string>
     <string name="home_uptime_seconds">%1$d s</string>
 
-    <string name="home_compatibility_title">Version compatibility</string>
-    <string name="home_compatibility_verified">Compatible</string>
-    <string name="home_compatibility_unverified">Unverified</string>
-    <string name="home_compatibility_supported_message">The server version is within the supported range.</string>
-    <string name="home_compatibility_unverified_message">The server version is above the verified range; features keep working.</string>
-    <string name="home_compatibility_range">Supported Core range: %1$s to %2$s</string>
-
     <string name="home_news_title">News</string>
     <string name="home_news_empty">No news yet</string>
     <string name="home_news_pinned">Pinned</string>
