@@ -208,7 +208,7 @@ private fun MaiListRowPreview() {
             MaiListRow(
                 title = "实例地址",
                 subtitle = "http://192.168.1.2:8000",
-                trailing = { MaiIcon(ref = MaiIcons.Navigation.expand, contentDescription = null) },
+                trailing = { MaiIcon(ref = MaiIcons.Navigation.forward, contentDescription = null) },
                 onClick = {},
             )
             MaiListRow(

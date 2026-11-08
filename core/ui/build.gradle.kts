@@ -23,6 +23,8 @@ dependencies {
     implementation(libs.codehighlight.parser)
     // 图片加载器只在本模块内部使用；内联字节不需要网络构件。
     implementation(libs.coil.compose)
+    // 图表库只在 core:ui 的图表封装内部出现（docs/ARCHITECTURE.md R10）。
+    implementation(libs.vico.compose.m3)
     testImplementation(project(":core:testing"))
     testImplementation(libs.coil.test)
     testImplementation(libs.kotlinx.coroutines.test)

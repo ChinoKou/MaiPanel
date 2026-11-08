@@ -48,6 +48,7 @@ spotless = "8.10.4"
 # @keep
 targetSdk = "37"
 turbine = "1.2.1"
+vico = "3.3.1"
 versionCatalogUpdate = "1.1.2"
 
 [libraries]
@@ -112,6 +113,7 @@ retrofit = { module = "com.squareup.retrofit2:retrofit", version.ref = "retrofit
 retrofit-converter-kotlinx-serialization = { module = "com.squareup.retrofit2:converter-kotlinx-serialization", version.ref = "retrofit" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
+vico-compose-m3 = { module = "com.patrykandpatrick.vico:compose-m3", version.ref = "vico" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

@@ -118,4 +118,4 @@ private val ICON_ID_PATTERN: Regex = Regex("[a-z][a-z0-9-]*")
 internal const val ICON_VIEW_BOX: String = "0 0 24 24"
 
 /** 需要镜像的方向性图标。 */
-internal val MIRRORED_ICON_IDS: Set<String> = setOf("back", "close", "menu", "expand", "collapse", "sort")
+internal val MIRRORED_ICON_IDS: Set<String> = setOf("back", "forward", "close", "menu", "expand", "collapse", "sort")

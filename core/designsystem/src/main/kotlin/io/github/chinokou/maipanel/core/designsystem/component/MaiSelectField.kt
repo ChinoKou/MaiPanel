@@ -1,14 +1,21 @@
 package io.github.chinokou.maipanel.core.designsystem.component
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Easing
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,7 +23,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.DropdownMenu
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
@@ -30,7 +38,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -40,6 +52,14 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.window.PopupProperties
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
 import io.github.chinokou.maipanel.core.designsystem.material.MaiSurface
@@ -73,9 +93,9 @@ public data class MaiSelectOption(
  * 下拉选择：只读的一行显示当前选项，展开后列出全部选项（docs/ARCHITECTURE.md §11.4 第 3 条）。
  *
  * 锚点是下沉屏幕材质的一行：左侧标签、中间当前值、右侧展开图标，视觉高度 46dp，外包最小触摸
- * 目标。展开状态只存在于组合中，滚出视口或禁用时重置；菜单宽度取锚点宽度，展开时不读取每帧的
- * 窗口位置。菜单项是 Material3 的 `DropdownMenuItem`，拿不到主题提供的触控反馈；千禧主题在菜单项
- * 上补绘方头焦点轮廓（docs/ARCHITECTURE.md §11.4 第 3 条）。
+ * 目标。展开状态只存在于组合中，滚出视口或禁用时重置；菜单宽度取锚点宽度，从锚点上沿向下展开，
+ * 下方空间不足时改到上方展开，超出窗口时在菜单内部滚动。菜单项是 Material3 的 `DropdownMenuItem`，
+ * 拿不到主题提供的触控反馈；千禧主题在菜单项上补绘方头焦点轮廓（docs/ARCHITECTURE.md §11.4 第 3 条）。
  *
  * @param options 可选项。
  * @param selectedId 当前选项标识；为空时不显示选中项。
@@ -99,13 +119,16 @@ public fun MaiSelectField(
 ) {
     val selectedLabel: String = options.firstOrNull { option -> option.id == selectedId }?.label.orEmpty()
     val description: String? = stateDescription
-    val tokens = LocalMaiThemeTokens.current
-    val borderWidth: Dp = tokens.depth.lineWidth
-    // 展开菜单：原版沿用 Material 的浮层外观，千禧按 token 画一圈方角描边。
-    val millennium: Boolean = tokens.texture != null
     var expanded: Boolean by remember { mutableStateOf(false) }
     var anchorWidthPx: Int by remember { mutableIntStateOf(0) }
+    var anchorHeightPx: Int by remember { mutableIntStateOf(0) }
+    var anchorBottomPx: Int by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
+    val screenHeightPx: Float =
+        with(density) {
+            LocalConfiguration.current.screenHeightDp.dp
+                .toPx()
+        }
     val expandRotation: Float by
         animateFloatAsState(
             targetValue = if (expanded) 180f else 0f,
@@ -139,8 +162,12 @@ public fun MaiSelectField(
                     Modifier
                         .fillMaxWidth()
                         .maiFieldOutline(if (errorText != null) MaiColor.danger else null)
-                        .onSizeChanged { size -> anchorWidthPx = size.width }
-                        .minimumInteractiveComponentSize()
+                        .onSizeChanged { size ->
+                            anchorWidthPx = size.width
+                            anchorHeightPx = size.height
+                        }.onGloballyPositioned { coordinates ->
+                            anchorBottomPx = (coordinates.positionInWindow().y + coordinates.size.height).toInt()
+                        }.minimumInteractiveComponentSize()
                         .heightIn(min = MaiSize.touchTarget)
                         .clip(MaiShape.field)
                         .clickable(
@@ -188,16 +215,18 @@ public fun MaiSelectField(
                     )
                 }
             }
-            DropdownMenu(
+            MaiSelectMenu(
                 expanded = expanded && enabled,
-                onDismissRequest = { expanded = false },
-                shape = MaiShape.field,
-                containerColor = MaiColor.surface,
-                border = if (millennium) BorderStroke(borderWidth, MaiColor.border) else null,
-                modifier =
-                    Modifier
-                        .width(with(density) { anchorWidthPx.toDp() })
-                        .testTag(MaiTestTags.SELECT_MENU),
+                width = with(density) { anchorWidthPx.toDp() },
+                maxHeight =
+                    with(density) {
+                        val spaceAbovePx: Float = (anchorBottomPx - anchorHeightPx).toFloat()
+                        val spaceBelowPx: Float = screenHeightPx - anchorBottomPx
+                        (maxOf(spaceAbovePx, spaceBelowPx) - MenuScreenMargin.toPx() * 2)
+                            .coerceIn(MenuMinHeight.toPx(), MenuMaxHeight.toPx())
+                            .toDp()
+                    },
+                onDismiss = { expanded = false },
             ) {
                 options.forEach { option ->
                     MaiSelectOptionItem(
@@ -222,6 +251,124 @@ public fun MaiSelectField(
                     },
             )
         }
+    }
+}
+
+/**
+ * 下拉菜单的浮层（docs/ARCHITECTURE.md §11.4 第 3 条）。
+ *
+ * 菜单默认从锚点上沿向下展开：缩放的原点在左上角，收起时缩回左上角，不做整块居中放大。下方空间不足时
+ * 改为在锚点上方展开，并由位置计算把菜单限制在窗口内；菜单宽度取锚点宽度，高度取上下空间中较大的一侧，
+ * 超出时在菜单内部滚动。空白处点击与返回键关闭。
+ *
+ * @param expanded 是否展开。
+ * @param width 菜单宽度。
+ * @param maxHeight 菜单的最大高度。
+ * @param onDismiss 关闭回调。
+ * @param content 菜单内容。
+ */
+@Composable
+private fun MaiSelectMenu(
+    expanded: Boolean,
+    width: Dp,
+    maxHeight: Dp,
+    onDismiss: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val transition: MutableTransitionState<Boolean> = remember { MutableTransitionState(false) }
+    transition.targetState = expanded
+    if (transition.currentState || transition.targetState) {
+        val motionMillis: Int = MaiMotion.medium
+        val motionEasing: Easing = MaiMotion.mediumEasing
+        val marginPx: Int = with(LocalDensity.current) { MenuScreenMargin.roundToPx() }
+        val positionProvider: PopupPositionProvider = remember(marginPx) { MaiSelectMenuPositionProvider(marginPx) }
+        Popup(
+            popupPositionProvider = positionProvider,
+            onDismissRequest = onDismiss,
+            properties = PopupProperties(focusable = true),
+        ) {
+            AnimatedVisibility(
+                visibleState = transition,
+                enter =
+                    fadeIn(animationSpec = tween(durationMillis = motionMillis, easing = motionEasing)) +
+                        scaleIn(
+                            initialScale = MENU_START_SCALE,
+                            transformOrigin = MenuTransformOrigin,
+                            animationSpec = tween(durationMillis = motionMillis, easing = motionEasing),
+                        ),
+                exit =
+                    fadeOut(animationSpec = tween(durationMillis = motionMillis, easing = motionEasing)) +
+                        scaleOut(
+                            targetScale = MENU_START_SCALE,
+                            transformOrigin = MenuTransformOrigin,
+                            animationSpec = tween(durationMillis = motionMillis, easing = motionEasing),
+                        ),
+            ) {
+                MaiSurface(
+                    kind = MaiSurfaceKind.Panel,
+                    shape = MaiShape.field,
+                    modifier =
+                        Modifier
+                            .width(width)
+                            .testTag(MaiTestTags.SELECT_MENU),
+                ) {
+                    Column(
+                        modifier =
+                            Modifier
+                                .heightIn(max = maxHeight)
+                                .verticalScroll(rememberScrollState())
+                                .padding(vertical = MaiSpacing.inline),
+                        content = content,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** 菜单展开与收起的起始缩放。 */
+private const val MENU_START_SCALE: Float = 0.92f
+
+/** 菜单缩放的原点：锚点左上角。 */
+private val MenuTransformOrigin: TransformOrigin = TransformOrigin(pivotFractionX = 0f, pivotFractionY = 0f)
+
+/** 菜单与屏幕底边的留白。 */
+private val MenuScreenMargin: Dp = 8.dp
+
+/** 菜单的最大高度。 */
+private val MenuMaxHeight: Dp = 360.dp
+
+/** 菜单的最小高度。 */
+private val MenuMinHeight: Dp = 160.dp
+
+/**
+ * 下拉菜单的位置计算（docs/ARCHITECTURE.md §11.4 第 3 条）。
+ *
+ * 优先在锚点下方展开；下方放不下且上方空间更大时改到上方展开。纵向位置最终限制在窗口内，避免窗口把
+ * 菜单顶回锚点位置、遮住字段本身。
+ *
+ * @param marginPx 与窗口边缘、锚点之间的留白，单位像素。
+ */
+internal class MaiSelectMenuPositionProvider(
+    private val marginPx: Int,
+) : PopupPositionProvider {
+    override fun calculatePosition(
+        anchorBounds: IntRect,
+        windowSize: IntSize,
+        layoutDirection: LayoutDirection,
+        popupContentSize: IntSize,
+    ): IntOffset {
+        val spaceBelow: Int = windowSize.height - anchorBounds.bottom
+        val spaceAbove: Int = anchorBounds.top
+        val placeBelow: Boolean = spaceBelow >= popupContentSize.height + marginPx || spaceBelow >= spaceAbove
+        val desiredY: Int =
+            if (placeBelow) {
+                anchorBounds.bottom + marginPx
+            } else {
+                anchorBounds.top - popupContentSize.height - marginPx
+            }
+        val maxY: Int = (windowSize.height - popupContentSize.height - marginPx).coerceAtLeast(marginPx)
+        return IntOffset(anchorBounds.left, desiredY.coerceIn(marginPx, maxY))
     }
 }
 

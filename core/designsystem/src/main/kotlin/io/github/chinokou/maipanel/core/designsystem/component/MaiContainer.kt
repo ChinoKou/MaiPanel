@@ -249,7 +249,7 @@ private fun MaiCardPreview() {
                 MaiIcon(ref = MaiIcons.Domain.connection, contentDescription = null)
                 Spacer(modifier = Modifier.width(MaiSpacing.inline))
                 MaiText(text = "打开连接设置", modifier = Modifier.weight(1f))
-                MaiIcon(ref = MaiIcons.Navigation.expand, contentDescription = null)
+                MaiIcon(ref = MaiIcons.Navigation.forward, contentDescription = null)
             }
         }
     }

@@ -14,6 +14,9 @@ public object MaiIcons {
         /** 返回上一页。 */
         public val back: MaiIconRef = MaiIconRef("back")
 
+        /** 进入下一层页面。 */
+        public val forward: MaiIconRef = MaiIconRef("forward")
+
         /** 关闭或清除当前内容。 */
         public val close: MaiIconRef = MaiIconRef("close")
 
@@ -112,5 +115,14 @@ public object MaiIcons {
 
         /** 工具与专家模式。 */
         public val expert: MaiIconRef = MaiIconRef("expert")
+
+        /** 锁与应用锁。 */
+        public val lock: MaiIconRef = MaiIconRef("lock")
+
+        /** 外观与主题。 */
+        public val theme: MaiIconRef = MaiIconRef("theme")
+
+        /** 界面语言。 */
+        public val language: MaiIconRef = MaiIconRef("language")
     }
 }

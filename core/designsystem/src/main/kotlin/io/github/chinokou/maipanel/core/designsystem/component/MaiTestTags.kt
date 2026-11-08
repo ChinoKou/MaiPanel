@@ -18,6 +18,7 @@ internal object MaiTestTags {
     const val SWITCH_TRACK: String = "mai-switch-track"
     const val SIMPLE_PROGRESS: String = "mai-progress"
     const val NAVIGATION_SUITE: String = "mai-navigation-suite"
+    const val APP_DRAWER_SCRIM: String = "mai-app-drawer-scrim"
     const val APP_DRAWER: String = "mai-app-drawer"
 
     /** 下拉选择的菜单项，按选项标识区分。 */
