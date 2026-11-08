@@ -74,7 +74,8 @@ public interface RealtimeChannel : AutoCloseable {
      * 订阅一个域的 [topic]。
      *
      * [topic] 为 null 时只注册本地接收者、不发送 `op=subscribe`（推送型域，例如 `chat`）；非 null 时
-     * 发送订阅请求并接收该 tuple 的事件。[data] 是订阅请求的 `data` JSON 文本，必须是合法 JSON。
+     * 发送订阅请求并接收该 tuple 的事件。[data] 是订阅请求的 `data` JSON 对象的文本，必须是合法 JSON
+     * 且顶层为对象；数组、标量与非法文本都抛 [IllegalArgumentException]。
      *
      * 流在通道关闭时结束；连接断开期间不产生事件，重连成功后先收到 [RealtimeEvent.Reconnected]。
      */
@@ -87,7 +88,7 @@ public interface RealtimeChannel : AutoCloseable {
     /**
      * 在通道上调用域方法，等待应答并解码。
      *
-     * [payload] 是请求的 `data` JSON 文本；[session] 是顶层 `session`（`chat` 域必需，其余域为 null），
+     * [payload] 是请求的 `data` JSON 对象的文本；[session] 是顶层 `session`（`chat` 域必需，其余域为 null），
      * 不是 `data` 的成员。[decode] 把应答的 `data` JSON 文本解成 contract 类型。
      * 连接失败、应答超时、服务端 `ok=false` 与解码失败都返回 [ApiResult.Failure]。
      */
