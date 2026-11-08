@@ -1,0 +1,13 @@
+{
+  "success": true,
+  "already_installed": true,
+  "installation_id": "kpi_00000000000000000000000000000001",
+  "package": {
+    "id": "sample.package.alpha",
+    "version": "1.0.0",
+    "name": "示例知识包甲",
+    "description": "",
+    "author": ""
+  },
+  "content_level": "knowledge"
+}

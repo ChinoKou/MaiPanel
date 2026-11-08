@@ -1,0 +1,6 @@
+{
+  "file_ref": "0123456789abcdef0123456789abcdef",
+  "status": "sent",
+  "message_id": "platform-message-fixture-0001",
+  "retry_automatically": false
+}

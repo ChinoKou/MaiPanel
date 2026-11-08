@@ -1,0 +1,16 @@
+{
+  "success": true,
+  "query": "无命中示例",
+  "types": [],
+  "include_inactive": true,
+  "limit": 50,
+  "count": 0,
+  "counts": {
+    "paragraph": 0,
+    "entity": 0,
+    "relation": 0,
+    "fact": 0,
+    "episode": 0
+  },
+  "items": []
+}

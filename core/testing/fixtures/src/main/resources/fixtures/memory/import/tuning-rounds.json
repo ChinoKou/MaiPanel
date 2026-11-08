@@ -1,0 +1,48 @@
+{
+  "success": true,
+  "total": 2,
+  "offset": 0,
+  "limit": 50,
+  "items": [
+    {
+      "round_index": 0,
+      "candidate_profile": {
+        "retrieval": {
+          "search": {
+            "smart_fallback": {
+              "enabled": false
+            }
+          }
+        },
+        "threshold": {}
+      },
+      "metrics": {
+        "precision": 0.61
+      },
+      "score": 0.61,
+      "latency_ms": 320.5,
+      "failure_summary": {},
+      "created_at": 1761990100.0
+    },
+    {
+      "round_index": 1,
+      "candidate_profile": {
+        "retrieval": {
+          "search": {
+            "smart_fallback": {
+              "enabled": true
+            }
+          }
+        },
+        "threshold": {}
+      },
+      "metrics": {
+        "precision": 0.71
+      },
+      "score": 0.71,
+      "latency_ms": 290.25,
+      "failure_summary": {},
+      "created_at": 1761990200.0
+    }
+  ]
+}

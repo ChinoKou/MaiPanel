@@ -1,0 +1,7 @@
+{
+  "success": true,
+  "index_exists": false,
+  "index_path": "data/vectors/expression-index.json",
+  "sample_count": 0,
+  "clusters": []
+}

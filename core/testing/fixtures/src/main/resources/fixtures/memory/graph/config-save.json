@@ -1,0 +1,6 @@
+{
+  "success": true,
+  "message": "配置已保存",
+  "backup_path": "config/bot_config.toml.bak.20261108",
+  "config_path": "config/bot_config.toml"
+}

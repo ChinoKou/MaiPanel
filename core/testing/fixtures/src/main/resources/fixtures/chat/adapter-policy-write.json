@@ -1,0 +1,47 @@
+{
+  "success": true,
+  "plugin_id": "plugin-placeholder",
+  "global_defaults": {
+    "group": "allow",
+    "private": "allow"
+  },
+  "policy": {
+    "group": {
+      "default_action": "allow",
+      "allow_ids": [],
+      "deny_ids": ["group-placeholder-2"]
+    },
+    "private": {
+      "default_action": "inherit",
+      "allow_ids": [],
+      "deny_ids": []
+    },
+    "active_group": "group-switched",
+    "policy_groups": [
+      {
+        "id": "group-switched",
+        "name": "占位切换分组",
+        "group": {
+          "default_action": "allow",
+          "allow_ids": [],
+          "deny_ids": ["group-placeholder-2"]
+        },
+        "private": {
+          "default_action": "inherit",
+          "allow_ids": [],
+          "deny_ids": []
+        }
+      }
+    ]
+  },
+  "active_identity": {
+    "adapter_id": "adapter-placeholder-1",
+    "plugin_id": "plugin-placeholder",
+    "gateway_name": "gateway-placeholder",
+    "platform": "qq",
+    "account_id": "account-placeholder",
+    "scope": null
+  },
+  "has_entry": true,
+  "account_entries": []
+}

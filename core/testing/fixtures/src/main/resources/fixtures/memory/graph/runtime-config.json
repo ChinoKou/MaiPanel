@@ -1,0 +1,79 @@
+{
+  "success": true,
+  "config": {
+    "plugin": { "enabled": true, "data_dir": "data/a_memorix" },
+    "retrieval": { "mode": "hybrid", "top_k": 8 },
+    "person_profile": { "enabled": true },
+    "integration": { "fuzzy_modify_candidate_limit": 20 }
+  },
+  "data_dir": "data/a_memorix",
+  "embedding_dimension": 1024,
+  "stored_vector_dimension": 1024,
+  "vector_rebuild_required": false,
+  "vector_rebuild_message": "",
+  "embedding_fingerprint": {
+    "provider": "openai",
+    "model": "text-embedding-3-small",
+    "dimension": 1024
+  },
+  "stored_embedding_fingerprint": {
+    "provider": "openai",
+    "model": "text-embedding-3-small",
+    "dimension": 1024
+  },
+  "embedding_fingerprint_status": "matched",
+  "auto_save": true,
+  "relation_vectors_enabled": true,
+  "vector_pools": {
+    "configured_mode": "dual",
+    "effective_mode": "dual",
+    "ready": true,
+    "single_pool": {
+      "available": true,
+      "dimension": 1024,
+      "num_vectors": 1280,
+      "has_data": true
+    },
+    "paragraph_pool": {
+      "available": true,
+      "dimension": 1024,
+      "num_vectors": 960,
+      "has_data": true
+    },
+    "graph_pool": {
+      "available": true,
+      "dimension": 1024,
+      "num_vectors": 320,
+      "has_data": true
+    },
+    "ready_manifest": "manifest_ab12cd34.json",
+    "auto_migration": { "state": "completed", "copied": 1280, "encoded": 0, "missing": 0 }
+  },
+  "vector_pools_ready": true,
+  "vector_pools_effective_mode": "dual",
+  "memory_enabled": true,
+  "runtime_ready": true,
+  "retrieval_ready": true,
+  "degraded": false,
+  "retrieval_mode": "hybrid",
+  "available_channels": ["metadata", "sparse", "graph", "vector_read", "vector_write", "embedding"],
+  "unavailable_channels": [],
+  "capabilities": {
+    "metadata": true,
+    "sparse": true,
+    "graph": true,
+    "vector_read": true,
+    "vector_write": true,
+    "embedding": true
+  },
+  "vector_health": { "paragraph": "ok", "graph": "ok" },
+  "embedding_degraded": false,
+  "embedding_degraded_reason": "",
+  "embedding_degraded_since": 1700000000.0,
+  "embedding_last_check": 1762400000.0,
+  "paragraph_vector_backfill_pending": 0,
+  "paragraph_vector_backfill_running": 0,
+  "paragraph_vector_backfill_failed": 0,
+  "paragraph_vector_backfill_done": 960,
+  "fuzzy_modify_candidate_limit": 20
+}

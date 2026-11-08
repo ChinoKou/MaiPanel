@@ -1,0 +1,65 @@
+{
+  "success": true,
+  "asset": {
+    "asset_id": "asset-sample-0001",
+    "content_hash": "0000000000000000000000000000000000000000000000000000000000000011",
+    "storage_key": "0000000000000000000000000000000000000000000000000000000000000011",
+    "mime_type": "image/png",
+    "byte_size": 2048,
+    "width": 64,
+    "height": 64,
+    "status": "active",
+    "created_at": 1762000000.5,
+    "updated_at": 1762000100.5
+  },
+  "occurrences": [
+    {
+      "occurrence_id": "occurrence-sample-0001",
+      "asset_id": "asset-sample-0001",
+      "external_ref": "chat:message-sample-0001:image",
+      "source_kind": "chat",
+      "scope_type": "chat",
+      "chat_id": "sample-session-1",
+      "message_id": "message-sample-0001",
+      "component_path": "content/image",
+      "occurred_at": 1762000000.5,
+      "installation_id": "",
+      "status": "active",
+      "created_at": 1762000000.5,
+      "updated_at": 1762000000.5,
+      "chat_name": "示例聊天流甲"
+    }
+  ],
+  "observations": [
+    {
+      "observation_id": "observation-sample-0001",
+      "occurrence_id": "occurrence-sample-0001",
+      "text": "示例图片描述",
+      "source_kind": "manual",
+      "confirm_status": "confirmed",
+      "evidence_json": "{\"source\":\"webui\"}",
+      "version": 1,
+      "supersedes_id": "",
+      "superseded_by": "",
+      "created_at": 1762000200.0
+    }
+  ],
+  "links": [
+    {
+      "link_id": "link-sample-0001",
+      "occurrence_id": "occurrence-sample-0001",
+      "target_type": "paragraph",
+      "target_id": "paragraph-sample-0001",
+      "link_kind": "evidence",
+      "evidence_json": "{\"source\":\"webui\"}",
+      "status": "active",
+      "created_at": 1762000200.0,
+      "updated_at": 1762000200.0,
+      "memory": {
+        "target_type": "paragraph",
+        "target_id": "paragraph-sample-0001",
+        "content": "示例关联段落内容"
+      }
+    }
+  ]
+}

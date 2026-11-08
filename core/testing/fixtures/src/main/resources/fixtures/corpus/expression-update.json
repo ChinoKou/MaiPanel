@@ -1,0 +1,15 @@
+{
+  "success": true,
+  "message": "成功更新 2 个字段",
+  "data": {
+    "id": 21,
+    "situation": "占位情景九",
+    "style": "占位风格九",
+    "last_active_time": 1700010100.0,
+    "chat_id": "chat-1",
+    "chat_name": "占位聊天流",
+    "create_date": 1700010000.0,
+    "checked": true,
+    "modified_by": "user"
+  }
+}

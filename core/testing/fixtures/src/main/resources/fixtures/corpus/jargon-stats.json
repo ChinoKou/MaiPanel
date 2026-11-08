@@ -1,0 +1,14 @@
+{
+  "success": true,
+  "data": {
+    "total": 8,
+    "confirmed_jargon": 5,
+    "confirmed_not_jargon": 3,
+    "pending": 1,
+    "manual_jargon": 2,
+    "global_count": 1,
+    "complete_count": 4,
+    "chat_count": 2,
+    "top_chats": { "chat-1": 4, "chat-2": 2 }
+  }
+}

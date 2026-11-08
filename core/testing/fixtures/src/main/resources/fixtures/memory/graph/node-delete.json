@@ -1,0 +1,15 @@
+{
+  "success": true,
+  "mode": "entity",
+  "operation_id": "del_entity_ab12",
+  "counts": {
+    "entities": 1,
+    "relations": 2,
+    "paragraphs": 0,
+    "sources": 0
+  },
+  "deleted_count": 3,
+  "deleted_entity_count": 1,
+  "deleted": true,
+  "node": "张老师"
+}

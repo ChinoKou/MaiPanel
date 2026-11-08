@@ -1,0 +1,32 @@
+{
+  "success": true,
+  "language": "zh-CN",
+  "filename": "replyer.prompt",
+  "content": "你是 {bot_name}，现在时间是 {current_time}。",
+  "customized": true,
+  "active_version_id": "v20261108120000",
+  "versions": [
+    {
+      "id": "v20261108120000",
+      "label": "缩短提示词",
+      "created_at": 1762502400.5,
+      "modified_at": 1762502500.25,
+      "size": 96,
+      "active": true
+    },
+    {
+      "id": "legacy-current",
+      "label": "旧格式覆盖",
+      "created_at": 1762400000,
+      "modified_at": 1762400000,
+      "size": 88,
+      "active": false
+    }
+  ],
+  "validation": {
+    "valid": true,
+    "missing_placeholders": [],
+    "extra_placeholders": [],
+    "message": ""
+  }
+}

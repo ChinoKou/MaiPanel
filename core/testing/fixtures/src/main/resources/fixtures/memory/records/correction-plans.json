@@ -1,0 +1,34 @@
+{
+  "success": true,
+  "items": [
+    {
+      "plan_id": "plan-sample-0001",
+      "status": "awaiting_confirmation",
+      "scope": "person_profile",
+      "request_text": "示例修改要求",
+      "target_person_id": "person-sample-1",
+      "target_chat_id": "",
+      "confidence": 0.66,
+      "requested_by": "sample-user",
+      "reason": "示例修改原因",
+      "created_at": 1762000000,
+      "updated_at": 1762000000,
+      "executed_at": null
+    },
+    {
+      "plan_id": "plan-sample-0002",
+      "status": "executed",
+      "scope": "memory",
+      "request_text": "示例修改要求二",
+      "target_person_id": "",
+      "target_chat_id": "sample-session-1",
+      "confidence": 0.93,
+      "requested_by": "sample-user",
+      "reason": "",
+      "created_at": 1761990000,
+      "updated_at": 1761993600,
+      "executed_at": 1761993600
+    }
+  ],
+  "count": 2
+}

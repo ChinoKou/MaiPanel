@@ -1,0 +1,47 @@
+{
+  "success": true,
+  "query": "示例",
+  "types": ["paragraph", "fact"],
+  "include_inactive": false,
+  "limit": 50,
+  "count": 2,
+  "counts": {
+    "paragraph": 1,
+    "entity": 0,
+    "relation": 0,
+    "fact": 1,
+    "episode": 0
+  },
+  "items": [
+    {
+      "type": "paragraph",
+      "id": "sample-hash-0001",
+      "title": "示例段落",
+      "summary": "示例段落摘要",
+      "source": "chat_summary:sample-session-1",
+      "source_label": "示例聊天流",
+      "status": "active",
+      "created_at": 1762000000,
+      "updated_at": 1762003600,
+      "metadata": {
+        "word_count": 12,
+        "has_vector": true
+      }
+    },
+    {
+      "type": "fact",
+      "id": "claim-sample-0001",
+      "title": "示例事实",
+      "summary": "示例事实摘要",
+      "source": "person_fact:person-sample-1",
+      "source_label": "示例人物甲",
+      "status": "active",
+      "created_at": 1762000000.5,
+      "updated_at": null,
+      "metadata": {
+        "polarity": "positive",
+        "stability": "stable"
+      }
+    }
+  ]
+}

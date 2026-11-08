@@ -1,0 +1,87 @@
+{
+  "success": true,
+  "items": [
+    {
+      "task_id": "import-task-sample-0001",
+      "source": "paste",
+      "status": "running",
+      "current_step": "抽取事实",
+      "total_chunks": 8,
+      "done_chunks": 3,
+      "failed_chunks": 1,
+      "cancelled_chunks": 0,
+      "progress": 0.375,
+      "error": "",
+      "file_count": 1,
+      "created_at": 1762000000.5,
+      "started_at": 1762000002.5,
+      "finished_at": null,
+      "updated_at": 1762000060.5,
+      "task_kind": "memory_import",
+      "schema_detected": "narrative",
+      "artifact_paths": {},
+      "rollback_info": {},
+      "retry_parent_task_id": "",
+      "retry_summary": {},
+      "cancel_requested_at": null,
+      "cancel_origin": ""
+    },
+    {
+      "task_id": "import-task-sample-0004",
+      "source": "maibot_migration",
+      "status": "failed",
+      "current_step": "已失败",
+      "total_chunks": 20,
+      "done_chunks": 12,
+      "failed_chunks": 8,
+      "cancelled_chunks": 0,
+      "progress": 0.6,
+      "error": "示例失败原因：源数据库不可读",
+      "file_count": 4,
+      "created_at": 1761990000.5,
+      "started_at": 1761990001.0,
+      "finished_at": 1761990600.0,
+      "updated_at": 1761990600.0,
+      "task_kind": "memory_import",
+      "schema_detected": "chat_log",
+      "artifact_paths": {},
+      "rollback_info": {
+        "state": "partial"
+      },
+      "retry_parent_task_id": "",
+      "retry_summary": {},
+      "cancel_requested_at": null,
+      "cancel_origin": ""
+    }
+  ],
+  "count": 2,
+  "settings": {
+    "max_queue_size": 8,
+    "max_files_per_task": 200,
+    "max_file_size_mb": 64,
+    "max_paste_chars": 200000,
+    "default_file_concurrency": 2,
+    "default_chunk_concurrency": 4,
+    "default_narrative_window_size": 1200,
+    "default_narrative_overlap": 120,
+    "default_factual_target_size": 600,
+    "max_chunk_chars": 4000,
+    "max_file_concurrency": 8,
+    "max_chunk_concurrency": 16,
+    "poll_interval_ms": 1200,
+    "maibot_source_db_default": "/srv/maibot/data/maibot.db",
+    "maibot_target_data_dir": "/srv/maibot/data/memory",
+    "path_aliases": {
+      "raw": "/srv/maibot/data/imports/raw",
+      "lpmm": "/srv/maibot/data/imports/lpmm",
+      "maibot": "/srv/maibot/data/imports/maibot",
+      "converted": "/srv/maibot/data/imports/converted"
+    },
+    "llm_retry": {
+      "max_attempts": 3
+    },
+    "timeout": {
+      "call_ms": 120000
+    }
+  }
+}

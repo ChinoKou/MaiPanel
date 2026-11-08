@@ -1,0 +1,7 @@
+{
+  "success": true,
+  "defaults": {
+    "group": "block",
+    "private": "allow"
+  }
+}

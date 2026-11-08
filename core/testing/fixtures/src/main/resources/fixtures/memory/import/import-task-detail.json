@@ -1,0 +1,93 @@
+{
+  "success": true,
+  "task": {
+    "task_id": "import-task-sample-0003",
+    "source": "upload",
+    "status": "completed",
+    "current_step": "已完成",
+    "total_chunks": 4,
+    "done_chunks": 4,
+    "failed_chunks": 0,
+    "cancelled_chunks": 0,
+    "progress": 1.0,
+    "error": "",
+    "file_count": 1,
+    "created_at": 1762000300.5,
+    "started_at": 1762000300.75,
+    "finished_at": 1762000360.25,
+    "updated_at": 1762000360.25,
+    "task_kind": "memory_import",
+    "schema_detected": "openie",
+    "artifact_paths": {
+      "report": "imports/reports/import-task-sample-0003.json"
+    },
+    "rollback_info": {},
+    "retry_parent_task_id": "",
+    "retry_summary": {},
+    "cancel_requested_at": null,
+    "cancel_origin": "",
+    "params": {
+      "input_mode": "json",
+      "llm_enabled": true,
+      "dedupe_policy": "content_hash"
+    },
+    "files": [
+      {
+        "file_id": "import-file-sample-0001",
+        "name": "sample-openie.json",
+        "source_kind": "upload",
+        "input_mode": "json",
+        "status": "completed",
+        "current_step": "已完成",
+        "detected_strategy_type": "factual",
+        "total_chunks": 2,
+        "done_chunks": 2,
+        "failed_chunks": 0,
+        "cancelled_chunks": 0,
+        "progress": 1.0,
+        "error": "",
+        "created_at": 1762000300.5,
+        "updated_at": 1762000360.25,
+        "source_path": "imports/upload/sample-openie.json",
+        "content_hash": "0000000000000000000000000000000000000000000000000000000000000001",
+        "imported_sources": [
+          "import:import-task-sample-0003"
+        ],
+        "retry_chunk_indexes": [],
+        "retry_mode": "",
+        "warning_count": 1,
+        "warnings": [
+          "示例警告：字段缺失使用默认值"
+        ],
+        "chunks": [
+          {
+            "chunk_id": "import-chunk-sample-0001",
+            "index": 0,
+            "chunk_type": "narrative",
+            "status": "completed",
+            "step": "extract",
+            "failed_at": "",
+            "retryable": false,
+            "error": "",
+            "progress": 1.0,
+            "content_preview": "示例段落内容",
+            "updated_at": 1762000340.5
+          },
+          {
+            "chunk_id": "import-chunk-sample-0002",
+            "index": 1,
+            "chunk_type": "factual",
+            "status": "completed",
+            "step": "extract",
+            "failed_at": "",
+            "retryable": false,
+            "error": "",
+            "progress": 1.0,
+            "content_preview": "示例事实内容",
+            "updated_at": 1762000360.25
+          }
+        ]
+      }
+    ]
+  }
+}

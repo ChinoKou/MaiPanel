@@ -1,0 +1,22 @@
+{
+  "success": true,
+  "task": {
+    "task_id": "tuning-task-sample-0001",
+    "status": "cancel_requested",
+    "progress": 0.4,
+    "objective": "balanced",
+    "intensity": "standard",
+    "rounds_total": 20,
+    "rounds_done": 8,
+    "best_score": 0.64,
+    "recommended": false,
+    "validation_summary": {},
+    "error": "",
+    "query_set_stats": {},
+    "artifact_paths": {},
+    "created_at": 1762002000.5,
+    "started_at": 1762002001.5,
+    "finished_at": null,
+    "updated_at": 1762002150.5
+  }
+}

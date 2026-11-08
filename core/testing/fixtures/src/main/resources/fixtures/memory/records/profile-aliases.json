@@ -1,0 +1,15 @@
+{
+  "success": true,
+  "person_id": "person-sample-1",
+  "primary_name": "示例人物甲",
+  "derived_aliases": ["示例别名派生"],
+  "suggested_aliases": ["示例别名候选"],
+  "manual_aliases": ["示例别名人工"],
+  "effective_aliases": ["示例别名人工"],
+  "has_override": true,
+  "memory_traits": ["示例特征甲", "示例特征乙"],
+  "override": {
+    "updated_by": "sample-user",
+    "updated_at": 1762007200
+  }
+}

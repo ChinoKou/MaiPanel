@@ -1,0 +1,30 @@
+{
+  "success": true,
+  "task": {
+    "task_id": "import-task-sample-0002",
+    "source": "raw_scan",
+    "status": "cancel_requested",
+    "current_step": "等待当前分块结束",
+    "total_chunks": 12,
+    "done_chunks": 5,
+    "failed_chunks": 0,
+    "cancelled_chunks": 0,
+    "progress": 0.42,
+    "error": "",
+    "file_count": 2,
+    "created_at": 1762000100.25,
+    "started_at": 1762000101.75,
+    "finished_at": null,
+    "updated_at": 1762000200.5,
+    "task_kind": "memory_import",
+    "schema_detected": "chat_log",
+    "artifact_paths": {
+      "manifest": "imports/manifest/sample.json"
+    },
+    "rollback_info": {},
+    "retry_parent_task_id": "",
+    "retry_summary": {},
+    "cancel_requested_at": 1762000199.0,
+    "cancel_origin": "user_request"
+  }
+}

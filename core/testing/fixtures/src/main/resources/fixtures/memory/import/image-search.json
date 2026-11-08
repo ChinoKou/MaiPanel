@@ -1,0 +1,62 @@
+{
+  "success": true,
+  "status": "ready",
+  "error": "",
+  "query_asset_id": "asset-sample-0001",
+  "hits": [
+    {
+      "asset_id": "asset-sample-0001",
+      "match_kind": "exact_hash",
+      "similarity": 1.0,
+      "content_hash": "0000000000000000000000000000000000000000000000000000000000000011",
+      "width": 64,
+      "height": 64,
+      "occurrences": [
+        {
+          "occurrence_id": "occurrence-sample-0001",
+          "asset_id": "asset-sample-0001",
+          "external_ref": "chat:message-sample-0001:image",
+          "source_kind": "chat",
+          "scope_type": "chat",
+          "chat_id": "sample-session-1",
+          "message_id": "message-sample-0001",
+          "component_path": "content/image",
+          "occurred_at": 1762000000.5,
+          "installation_id": "",
+          "status": "active",
+          "created_at": 1762000000.5,
+          "updated_at": 1762000000.5,
+          "chat_name": "示例聊天流甲"
+        }
+      ],
+      "observations": [],
+      "related_memories": [
+        {
+          "target_type": "paragraph",
+          "target_id": "paragraph-sample-0001",
+          "content": "示例关联段落内容",
+          "link_kind": "evidence"
+        }
+      ]
+    },
+    {
+      "asset_id": "asset-sample-0003",
+      "match_kind": "visual_similar",
+      "similarity": 0.81,
+      "content_hash": "0000000000000000000000000000000000000000000000000000000000000013",
+      "width": 128,
+      "height": 128,
+      "occurrences": [],
+      "observations": [],
+      "related_memories": []
+    }
+  ],
+  "timings_ms": {
+    "scope": 1.5,
+    "embedding": 12.25,
+    "vector_search": 3.5,
+    "expansion": 2.0,
+    "total": 19.25
+  },
+  "related_memory_count": 1
+}

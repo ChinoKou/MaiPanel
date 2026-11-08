@@ -1,0 +1,45 @@
+{
+  "success": true,
+  "root_path": "D:/MaiBot/data",
+  "relative_path": "",
+  "current_path": "D:/MaiBot/data",
+  "parent_path": null,
+  "file_count": 42,
+  "total_size": 5242880,
+  "total": 3,
+  "data": [
+    {
+      "relative_path": "images",
+      "name": "images",
+      "full_path": "D:/MaiBot/data/images",
+      "kind": "directory",
+      "file_count": 12,
+      "total_size": 3456789,
+      "modified_time": 1762552800.0,
+      "protected": true,
+      "protection_reason": "图片与表情缓存请使用专用清理入口"
+    },
+    {
+      "relative_path": "emotion",
+      "name": "emotion",
+      "full_path": "D:/MaiBot/data/emotion",
+      "kind": "directory",
+      "file_count": 5,
+      "total_size": 102400,
+      "modified_time": 0.0,
+      "protected": false,
+      "protection_reason": null
+    },
+    {
+      "relative_path": "note.txt",
+      "name": "note.txt",
+      "full_path": "D:/MaiBot/data/note.txt",
+      "kind": "file",
+      "file_count": 1,
+      "total_size": 128,
+      "modified_time": 1762552800.5,
+      "protected": false,
+      "protection_reason": null
+    }
+  ]
+}

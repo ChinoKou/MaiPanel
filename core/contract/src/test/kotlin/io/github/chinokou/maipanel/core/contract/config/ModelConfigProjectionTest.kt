@@ -7,7 +7,7 @@ import org.junit.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** 模型配置的 VLM 任务只读投影（契约快照 `config.md` §3）。 */
+/** 模型配置的 VLM 任务只读投影。 */
 class ModelConfigProjectionTest {
     @Test
     fun fixtureModelConfigHasNoVlmTask() {

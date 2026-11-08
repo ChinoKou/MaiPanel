@@ -1,0 +1,26 @@
+{
+  "success": true,
+  "items": [
+    {
+      "session_id": "sample-session-1",
+      "message_id": "message-sample-0002",
+      "status": "pending",
+      "attempts": 0,
+      "retry_at": 0,
+      "last_error": "",
+      "updated_at": 1762000000.5,
+      "chat_name": "示例聊天流甲"
+    },
+    {
+      "session_id": "sample-session-2",
+      "message_id": "message-sample-0003",
+      "status": "failed",
+      "attempts": 2,
+      "retry_at": 1762000300.5,
+      "last_error": "示例失败原因：来源消息不存在",
+      "updated_at": 1762000200.5,
+      "chat_name": "来源聊天流已移除"
+    }
+  ],
+  "total": 2
+}

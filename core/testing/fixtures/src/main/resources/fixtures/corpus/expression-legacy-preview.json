@@ -1,0 +1,35 @@
+{
+  "success": true,
+  "db_path": "data/webui_legacy_expression_imports/upload-1.db",
+  "total_count": 5,
+  "matched_count": 1,
+  "unmatched_count": 1,
+  "groups": [
+    {
+      "old_chat_id": "old-chat-1",
+      "expression_count": 3,
+      "platform": "qq",
+      "target_id": "group-1",
+      "chat_type": "group",
+      "matched_session_id": "chat-1",
+      "matched_chat_name": "占位聊天流",
+      "matched": true,
+      "matched_sessions": [
+        {
+          "session_id": "chat-1",
+          "chat_name": "占位聊天流",
+          "account_id": "account-1"
+        }
+      ]
+    },
+    {
+      "old_chat_id": "old-chat-2",
+      "expression_count": 2,
+      "platform": null,
+      "target_id": null,
+      "chat_type": null,
+      "matched": false,
+      "matched_sessions": []
+    }
+  ]
+}

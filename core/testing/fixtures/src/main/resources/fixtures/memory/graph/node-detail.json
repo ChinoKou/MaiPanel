@@ -1,0 +1,54 @@
+{
+  "success": true,
+  "node": {
+    "id": "张老师",
+    "type": "entity",
+    "content": "张老师",
+    "hash": "5555555555555555555555555555555555555555555555555555555555555555",
+    "appearance_count": 4,
+    "active_evidence_count": 2
+  },
+  "relations": [
+    {
+      "hash": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "subject": "张老师",
+      "predicate": "喜欢",
+      "object": "唱歌",
+      "text": "张老师 喜欢 唱歌",
+      "confidence": 0.92,
+      "paragraph_count": 2,
+      "paragraph_hashes": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "source_paragraph": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  ],
+  "paragraphs": [
+    {
+      "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "content": "周五下班后，张老师去了社区活动中心，和李四一起练了两个小时的合唱。",
+      "preview": "周五下班后，张老师去了社区活动中心……",
+      "source": "chat_summary:group_100",
+      "created_at": 1762400000.5,
+      "updated_at": 1762400100.25,
+      "entity_count": 3,
+      "relation_count": 2,
+      "entities": ["张老师", "李四", "唱歌"],
+      "relations": ["张老师 喜欢 唱歌"],
+      "is_stale": false,
+      "stale_relation_marks": []
+    }
+  ],
+  "evidence_graph": {
+    "nodes": [
+      {
+        "id": "entity:张老师",
+        "type": "entity",
+        "content": "张老师",
+        "metadata": { "appearance_count": 4 }
+      }
+    ],
+    "edges": [],
+    "focus_entities": ["张老师"]
+  }
+}

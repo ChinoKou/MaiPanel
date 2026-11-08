@@ -1,0 +1,42 @@
+{
+  "items": [
+    {
+      "file_ref": "0123456789abcdef0123456789abcdef",
+      "name": "示例文本.txt",
+      "mime_type": "text/plain",
+      "size": 2048,
+      "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "origin": "local",
+      "state": "ready",
+      "error": "",
+      "created_at": 1762266000.125,
+      "accessed_at": 1762269600.5,
+      "session_ids": ["session-alpha"],
+      "chats": [{ "session_id": "session-alpha", "name": "示例聊天" }],
+      "parse_state": "ready",
+      "parse_error": ""
+    },
+    {
+      "file_ref": "fedcba9876543210fedcba9876543210",
+      "name": "远程图片.png",
+      "mime_type": "image/png",
+      "size": 0,
+      "sha256": "",
+      "origin": "remote",
+      "state": "remote",
+      "error": "",
+      "created_at": 1762265000,
+      "accessed_at": 1762265000,
+      "session_ids": [],
+      "chats": [{ "session_id": "session-beta", "name": "已移除的聊天" }],
+      "parse_state": "pending",
+      "parse_error": ""
+    }
+  ],
+  "usage": {
+    "used_bytes": 2048,
+    "reserved_bytes": 0,
+    "max_bytes": 10737418240,
+    "max_file_bytes": 52428800
+  }
+}

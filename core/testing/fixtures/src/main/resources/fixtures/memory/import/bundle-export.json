@@ -1,0 +1,46 @@
+{
+  "success": true,
+  "preview": false,
+  "file_name": "示例知识包甲-1.0.0.amembundle",
+  "path": "/srv/maibot/data/imports/bundles/示例知识包甲-1.0.0.amembundle",
+  "manifest": {
+    "format": "a-memorix-memory-bundle",
+    "format_version": 2,
+    "created_at": "2026-11-08T12:00:00Z",
+    "content_level": "full",
+    "content_digest": "0000000000000000000000000000000000000000000000000000000000000003",
+    "package": {
+      "id": "sample.package.alpha",
+      "version": "1.0.0",
+      "name": "示例知识包甲",
+      "description": "示例描述",
+      "author": "示例作者"
+    },
+    "selector": {
+      "type": "chat",
+      "chat_id": "sample-session-1"
+    },
+    "counts": {
+      "paragraphs": 12,
+      "entities": 4
+    },
+    "components": [
+      "manifest.json",
+      "tables/paragraphs.jsonl"
+    ],
+    "embedding_fingerprint": {
+      "provider": "sample-provider",
+      "model": "sample-model",
+      "dimension": 512
+    },
+    "image_embedding_fingerprint": null,
+    "compatibility": {
+      "schema_version": 2
+    }
+  },
+  "counts": {
+    "paragraphs": 12,
+    "entities": 4
+  },
+  "size": 20480
+}

@@ -1,0 +1,12 @@
+{
+  "file_ref": "0123456789abcdef0123456789abcdef",
+  "name": "示例上传.txt",
+  "mime_type": "text/plain",
+  "size": 1024,
+  "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+  "origin": "local",
+  "state": "ready",
+  "error": "",
+  "created_at": 1762266000.25,
+  "accessed_at": 1762266000.25
+}

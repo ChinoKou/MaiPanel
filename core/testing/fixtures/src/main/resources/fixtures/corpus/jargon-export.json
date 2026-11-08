@@ -1,0 +1,47 @@
+{
+  "success": true,
+  "version": 1,
+  "type": "maibot.jargon.export",
+  "exported_at": "2026-11-08T10:00:00",
+  "include_chat_info": true,
+  "count": 2,
+  "jargons": [
+    {
+      "content": "占位词一",
+      "meaning": "占位含义一",
+      "count": 4,
+      "is_jargon": true,
+      "is_complete": true,
+      "is_global": false,
+      "created_by": "AI",
+      "targets": [
+        {
+          "platform": "qq",
+          "id": "group-1",
+          "type": "group",
+          "account_id": "account-1",
+          "scope": null,
+          "count": 1
+        },
+        {
+          "platform": "qq",
+          "id": "10001",
+          "type": "private",
+          "account_id": null,
+          "scope": "好友",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "content": "占位词二",
+      "meaning": "",
+      "count": 0,
+      "is_jargon": false,
+      "is_complete": false,
+      "is_global": true,
+      "created_by": "MANUAL",
+      "targets": null
+    }
+  ]
+}

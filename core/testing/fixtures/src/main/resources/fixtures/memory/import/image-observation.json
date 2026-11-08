@@ -1,0 +1,15 @@
+{
+  "success": true,
+  "observation": {
+    "observation_id": "observation-sample-0002",
+    "occurrence_id": "occurrence-sample-0001",
+    "text": "示例人工认知",
+    "source_kind": "manual",
+    "confirm_status": "confirmed",
+    "evidence_json": "{\"source\":\"webui\"}",
+    "version": 2,
+    "supersedes_id": "observation-sample-0001",
+    "superseded_by": "",
+    "created_at": 1762000300.0
+  }
+}

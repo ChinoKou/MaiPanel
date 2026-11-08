@@ -1,0 +1,8 @@
+{
+  "file_ref": "0123456789abcdef0123456789abcdef",
+  "text": "示例文本第一段。示例文本第二段。",
+  "offset": 0,
+  "next_offset": 8,
+  "total_characters": 16,
+  "untrusted_content": true
+}

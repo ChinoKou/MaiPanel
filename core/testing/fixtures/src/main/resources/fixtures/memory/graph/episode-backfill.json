@@ -1,0 +1,15 @@
+{
+  "success": true,
+  "dry_run": true,
+  "candidates": 4,
+  "discarded": 0,
+  "active_skipped": 1,
+  "by_status": {
+    "pending": 3,
+    "failed": 1
+  },
+  "sample_sources": [
+    "chat_summary:group_100",
+    "chat_summary:group_200"
+  ]
+}

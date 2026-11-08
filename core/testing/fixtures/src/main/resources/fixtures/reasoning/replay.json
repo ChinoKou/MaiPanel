@@ -1,0 +1,1 @@
+{"success":true,"output_items":[{"item_type":"text","content":"示例输出"}],"schema_version":6,"generation_attempts":[{"attempt":1,"status":"ok"}],"model_name":"example-model","prompt_tokens":320,"completion_tokens":80,"total_tokens":400,"prompt_cache_hit_tokens":100,"prompt_cache_miss_tokens":220,"duration_ms":4321.5,"error":null}

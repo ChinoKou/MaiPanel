@@ -1,0 +1,25 @@
+{
+  "success": true,
+  "model_name": "deepseek-chat",
+  "visual_tested": false,
+  "tool_call_ok": true,
+  "response": "测试完成",
+  "reasoning": "",
+  "tool_calls": [
+    {
+      "id": "call_1",
+      "name": "maibot_model_test_report",
+      "arguments": {
+        "status": "ok"
+      }
+    }
+  ],
+  "latency_ms": 850.12,
+  "error": null,
+  "prompt_tokens": 120,
+  "completion_tokens": 30,
+  "total_tokens": 150,
+  "test_kind": "chat",
+  "embedding_dimension": null,
+  "embedding_pairs": []
+}

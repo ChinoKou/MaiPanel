@@ -1,0 +1,55 @@
+{
+  "success": true,
+  "task_id": "import-task-sample-0003",
+  "file_id": "import-file-sample-0001",
+  "offset": 0,
+  "limit": 50,
+  "total": 2,
+  "file": {
+    "file_id": "import-file-sample-0001",
+    "name": "sample-openie.json",
+    "source_kind": "upload",
+    "input_mode": "json",
+    "status": "completed",
+    "current_step": "已完成",
+    "total_chunks": 2,
+    "done_chunks": 2,
+    "failed_chunks": 0,
+    "cancelled_chunks": 0,
+    "progress": 1.0,
+    "error": "",
+    "created_at": 1762000300.5,
+    "updated_at": 1762000360.25,
+    "imported_sources": [
+      "import:import-task-sample-0003"
+    ]
+  },
+  "items": [
+    {
+      "chunk_id": "import-chunk-sample-0001",
+      "index": 0,
+      "chunk_type": "narrative",
+      "status": "completed",
+      "step": "extract",
+      "failed_at": "",
+      "retryable": false,
+      "error": "",
+      "progress": 1.0,
+      "content_preview": "示例段落内容",
+      "updated_at": 1762000340.5
+    },
+    {
+      "chunk_id": "import-chunk-sample-0002",
+      "index": 1,
+      "chunk_type": "factual",
+      "status": "failed",
+      "step": "extract",
+      "failed_at": "1762000350.5",
+      "retryable": true,
+      "error": "示例失败原因：抽取超时",
+      "progress": 1.0,
+      "content_preview": "示例事实内容",
+      "updated_at": 1762000350.5
+    }
+  ]
+}

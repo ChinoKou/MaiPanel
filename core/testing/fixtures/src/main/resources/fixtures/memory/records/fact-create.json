@@ -1,0 +1,26 @@
+{
+  "success": true,
+  "claim": {
+    "claim_id": "claim-sample-0003",
+    "scope_type": "person",
+    "scope_id": "person-sample-1",
+    "fact_key": "喜好/饮品",
+    "value_text": "示例饮品",
+    "value_normalized": "示例饮品",
+    "polarity": "positive",
+    "cardinality": "set",
+    "conflict_group": "饮品集合",
+    "stability": "stable",
+    "profile_section": "interaction_preferences",
+    "authority": "direct_user",
+    "status": "active",
+    "confidence": 1.0,
+    "valid_from": 1762007200,
+    "valid_to": null,
+    "first_observed_at": 1762007200,
+    "last_confirmed_at": 1762007200,
+    "created_at": 1762007200,
+    "updated_at": 1762007200
+  },
+  "refresh_queued": true
+}

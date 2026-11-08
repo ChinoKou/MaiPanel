@@ -1,0 +1,22 @@
+{
+  "success": true,
+  "task": {
+    "task_id": "tuning-task-sample-0003",
+    "status": "queued",
+    "progress": 0.0,
+    "objective": "recall_priority",
+    "intensity": "deep",
+    "rounds_total": 32,
+    "rounds_done": 0,
+    "best_score": -1.0,
+    "recommended": false,
+    "validation_summary": {},
+    "error": "",
+    "query_set_stats": {},
+    "artifact_paths": {},
+    "created_at": 1762003000.5,
+    "started_at": null,
+    "finished_at": null,
+    "updated_at": 1762003000.5
+  }
+}

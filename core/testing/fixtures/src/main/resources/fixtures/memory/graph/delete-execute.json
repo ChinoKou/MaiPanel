@@ -1,0 +1,32 @@
+{
+  "success": true,
+  "mode": "relation",
+  "operation_id": "del_ab12cd34",
+  "counts": {
+    "entities": 0,
+    "relations": 2,
+    "paragraphs": 0,
+    "sources": 0
+  },
+  "sources": [],
+  "deleted_count": 2,
+  "deleted_entity_count": 0,
+  "deleted_relation_count": 2,
+  "deleted_paragraph_count": 0,
+  "deleted_source_count": 0,
+  "deleted_vector_count": 2,
+  "requested_source_count": 0,
+  "matched_source_count": 0,
+  "error": "",
+  "cleanup": {
+    "claimed": 2,
+    "completed": 2,
+    "cancelled": 0,
+    "failed": 0,
+    "deleted_vectors": 2,
+    "operations": { "graph": 1, "vector": 1 }
+  },
+  "stale_relation_hashes": [],
+  "skipped_due_to_concurrent_change": 0,
+  "profile_refresh_person_ids": ["person_zhang"]
+}

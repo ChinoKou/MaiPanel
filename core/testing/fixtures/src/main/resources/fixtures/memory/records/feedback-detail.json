@@ -1,0 +1,69 @@
+{
+  "success": true,
+  "task": {
+    "task_id": 101,
+    "query_tool_id": "query-sample-0001",
+    "session_id": "sample-session-1",
+    "query_text": "示例查询文本",
+    "query_timestamp": 1762000000,
+    "task_status": "applied",
+    "decision": "apply",
+    "decision_confidence": 0.81,
+    "feedback_message_count": 2,
+    "rollback_status": "none",
+    "affected_counts": {
+      "relations": 2,
+      "stale_paragraphs": 1,
+      "episode_sources": 1,
+      "profile_person_ids": 1,
+      "correction_paragraphs": 1,
+      "corrected_relations": 1
+    },
+    "created_at": 1762000000,
+    "updated_at": 1762003600,
+    "query_snapshot": {
+      "query": "示例查询文本",
+      "hits": 2
+    },
+    "decision_payload": {
+      "decision": "apply",
+      "confidence": 0.81
+    },
+    "rollback_plan_summary": {
+      "forgotten_relations": ["sample-relation-hash"],
+      "corrected_write": {
+        "bucket": "relations"
+      },
+      "stale_marks": [
+        {
+          "hash": "sample-hash-0001"
+        }
+      ],
+      "episode_sources": ["chat_summary:sample-session-1"],
+      "profile_person_ids": ["person-sample-1"],
+      "affected_counts": {
+        "forgotten_relations": 1,
+        "corrected_relations": 1,
+        "correction_paragraphs": 1,
+        "stale_marks": 1,
+        "episode_sources": 1,
+        "profile_person_ids": 1
+      }
+    },
+    "rollback_result": null,
+    "rollback_error": "",
+    "rollback_requested_by": "",
+    "rollback_reason": "",
+    "rollback_requested_at": null,
+    "rolled_back_at": null,
+    "action_logs": [
+      {
+        "action_type": "apply_correction",
+        "target_hash": "sample-hash-0001",
+        "reason": "示例动作原因",
+        "created_at": 1762003600
+      }
+    ]
+  },
+  "error": ""
+}

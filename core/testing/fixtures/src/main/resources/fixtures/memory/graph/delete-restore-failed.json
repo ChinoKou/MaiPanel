@@ -1,0 +1,6 @@
+{
+  "success": false,
+  "operation_id": "del_ab12cd34",
+  "status": "restored",
+  "error": "operation 当前状态不允许恢复: restored"
+}

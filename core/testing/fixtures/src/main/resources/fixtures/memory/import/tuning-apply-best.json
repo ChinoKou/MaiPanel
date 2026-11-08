@@ -1,0 +1,55 @@
+{
+  "success": true,
+  "applied": {
+    "retrieval": {
+      "search": {
+        "smart_fallback": {
+          "enabled": true
+        }
+      },
+      "sparse": {
+        "mode": "hybrid"
+      },
+      "fusion": {
+        "method": "weighted_rrf"
+      },
+      "vector_pools": {
+        "mode": "dual"
+      }
+    },
+    "threshold": {
+      "min_threshold": 0.25,
+      "max_threshold": 0.85,
+      "percentile": 50,
+      "min_results": 4
+    }
+  },
+  "rollback_snapshot": {
+    "retrieval": {
+      "search": {
+        "smart_fallback": {
+          "enabled": false
+        }
+      },
+      "sparse": {
+        "mode": "auto"
+      },
+      "fusion": {
+        "method": "weighted_rrf"
+      },
+      "vector_pools": {
+        "mode": "dual"
+      }
+    },
+    "threshold": {}
+  },
+  "reason": "task:tuning-task-sample-0002:apply_best",
+  "applied_at": 1762004000.5,
+  "persisted": true,
+  "runtime_rebuilt": true,
+  "validation_passed": true,
+  "apply_error": "",
+  "persist_result": {
+    "written": true
+  }
+}

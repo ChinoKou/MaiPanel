@@ -1,0 +1,4 @@
+{"type":"progress","message":"正在读取本地仓库状态"}
+{"type":"progress","message":"正在查询 GitHub"}
+{"type":"heartbeat"}
+{"type":"result","status":{"supported":true,"deployment_type":"git","repository_url":"https://github.com/MaiM-with-u/MaiBot","current_version":"1.3.19","current_commit":"0123456789abcdef0123456789abcdef01234567","branch":"main","checked_at":1762570000.0,"latest_version":"1.3.19","latest_commit":"0123456789abcdef0123456789abcdef01234567","behind":0,"ahead":0,"update_available":false,"can_apply":false,"blockers":[],"dirty_files":[],"dependencies_changed":false,"dependency_tool":null,"commits":[],"source_id":"github","source_name":"GitHub API","last_result":null}}

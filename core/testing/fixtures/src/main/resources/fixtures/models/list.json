@@ -1,0 +1,17 @@
+{
+  "success": true,
+  "models": [
+    {
+      "id": "deepseek-chat",
+      "name": "deepseek-chat",
+      "owned_by": "deepseek"
+    },
+    {
+      "id": "deepseek-reasoner",
+      "name": "deepseek-reasoner",
+      "owned_by": "deepseek"
+    }
+  ],
+  "provider": "DeepSeek",
+  "count": 2
+}

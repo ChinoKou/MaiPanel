@@ -1,0 +1,35 @@
+{
+  "claimed": 4,
+  "processed": 3,
+  "status": "ready",
+  "message": "图片索引就绪",
+  "fingerprint": {
+    "provider": "sample-provider",
+    "model": "sample-image-model",
+    "dimension": 512
+  },
+  "dimension": 512,
+  "generation": 3,
+  "stats": {
+    "storage_bytes": 1048576,
+    "asset_count": 3,
+    "occurrence_count": 5,
+    "observation_count": 4,
+    "link_count": 2,
+    "ready_vector_count": 2,
+    "pending_job_count": 0,
+    "failed_job_count": 0,
+    "pending_description_count": 1,
+    "failed_description_count": 0,
+    "pending_unbound_description_count": 0
+  },
+  "recovery": {
+    "removed_files": 0,
+    "issues": []
+  },
+  "index_progress": {
+    "total": 3,
+    "ready": 3,
+    "remaining": 0
+  }
+}

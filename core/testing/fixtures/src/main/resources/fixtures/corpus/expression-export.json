@@ -1,0 +1,30 @@
+{
+  "success": true,
+  "version": 1,
+  "type": "maibot.expression.export",
+  "exported_at": "2026-11-08T10:00:00",
+  "source_chat_name": "占位聊天流",
+  "count": 2,
+  "expressions": [
+    {
+      "situation": "占位情景一",
+      "style": "占位风格一",
+      "content_list": "[\"占位内容一\"]",
+      "count": 3,
+      "last_active_time": "2026-11-07T09:00:00",
+      "create_time": "2026-11-01T08:00:00",
+      "checked": true,
+      "modified_by": "USER"
+    },
+    {
+      "situation": "占位情景二",
+      "style": "占位风格二",
+      "content_list": "[]",
+      "count": 0,
+      "last_active_time": null,
+      "create_time": null,
+      "checked": false,
+      "modified_by": null
+    }
+  ]
+}

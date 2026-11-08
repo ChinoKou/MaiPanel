@@ -1,0 +1,50 @@
+{
+  "success": true,
+  "target": "images",
+  "total": 2,
+  "page": 1,
+  "page_size": 40,
+  "total_size": 307200,
+  "data": [
+    {
+      "relative_path": "2026-11-08/0a1b2c3d.png",
+      "file_name": "0a1b2c3d.png",
+      "full_path": "D:/MaiBot/data/images/2026-11-08/0a1b2c3d.png",
+      "size": 204800,
+      "modified_time": 1762570000.0,
+      "format": "png",
+      "db_id": 12,
+      "image_hash": "0a1b2c3d",
+      "description": "示例图片",
+      "is_registered": true,
+      "is_banned": false,
+      "no_file_flag": false
+    },
+    {
+      "relative_path": "2026-11-07/4e5f6a7b.jpg",
+      "file_name": "4e5f6a7b.jpg",
+      "full_path": "D:/MaiBot/data/images/2026-11-07/4e5f6a7b.jpg",
+      "size": 102400,
+      "modified_time": 1762480000.0,
+      "format": "jpg",
+      "db_id": null,
+      "image_hash": null,
+      "description": "",
+      "is_registered": false,
+      "is_banned": false,
+      "no_file_flag": true
+    }
+  ],
+  "date_groups": [
+    {
+      "date": "2026-11-08",
+      "file_count": 1,
+      "total_size": 204800
+    },
+    {
+      "date": "2026-11-07",
+      "file_count": 1,
+      "total_size": 102400
+    }
+  ]
+}

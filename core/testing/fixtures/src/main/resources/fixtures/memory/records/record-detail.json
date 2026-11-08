@@ -1,0 +1,117 @@
+{
+  "success": true,
+  "record": {
+    "type": "fact",
+    "id": "claim-sample-0001",
+    "title": "示例事实",
+    "summary": "示例事实摘要",
+    "source": "person_fact:person-sample-1",
+    "source_label": "示例人物甲",
+    "status": "retracted",
+    "created_at": 1762000000,
+    "updated_at": 1762003600,
+    "metadata": {
+      "scope_type": "person",
+      "scope_id": "person-sample-1"
+    }
+  },
+  "related": {
+    "paragraphs": [
+      {
+        "type": "paragraph",
+        "id": "sample-hash-0002",
+        "title": "示例关联段落",
+        "summary": "示例关联段落摘要",
+        "source": "chat_summary:sample-session-1",
+        "source_label": "示例聊天流",
+        "status": "active",
+        "created_at": 1762000100,
+        "updated_at": 1762000200,
+        "metadata": {}
+      }
+    ],
+    "entities": [],
+    "relations": [],
+    "facts": [
+      {
+        "type": "fact",
+        "id": "claim-sample-0001",
+        "title": "示例事实",
+        "summary": "示例事实摘要",
+        "source": "person_fact:person-sample-1",
+        "source_label": "示例人物甲",
+        "status": "retracted",
+        "created_at": 1762000000,
+        "updated_at": 1762003600,
+        "metadata": {}
+      }
+    ],
+    "episodes": [
+      {
+        "id": "episode-sample-1",
+        "title": "示例 Episode",
+        "summary": "示例 Episode 摘要",
+        "source": "chat_summary:sample-session-1",
+        "paragraph_count": 3,
+        "event_time_start": 1762000000,
+        "event_time_end": 1762003600,
+        "updated_at": 1762003600
+      }
+    ],
+    "profiles": [
+      {
+        "person_id": "person-sample-1",
+        "profile_version": 7,
+        "profile_text": "示例画像摘要",
+        "updated_at": 1762003600,
+        "source_note": "自动快照"
+      }
+    ]
+  },
+  "counts": {
+    "paragraphs": 1,
+    "entities": 0,
+    "relations": 0,
+    "facts": 1,
+    "episodes": 1,
+    "profiles": 1
+  },
+  "fact_evidence": [
+    {
+      "evidence_type": "paragraph",
+      "evidence_id": "sample-hash-0002",
+      "stance": "support",
+      "weight": 0.75,
+      "observed_at": 1762000100,
+      "metadata": {
+        "confidence": 0.8
+      }
+    }
+  ],
+  "fact_transitions": [
+    {
+      "transition_id": "transition-sample-1",
+      "old_claim_id": null,
+      "new_claim_id": "claim-sample-0001",
+      "transition_type": "created",
+      "reason": "示例迁移原因",
+      "evidence_type": "paragraph",
+      "evidence_id": "sample-hash-0002",
+      "created_at": 1762000000
+    }
+  ],
+  "projection": {
+    "graph_jobs": [
+      {
+        "relation_hash": "sample-relation-hash",
+        "desired_active": 1,
+        "status": "completed",
+        "attempt_count": 2,
+        "last_error": null,
+        "updated_at": 1762003600
+      }
+    ],
+    "graph_pending_count": 0
+  },
+  "available_actions": ["restore_fact", "profile"]
+}

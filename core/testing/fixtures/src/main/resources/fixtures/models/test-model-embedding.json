@@ -1,0 +1,26 @@
+{
+  "success": true,
+  "model_name": "bge-m3",
+  "visual_tested": false,
+  "tool_call_ok": false,
+  "response": "嵌入维度 1024",
+  "reasoning": "",
+  "tool_calls": [],
+  "latency_ms": 45.6,
+  "error": null,
+  "prompt_tokens": 0,
+  "completion_tokens": 0,
+  "total_tokens": 0,
+  "test_kind": "text_embedding",
+  "embedding_dimension": 1024,
+  "embedding_pairs": [
+    {
+      "label": "相同文本",
+      "similarity": 0.9987
+    },
+    {
+      "label": "不同文本",
+      "similarity": 0.1023
+    }
+  ]
+}

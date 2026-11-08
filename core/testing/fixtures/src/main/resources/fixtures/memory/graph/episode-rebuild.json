@@ -1,0 +1,21 @@
+{
+  "success": false,
+  "processed": 3,
+  "rebuilt": 2,
+  "superseded": 1,
+  "failed": 1,
+  "episode_count": 5,
+  "fallback_count": 1,
+  "items": [
+    { "source": "chat_summary:group_100", "episode_count": 3, "fallback": false },
+    { "source": "chat_summary:group_200", "episode_count": 2, "fallback": true }
+  ],
+  "failures": [
+    { "source": "chat_summary:group_300", "error": "provider unavailable" }
+  ],
+  "unfinished": 1,
+  "unfinished_items": [
+    { "source": "chat_summary:group_400", "reason": "租约未到期" }
+  ],
+  "sources": ["chat_summary:group_100", "chat_summary:group_200", "chat_summary:group_300"]
+}

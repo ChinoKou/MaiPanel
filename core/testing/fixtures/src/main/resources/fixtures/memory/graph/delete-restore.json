@@ -1,0 +1,18 @@
+{
+  "success": true,
+  "operation_id": "del_ab12cd34",
+  "status": "restored",
+  "restored_entities": ["张老师"],
+  "restored_paragraphs": [
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  ],
+  "restored_relations": [
+    "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "1111111111111111111111111111111111111111111111111111111111111111"
+  ],
+  "sources": ["chat_summary:group_100"],
+  "cleanup": { "completed": 3, "failed": 0 },
+  "profile_refresh_person_ids": ["person_zhang"],
+  "restored_relation_count": 2,
+  "relation_failures": []
+}

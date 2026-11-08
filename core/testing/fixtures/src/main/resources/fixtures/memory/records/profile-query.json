@@ -1,0 +1,48 @@
+{
+  "success": true,
+  "person_id": "person-sample-1",
+  "person_name": "示例人物甲",
+  "from_cache": false,
+  "evidence_unchanged": true,
+  "snapshot_id": 42,
+  "profile_version": 8,
+  "profile_text": "示例画像全文甲（含手工覆盖）",
+  "auto_profile_text": "示例自动画像文本",
+  "has_manual_override": true,
+  "manual_override_text": "示例手工覆盖文本",
+  "override_updated_at": 1762007200,
+  "override_updated_by": "sample-user",
+  "profile_source": "auto_snapshot",
+  "aliases": ["示例人物甲", "示例别名甲"],
+  "evidence_ids": ["relation:sample-relation-hash", "paragraph:sample-hash-0001"],
+  "fact_claim_ids": ["claim-sample-0001"],
+  "relation_edges": [
+    {
+      "subject": "示例人物甲",
+      "predicate": "示例关系",
+      "object": "示例人物乙"
+    }
+  ],
+  "vector_evidence": [
+    {
+      "hash": "sample-hash-0001",
+      "score": 0.75
+    }
+  ],
+  "evidence_fingerprint": "sample-fingerprint",
+  "expires_at": null,
+  "created_at": 1762000000,
+  "updated_at": 1762003600,
+  "source_note": "自动快照",
+  "uncertain_fact_count": 1,
+  "uncertain_candidates": [
+    {
+      "claim_id": "claim-sample-0002",
+      "text": "示例待确认事实"
+    }
+  ],
+  "feedback_refresh_request": {
+    "queued": true
+  },
+  "feedback_refresh_failed": true
+}

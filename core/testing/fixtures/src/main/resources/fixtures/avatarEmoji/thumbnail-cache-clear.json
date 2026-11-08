@@ -1,0 +1,6 @@
+{
+  "success": true,
+  "message": "缓存目录不存在，无需清理",
+  "cleaned_count": 0,
+  "kept_count": 0
+}

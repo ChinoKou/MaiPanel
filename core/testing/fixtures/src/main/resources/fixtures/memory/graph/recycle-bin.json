@@ -1,0 +1,36 @@
+{
+  "success": true,
+  "items": [
+    {
+      "hash": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "subject": "张老师",
+      "predicate": "喜欢",
+      "object": "唱歌",
+      "source_paragraph": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "confidence": 0.92,
+      "is_pinned": false,
+      "protected_until": null,
+      "last_reinforced": 1762000000.0,
+      "reinforcement_count": 3,
+      "retention_strength": 0.45,
+      "metadata": { "deleted_reason": "manual_delete" },
+      "deleted_at": 1762405000.0
+    },
+    {
+      "hash": "1111111111111111111111111111111111111111111111111111111111111111",
+      "subject": "李四",
+      "predicate": "认识",
+      "object": "张老师",
+      "source_paragraph": null,
+      "confidence": 0.7,
+      "is_pinned": true,
+      "protected_until": 0.0,
+      "last_reinforced": null,
+      "reinforcement_count": 0,
+      "retention_strength": 0.9,
+      "metadata": {},
+      "deleted_at": 1762300000.0
+    }
+  ],
+  "count": 2
+}

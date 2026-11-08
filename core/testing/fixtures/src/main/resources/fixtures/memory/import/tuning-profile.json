@@ -1,0 +1,180 @@
+{
+  "success": true,
+  "profile": {
+    "retrieval": {
+      "top_k_paragraphs": 200,
+      "top_k_relations": 40,
+      "top_k_final": 30,
+      "alpha": 0.6,
+      "enable_ppr": true,
+      "ppr_alpha": 0.35,
+      "ppr_timeout_seconds": 2.5,
+      "search": {
+        "smart_fallback": {
+          "enabled": true
+        }
+      },
+      "sparse": {
+        "enabled": true,
+        "mode": "hybrid",
+        "candidate_k": 120,
+        "relation_candidate_k": 80
+      },
+      "fusion": {
+        "method": "weighted_rrf",
+        "rrf_k": 60,
+        "vector_weight": 0.7,
+        "bm25_weight": 0.3
+      },
+      "vector_pools": {
+        "mode": "dual",
+        "paragraph_top_k": 120,
+        "graph_top_k": 60,
+        "graph_expand_paragraph_k": 40,
+        "relation_expand_per_hit": 4,
+        "entity_expand_per_hit": 4,
+        "relation_evidence_weight": 0.5,
+        "entity_evidence_weight": 0.5,
+        "semantic_weight": 0.5,
+        "sparse_weight": 0.3,
+        "graph_weight": 0.2,
+        "relation_intent": {
+          "graph_top_k": 40,
+          "semantic_weight": 0.4,
+          "sparse_weight": 0.3,
+          "graph_weight": 0.3
+        }
+      }
+    },
+    "threshold": {
+      "min_threshold": 0.2,
+      "max_threshold": 0.9,
+      "percentile": 60,
+      "min_results": 5
+    }
+  },
+  "runtime_profile": {
+    "retrieval": {
+      "top_k_paragraphs": 200,
+      "top_k_relations": 40,
+      "top_k_final": 30,
+      "alpha": 0.6,
+      "enable_ppr": true,
+      "ppr_alpha": 0.35,
+      "ppr_timeout_seconds": 2.5,
+      "search": {
+        "smart_fallback": {
+          "enabled": true
+        }
+      },
+      "sparse": {
+        "enabled": true,
+        "mode": "hybrid",
+        "candidate_k": 120,
+        "relation_candidate_k": 80
+      },
+      "fusion": {
+        "method": "weighted_rrf",
+        "rrf_k": 60,
+        "vector_weight": 0.7,
+        "bm25_weight": 0.3
+      },
+      "vector_pools": {
+        "mode": "dual",
+        "paragraph_top_k": 120,
+        "graph_top_k": 60,
+        "graph_expand_paragraph_k": 40,
+        "relation_expand_per_hit": 4,
+        "entity_expand_per_hit": 4,
+        "relation_evidence_weight": 0.5,
+        "entity_evidence_weight": 0.5,
+        "semantic_weight": 0.5,
+        "sparse_weight": 0.3,
+        "graph_weight": 0.2,
+        "relation_intent": {
+          "graph_top_k": 40,
+          "semantic_weight": 0.4,
+          "sparse_weight": 0.3,
+          "graph_weight": 0.3
+        }
+      }
+    },
+    "threshold": {
+      "min_threshold": 0.2,
+      "max_threshold": 0.9,
+      "percentile": 60,
+      "min_results": 5
+    }
+  },
+  "persistable_profile": {
+    "retrieval": {
+      "top_k_paragraphs": 200,
+      "top_k_relations": 40,
+      "top_k_final": 30,
+      "alpha": 0.6,
+      "enable_ppr": true,
+      "ppr_alpha": 0.35,
+      "ppr_timeout_seconds": 2.5,
+      "search": {
+        "smart_fallback": {
+          "enabled": true
+        }
+      },
+      "sparse": {
+        "enabled": true,
+        "mode": "hybrid",
+        "candidate_k": 120,
+        "relation_candidate_k": 80
+      },
+      "fusion": {
+        "method": "weighted_rrf",
+        "rrf_k": 60,
+        "vector_weight": 0.7,
+        "bm25_weight": 0.3
+      },
+      "vector_pools": {
+        "mode": "dual",
+        "paragraph_top_k": 120,
+        "graph_top_k": 60,
+        "graph_expand_paragraph_k": 40,
+        "relation_expand_per_hit": 4,
+        "entity_expand_per_hit": 4,
+        "relation_evidence_weight": 0.5,
+        "entity_evidence_weight": 0.5,
+        "semantic_weight": 0.5,
+        "sparse_weight": 0.3,
+        "graph_weight": 0.2,
+        "relation_intent": {
+          "graph_top_k": 40,
+          "semantic_weight": 0.4,
+          "sparse_weight": 0.3,
+          "graph_weight": 0.3
+        }
+      }
+    },
+    "threshold": {
+      "min_threshold": 0.2,
+      "max_threshold": 0.9,
+      "percentile": 60,
+      "min_results": 5
+    }
+  },
+  "toml": "示例 TOML 片段",
+  "settings": {
+    "enabled": true,
+    "poll_interval_ms": 1200,
+    "max_queue_size": 8,
+    "default_objective": "balanced",
+    "default_intensity": "standard",
+    "default_rounds": 20,
+    "default_top_k_eval": 20,
+    "default_sample_size": 24,
+    "eval_query_timeout_seconds": 10.0,
+    "llm_retry": {
+      "max_attempts": 3,
+      "min_wait_seconds": 2.0,
+      "max_wait_seconds": 20.0,
+      "backoff_multiplier": 2.0
+    }
+  }
+}

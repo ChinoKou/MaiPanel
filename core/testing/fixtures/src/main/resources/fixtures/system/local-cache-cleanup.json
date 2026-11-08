@@ -1,0 +1,12 @@
+{
+  "success": true,
+  "message": "数据库记录已清理",
+  "target": "database_logs",
+  "removed_files": 0,
+  "removed_bytes": 0,
+  "removed_records": 1280,
+  "vacuumed": true,
+  "database_size_before": 6291456,
+  "database_size_after": 5242880,
+  "reclaimed_bytes": 1048576
+}

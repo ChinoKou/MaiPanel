@@ -1,0 +1,37 @@
+{
+  "success": true,
+  "nodes": [
+    { "id": "张老师", "name": "张老师", "attributes": { "entity_type": "person" } },
+    { "id": "唱歌", "name": "唱歌", "attributes": {} },
+    { "id": "李四", "name": "李四", "attributes": {} }
+  ],
+  "edges": [
+    {
+      "source": "张老师",
+      "target": "唱歌",
+      "weight": 1.0,
+      "relation_hashes": [
+        "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "1111111111111111111111111111111111111111111111111111111111111111"
+      ],
+      "predicates": ["喜欢", "常常"],
+      "relation_count": 2,
+      "evidence_count": 3,
+      "label": "喜欢 +2"
+    },
+    {
+      "source": "李四",
+      "target": "张老师",
+      "weight": 1.0,
+      "relation_hashes": [
+        "2222222222222222222222222222222222222222222222222222222222222222"
+      ],
+      "predicates": ["认识"],
+      "relation_count": 1,
+      "evidence_count": 1,
+      "label": "认识"
+    }
+  ],
+  "total_nodes": 3,
+  "total_edges": 2
+}

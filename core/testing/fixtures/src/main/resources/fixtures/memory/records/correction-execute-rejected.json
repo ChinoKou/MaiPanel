@@ -1,0 +1,5 @@
+{
+  "success": false,
+  "error": "需要用户确认后才能执行",
+  "requires_confirmation": true
+}

@@ -1,0 +1,20 @@
+{
+  "success": true,
+  "settings": {
+    "enabled": true,
+    "poll_interval_ms": 1200,
+    "max_queue_size": 8,
+    "default_objective": "balanced",
+    "default_intensity": "standard",
+    "default_rounds": 20,
+    "default_top_k_eval": 20,
+    "default_sample_size": 24,
+    "eval_query_timeout_seconds": 10.0,
+    "llm_retry": {
+      "max_attempts": 3,
+      "min_wait_seconds": 2.0,
+      "max_wait_seconds": 20.0,
+      "backoff_multiplier": 2.0
+    }
+  }
+}

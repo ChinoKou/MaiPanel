@@ -1,0 +1,35 @@
+{
+  "success": true,
+  "items": [
+    {
+      "operation_id": "del_ab12cd34",
+      "mode": "relation",
+      "selector": {
+        "hashes": [
+          "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+        ]
+      },
+      "reason": "清理过期关系",
+      "requested_by": "webui",
+      "status": "restored",
+      "created_at": 1762407000.0,
+      "restored_at": 1762408000.0,
+      "summary": {
+        "counts": { "relations": 1 },
+        "state": "restored"
+      }
+    },
+    {
+      "operation_id": "del_ef34ab56",
+      "mode": "paragraph",
+      "selector": { "query": "红烧排骨" },
+      "reason": "",
+      "requested_by": "webui",
+      "status": "pending_cleanup",
+      "created_at": 1762409000.0,
+      "restored_at": null,
+      "summary": { "counts": { "paragraphs": 1 } }
+    }
+  ],
+  "count": 2
+}

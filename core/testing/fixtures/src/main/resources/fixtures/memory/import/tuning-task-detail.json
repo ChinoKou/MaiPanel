@@ -1,0 +1,151 @@
+{
+  "success": true,
+  "task": {
+    "task_id": "tuning-task-sample-0002",
+    "status": "completed",
+    "progress": 1.0,
+    "objective": "precision_priority",
+    "intensity": "quick",
+    "rounds_total": 2,
+    "rounds_done": 2,
+    "best_score": 0.71,
+    "recommended": true,
+    "validation_summary": {
+      "holdout_passed": true
+    },
+    "error": "",
+    "query_set_stats": {
+      "sampled_relations": 24
+    },
+    "artifact_paths": {
+      "report_md": "imports/tuning/report.md"
+    },
+    "created_at": 1761990000.5,
+    "started_at": 1761990001.0,
+    "finished_at": 1761990600.0,
+    "updated_at": 1761990600.0,
+    "params": {
+      "sample_size": 24,
+      "top_k_eval": 20,
+      "eval_query_timeout_seconds": 10.0,
+      "llm_enabled": true,
+      "seed": 20261108
+    },
+    "best_profile": {
+      "retrieval": {
+        "search": {
+          "smart_fallback": {
+            "enabled": true
+          }
+        },
+        "sparse": {
+          "mode": "hybrid"
+        },
+        "fusion": {
+          "method": "alpha_legacy"
+        },
+        "vector_pools": {
+          "mode": "single"
+        }
+      },
+      "threshold": {
+        "min_threshold": 0.25,
+        "max_threshold": 0.85,
+        "percentile": 50,
+        "min_results": 4
+      }
+    },
+    "best_metrics": {
+      "precision": 0.71
+    },
+    "baseline_profile": {
+      "retrieval": {
+        "search": {
+          "smart_fallback": {
+            "enabled": false
+          }
+        },
+        "sparse": {
+          "mode": "auto"
+        },
+        "fusion": {
+          "method": "weighted_rrf"
+        },
+        "vector_pools": {
+          "mode": "dual"
+        }
+      },
+      "threshold": {
+        "min_threshold": 0.2,
+        "max_threshold": 0.9,
+        "percentile": 60,
+        "min_results": 5
+      }
+    },
+    "baseline_metrics": {
+      "precision": 0.6
+    },
+    "apply_log": [
+      {
+        "applied_at": 1761990700.0,
+        "reason": "task:tuning-task-sample-0002:apply_best",
+        "profile": {
+          "retrieval": {
+            "search": {
+              "smart_fallback": {
+                "enabled": true
+              }
+            }
+          },
+          "threshold": {}
+        },
+        "validate": true
+      }
+    ],
+    "rounds": [
+      {
+        "round_index": 0,
+        "candidate_profile": {
+          "retrieval": {
+            "search": {
+              "smart_fallback": {
+                "enabled": false
+              }
+            }
+          },
+          "threshold": {}
+        },
+        "metrics": {
+          "precision": 0.61
+        },
+        "score": 0.61,
+        "latency_ms": 320.5,
+        "failure_summary": {},
+        "created_at": 1761990100.0
+      },
+      {
+        "round_index": 1,
+        "candidate_profile": {
+          "retrieval": {
+            "search": {
+              "smart_fallback": {
+                "enabled": true
+              }
+            }
+          },
+          "threshold": {}
+        },
+        "metrics": {
+          "precision": 0.71
+        },
+        "score": 0.71,
+        "latency_ms": 290.25,
+        "failure_summary": {
+          "timeouts": 0
+        },
+        "created_at": 1761990200.0
+      }
+    ]
+  },
+  "error": ""
+}

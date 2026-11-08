@@ -1,0 +1,9 @@
+{
+  "detail": [
+    {
+      "loc": ["body", "paused"],
+      "msg": "Field required",
+      "type": "missing"
+    }
+  ]
+}

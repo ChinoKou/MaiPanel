@@ -1,0 +1,19 @@
+{
+  "total_requests": 1280,
+  "total_cost": 12.3456,
+  "total_tokens": 987654,
+  "input_tokens": 654321,
+  "output_tokens": 333333,
+  "cache_hit_tokens": 210000,
+  "cache_miss_tokens": 777654,
+  "cache_hit_rate": 0.2126,
+  "chat_cache_hit_tokens": 180000,
+  "chat_cache_miss_tokens": 500000,
+  "chat_cache_hit_rate": null,
+  "online_time": 86400.0,
+  "total_messages": 4321,
+  "total_replies": 4300,
+  "avg_response_time": 1.234,
+  "cost_per_hour": 0.5144,
+  "tokens_per_hour": 41152.25
+}

@@ -1,0 +1,35 @@
+{
+  "success": true,
+  "items": [
+    {
+      "kind": "embedding",
+      "id": "image-job-sample-0001",
+      "asset_id": "asset-sample-0001",
+      "status": "pending",
+      "attempt_count": 0,
+      "last_error": "",
+      "updated_at": 1762000000.5,
+      "lease_until": 0
+    },
+    {
+      "kind": "embedding",
+      "id": "image-job-sample-0002",
+      "asset_id": "asset-sample-0002",
+      "status": "failed",
+      "attempt_count": 3,
+      "last_error": "示例失败原因：编码超时",
+      "updated_at": 1762000100.5,
+      "lease_until": 1762000200.5
+    },
+    {
+      "kind": "description",
+      "id": "occurrence-sample-0001",
+      "asset_id": "",
+      "status": "done",
+      "attempt_count": 1,
+      "last_error": "",
+      "updated_at": 1762000200.5
+    }
+  ],
+  "total": 3
+}

@@ -1,0 +1,43 @@
+{
+  "success": true,
+  "dry_run": false,
+  "counts": {
+    "paragraphs": 960,
+    "entities": 210,
+    "relations": 320
+  },
+  "stats": {
+    "paragraphs": { "done": 960, "failed": 0 },
+    "entities": { "done": 210, "failed": 0 },
+    "relations": { "done": 319, "failed": 1 }
+  },
+  "migration": { "copied": 1280, "encoded": 320, "missing": 0 },
+  "total": 1490,
+  "done": 1489,
+  "failed": 1,
+  "errors": ["relation 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef: encode timeout"],
+  "elapsed_ms": 84213.25,
+  "self_check": {
+    "ok": true,
+    "code": "ok",
+    "message": "embedding 自检通过",
+    "configured_dimension": 1024,
+    "requested_dimension": 1024,
+    "vector_store_dimension": 1024,
+    "detected_dimension": 1024,
+    "encoded_dimension": 1024,
+    "elapsed_ms": 280.0,
+    "sample_text": "自检样本文本",
+    "vector_pools": {},
+    "checked_at": 1762400000.0
+  },
+  "embedding_degraded": false,
+  "backfill_counts": { "pending": 0, "done": 960 },
+  "stored_vector_dimension": 1024,
+  "embedding_dimension": 1024,
+  "vector_rebuild_required": false,
+  "message": "",
+  "embedding_fingerprint": { "model": "text-embedding-3-small", "dimension": 1024 },
+  "stored_embedding_fingerprint": { "model": "text-embedding-3-small", "dimension": 1024 },
+  "embedding_fingerprint_status": "matched"
+}

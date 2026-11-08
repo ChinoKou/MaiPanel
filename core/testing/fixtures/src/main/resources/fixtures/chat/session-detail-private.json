@@ -1,0 +1,37 @@
+{
+  "success": true,
+  "detail": {
+    "session_id": "session-placeholder-private",
+    "display_name": "占位昵称的私聊",
+    "chat_type": "private",
+    "platform": "telegram",
+    "target_id": "user-placeholder-1",
+    "user_id": "user-placeholder-1",
+    "group_id": null,
+    "expression": {
+      "use": true,
+      "learn": true,
+      "matched_rule": null
+    },
+    "jargon": {
+      "use": false,
+      "learn": false
+    },
+    "talk_frequency": {
+      "enabled": false,
+      "base_value": 1.0,
+      "base_value_label": "正常回复",
+      "effective_value": 1.0,
+      "effective_value_label": "正常回复",
+      "matched_rules": []
+    },
+    "private_reply": {
+      "paused": false,
+      "global_paused": true
+    },
+    "prompts": {
+      "base_prompt_type": "private",
+      "base_prompt": "占位私聊提示词"
+    }
+  }
+}

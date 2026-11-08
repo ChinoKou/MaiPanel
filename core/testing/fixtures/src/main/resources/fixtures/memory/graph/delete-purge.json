@@ -1,0 +1,21 @@
+{
+  "success": true,
+  "grace_hours": 24.0,
+  "purged_deleted_relations": [
+    "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+  ],
+  "purged_paragraph_hashes": [
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  ],
+  "purged_entity_hashes": [],
+  "purged_counts": {
+    "relations": 1,
+    "paragraphs": 1,
+    "entities": 0
+  },
+  "skipped_without_snapshot": {
+    "relation": 2,
+    "paragraph": 0,
+    "entity": 1
+  }
+}

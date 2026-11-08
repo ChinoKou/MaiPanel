@@ -1,0 +1,25 @@
+{
+  "success": true,
+  "total": 3,
+  "uploaded": 2,
+  "failed": 1,
+  "message": "成功上传 2 个，失败 1 个",
+  "details": [
+    {
+      "filename": "sample_one.png",
+      "success": true,
+      "id": 1027
+    },
+    {
+      "filename": "sample_two.png",
+      "success": true,
+      "id": 1028,
+      "existed": true
+    },
+    {
+      "filename": "sample_bad.txt",
+      "success": false,
+      "error": "不支持的文件类型: text/plain"
+    }
+  ]
+}

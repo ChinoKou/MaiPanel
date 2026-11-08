@@ -151,5 +151,36 @@ class SystemDtoTest {
         assertTrue(cache.database.files.isEmpty())
     }
 
+    @Test
+    fun updateHistoryDecodesEntries() {
+        val history: UpdateHistoryDto = decode("update-history")
+
+        assertEquals(2, history.entries.size)
+        assertEquals(2, history.nextOffset)
+        assertTrue(history.hasMore)
+        val newest: UpdateHistoryEntryDto = history.entries.first()
+        assertEquals("1.3.19", newest.version)
+        assertEquals("# [1.3.19] - 2026-11-01", newest.title)
+        assertTrue(newest.content.contains("## 新增"), "正文保留完整 Markdown")
+        assertTrue(
+            history.entries
+                .last()
+                .content
+                .contains("## 修复"),
+        )
+    }
+
+    @Test
+    fun updateHistoryMissingFieldsUseDefaults() {
+        val history: UpdateHistoryDto = ContractJson.decodeFromString("""{"entries":[{"version":"1.0.0"}]}""")
+
+        val entry: UpdateHistoryEntryDto = history.entries.single()
+        assertEquals("1.0.0", entry.version)
+        assertEquals("", entry.title)
+        assertEquals("", entry.content)
+        assertEquals(0, history.nextOffset)
+        assertEquals(false, history.hasMore)
+    }
+
     private inline fun <reified T> decode(name: String): T = ContractJson.decodeFromString(Fixtures.read("system", name))
 }

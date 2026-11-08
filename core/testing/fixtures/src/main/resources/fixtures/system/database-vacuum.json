@@ -1,0 +1,10 @@
+{
+  "success": true,
+  "message": "数据库 VACUUM 已完成",
+  "database_size_before": 6291456,
+  "database_size_after": 5242880,
+  "reclaimed_bytes": 1048576,
+  "checkpoint_busy": 0,
+  "checkpoint_log": 128,
+  "checkpointed": 128
+}

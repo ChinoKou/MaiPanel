@@ -1,0 +1,63 @@
+{
+  "success": true,
+  "detail": {
+    "session_id": "session-placeholder-group",
+    "display_name": "占位群聊",
+    "chat_type": "group",
+    "platform": "qq",
+    "target_id": "group-placeholder-1",
+    "group_id": "group-placeholder-1",
+    "user_id": null,
+    "expression": {
+      "use": false,
+      "learn": true,
+      "matched_rule": {
+        "platform": "qq",
+        "item_id": "group-placeholder-1",
+        "type": "group",
+        "use": false,
+        "learn": true,
+        "is_default": false,
+        "is_platform_default": false,
+        "is_wildcard": false
+      }
+    },
+    "jargon": {
+      "use": true,
+      "learn": false,
+      "matched_rule": null
+    },
+    "talk_frequency": {
+      "enabled": true,
+      "base_value": 0.2,
+      "base_value_label": "0.20（20.0%）",
+      "effective_value": 0.2,
+      "effective_value_label": "0.20（20.0%）",
+      "current_time": "23:05",
+      "matched_rules": []
+    },
+    "private_reply": null,
+    "prompts": {
+      "base_prompt_type": "group",
+      "base_prompt_title": "群聊提示词",
+      "base_prompt": "占位基础提示词",
+      "chat_prompts": [
+        {
+          "index": 3,
+          "platform": "qq",
+          "item_id": "group-placeholder-1",
+          "rule_type": "group",
+          "prompt": "占位专属提示词"
+        },
+        {
+          "index": 4,
+          "platform": "qq",
+          "item_id": "group-placeholder-1",
+          "rule_type": "group",
+          "prompt": "占位新增提示词"
+        }
+      ]
+    },
+    "adapters": []
+  }
+}

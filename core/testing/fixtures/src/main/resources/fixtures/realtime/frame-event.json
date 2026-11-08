@@ -1,0 +1,1 @@
+{"op":"event","domain":"logs","event":"entry","topic":"main","data":{"entry":{"id":"20261108100000-1","timestamp":"2026-11-08 10:00:00","level":"INFO","module":"webui.chat","message":"示例日志","moduleDisplayName":"聊天"}}}

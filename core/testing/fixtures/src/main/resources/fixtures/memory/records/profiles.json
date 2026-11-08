@@ -1,0 +1,36 @@
+{
+  "success": true,
+  "items": [
+    {
+      "person_id": "person-sample-1",
+      "profile_version": 7,
+      "profile_text": "示例画像全文甲",
+      "updated_at": 1762003600,
+      "expires_at": 1762608400,
+      "source_note": "自动快照",
+      "has_manual_override": true,
+      "manual_override": {
+        "override_text": "示例手工覆盖文本",
+        "updated_by": "sample-user",
+        "updated_at": 1762007200
+      },
+      "person_name": "示例人物甲",
+      "user_nickname": "示例昵称甲",
+      "group_cardname_list": ["示例群名片甲", "示例群名片乙"]
+    },
+    {
+      "person_id": "person-sample-2",
+      "profile_version": 1,
+      "profile_text": "示例画像全文乙",
+      "updated_at": null,
+      "expires_at": null,
+      "source_note": "",
+      "has_manual_override": false,
+      "manual_override": null,
+      "person_name": "示例人物乙",
+      "user_nickname": "",
+      "group_cardname_list": []
+    }
+  ],
+  "count": 2
+}

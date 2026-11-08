@@ -1,0 +1,13 @@
+{
+  "success": true,
+  "platforms": [
+    {
+      "platform": "qq",
+      "count": 6
+    },
+    {
+      "platform": "telegram",
+      "count": 3
+    }
+  ]
+}

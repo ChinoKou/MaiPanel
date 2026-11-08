@@ -1,0 +1,20 @@
+{
+  "success": true,
+  "message": "表情包上传成功并已注册",
+  "data": {
+    "id": 1027,
+    "full_path": "data/emoji/sample_new.png",
+    "format": "png",
+    "emoji_hash": "c2946ac92492d2347c6235b4d2611184c2946ac92492d2347c6235b4d2611184",
+    "description": "示例表情：新上传",
+    "query_count": 0,
+    "usage_count": 0,
+    "is_registered": true,
+    "is_banned": false,
+    "status": "adopted",
+    "emotion": null,
+    "record_time": 1762400000.0,
+    "register_time": 1762400000.0,
+    "last_used_time": null
+  }
+}

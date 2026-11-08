@@ -1,0 +1,222 @@
+{
+  "generated_at": "2026-11-08T12:00:00.123456",
+  "periods": [
+    {
+      "key": "all_time",
+      "start_time": "2026-10-01T00:00:00",
+      "end_time": "2026-11-08T12:00:00",
+      "summary": {
+        "online_time": 2592000.0,
+        "total_messages": 98765,
+        "total_replies": 98000,
+        "total_requests": 43210,
+        "total_tokens": 32109876,
+        "input_tokens": 20109876,
+        "output_tokens": 12000000,
+        "cache_hit_tokens": 8010987,
+        "cache_miss_tokens": 24098889,
+        "cache_hit_rate": 0.2495,
+        "total_cost": 321.4567,
+        "cost_per_100_messages": 0.3255,
+        "cost_per_100_messages_excluding_replies": 0.328,
+        "cost_per_100_replies": 0.328,
+        "cost_per_hour": 0.1241,
+        "tokens_per_hour": 12399.5
+      },
+      "models": [
+        {
+          "name": "deepseek-chat",
+          "is_embedding": false,
+          "request_count": 30000,
+          "input_tokens": 15000000,
+          "output_tokens": 9000000,
+          "total_tokens": 24000000,
+          "cache_hit_tokens": 6000000,
+          "cache_miss_tokens": 18000000,
+          "cache_hit_rate": 0.25,
+          "total_cost": 240.5,
+          "avg_time_cost": 1.35,
+          "std_time_cost": 0.42,
+          "avg_calls_per_reply": 1.2,
+          "avg_tokens_per_reply": 3200.5,
+          "avg_tokens_per_call": 2666.7
+        },
+        {
+          "name": "text-embedding-3-small",
+          "is_embedding": true,
+          "request_count": 13210,
+          "input_tokens": 5109876,
+          "output_tokens": 3000000,
+          "total_tokens": 8109876,
+          "cache_hit_tokens": 2010987,
+          "cache_miss_tokens": 6098889,
+          "cache_hit_rate": 0.248,
+          "total_cost": 80.9567,
+          "avg_time_cost": 0.12,
+          "std_time_cost": 0.03,
+          "avg_calls_per_reply": null,
+          "avg_tokens_per_reply": null,
+          "avg_tokens_per_call": 613.9
+        }
+      ],
+      "modules": [
+        {
+          "name": "replyer",
+          "request_count": 30000,
+          "total_tokens": 24000000,
+          "total_cost": 240.5
+        }
+      ],
+      "task_groups": [
+        {
+          "name": "chat",
+          "request_count": 30000,
+          "total_tokens": 24000000,
+          "total_cost": 240.5
+        }
+      ],
+      "request_types": [
+        {
+          "name": "chat",
+          "request_count": 30000,
+          "total_tokens": 24000000,
+          "total_cost": 240.5
+        }
+      ],
+      "chats": [
+        {
+          "name": "示例群聊",
+          "message_count": 65432
+        }
+      ],
+      "distributions": {
+        "owner_tokens": [
+          {
+            "name": "示例用户",
+            "value": 12000000
+          }
+        ],
+        "model_tokens": [
+          {
+            "name": "deepseek-chat",
+            "value": 24000000
+          }
+        ],
+        "module_tokens": [
+          {
+            "name": "replyer",
+            "value": 24000000
+          }
+        ],
+        "request_type_tokens": [
+          {
+            "name": "chat",
+            "value": 24000000
+          }
+        ],
+        "chat_tokens": [
+          {
+            "name": "示例群聊",
+            "value": 18000000
+          }
+        ],
+        "owner_costs": [
+          {
+            "name": "示例用户",
+            "value": 120.25
+          }
+        ],
+        "model_costs": [
+          {
+            "name": "deepseek-chat",
+            "value": 240.5
+          }
+        ],
+        "module_costs": [
+          {
+            "name": "replyer",
+            "value": 240.5
+          }
+        ],
+        "request_type_costs": [
+          {
+            "name": "chat",
+            "value": 240.5
+          }
+        ],
+        "chat_messages": [
+          {
+            "name": "示例群聊",
+            "value": 65432
+          }
+        ],
+        "chat_costs": [
+          {
+            "name": "示例群聊",
+            "value": 180.25
+          }
+        ]
+      }
+    },
+    {
+      "key": "last_24_hours",
+      "start_time": "2026-11-07T12:00:00",
+      "end_time": "2026-11-08T12:00:00",
+      "summary": {
+        "online_time": 86400.0,
+        "total_messages": 3210,
+        "total_replies": 3200,
+        "total_requests": 1280,
+        "total_tokens": 987654,
+        "input_tokens": 654321,
+        "output_tokens": 333333,
+        "cache_hit_tokens": 210000,
+        "cache_miss_tokens": 777654,
+        "cache_hit_rate": null,
+        "total_cost": 12.3456,
+        "cost_per_100_messages": 0.3846,
+        "cost_per_100_messages_excluding_replies": 0.3858,
+        "cost_per_100_replies": 0.3858,
+        "cost_per_hour": 0.5144,
+        "tokens_per_hour": 41152.25
+      },
+      "models": [],
+      "modules": [],
+      "task_groups": [],
+      "request_types": [],
+      "chats": [],
+      "distributions": {}
+    }
+  ],
+  "trends": {
+    "24h": {
+      "time_labels": ["2026-11-08T10:00:00", "2026-11-08T11:00:00"],
+      "total_cost_data": [0.4, 0.5],
+      "cost_by_model": {
+        "deepseek-chat": [0.3, 0.4]
+      },
+      "cost_by_module": {
+        "replyer": [0.3, 0.4]
+      },
+      "message_by_chat": {
+        "示例群聊": [12, 15]
+      }
+    },
+    "6h": {
+      "time_labels": ["2026-11-08T07:00:00"],
+      "total_cost_data": [0.2],
+      "cost_by_model": {},
+      "cost_by_module": {},
+      "message_by_chat": {}
+    }
+  },
+  "metrics": {
+    "24h": {
+      "time_labels": ["2026-11-08T10:00:00", "2026-11-08T11:00:00"],
+      "cost_per_100_messages": [0.33, 0.35],
+      "cost_per_hour": [0.4, 0.5],
+      "tokens_per_hour": [32000, 41000],
+      "cost_per_100_replies": [0.33, 0.35]
+    }
+  }
+}

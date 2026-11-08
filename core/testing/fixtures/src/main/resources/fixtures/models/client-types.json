@@ -1,0 +1,27 @@
+{
+  "success": true,
+  "client_types": [
+    {
+      "client_type": "openai",
+      "owner_plugin_id": "",
+      "version": "1.3.19",
+      "description": "OpenAI 兼容聊天补全接口",
+      "builtin": true
+    },
+    {
+      "client_type": "gemini",
+      "owner_plugin_id": "",
+      "version": "1.3.19",
+      "description": "Google Gemini 接口",
+      "builtin": true
+    },
+    {
+      "client_type": "sample_plugin_client",
+      "owner_plugin_id": "sample_plugin",
+      "version": "0.2.0",
+      "description": "示例插件注册的客户端",
+      "builtin": false
+    }
+  ],
+  "count": 3
+}

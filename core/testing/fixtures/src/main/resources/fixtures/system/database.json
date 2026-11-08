@@ -1,0 +1,48 @@
+{
+  "files": [
+    {
+      "path": "D:/MaiBot/data/MaiBot.db",
+      "exists": true,
+      "size": 5242880
+    },
+    {
+      "path": "D:/MaiBot/data/MaiBot.db-wal",
+      "exists": true,
+      "size": 1048576
+    },
+    {
+      "path": "D:/MaiBot/data/MaiBot.db-shm",
+      "exists": false,
+      "size": 0
+    }
+  ],
+  "tables": [
+    {
+      "name": "llm_usage",
+      "rows": 43210,
+      "size": 2097152,
+      "size_source": "dbstat",
+      "label": "模型调用记录",
+      "category": "统计",
+      "description": "每次模型调用的用量与耗时",
+      "cleanup_supported": true,
+      "cleanup_date_column": "timestamp"
+    },
+    {
+      "name": "unknown_table",
+      "rows": 12,
+      "size": 4096,
+      "size_source": "estimated",
+      "label": "unknown_table",
+      "category": "其他",
+      "description": "",
+      "cleanup_supported": false,
+      "cleanup_date_column": null
+    }
+  ],
+  "total_size": 6291456,
+  "page_size": 4096,
+  "page_count": 1280,
+  "freelist_count": 12,
+  "free_size": 49152
+}

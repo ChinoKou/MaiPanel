@@ -1,0 +1,50 @@
+{
+  "success": true,
+  "items": [
+    {
+      "claim_id": "claim-sample-0001",
+      "scope_type": "person",
+      "scope_id": "person-sample-1",
+      "fact_key": "喜好/称呼",
+      "value_text": "示例称呼甲",
+      "value_normalized": "示例称呼甲",
+      "polarity": "positive",
+      "cardinality": "set",
+      "conflict_group": "称呼集合",
+      "stability": "stable",
+      "profile_section": "stable_facts",
+      "authority": "manual",
+      "status": "active",
+      "confidence": 0.92,
+      "valid_from": 1762000000,
+      "valid_to": null,
+      "first_observed_at": 1762000000.5,
+      "last_confirmed_at": 1762003600.25,
+      "created_at": 1762000000.75,
+      "updated_at": 1762003600.25
+    },
+    {
+      "claim_id": "claim-sample-0002",
+      "scope_type": "chat",
+      "scope_id": "sample-session-1",
+      "fact_key": "近期/话题",
+      "value_text": "示例话题乙",
+      "value_normalized": "示例话题乙",
+      "polarity": "negative",
+      "cardinality": "single",
+      "conflict_group": "话题集合",
+      "stability": "temporal",
+      "profile_section": "recent_interactions",
+      "authority": "summary_derived",
+      "status": "retracted",
+      "confidence": 0.48,
+      "valid_from": 1761990000,
+      "valid_to": 1762090000,
+      "first_observed_at": 1761990000,
+      "last_confirmed_at": 1761990000,
+      "created_at": 1761990000,
+      "updated_at": 1762080000
+    }
+  ],
+  "count": 2
+}

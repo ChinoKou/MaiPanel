@@ -1,0 +1,7 @@
+{
+  "success": true,
+  "message": "成功删除 2 个人物，1 个失败",
+  "deleted_count": 2,
+  "failed_count": 1,
+  "failed_ids": ["person-placeholder-missing"]
+}

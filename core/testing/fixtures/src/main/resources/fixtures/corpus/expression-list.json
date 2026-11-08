@@ -1,0 +1,28 @@
+{
+  "success": true,
+  "total": 2,
+  "page": 1,
+  "page_size": 20,
+  "data": [
+    {
+      "id": 11,
+      "situation": "占位情景一",
+      "style": "占位风格一",
+      "last_active_time": 1700007200.25,
+      "chat_id": "chat-1",
+      "chat_name": "占位聊天流",
+      "create_date": 1699999999.0,
+      "checked": true,
+      "modified_by": "user"
+    },
+    {
+      "id": 12,
+      "situation": "占位情景二",
+      "style": "占位风格二",
+      "last_active_time": 0,
+      "chat_id": "",
+      "chat_name": "全局（所有聊天）",
+      "checked": false
+    }
+  ]
+}

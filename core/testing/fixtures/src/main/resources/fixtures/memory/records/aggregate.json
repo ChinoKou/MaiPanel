@@ -1,0 +1,31 @@
+{
+  "success": true,
+  "error": "",
+  "summary": "示例聚合摘要",
+  "hits": [
+    {
+      "content": "示例命中内容甲",
+      "score": 0.87,
+      "type": "paragraph",
+      "source": "chat_summary:sample-session-1",
+      "hash": "sample-hash-0001",
+      "metadata": {
+        "source_branches": ["chat_summary"],
+        "rank": 1
+      },
+      "episode_id": "episode-sample-1",
+      "title": "示例命中标题"
+    },
+    {
+      "content": "示例命中内容乙",
+      "score": 0.42,
+      "type": "relation",
+      "source": "chat_stream:sample-session-2",
+      "hash": "sample-relation-hash",
+      "metadata": {},
+      "episode_id": "",
+      "title": ""
+    }
+  ],
+  "filtered": true
+}

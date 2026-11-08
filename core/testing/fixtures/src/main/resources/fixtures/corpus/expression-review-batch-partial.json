@@ -1,0 +1,10 @@
+{
+  "success": true,
+  "total": 2,
+  "succeeded": 1,
+  "failed": 1,
+  "results": [
+    { "id": 11, "success": true, "message": "已设为人工通过" },
+    { "id": 99, "success": false, "message": "未找到 ID 为 99 的表达方式" }
+  ]
+}

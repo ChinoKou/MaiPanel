@@ -1,0 +1,17 @@
+{
+  "success": true,
+  "statuses": {
+    "session-placeholder-group": {
+      "allowed": true,
+      "reason": ""
+    },
+    "session-placeholder-internal": {
+      "allowed": true,
+      "reason": "adapter_unavailable"
+    },
+    "session-placeholder-private": {
+      "allowed": false,
+      "reason": "default_block"
+    }
+  }
+}

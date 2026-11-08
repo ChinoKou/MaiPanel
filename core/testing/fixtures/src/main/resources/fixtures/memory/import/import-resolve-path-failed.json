@@ -1,0 +1,4 @@
+{
+  "success": false,
+  "error": "路径越界：relative_path 超出白名单目录"
+}

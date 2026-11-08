@@ -1,0 +1,31 @@
+{
+  "success": true,
+  "operation": {
+    "operation_id": "v5_ab12cd34",
+    "action": "graph_create_edge",
+    "target": "张老师 喜欢 唱歌",
+    "reason": "",
+    "updated_by": "webui",
+    "created_at": 1762400200.0,
+    "resolved_hashes": [
+      "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    ],
+    "result": { "created": false }
+  },
+  "created": false,
+  "reactivated": true,
+  "edge": {
+    "hash": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "subject": "张老师",
+    "predicate": "喜欢",
+    "object": "唱歌",
+    "weight": 1.0,
+    "confidence": 0.92
+  },
+  "projection": { "status": "completed", "queued": 0 },
+  "vector_projection": {
+    "status": "completed",
+    "written": true,
+    "already_exists": false
+  }
+}

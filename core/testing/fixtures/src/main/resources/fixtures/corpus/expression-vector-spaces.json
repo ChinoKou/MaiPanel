@@ -1,0 +1,32 @@
+{
+  "success": true,
+  "items": [
+    {
+      "space_id": "profile-1",
+      "embedding_fingerprint": {
+        "model": "占位模型",
+        "dimension": 1024,
+        "version": 2
+      },
+      "state": "active",
+      "can_delete": false,
+      "vector_count": 12,
+      "counts": { "expression": 12 },
+      "size_bytes": 49152,
+      "last_used_at": "2026-11-08T10:00:00"
+    },
+    {
+      "space_id": "profile-0",
+      "embedding_fingerprint": {},
+      "state": "saved",
+      "can_delete": true,
+      "vector_count": 3,
+      "counts": { "expression": 3 },
+      "size_bytes": 12288,
+      "last_used_at": null
+    }
+  ],
+  "state": "ready",
+  "last_error": null,
+  "target_space_id": "profile-1"
+}

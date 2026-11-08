@@ -1,0 +1,46 @@
+{
+  "success": true,
+  "person_id": "person-sample-1",
+  "evidence": {
+    "evidence_key": "relation:sample-relation-hash",
+    "evidence_type": "relation",
+    "hash": "sample-relation-hash",
+    "content": "示例人物甲 示例关系 示例人物乙",
+    "source": "chat_summary:sample-session-1",
+    "source_type": "chat_summary",
+    "metadata": {},
+    "score": 0.9,
+    "confidence": 0.8,
+    "correction_mode": "delete_relation",
+    "deletable": true,
+    "not_deletable_reason": "",
+    "raw": {}
+  },
+  "delete_result": {
+    "success": true,
+    "mode": "relation",
+    "operation_id": "operation-sample-0002",
+    "counts": {
+      "entities": 0,
+      "relations": 1,
+      "paragraphs": 0,
+      "sources": 0
+    },
+    "sources": [],
+    "deleted_count": 1,
+    "deleted_relation_count": 1,
+    "error": ""
+  },
+  "operation_id": "operation-sample-0002",
+  "refreshed_profile": {
+    "profile_version": 8,
+    "profile_text": "示例画像全文甲（纠错后）"
+  },
+  "refreshed_evidence": {
+    "success": true,
+    "person_id": "person-sample-1",
+    "evidence": [],
+    "evidence_count": 1
+  },
+  "error": ""
+}

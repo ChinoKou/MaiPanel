@@ -1,0 +1,8 @@
+{
+  "success": false,
+  "nodes": [],
+  "edges": [],
+  "total_nodes": 0,
+  "total_edges": 0,
+  "error": "记忆图谱内核尚未就绪"
+}

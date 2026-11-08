@@ -1,0 +1,22 @@
+{
+  "success": true,
+  "data": [
+    {
+      "session_id": "chat-1",
+      "chat_name": "占位聊天流",
+      "platform": "qq",
+      "account_id": "account-1",
+      "target_id": "group-1",
+      "is_group": true,
+      "jargon_count": 4
+    },
+    {
+      "session_id": "chat-old",
+      "chat_name": "占位旧聊天流",
+      "platform": null,
+      "account_id": null,
+      "target_id": null,
+      "jargon_count": 1
+    }
+  ]
+}

@@ -201,6 +201,34 @@ class AuthDtoTest {
     }
 
     @Test
+    fun wsTokenIssued() {
+        val response: WsTokenDto =
+            ContractJson.decodeFromString(
+                """{"success":true,"token":"$WS_TOKEN","expires_in":60}""",
+            )
+
+        assertTrue(response.success)
+        assertNull(response.message)
+        assertEquals(WS_TOKEN, response.token?.reveal())
+        assertEquals(60, response.expiresInSeconds)
+        assertEquals("Secret(***)", response.token.toString(), "一次性 token 按凭证类型掩码")
+        assertFalse(response.toString().contains(WS_TOKEN))
+    }
+
+    @Test
+    fun wsTokenUnauthenticated() {
+        val response: WsTokenDto =
+            ContractJson.decodeFromString(
+                """{"success":false,"message":"未登录","token":null,"expires_in":0}""",
+            )
+
+        assertFalse(response.success)
+        assertEquals("未登录", response.message)
+        assertNull(response.token)
+        assertEquals(0, response.expiresInSeconds)
+    }
+
+    @Test
     fun missingRequiredFieldFails() {
         val json: String = """{"token_source":"temporary","requires_custom_token":true}"""
 
@@ -232,5 +260,7 @@ class AuthDtoTest {
     private companion object {
         private const val REGENERATED_TOKEN: String =
             "3f9c1d7a52b84e60a1c9d3f70b26e85c4d18a7f902b6e3c5a01d8f47b29e63c0"
+
+        private const val WS_TOKEN: String = "one-time-token-7c1a9e3b"
     }
 }

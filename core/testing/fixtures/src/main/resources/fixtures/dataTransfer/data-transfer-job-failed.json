@@ -1,0 +1,18 @@
+{
+  "job_id": "5c4d3e2f1a0b99887766554433221100",
+  "kind": "import",
+  "status": "failed",
+  "progress": 37,
+  "message": "导入失败",
+  "total_files": 40,
+  "processed_files": 15,
+  "total_bytes": 0,
+  "processed_bytes": 0,
+  "filename": null,
+  "download_url": null,
+  "manifest": null,
+  "error": "压缩包缺少 manifest.json",
+  "completed_at": 1762612600.5,
+  "expires_at": null,
+  "archive_bytes": 0
+}

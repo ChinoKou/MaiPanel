@@ -1,0 +1,38 @@
+{
+  "success": true,
+  "counts": {
+    "pending": 3,
+    "running": 1,
+    "done": 42,
+    "failed": 2,
+    "total": 48
+  },
+  "running": [
+    {
+      "source": "chat_summary:group_100",
+      "status": "running",
+      "retry_count": 1,
+      "lease_token": "lease_ab12cd34",
+      "lease_until": 1762402000.0,
+      "requested_at": 1762400000.0,
+      "updated_at": 1762400500.0,
+      "desired_revision": 3,
+      "built_revision": 1,
+      "claimed_revision": 3,
+      "last_error": null,
+      "reason": "增量重建"
+    }
+  ],
+  "failed": [
+    {
+      "source": "chat_summary:group_200",
+      "status": "failed",
+      "retry_count": 3,
+      "last_error": "rebuild timeout",
+      "reason": "单来源超过重试上限",
+      "requested_at": 1762300000.0,
+      "updated_at": 1762300300.0,
+      "next_attempt_at": 1762403600.0
+    }
+  ]
+}

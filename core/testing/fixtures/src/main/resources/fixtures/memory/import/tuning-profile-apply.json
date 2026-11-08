@@ -1,0 +1,115 @@
+{
+  "success": true,
+  "applied": {
+    "retrieval": {
+      "top_k_paragraphs": 240,
+      "top_k_relations": 48,
+      "top_k_final": 32,
+      "alpha": 0.55,
+      "enable_ppr": true,
+      "ppr_alpha": 0.3,
+      "ppr_timeout_seconds": 2.0,
+      "search": {
+        "smart_fallback": {
+          "enabled": true
+        }
+      },
+      "sparse": {
+        "enabled": true,
+        "mode": "auto",
+        "candidate_k": 150,
+        "relation_candidate_k": 90
+      },
+      "fusion": {
+        "method": "weighted_rrf",
+        "rrf_k": 50,
+        "vector_weight": 0.65,
+        "bm25_weight": 0.35
+      },
+      "vector_pools": {
+        "mode": "dual",
+        "paragraph_top_k": 130,
+        "graph_top_k": 70,
+        "graph_expand_paragraph_k": 30,
+        "relation_expand_per_hit": 3,
+        "entity_expand_per_hit": 3,
+        "relation_evidence_weight": 0.4,
+        "entity_evidence_weight": 0.6,
+        "semantic_weight": 0.6,
+        "sparse_weight": 0.25,
+        "graph_weight": 0.15,
+        "relation_intent": {
+          "graph_top_k": 30,
+          "semantic_weight": 0.5,
+          "sparse_weight": 0.25,
+          "graph_weight": 0.25
+        }
+      }
+    },
+    "threshold": {
+      "min_threshold": 0.25,
+      "max_threshold": 0.85,
+      "percentile": 50,
+      "min_results": 4
+    }
+  },
+  "rollback_snapshot": {
+    "retrieval": {
+      "top_k_paragraphs": 200,
+      "top_k_relations": 40,
+      "top_k_final": 30,
+      "alpha": 0.6,
+      "enable_ppr": true,
+      "ppr_alpha": 0.35,
+      "ppr_timeout_seconds": 2.5,
+      "search": {
+        "smart_fallback": {
+          "enabled": true
+        }
+      },
+      "sparse": {
+        "enabled": true,
+        "mode": "hybrid",
+        "candidate_k": 120,
+        "relation_candidate_k": 80
+      },
+      "fusion": {
+        "method": "weighted_rrf",
+        "rrf_k": 60,
+        "vector_weight": 0.7,
+        "bm25_weight": 0.3
+      },
+      "vector_pools": {
+        "mode": "dual",
+        "paragraph_top_k": 120,
+        "graph_top_k": 60,
+        "graph_expand_paragraph_k": 40,
+        "relation_expand_per_hit": 4,
+        "entity_expand_per_hit": 4,
+        "relation_evidence_weight": 0.5,
+        "entity_evidence_weight": 0.5,
+        "semantic_weight": 0.5,
+        "sparse_weight": 0.3,
+        "graph_weight": 0.2,
+        "relation_intent": {
+          "graph_top_k": 40,
+          "semantic_weight": 0.4,
+          "sparse_weight": 0.3,
+          "graph_weight": 0.3
+        }
+      }
+    },
+    "threshold": {
+      "min_threshold": 0.2,
+      "max_threshold": 0.9,
+      "percentile": 60,
+      "min_results": 5
+    }
+  },
+  "reason": "manual",
+  "applied_at": 1762001000.5,
+  "persisted": false,
+  "runtime_rebuilt": true,
+  "validation_passed": true,
+  "apply_error": ""
+}

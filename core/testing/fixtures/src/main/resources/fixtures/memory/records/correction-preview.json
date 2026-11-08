@@ -1,0 +1,112 @@
+{
+  "success": true,
+  "plan_id": "plan-sample-0001",
+  "plan": {
+    "plan_id": "plan-sample-0001",
+    "status": "awaiting_confirmation",
+    "scope": "person_profile",
+    "request_text": "示例修改要求",
+    "target_person_id": "person-sample-1",
+    "target_chat_id": "",
+    "confidence": 0.66,
+    "plan": {
+      "scope": "person_profile",
+      "request_text": "示例修改要求",
+      "confidence": 0.66,
+      "risk_level": "medium",
+      "reason": "示例计划原因",
+      "operations": [
+        {
+          "action": "mark_superseded",
+          "candidate_id": "candidate-sample-0001",
+          "target_type": "paragraph",
+          "hash": "sample-hash-0001",
+          "reason": "示例操作原因",
+          "valid_to": 1762003600
+        },
+        {
+          "action": "ingest_text",
+          "text": "示例新写入文本",
+          "source_type": "chat_summary",
+          "chat_id": "sample-session-1",
+          "person_ids": ["person-sample-1"],
+          "participants": ["示例人物甲"],
+          "tags": ["示例标签"],
+          "relations": [],
+          "valid_from": 1762003600,
+          "reason": "示例写入原因"
+        },
+        {
+          "action": "refresh_person_profile",
+          "person_id": "person-sample-1"
+        }
+      ]
+    },
+    "preview": {
+      "request_text": "示例修改要求",
+      "scope": "person_profile",
+      "person_id": "person-sample-1",
+      "person_keyword": "",
+      "chat_id": "",
+      "candidates": [
+        {
+          "candidate_id": "candidate-sample-0001",
+          "target_type": "paragraph",
+          "evidence_type": "paragraph",
+          "hash": "sample-hash-0001",
+          "content": "示例候选内容",
+          "source": "chat_summary:sample-session-1",
+          "metadata": {},
+          "score": 0.77
+        }
+      ],
+      "operations": [
+        {
+          "action": "mark_superseded",
+          "candidate_id": "candidate-sample-0001",
+          "target_type": "paragraph",
+          "hash": "sample-hash-0001",
+          "reason": "示例操作原因",
+          "valid_to": 1762003600
+        }
+      ],
+      "cascade_preview": {
+        "relations": [
+          {
+            "action": "mark_inactive",
+            "hash": "sample-relation-hash"
+          }
+        ],
+        "entities": [
+          {
+            "action": "record_impact_only",
+            "hash": "sample-entity-hash"
+          }
+        ],
+        "counts": {
+          "relations": 1,
+          "relations_mark_inactive": 1,
+          "relations_mark_stale_evidence": 0,
+          "relations_skipped_protected": 0,
+          "entities": 1
+        }
+      },
+      "requires_confirmation": true,
+      "confirm_threshold": 0.8,
+      "reason": "示例预览原因"
+    },
+    "requires_confirmation": true,
+    "requested_by": "sample-user",
+    "reason": "示例修改原因",
+    "created_at": 1762000000,
+    "updated_at": 1762000000,
+    "executed_at": null
+  },
+  "preview": {
+    "request_text": "示例修改要求",
+    "scope": "person_profile",
+    "candidates": [],
+    "requires_confirmation": true
+  },
+  "requires_confirmation": true
+}

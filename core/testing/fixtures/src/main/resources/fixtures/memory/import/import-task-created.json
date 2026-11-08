@@ -1,0 +1,28 @@
+{
+  "success": true,
+  "task": {
+    "task_id": "import-task-sample-0001",
+    "source": "paste",
+    "status": "queued",
+    "current_step": "排队等待执行",
+    "total_chunks": 0,
+    "done_chunks": 0,
+    "failed_chunks": 0,
+    "cancelled_chunks": 0,
+    "progress": 0.0,
+    "error": "",
+    "file_count": 1,
+    "created_at": 1762000000.5,
+    "started_at": null,
+    "finished_at": null,
+    "updated_at": 1762000000.5,
+    "task_kind": "memory_import",
+    "schema_detected": "narrative",
+    "artifact_paths": {},
+    "rollback_info": {},
+    "retry_parent_task_id": "",
+    "retry_summary": {},
+    "cancel_requested_at": null,
+    "cancel_origin": ""
+  }
+}

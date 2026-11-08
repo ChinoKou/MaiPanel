@@ -1,0 +1,35 @@
+{
+  "success": true,
+  "items": [
+    {
+      "space_id": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "state": "active",
+      "can_delete": false,
+      "vector_count": 960,
+      "counts": { "paragraph": 640, "graph": 320, "single": 0 },
+      "size_bytes": 15728640,
+      "embedding_fingerprint": { "model": "text-embedding-3-small", "dimension": 1024 },
+      "last_used_at": 1762400000.0
+    },
+    {
+      "space_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "state": "syncing",
+      "can_delete": false,
+      "vector_count": 0,
+      "counts": { "paragraph": 0, "graph": 0, "single": 0 },
+      "size_bytes": 1048576,
+      "embedding_fingerprint": { "model": "text-embedding-3-large", "dimension": 3072 },
+      "last_used_at": 1762390000.0
+    },
+    {
+      "space_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "state": "saved",
+      "can_delete": true,
+      "vector_count": 1280,
+      "counts": { "paragraph": 960, "graph": 320, "single": 0 },
+      "size_bytes": 20971520,
+      "embedding_fingerprint": { "model": "text-embedding-3-small", "dimension": 1024 },
+      "last_used_at": 1700000000.0
+    }
+  ]
+}

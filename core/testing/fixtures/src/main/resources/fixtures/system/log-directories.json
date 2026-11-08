@@ -1,0 +1,26 @@
+{
+  "success": true,
+  "total": 2,
+  "data": [
+    {
+      "relative_path": "",
+      "name": "根目录文件",
+      "full_path": "D:/MaiBot/logs",
+      "depth": 0,
+      "file_count": 3,
+      "total_size": 4096,
+      "modified_time": 1762570000.0,
+      "root_files_only": true
+    },
+    {
+      "relative_path": "2026-11-08",
+      "name": "2026-11-08",
+      "full_path": "D:/MaiBot/logs/2026-11-08",
+      "depth": 1,
+      "file_count": 12,
+      "total_size": 1048576,
+      "modified_time": 1762571000.0,
+      "root_files_only": false
+    }
+  ]
+}

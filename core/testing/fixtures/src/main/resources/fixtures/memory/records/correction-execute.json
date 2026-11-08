@@ -1,0 +1,47 @@
+{
+  "success": true,
+  "plan": {
+    "plan_id": "plan-sample-0002",
+    "status": "executed",
+    "scope": "memory",
+    "request_text": "示例修改要求二",
+    "target_person_id": "",
+    "target_chat_id": "sample-session-1",
+    "confidence": 0.93,
+    "requires_confirmation": true,
+    "requested_by": "sample-user",
+    "reason": "",
+    "created_at": 1761990000,
+    "updated_at": 1761993600,
+    "executed_at": 1761993600
+  },
+  "execution": {
+    "success": true,
+    "stored_ids": ["sample-new-hash-0001"],
+    "ingest_results": [
+      {
+        "operation": {
+          "action": "ingest_text"
+        },
+        "result": {
+          "hash": "sample-new-hash-0001"
+        }
+      }
+    ],
+    "superseded_targets": [],
+    "refreshed_profiles": [],
+    "changed_at": 1761993600,
+    "changed_by": "sample-user",
+    "reason": "示例执行原因",
+    "error": "",
+    "attempt": {
+      "status": "finished",
+      "started_at": 1761993600,
+      "finished_at": 1761993602,
+      "requested_by": "sample-user",
+      "reason": "示例执行原因",
+      "recovered_from_stale_executing": false
+    }
+  },
+  "error": ""
+}

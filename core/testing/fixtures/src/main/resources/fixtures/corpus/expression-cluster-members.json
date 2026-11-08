@@ -1,0 +1,28 @@
+{
+  "success": true,
+  "cluster": {
+    "embedding_profile_marker": "profile-1",
+    "cluster_id": 2,
+    "size": 2,
+    "members": []
+  },
+  "data": [
+    {
+      "id": 11,
+      "situation": "占位情景一",
+      "style": "占位风格一",
+      "count": 3,
+      "chat_id": "chat-1",
+      "chat_name": "占位聊天流",
+      "checked": true,
+      "modified_by": "user"
+    },
+    {
+      "id": 13,
+      "situation": "占位情景三",
+      "style": "占位风格三",
+      "count": 1,
+      "checked": false
+    }
+  ]
+}

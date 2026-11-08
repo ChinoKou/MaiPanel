@@ -1,0 +1,39 @@
+{
+  "success": true,
+  "index_exists": true,
+  "index_path": "data/vectors/expression-index.json",
+  "generated_at": "2026-11-08T10:00:00",
+  "updated_at": "2026-11-08T10:30:00.123456",
+  "embedding_model": "占位模型",
+  "embedding_dimension": null,
+  "sample_count": 3,
+  "clusters": [
+    {
+      "embedding_profile_marker": "profile-1",
+      "cluster_id": 2,
+      "size": 2,
+      "members": [
+        {
+          "id": 11,
+          "situation": "占位情景一",
+          "style": "占位风格一",
+          "count": 3,
+          "chat_id": "chat-1",
+          "chat_name": "占位聊天流",
+          "checked": true,
+          "modified_by": "ai"
+        },
+        {
+          "id": 13,
+          "situation": "占位情景三",
+          "style": "占位风格三",
+          "count": 1,
+          "chat_id": null,
+          "chat_name": null,
+          "checked": false,
+          "modified_by": null
+        }
+      ]
+    }
+  ]
+}

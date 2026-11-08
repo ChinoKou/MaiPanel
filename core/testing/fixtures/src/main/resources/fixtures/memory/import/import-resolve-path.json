@@ -1,0 +1,8 @@
+{
+  "alias": "raw",
+  "relative_path": "sample/sub",
+  "resolved_path": "/srv/maibot/data/imports/raw/sample/sub",
+  "exists": true,
+  "is_file": false,
+  "is_dir": true
+}

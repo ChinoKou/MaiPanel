@@ -1,0 +1,36 @@
+{
+  "success": true,
+  "operation": {
+    "operation_id": "del_ab12cd34",
+    "mode": "relation",
+    "selector": {
+      "hashes": [
+        "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+      ]
+    },
+    "reason": "清理过期关系",
+    "requested_by": "webui",
+    "status": "restored",
+    "created_at": 1762407000.0,
+    "restored_at": 1762408000.0,
+    "summary": {
+      "counts": { "relations": 1 },
+      "sources": [],
+      "state": "restored"
+    },
+    "items": [
+      {
+        "item_type": "relation",
+        "item_hash": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "item_key": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "payload": {
+          "subject": "张老师",
+          "predicate": "喜欢",
+          "object": "唱歌",
+          "confidence": 0.92
+        },
+        "created_at": 1762407000.0
+      }
+    ]
+  }
+}

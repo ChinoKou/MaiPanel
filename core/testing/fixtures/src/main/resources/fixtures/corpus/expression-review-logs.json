@@ -1,0 +1,37 @@
+{
+  "success": true,
+  "total": 2,
+  "data": [
+    {
+      "id": "review-log-1",
+      "created_at": 1700000000.0,
+      "expression_id": 11,
+      "session_id": "chat-1",
+      "chat_name": "占位聊天流",
+      "passed": true,
+      "reason": "占位判定理由一",
+      "situation": "占位情景一",
+      "style": "占位风格一",
+      "source": "ai",
+      "error": null,
+      "rescued": false,
+      "rescued_expression_id": null,
+      "rescued_at": null
+    },
+    {
+      "id": "review-log-2",
+      "created_at": 1700000100.5,
+      "expression_id": null,
+      "session_id": "",
+      "passed": false,
+      "reason": "占位判定理由二",
+      "situation": "占位情景二",
+      "style": "占位风格二",
+      "source": "ai",
+      "error": "占位审核错误",
+      "rescued": true,
+      "rescued_expression_id": 12,
+      "rescued_at": 1700000200.0
+    }
+  ]
+}

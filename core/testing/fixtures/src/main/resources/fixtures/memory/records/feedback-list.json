@@ -1,0 +1,50 @@
+{
+  "success": true,
+  "items": [
+    {
+      "task_id": 101,
+      "query_tool_id": "query-sample-0001",
+      "session_id": "sample-session-1",
+      "query_text": "示例查询文本",
+      "query_timestamp": 1762000000,
+      "task_status": "applied",
+      "decision": "apply",
+      "decision_confidence": 0.81,
+      "feedback_message_count": 2,
+      "rollback_status": "none",
+      "affected_counts": {
+        "relations": 2,
+        "stale_paragraphs": 1,
+        "episode_sources": 1,
+        "profile_person_ids": 1,
+        "correction_paragraphs": 1,
+        "corrected_relations": 1
+      },
+      "created_at": 1762000000,
+      "updated_at": 1762003600
+    },
+    {
+      "task_id": 102,
+      "query_tool_id": "query-sample-0002",
+      "session_id": "sample-session-2",
+      "query_text": "示例查询文本二",
+      "query_timestamp": 1762010000,
+      "task_status": "pending",
+      "decision": "",
+      "decision_confidence": 0.0,
+      "feedback_message_count": 0,
+      "rollback_status": "rolled_back",
+      "affected_counts": {
+        "relations": 0,
+        "stale_paragraphs": 0,
+        "episode_sources": 0,
+        "profile_person_ids": 0,
+        "correction_paragraphs": 0,
+        "corrected_relations": 0
+      },
+      "created_at": 1762010000,
+      "updated_at": 1762010000
+    }
+  ],
+  "count": 2
+}

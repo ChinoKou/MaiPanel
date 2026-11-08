@@ -1,0 +1,62 @@
+{
+  "success": true,
+  "plugin_id": "plugin-placeholder",
+  "global_defaults": {
+    "group": "block",
+    "private": "allow"
+  },
+  "policy": {
+    "group": {
+      "default_action": "inherit",
+      "allow_ids": ["group-placeholder-1"],
+      "deny_ids": []
+    },
+    "private": {
+      "default_action": "block",
+      "allow_ids": [],
+      "deny_ids": ["user-placeholder-9"]
+    },
+    "active_group": "group-default",
+    "policy_groups": [
+      {
+        "id": "group-default",
+        "name": "占位分组",
+        "group": {
+          "default_action": "inherit",
+          "allow_ids": ["group-placeholder-1"],
+          "deny_ids": []
+        },
+        "private": {
+          "default_action": "block",
+          "allow_ids": [],
+          "deny_ids": ["user-placeholder-9"]
+        }
+      }
+    ]
+  },
+  "active_identity": {
+    "adapter_id": "adapter-placeholder-1",
+    "plugin_id": "plugin-placeholder",
+    "gateway_name": "gateway-placeholder",
+    "platform": "qq",
+    "account_id": "account-placeholder",
+    "scope": "scope-placeholder"
+  },
+  "has_entry": true,
+  "account_entries": [
+    {
+      "adapter_id": "adapter-placeholder-1",
+      "account_id": "account-placeholder",
+      "platform": "qq",
+      "gateway_name": "gateway-placeholder",
+      "scope": "scope-placeholder",
+      "rules": {
+        "group": {
+          "default_action": "inherit",
+          "allow_ids": ["group-placeholder-1"],
+          "deny_ids": []
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "success": true,
+  "message": "预热完成：生成 3 个，跳过 1 个已缓存，失败 0 个",
+  "generated_count": 3,
+  "skipped_count": 1,
+  "failed_count": 0
+}

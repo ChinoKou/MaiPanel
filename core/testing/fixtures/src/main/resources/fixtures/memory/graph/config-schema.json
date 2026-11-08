@@ -1,0 +1,35 @@
+{
+  "success": true,
+  "schema": {
+    "plugin_id": "a_memorix",
+    "plugin_info": {
+      "name": "A_Memorix",
+      "version": "1.3.19",
+      "description": "长期记忆系统",
+      "author": "MaiBot"
+    },
+    "sections": {
+      "plugin": {
+        "className": "PluginConfig",
+        "fields": [
+          { "name": "enabled", "type": "bool", "label": "启用" }
+        ]
+      },
+      "retrieval": {
+        "className": "RetrievalConfig",
+        "fields": [
+          { "name": "mode", "type": "str", "label": "检索模式" },
+          { "name": "top_k", "type": "int", "label": "返回条数", "minValue": 1, "maxValue": 50 }
+        ]
+      }
+    },
+    "layout": {
+      "type": "auto",
+      "tabs": [
+        { "id": "basic", "label": "基础", "sections": ["plugin"] },
+        { "id": "retrieval", "label": "检索", "sections": ["retrieval"] }
+      ]
+    }
+  },
+  "path": "config/bot_config.toml"
+}

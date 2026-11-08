@@ -1,0 +1,8 @@
+{
+  "success": true,
+  "cache_dir": "/srv/maibot/data/emoji_thumbnails",
+  "total_count": 9,
+  "total_size_mb": 0.42,
+  "emoji_count": 12,
+  "coverage_percent": 75.0
+}

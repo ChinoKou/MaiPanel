@@ -1,0 +1,10 @@
+{
+  "success": true,
+  "override": {
+    "person_id": "person-sample-1",
+    "override_text": "示例手工覆盖文本",
+    "updated_by": "sample-user",
+    "source": "webui",
+    "updated_at": 1762007200
+  }
+}

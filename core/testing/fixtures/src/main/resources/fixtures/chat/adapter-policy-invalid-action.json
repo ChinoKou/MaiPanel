@@ -1,0 +1,9 @@
+{
+  "detail": [
+    {
+      "loc": ["body", "group", "default_action"],
+      "msg": "Input should be 'inherit', 'allow' or 'block'",
+      "type": "enum"
+    }
+  ]
+}

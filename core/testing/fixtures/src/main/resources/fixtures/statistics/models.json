@@ -1,0 +1,26 @@
+[
+  {
+    "model_name": "deepseek-chat",
+    "request_count": 900,
+    "total_cost": 8.1,
+    "total_tokens": 700000,
+    "input_tokens": 460000,
+    "output_tokens": 240000,
+    "cache_hit_tokens": 150000,
+    "cache_miss_tokens": 550000,
+    "cache_hit_rate": 0.2143,
+    "avg_response_time": 1.1
+  },
+  {
+    "model_name": "unknown",
+    "request_count": 0,
+    "total_cost": 0.0,
+    "total_tokens": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cache_hit_tokens": 0,
+    "cache_miss_tokens": 0,
+    "cache_hit_rate": null,
+    "avg_response_time": 0.0
+  }
+]

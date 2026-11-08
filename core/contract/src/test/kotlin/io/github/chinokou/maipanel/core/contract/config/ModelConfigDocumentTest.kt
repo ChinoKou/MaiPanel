@@ -115,6 +115,61 @@ class ModelConfigDocumentTest {
         assertTrue(dto.config["bot"]?.jsonObject?.get("nickname") is JsonPrimitive)
     }
 
+    @Test
+    fun innerVersionReadsModelConfigVersion() {
+        val document: ModelConfigDocument = modelDocumentOfFixture()
+
+        assertEquals("1.3.19", document.innerVersion())
+        assertNull(decodeProviders("""{"models": []}""").innerVersion(), "没有 inner 节时版本为 null")
+        assertNull(decodeProviders("""{"inner": {"version": 3}}""").innerVersion(), "版本不是字符串时为 null")
+        assertNull(decodeProviders("""{"inner": "1.3.19"}""").innerVersion(), "inner 不是对象时为 null")
+    }
+
+    @Test
+    fun webSectionAndTaskAssignmentsAreExposed() {
+        val document: ModelConfigDocument = modelDocumentOfFixture()
+
+        assertEquals(setOf("search"), document.webSection()?.keys)
+        assertEquals(setOf("planner", "replyer", "embedding", "utils", "a_memorix"), document.taskAssignments()?.keys)
+        assertNull(decodeProviders("""{"models": []}""").webSection())
+        assertNull(decodeProviders("""{"web": []}""").webSection(), "web 不是对象时为 null")
+    }
+
+    @Test
+    fun modelEntriesKeepOrderAndIgnoreNonObjects() {
+        val document: ModelConfigDocument = modelDocumentOfFixture()
+
+        assertEquals(
+            listOf("deepseek-chat", "deepseek-reasoner", "text-embedding-3-small"),
+            document.modelEntries().map { entry -> entry["model_identifier"]?.jsonPrimitive?.content },
+        )
+        val mixed: ModelConfigDocument =
+            decodeProviders("""{"models": ["deepseek-chat", {"model_identifier": "local-llm"}, 3]}""")
+        assertEquals(1, mixed.modelEntries().size, "数组中非对象的项被忽略")
+        assertEquals(
+            "local-llm",
+            mixed
+                .modelEntries()
+                .single()["model_identifier"]
+                ?.jsonPrimitive
+                ?.content,
+        )
+        assertTrue(decodeProviders("""{"models": {}}""").modelEntries().isEmpty(), "models 不是数组时为空列表")
+    }
+
+    @Test
+    fun providerNamesKeepConfigurationOrder() {
+        val document: ModelConfigDocument =
+            decodeProviders(
+                """{"api_providers": [{"name": "DeepSeek", "base_url": "https://api.deepseek.com"},
+                {"name": "本地推理", "base_url": "http://127.0.0.1:11434/v1"}]}""",
+            )
+
+        assertEquals(listOf("DeepSeek", "本地推理"), document.providerNames())
+    }
+
+    private fun modelDocumentOfFixture(): ModelConfigDocument = decodeProviders(fixtureConfig.toString())
+
     private fun decodeProviders(text: String): ModelConfigDocument = ContractJson.decodeFromString(ModelConfigDocument.serializer(), text)
 
     private fun encodedProvider(provider: ApiProviderEntry): JsonObject {

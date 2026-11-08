@@ -1,0 +1,30 @@
+{
+  "success": true,
+  "items": [
+    {
+      "source": "chat_summary:sample-session-1",
+      "count": 12,
+      "last_updated": 1762003600,
+      "episode_rebuild_blocked": false,
+      "paragraph_count": 12,
+      "source_kind": "chat_summary",
+      "chat_id": "sample-session-1",
+      "chat_name": "示例聊天流",
+      "person_id": "",
+      "person_name": ""
+    },
+    {
+      "source": "person_fact:person-sample-1",
+      "count": 3,
+      "last_updated": null,
+      "episode_rebuild_blocked": true,
+      "paragraph_count": 3,
+      "source_kind": "person_fact",
+      "chat_id": "",
+      "chat_name": "",
+      "person_id": "person-sample-1",
+      "person_name": "示例人物甲"
+    }
+  ],
+  "count": 2
+}

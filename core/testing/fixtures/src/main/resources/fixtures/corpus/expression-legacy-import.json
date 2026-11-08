@@ -1,0 +1,8 @@
+{
+  "success": true,
+  "message": "旧版导入完成：成功 3 个，跳过 1 个，失败 1 个，未导入分组 1 个",
+  "imported_count": 3,
+  "skipped_count": 1,
+  "failed_count": 1,
+  "ignored_group_count": 1
+}

@@ -1,0 +1,42 @@
+{
+  "success": true,
+  "total": 2,
+  "page": 1,
+  "page_size": 20,
+  "data": [
+    {
+      "id": 31,
+      "content": "占位词一",
+      "meaning": "占位含义一",
+      "session_id": "chat-1",
+      "session_ids": ["chat-1", "chat-2"],
+      "chat_name": "占位聊天流",
+      "chat_names": ["占位聊天流", "占位聊天流二"],
+      "count": 4,
+      "is_jargon": true,
+      "is_legacy_empty_meaning": false,
+      "is_complete": true,
+      "is_global": false,
+      "created_by": "AI",
+      "created_timestamp": "2026-11-08 10:00:00.123456",
+      "updated_timestamp": "2026-11-08 11:00:00.000000"
+    },
+    {
+      "id": 32,
+      "content": "占位词二",
+      "meaning": null,
+      "session_id": "",
+      "session_ids": [],
+      "chat_name": null,
+      "chat_names": [],
+      "count": 0,
+      "is_jargon": false,
+      "is_legacy_empty_meaning": true,
+      "is_complete": false,
+      "is_global": true,
+      "created_by": "MANUAL",
+      "created_timestamp": "",
+      "updated_timestamp": ""
+    }
+  ]
+}

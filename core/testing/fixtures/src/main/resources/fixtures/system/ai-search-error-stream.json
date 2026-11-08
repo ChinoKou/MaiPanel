@@ -1,0 +1,2 @@
+{"type":"progress","stage":"failed","status":"failed","round":1,"tool":"","query":"如何配置模型","targets":[],"titles":[],"count":null,"error":"模型调用失败"}
+{"type":"error","message":"模型输出解析失败","status":502}

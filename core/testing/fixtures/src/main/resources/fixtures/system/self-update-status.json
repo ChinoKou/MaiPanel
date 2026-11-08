@@ -1,0 +1,45 @@
+{
+  "supported": true,
+  "deployment_type": "git",
+  "repository_url": "https://github.com/MaiM-with-u/MaiBot",
+  "current_version": "1.3.18",
+  "current_commit": "0123456789abcdef0123456789abcdef01234567",
+  "branch": "main",
+  "checked_at": 1762570000.0,
+  "latest_version": "1.3.19",
+  "latest_commit": "89abcdef0123456789abcdef0123456789abcdef",
+  "behind": 2,
+  "ahead": 1,
+  "update_available": true,
+  "can_apply": false,
+  "blockers": ["dirty_worktree", "diverged"],
+  "dirty_files": ["config/bot_config.toml"],
+  "dependencies_changed": true,
+  "dependency_tool": "uv",
+  "commits": [
+    {
+      "short_id": "89abcdef",
+      "summary": "feat: 统计报告新增任务维度",
+      "committed_at": "2026-11-01T09:30:00"
+    }
+  ],
+  "source_id": "github",
+  "source_name": "GitHub API",
+  "last_result": {
+    "success": true,
+    "started_at": 1762480000.0,
+    "finished_at": 1762480060.5,
+    "branch": "main",
+    "from_commit": "0123456789abcdef0123456789abcdef01234567",
+    "to_commit": "89abcdef0123456789abcdef0123456789abcdef",
+    "from_version": "1.3.18",
+    "to_version": "1.3.19",
+    "stage": "done",
+    "error_code": "",
+    "error": "",
+    "rolled_back": false,
+    "rollback_error": "",
+    "dependencies_synced": true,
+    "source_name": "GitHub API"
+  }
+}

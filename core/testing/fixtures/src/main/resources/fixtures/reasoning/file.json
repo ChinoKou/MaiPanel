@@ -1,0 +1,1 @@
+{"path":"planner/qq_group_100001/1762576800000.json","content":"{\"示例键\":\"日志原文\"}","size":2048,"modified_at":1762576810.5,"model_name":"example-model","duration_ms":1234.5,"prompt_tokens":300,"completion_tokens":120,"total_tokens":420,"message_avatars":{"m-1":{"message_id":"m-1","platform":"qq","user_id":"10001","display_name":"示例好友","avatar_url":"/api/webui/avatar/qq/10001"}}}

@@ -1,0 +1,6 @@
+{
+  "success": true,
+  "message": "清理完成：删除 2 个孤立缓存，保留 9 个有效缓存",
+  "cleaned_count": 2,
+  "kept_count": 9
+}

@@ -1,0 +1,15 @@
+{
+  "success": true,
+  "message": "表达方式创建成功",
+  "data": {
+    "id": 21,
+    "situation": "占位情景九",
+    "style": "占位风格九",
+    "last_active_time": 1700010000.0,
+    "chat_id": "chat-1",
+    "chat_name": "占位聊天流",
+    "create_date": 1700010000.0,
+    "checked": false,
+    "modified_by": null
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "success": true,
+  "preview": true,
+  "scanned_messages": 3,
+  "processed_messages": 0,
+  "failed_messages": 0,
+  "items": [
+    {
+      "record_id": 1001,
+      "message_id": "message-sample-0001",
+      "component_path": "content/image",
+      "chat_name": "示例聊天流甲",
+      "category": "ready"
+    },
+    {
+      "record_id": 1002,
+      "message_id": "",
+      "component_path": "",
+      "chat_name": "来源聊天流无法解析",
+      "category": "missing_chat",
+      "error": "无法解析聊天流"
+    }
+  ],
+  "counts": {
+    "ready": 1,
+    "missing_chat": 1
+  },
+  "upper_id": 1002,
+  "next_before_id": 1001
+}

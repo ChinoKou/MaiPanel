@@ -1,0 +1,4 @@
+{"type":"progress","stage":"start","status":"started","round":null,"tool":"","query":"如何配置模型","targets":[],"titles":[],"count":null,"error":""}
+{"type":"progress","stage":"planning","status":"completed","round":1,"tool":"","query":"","targets":["模型配置"],"titles":["模型配置"],"count":1,"error":""}
+{"type":"progress","stage":"finalizing","status":"started","round":2,"tool":"finalize_answer","query":"模型配置","targets":[],"titles":[],"count":null,"error":""}
+{"type":"result","response":{"cached":false,"model_name":"deepseek-chat","answer":"在设置页的模型分区填写供应商与模型标识。","suggestions":["如何测试模型连通性"],"sources":[{"title":"模型配置","url":"https://docs.example.com/config/model"}],"expanded_terms":["模型","供应商"],"results":[{"id":"model-config","reason":"与问题直接相关"}],"total_tokens":512,"grounding_error":"","used_local_config":false}}

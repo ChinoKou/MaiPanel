@@ -1,0 +1,32 @@
+{
+  "success": true,
+  "languages": [
+    "en-US",
+    "zh-CN"
+  ],
+  "files": {
+    "zh-CN": [
+      {
+        "name": "replyer.prompt",
+        "size": 96,
+        "modified_at": 1762502500.25,
+        "display_name": "回复生成",
+        "advanced": false,
+        "description": "生成回复时使用的主提示词。",
+        "customized": true,
+        "custom_version_count": 2,
+        "validation": {
+          "valid": false,
+          "missing_placeholders": [
+            "bot_name"
+          ],
+          "extra_placeholders": [
+            "extra"
+          ],
+          "message": "自定义 Prompt 参数必须与默认 Prompt 完全一致"
+        }
+      }
+    ],
+    "en-US": []
+  }
+}

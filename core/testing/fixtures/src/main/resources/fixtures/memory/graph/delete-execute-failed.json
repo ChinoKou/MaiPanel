@@ -1,0 +1,13 @@
+{
+  "success": false,
+  "mode": "relation",
+  "operation_id": "",
+  "counts": {
+    "entities": 0,
+    "relations": 0,
+    "paragraphs": 0,
+    "sources": 0
+  },
+  "deleted_count": 0,
+  "error": "未命中可删除内容"
+}

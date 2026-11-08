@@ -1,0 +1,30 @@
+{
+  "success": true,
+  "data": [
+    {
+      "id": 1,
+      "platform": "qq",
+      "account_id": "10001",
+      "disabled": false,
+      "first_seen_at": "2026-11-01T08:00:00",
+      "last_seen_at": "2026-11-08T12:00:00",
+      "disabled_at": null,
+      "last_source": "ready",
+      "last_adapter_id": "napcat",
+      "last_plugin_id": "sample_plugin",
+      "last_gateway_name": "本地网关",
+      "online": true
+    },
+    {
+      "id": 2,
+      "platform": "internal",
+      "account_id": "webui",
+      "disabled": true,
+      "first_seen_at": "2026-11-01T08:00:00",
+      "last_seen_at": "2026-11-07T20:00:00",
+      "disabled_at": "2026-11-07T20:05:00",
+      "last_source": "inbound",
+      "online": false
+    }
+  ]
+}

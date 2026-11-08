@@ -1,0 +1,7 @@
+{
+  "success": true,
+  "message": "导入完成：成功 1 个，跳过 1 个，失败 1 个",
+  "imported_count": 1,
+  "skipped_count": 1,
+  "failed_count": 1
+}

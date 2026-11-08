@@ -1,0 +1,22 @@
+{
+  "success": true,
+  "already_rolled_back": false,
+  "result": {
+    "task_id": 101,
+    "query_tool_id": "query-sample-0001",
+    "restored_relation_hashes": ["sample-relation-hash"],
+    "reverted_corrected_relation_hashes": ["sample-corrected-relation-hash"],
+    "deleted_correction_paragraph_hashes": ["sample-correction-paragraph-hash"],
+    "cleared_stale_mark_count": 1,
+    "episode_sources_queued": ["chat_summary:sample-session-1"],
+    "profile_person_ids_queued": ["person-sample-1"],
+    "warnings": []
+  },
+  "task": {
+    "task_id": 101,
+    "task_status": "applied",
+    "rollback_status": "rolled_back",
+    "rolled_back_at": 1762010000
+  },
+  "error": ""
+}

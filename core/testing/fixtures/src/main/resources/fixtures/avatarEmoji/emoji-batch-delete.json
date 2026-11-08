@@ -1,0 +1,9 @@
+{
+  "success": true,
+  "message": "成功删除 2 个表情包，1 个失败",
+  "deleted_count": 2,
+  "failed_count": 1,
+  "failed_ids": [
+    9999
+  ]
+}

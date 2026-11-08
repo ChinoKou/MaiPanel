@@ -1,0 +1,43 @@
+{
+  "success": true,
+  "items": [
+    {
+      "episode_id": "ep_20261106_001",
+      "source": "chat_summary:group_100",
+      "title": "周末晚餐聚会",
+      "summary": "这场晚餐聚会从傍晚六点持续到晚上九点。张老师带来自己做的红烧排骨，李四负责凉菜和汤。大家聊起小时候在南方小城过夏天的记忆：巷子口的冰棍、傍晚的蝉鸣、暴雨后积水里的倒影。王五提到自己最近开始学游泳，每周三次，风雨无阻；他说起初只能游二十五米，现在能连续游八百米，还计划明年参加一次公开水域的活动。中途小区短暂停电，大家点起蜡烛继续吃，反而觉得更有气氛。饭后一起收拾厨房，讨论了下次聚会的安排，初步定在下个月第一个周末，地点还是李四家。散场前张老师把剩下的排骨分装给大家带走，叮嘱李四记得把汤热透再喝。",
+      "paragraph_count": 5,
+      "event_time_start": 1700000000.0,
+      "event_time_end": 1762400000.0,
+      "participants": ["张老师", "李四", "王五"],
+      "keywords": ["聚会", "晚餐", "游泳"],
+      "evidence_ids": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      ],
+      "created_at": 1762401000.5,
+      "updated_at": 1762401200.75,
+      "lexical_score": 3.5,
+      "person_id": "person_zhang",
+      "person_name": "张老师"
+    },
+    {
+      "episode_id": "ep_20261107_002",
+      "source": "chat_summary:group_200",
+      "title": "早起跑步",
+      "summary": "李四连续跑步第十二天。",
+      "paragraph_count": 1,
+      "event_time_start": null,
+      "event_time_end": null,
+      "participants": [],
+      "keywords": [],
+      "evidence_ids": [],
+      "created_at": null,
+      "updated_at": null,
+      "lexical_score": 0.0,
+      "person_id": "",
+      "person_name": ""
+    }
+  ],
+  "count": 2
+}

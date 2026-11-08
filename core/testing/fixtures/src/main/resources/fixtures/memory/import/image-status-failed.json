@@ -1,0 +1,7 @@
+{
+  "success": false,
+  "enabled": false,
+  "disabled": true,
+  "reason": "a_memorix_disabled",
+  "error": "A_Memorix 未启用，请在长期记忆配置中开启后再使用。"
+}

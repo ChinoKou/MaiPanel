@@ -1,0 +1,49 @@
+{
+  "success": true,
+  "plan": {
+    "plan_id": "plan-sample-0002",
+    "status": "rolled_back",
+    "scope": "memory",
+    "request_text": "示例修改要求二",
+    "confidence": 0.93,
+    "created_at": 1761990000,
+    "updated_at": 1762000000,
+    "executed_at": 1761993600
+  },
+  "rollback": {
+    "success": true,
+    "stored_ids_deleted": ["sample-new-hash-0001"],
+    "new_relations_deactivated": ["sample-new-relation-hash"],
+    "restored_targets": [
+      {
+        "target_type": "paragraph",
+        "hash": "sample-hash-0001",
+        "cascade_from": ""
+      },
+      {
+        "target_type": "relation",
+        "hash": "sample-relation-hash",
+        "cascade_from": "sample-hash-0001"
+      }
+    ],
+    "restore_failures": [],
+    "stale_marks_deleted": [
+      {
+        "hash": "sample-hash-0002"
+      }
+    ],
+    "stale_marks_restored": [],
+    "stale_marks_skipped": [],
+    "restored_image_link_count": 1,
+    "items": [
+      {
+        "step": "restore_targets",
+        "success": true
+      }
+    ],
+    "requested_by": "sample-user",
+    "reason": "示例回退原因",
+    "profile_refresh_person_ids": ["person-sample-1"]
+  },
+  "error": ""
+}

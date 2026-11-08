@@ -1,0 +1,106 @@
+{
+  "success": true,
+  "messages": [
+    {
+      "id": "message-placeholder-1",
+      "type": "user",
+      "content": "占位历史消息一",
+      "timestamp": 1700000000.25,
+      "sender_name": "占位昵称",
+      "sender_id": "user-placeholder-1",
+      "is_bot": false,
+      "message_type": "text",
+      "segments": null
+    },
+    {
+      "id": "message-placeholder-2",
+      "type": "bot",
+      "content": "占位历史消息二",
+      "timestamp": 1700000100,
+      "sender_name": "占位机器人",
+      "sender_id": "bot",
+      "is_bot": true,
+      "message_type": "rich",
+      "segments": [
+        {
+          "type": "text",
+          "data": "占位富文本开头"
+        },
+        {
+          "type": "image",
+          "data": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+        },
+        {
+          "type": "emoji",
+          "data": "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw=="
+        },
+        {
+          "type": "voice",
+          "data": "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA="
+        },
+        {
+          "type": "file",
+          "data": {
+            "file_ref": "file-placeholder-1",
+            "busid": 120,
+            "name": "占位文件.txt",
+            "size": "12",
+            "mime_type": "text/plain"
+          }
+        },
+        {
+          "type": "at",
+          "data": {
+            "target_user_id": "user-placeholder-2",
+            "target_user_nickname": "占位昵称二",
+            "target_user_cardname": "占位群名片"
+          }
+        },
+        {
+          "type": "reply",
+          "data": {
+            "target_message_id": "message-placeholder-1",
+            "target_message_content": "占位历史消息一",
+            "target_message_sender_id": "user-placeholder-1",
+            "target_message_sender_nickname": "占位昵称",
+            "target_message_sender_cardname": ""
+          }
+        },
+        {
+          "type": "forward",
+          "data": [
+            {
+              "message_id": "message-forward-1",
+              "user_id": "user-placeholder-3",
+              "user_nickname": "占位昵称三",
+              "user_cardname": "",
+              "content": [
+                {
+                  "type": "text",
+                  "data": "占位转发内容"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "unknown",
+          "original_type": "markdown",
+          "data": "占位未知段"
+        }
+      ]
+    },
+    {
+      "id": "message-placeholder-3",
+      "type": "bot",
+      "content": "这是一条用于验证长消息解析的占位正文，不含任何真实聊天内容。这是一条用于验证长消息解析的占位正文，不含任何真实聊天内容。这是一条用于验证长消息解析的占位正文，不含任何真实聊天内容。这是一条用于验证长消息解析的占位正文，不含任何真实聊天内容。这是一条用于验证长消息解析的占位正文，不含任何真实聊天内容。这是一条用于验证长消息解析的占位正文，不含任何真实聊天内容。这是一条用于验证长消息解析的占位正文，不含任何真实聊天内容。这是一条用于验证长消息解析的占位正文，不含任何真实聊天内容。这是一条用于验证长消息解析的占位正文，不含任何真实聊天内容。这是一条用于验证长消息解析的占位正文，不含任何真实聊天内容。这是一条用于验证长消息解析的占位正文，不含任何真实聊天内容。这是一条用于验证长消息解析的占位正文，不含任何真实聊天内容。这是一条用于验证长消息解析的占位正文，不含任何真实聊天内容。这是一条用于验证长消息解析的占位正文，不含任何真实聊天内容。这是一条用于验证长消息解析的占位正文，不含任何真实聊天内容。这是一条用于验证长消息解析的占位正文，不含任何真实聊天内容。这是一条用于验证长消息解析的占位正文，不含任何真实聊天内容。这是一条用于验证长消息解析的占位正文，不含任何真实聊天内容。这是一条用于验证长消息解析的占位正文，不含任何真实聊天内容。这是一条用于验证长消息解析的占位正文，不含任何真实聊天内容。",
+      "timestamp": 1700000200.75,
+      "sender_name": "占位机器人",
+      "sender_id": "bot",
+      "is_bot": true,
+      "message_type": "text",
+      "segments": null
+    }
+  ],
+  "total": 3
+}

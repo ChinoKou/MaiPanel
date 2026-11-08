@@ -1,0 +1,56 @@
+{
+  "success": true,
+  "active_count": 120,
+  "inactive_count": 8,
+  "deleted_count": 2,
+  "pinned_count": 3,
+  "temp_protected_count": 1,
+  "config": {
+    "half_life_hours": 168.0,
+    "base_decay_interval_hours": 24.0,
+    "prune_threshold": 0.05,
+    "freeze_duration_hours": 72.0,
+    "access_reinforcement_cooldown_minutes": 30.0
+  },
+  "last_maintenance_at": 1762400000.0,
+  "items": [
+    {
+      "hash": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "subject": "张老师",
+      "predicate": "喜欢",
+      "object": "唱歌",
+      "state": "active",
+      "is_pinned": true,
+      "temp_protected": false,
+      "protected_until": 0.0,
+      "last_reinforced": 1762000000.0,
+      "last_access_reinforced_at": 1762100000.0,
+      "confidence": 0.92,
+      "retention_score": 0.87,
+      "retention_anchor_at": 1762000000.0,
+      "next_lifecycle_at": 1762600000.0,
+      "reinforcement_count": 3,
+      "inactive_reason": ""
+    },
+    {
+      "hash": "1111111111111111111111111111111111111111111111111111111111111111",
+      "subject": "李四",
+      "predicate": "认识",
+      "object": "张老师",
+      "state": "deleted",
+      "is_pinned": false,
+      "temp_protected": false,
+      "protected_until": null,
+      "last_reinforced": 1761000000.0,
+      "last_access_reinforced_at": null,
+      "confidence": 0.7,
+      "retention_strength": 0.3,
+      "retention_anchor_at": 1761000000.0,
+      "reinforcement_count": 0,
+      "inactive_reason": "manual_delete",
+      "deleted_at": 1762300000.0
+    }
+  ],
+  "count": 2,
+  "target": "张老师 喜欢 唱歌"
+}

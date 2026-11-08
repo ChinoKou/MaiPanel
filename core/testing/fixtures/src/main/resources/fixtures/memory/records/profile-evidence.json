@@ -1,0 +1,55 @@
+{
+  "success": true,
+  "person_id": "person-sample-1",
+  "person_name": "示例人物甲",
+  "profile_text": "示例画像全文甲",
+  "auto_profile_text": "示例自动画像文本",
+  "profile_version": 7,
+  "updated_at": 1762003600,
+  "expires_at": null,
+  "profile_source": "auto_snapshot",
+  "has_manual_override": false,
+  "manual_override_text": "",
+  "evidence": [
+    {
+      "evidence_key": "relation:sample-relation-hash",
+      "evidence_type": "relation",
+      "hash": "sample-relation-hash",
+      "content": "示例人物甲 示例关系 示例人物乙",
+      "source": "chat_summary:sample-session-1",
+      "source_type": "chat_summary",
+      "metadata": {
+        "confidence": 0.8
+      },
+      "score": 0.9,
+      "confidence": 0.8,
+      "correction_mode": "delete_relation",
+      "deletable": true,
+      "not_deletable_reason": "",
+      "raw": {
+        "hash": "sample-relation-hash"
+      }
+    },
+    {
+      "evidence_key": "paragraph:sample-hash-0001",
+      "evidence_type": "paragraph",
+      "hash": "sample-hash-0001",
+      "content": "示例证据段落内容",
+      "source": "chat_summary:sample-session-1",
+      "source_type": "chat_summary",
+      "metadata": {},
+      "score": null,
+      "confidence": null,
+      "correction_mode": "delete_paragraph",
+      "deletable": false,
+      "not_deletable_reason": "示例不可删除原因",
+      "raw": {}
+    }
+  ],
+  "evidence_count": 3,
+  "uncertain_fact_count": 0,
+  "raw_profile": {
+    "profile_version": 7,
+    "profile_text": "示例画像全文甲"
+  }
+}

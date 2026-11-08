@@ -1,0 +1,36 @@
+{
+  "success": true,
+  "operation": {
+    "operation_id": "v5_reinforce_ab12",
+    "action": "reinforce",
+    "target": "张老师 喜欢 唱歌",
+    "reason": "",
+    "updated_by": "webui",
+    "created_at": 1762404000.0,
+    "resolved_hashes": [
+      "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "1111111111111111111111111111111111111111111111111111111111111111"
+    ],
+    "result": { "count": 2 }
+  },
+  "detail": "reinforce 2 条关系",
+  "hashes": [
+    "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "1111111111111111111111111111111111111111111111111111111111111111"
+  ],
+  "count": 2,
+  "retention_scores": {
+    "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef": 0.87,
+    "1111111111111111111111111111111111111111111111111111111111111111": 0.62
+  },
+  "statuses": {
+    "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef": {
+      "is_pinned": true,
+      "protected_until": 0.0
+    },
+    "1111111111111111111111111111111111111111111111111111111111111111": {
+      "is_pinned": false,
+      "protected_until": 1762486800.0
+    }
+  }
+}

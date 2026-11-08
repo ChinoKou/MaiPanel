@@ -1,0 +1,6 @@
+{
+  "success": false,
+  "error": "连接超时：服务端在 30 秒内没有完成握手",
+  "protocol_version": "",
+  "tools": []
+}

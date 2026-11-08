@@ -1,0 +1,24 @@
+{
+  "success": true,
+  "data": [
+    {
+      "chat_id": "chat-1",
+      "chat_name": "占位聊天流",
+      "platform": "qq",
+      "account_id": "account-1",
+      "target_id": "group-1",
+      "is_group": true,
+      "is_legacy": false,
+      "is_other_account": false,
+      "use_expression": true,
+      "enable_learning": true,
+      "expression_count": 2
+    },
+    {
+      "chat_id": "chat-legacy",
+      "chat_name": "占位旧聊天流",
+      "is_legacy": true,
+      "expression_count": 0
+    }
+  ]
+}

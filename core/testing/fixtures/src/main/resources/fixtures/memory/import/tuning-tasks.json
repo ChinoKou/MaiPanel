@@ -1,0 +1,51 @@
+{
+  "success": true,
+  "items": [
+    {
+      "task_id": "tuning-task-sample-0001",
+      "status": "running",
+      "progress": 0.35,
+      "objective": "balanced",
+      "intensity": "standard",
+      "rounds_total": 20,
+      "rounds_done": 7,
+      "best_score": 0.62,
+      "recommended": false,
+      "validation_summary": {},
+      "error": "",
+      "query_set_stats": {
+        "sampled_relations": 48
+      },
+      "artifact_paths": {},
+      "created_at": 1762002000.5,
+      "started_at": 1762002001.5,
+      "finished_at": null,
+      "updated_at": 1762002100.5
+    },
+    {
+      "task_id": "tuning-task-sample-0002",
+      "status": "completed",
+      "progress": 1.0,
+      "objective": "precision_priority",
+      "intensity": "quick",
+      "rounds_total": 8,
+      "rounds_done": 8,
+      "best_score": 0.71,
+      "recommended": true,
+      "validation_summary": {
+        "holdout_passed": true
+      },
+      "error": "",
+      "query_set_stats": {},
+      "artifact_paths": {
+        "report_md": "imports/tuning/report.md",
+        "report_json": "imports/tuning/report.json"
+      },
+      "created_at": 1761990000.5,
+      "started_at": 1761990001.0,
+      "finished_at": 1761990600.0,
+      "updated_at": 1761990600.0
+    }
+  ],
+  "count": 2
+}

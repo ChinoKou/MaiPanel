@@ -1,0 +1,1 @@
+{"entries":[{"id":"20261108100000-1","timestamp":"2026-11-08 10:00:00","level":"INFO","module":"webui.chat","message":"连接已建立","moduleColor":"#7aa2f7","moduleBackgroundColor":"#1f2335","moduleBold":false},{"id":"20261108100001-2","timestamp":"2026-11-08 10:00:01","level":"ERROR","module":"core.network","message":"示例错误"}]}

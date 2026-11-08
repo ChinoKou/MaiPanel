@@ -1,0 +1,53 @@
+{
+  "success": true,
+  "session_id": "session-placeholder-group",
+  "deleted_total": 57,
+  "jargons": {
+    "deleted": 1,
+    "unlinked": 2,
+    "removed_refs": 3
+  },
+  "items": [
+    {
+      "key": "adapter_policy_overrides",
+      "label": "适配器显式放行规则",
+      "count": 1
+    },
+    {
+      "key": "jargons",
+      "label": "黑话",
+      "count": 1,
+      "unlinked": 2
+    },
+    {
+      "key": "messages",
+      "label": "消息",
+      "count": 42
+    },
+    {
+      "key": "expressions",
+      "label": "表达",
+      "count": 3
+    },
+    {
+      "key": "tool_records",
+      "label": "工具调用记录",
+      "count": 4
+    },
+    {
+      "key": "statistics_message_hourly",
+      "label": "消息统计",
+      "count": 5
+    },
+    {
+      "key": "high_frequency_terms",
+      "label": "高频词",
+      "count": 0
+    },
+    {
+      "key": "chat_sessions",
+      "label": "聊天流记录",
+      "count": 1
+    }
+  ]
+}

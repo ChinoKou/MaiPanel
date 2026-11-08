@@ -1,0 +1,7 @@
+{
+  "network_ok": false,
+  "api_key_valid": null,
+  "latency_ms": null,
+  "error": "连接失败: 无法解析该地址",
+  "http_status": null
+}

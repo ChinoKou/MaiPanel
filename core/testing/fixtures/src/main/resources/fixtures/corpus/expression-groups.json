@@ -1,0 +1,25 @@
+{
+  "success": true,
+  "data": [
+    {
+      "index": 0,
+      "name": "共享组 1",
+      "chat_ids": ["chat-1"],
+      "members": [
+        {
+          "chat_id": "chat-1",
+          "chat_name": "占位聊天流",
+          "expression_count": null
+        }
+      ],
+      "is_global": false
+    },
+    {
+      "index": 1,
+      "name": "共享组 2",
+      "chat_ids": ["chat-1", "chat-2"],
+      "members": [],
+      "is_global": true
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "success": true,
+  "operation": {
+    "operation_id": "v5_restore_ab12",
+    "action": "restore",
+    "target": "张老师 喜欢 唱歌",
+    "reason": "误删恢复",
+    "updated_by": "webui",
+    "created_at": 1762406000.0,
+    "resolved_hashes": [
+      "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    ],
+    "result": { "restored_count": 1 }
+  },
+  "operation_id": "restore_ab12cd34",
+  "status": "restored",
+  "restored_hashes": [
+    "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+  ],
+  "restored_count": 1,
+  "failures": [],
+  "cleanup": { "completed": 1, "failed": 0 },
+  "profile_refresh_person_ids": ["person_zhang"]
+}

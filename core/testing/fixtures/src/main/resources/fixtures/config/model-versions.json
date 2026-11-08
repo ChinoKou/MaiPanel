@@ -1,0 +1,27 @@
+{
+  "success": true,
+  "active_version": {
+    "id": "active",
+    "label": "默认配置",
+    "created_at": 1762500000,
+    "modified_at": 1762500100.5,
+    "size": 2048,
+    "active": true,
+    "inner_config_version": "1.3.19",
+    "valid": true,
+    "error": null
+  },
+  "versions": [
+    {
+      "id": "v20261108115900",
+      "label": "改前备份",
+      "created_at": 1762500000,
+      "modified_at": 1762500000,
+      "size": 1980,
+      "active": false,
+      "inner_config_version": null,
+      "valid": false,
+      "error": "配置数据验证失败: models 不能为空"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "candidates": [
+    {
+      "title": "占位候选标题一",
+      "description": "占位候选描述一",
+      "evidence": "占位候选依据一"
+    },
+    {
+      "title": "占位候选标题二",
+      "description": "占位候选描述二"
+    }
+  ]
+}

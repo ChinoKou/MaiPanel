@@ -1,0 +1,7 @@
+{
+  "network_ok": true,
+  "api_key_valid": true,
+  "latency_ms": 123.45,
+  "error": null,
+  "http_status": 200
+}

@@ -1,0 +1,50 @@
+{
+  "success": true,
+  "items": [
+    {
+      "installation_id": "kpi_00000000000000000000000000000001",
+      "package_id": "sample.package.alpha",
+      "version": "1.0.0",
+      "name": "示例知识包甲",
+      "content_level": "knowledge",
+      "content_digest": "0000000000000000000000000000000000000000000000000000000000000001",
+      "scope_type": "chat",
+      "scope_key": "sample-session-1",
+      "chat_id": "sample-session-1",
+      "status": "installed",
+      "installed_at": 1762000000.5,
+      "updated_at": 1762000100.5,
+      "paragraph_count": 120,
+      "images": {
+        "assets": 3,
+        "occurrences": 5,
+        "ready": 2,
+        "content_status": "ready",
+        "retrieval_status": "ready"
+      }
+    },
+    {
+      "installation_id": "kpi_00000000000000000000000000000002",
+      "package_id": "sample.package.beta",
+      "version": "0.2.0",
+      "name": "示例知识包乙",
+      "content_level": "full",
+      "content_digest": "0000000000000000000000000000000000000000000000000000000000000002",
+      "scope_type": "global",
+      "scope_key": "global",
+      "chat_id": null,
+      "status": "installing",
+      "installed_at": 1761990000.0,
+      "updated_at": 1761990005.0,
+      "paragraph_count": 0,
+      "images": {
+        "assets": 0,
+        "occurrences": 0,
+        "ready": 0,
+        "content_status": "pending",
+        "retrieval_status": "pending"
+      }
+    }
+  ],
+  "count": 2
+}

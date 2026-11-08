@@ -1,0 +1,64 @@
+{
+  "success": true,
+  "items": [
+    {
+      "asset_id": "asset-sample-0001",
+      "content_hash": "0000000000000000000000000000000000000000000000000000000000000011",
+      "storage_key": "0000000000000000000000000000000000000000000000000000000000000011",
+      "mime_type": "image/png",
+      "byte_size": 2048,
+      "width": 64,
+      "height": 64,
+      "status": "active",
+      "created_at": 1762000000.5,
+      "updated_at": 1762000100.5,
+      "occurrence_count": 2,
+      "latest_occurrence_at": 1762000100.5
+    },
+    {
+      "asset_id": "asset-sample-0002",
+      "content_hash": "0000000000000000000000000000000000000000000000000000000000000012",
+      "storage_key": "0000000000000000000000000000000000000000000000000000000000000012",
+      "mime_type": "image/webp",
+      "byte_size": 4096,
+      "width": 128,
+      "height": 128,
+      "status": "deleted",
+      "created_at": 1761990000.0,
+      "updated_at": 1761995000.0,
+      "occurrence_count": 0,
+      "latest_occurrence_at": null
+    }
+  ],
+  "status": "ready",
+  "message": "图片索引就绪",
+  "fingerprint": {
+    "provider": "sample-provider",
+    "model": "sample-image-model",
+    "dimension": 512
+  },
+  "dimension": 512,
+  "generation": 3,
+  "stats": {
+    "storage_bytes": 6144,
+    "asset_count": 2,
+    "occurrence_count": 2,
+    "observation_count": 1,
+    "link_count": 1,
+    "ready_vector_count": 1,
+    "pending_job_count": 0,
+    "failed_job_count": 0,
+    "pending_description_count": 0,
+    "failed_description_count": 0,
+    "pending_unbound_description_count": 0
+  },
+  "recovery": {
+    "removed_files": 0,
+    "issues": []
+  },
+  "index_progress": {
+    "total": 2,
+    "ready": 1,
+    "remaining": 1
+  }
+}

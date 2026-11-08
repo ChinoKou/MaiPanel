@@ -1,0 +1,7 @@
+{
+  "success": true,
+  "config": "[a_memorix]\nplugin = {\"enabled\" = true, \"data_dir\" = \"data/a_memorix\"}\n\n[a_memorix.retrieval]\nmode = \"hybrid\"\ntop_k = 8\n",
+  "exists": true,
+  "using_default": false,
+  "path": "config/bot_config.toml"
+}

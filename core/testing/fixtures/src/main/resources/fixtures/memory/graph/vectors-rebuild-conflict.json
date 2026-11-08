@@ -1,0 +1,5 @@
+{
+  "success": false,
+  "error": "vector_rebuild_running",
+  "detail": "已有向量重建任务正在运行"
+}

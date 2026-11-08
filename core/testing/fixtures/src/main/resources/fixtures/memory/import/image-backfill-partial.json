@@ -1,0 +1,30 @@
+{
+  "success": false,
+  "preview": false,
+  "scanned_messages": 2,
+  "processed_messages": 1,
+  "failed_messages": 1,
+  "items": [
+    {
+      "record_id": 1003,
+      "message_id": "message-sample-0004",
+      "component_path": "content/image",
+      "chat_name": "示例聊天流甲",
+      "category": "processed"
+    },
+    {
+      "record_id": 1004,
+      "message_id": "message-sample-0005",
+      "component_path": "content/image",
+      "chat_name": "示例聊天流甲",
+      "category": "write_failed",
+      "error": "示例失败原因：写入失败"
+    }
+  ],
+  "counts": {
+    "processed": 1,
+    "write_failed": 1
+  },
+  "upper_id": 1004,
+  "next_before_id": null
+}

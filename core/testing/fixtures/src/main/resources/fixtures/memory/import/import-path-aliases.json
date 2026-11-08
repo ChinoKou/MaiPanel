@@ -1,0 +1,9 @@
+{
+  "success": true,
+  "path_aliases": {
+    "raw": "/srv/maibot/data/imports/raw",
+    "lpmm": "/srv/maibot/data/imports/lpmm",
+    "maibot": "/srv/maibot/data/imports/maibot",
+    "converted": "/srv/maibot/data/imports/converted"
+  }
+}

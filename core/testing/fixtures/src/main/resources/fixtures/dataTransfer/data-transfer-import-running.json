@@ -1,0 +1,18 @@
+{
+  "job_id": "5c4d3e2f1a0b99887766554433221100",
+  "kind": "import",
+  "status": "running",
+  "progress": 42,
+  "message": "正在导入 config",
+  "total_files": 40,
+  "processed_files": 17,
+  "total_bytes": 1048576,
+  "processed_bytes": 440401,
+  "filename": null,
+  "download_url": null,
+  "manifest": null,
+  "error": null,
+  "completed_at": null,
+  "expires_at": null,
+  "archive_bytes": 0
+}

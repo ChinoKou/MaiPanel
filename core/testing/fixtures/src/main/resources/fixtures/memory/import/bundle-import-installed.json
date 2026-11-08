@@ -1,0 +1,40 @@
+{
+  "success": true,
+  "already_installed": false,
+  "installation_id": "kpi_00000000000000000000000000000003",
+  "package": {
+    "id": "sample.package.alpha",
+    "version": "1.0.0",
+    "name": "示例知识包甲",
+    "description": "示例描述",
+    "author": "示例作者"
+  },
+  "content_level": "full",
+  "mode": "restore",
+  "scope_type": "chat",
+  "chat_id": "sample-session-1",
+  "inserted": {
+    "paragraphs": 12,
+    "entities": 4
+  },
+  "mapped_paragraphs": 12,
+  "vectors": {
+    "bundle_compatible": true,
+    "imported": {
+      "paragraphs": 12,
+      "graph": 4
+    },
+    "generated": {},
+    "images_imported": 2
+  },
+  "graph": {
+    "nodes": 4
+  },
+  "images": {
+    "assets": 2,
+    "occurrences": 3,
+    "content_status": "ready",
+    "retrieval_status": "ready",
+    "retrieval_message": ""
+  }
+}

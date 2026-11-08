@@ -1,0 +1,32 @@
+{
+  "success": true,
+  "rolled_back_to": {
+    "retrieval": {
+      "top_k_paragraphs": 200,
+      "search": {
+        "smart_fallback": {
+          "enabled": false
+        }
+      },
+      "sparse": {
+        "mode": "auto"
+      },
+      "fusion": {
+        "method": "weighted_rrf"
+      },
+      "vector_pools": {
+        "mode": "dual"
+      }
+    },
+    "threshold": {
+      "min_threshold": 0.2,
+      "max_threshold": 0.9,
+      "percentile": 60,
+      "min_results": 5
+    }
+  },
+  "rolled_back_at": 1762005000.5,
+  "runtime_rebuilt": true,
+  "validation_passed": true,
+  "apply_error": ""
+}

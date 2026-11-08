@@ -1,0 +1,130 @@
+{
+  "success": true,
+  "detail": {
+    "session_id": "session-placeholder-group",
+    "display_name": "占位群聊",
+    "chat_type": "group",
+    "platform": "qq",
+    "target_id": "group-placeholder-1",
+    "group_id": "group-placeholder-1",
+    "user_id": null,
+    "expression": {
+      "use": true,
+      "learn": false,
+      "matched_rule": {
+        "platform": "qq",
+        "item_id": "group-placeholder-1",
+        "type": "group",
+        "use": true,
+        "learn": false,
+        "is_default": false,
+        "is_platform_default": false,
+        "is_wildcard": false
+      }
+    },
+    "jargon": {
+      "use": true,
+      "learn": true,
+      "matched_rule": null
+    },
+    "talk_frequency": {
+      "enabled": true,
+      "base_value": 0.2,
+      "base_value_label": "0.20（20.0%）",
+      "effective_value": 0.35,
+      "effective_value_label": "0.35（35.0%）",
+      "current_time": "09:30",
+      "matched_rules": [
+        {
+          "platform": "qq",
+          "item_id": "group-placeholder-1",
+          "type": "group",
+          "time": "08:00-12:00",
+          "value": 0.35,
+          "value_label": "0.35（35.0%）",
+          "target_priority": 5,
+          "time_priority": 2,
+          "time_active": true,
+          "is_effective": true,
+          "is_default_target": false
+        },
+        {
+          "platform": "",
+          "item_id": "",
+          "type": "group",
+          "time": "*",
+          "value": 0.2,
+          "value_label": "0.20（20.0%）",
+          "target_priority": 1,
+          "time_priority": 3,
+          "time_active": true,
+          "is_effective": false,
+          "is_default_target": true
+        }
+      ]
+    },
+    "private_reply": null,
+    "prompts": {
+      "base_prompt_type": "group",
+      "base_prompt_title": "群聊提示词",
+      "base_prompt": "占位基础提示词",
+      "chat_prompts": [
+        {
+          "index": 3,
+          "platform": "qq",
+          "item_id": "group-placeholder-1",
+          "rule_type": "group",
+          "prompt": "占位专属提示词"
+        }
+      ]
+    },
+    "adapters": [
+      {
+        "adapter_id": "adapter-placeholder-1",
+        "plugin_id": "plugin-placeholder",
+        "gateway_name": "gateway-placeholder",
+        "platform": "qq",
+        "account_id": "account-placeholder",
+        "scope": "scope-placeholder",
+        "protocol": "onebot",
+        "route_type": "",
+        "send_bound": true,
+        "receive_bound": true,
+        "routed": true,
+        "policy": {
+          "allowed": true,
+          "configured": true,
+          "chat_type": "group",
+          "target_id": "group-placeholder-1",
+          "list_type": "whitelist",
+          "source": "adapter",
+          "reason": "matched_whitelist",
+          "matched_ids": ["group-placeholder-1"]
+        }
+      },
+      {
+        "adapter_id": "adapter-placeholder-2",
+        "plugin_id": "plugin-placeholder",
+        "gateway_name": "gateway-placeholder-2",
+        "platform": "qq",
+        "account_id": null,
+        "scope": null,
+        "protocol": "",
+        "route_type": "",
+        "send_bound": false,
+        "receive_bound": false,
+        "routed": false,
+        "policy": {
+          "allowed": true,
+          "configured": false,
+          "chat_type": "group",
+          "target_id": "group-placeholder-1",
+          "list_type": "",
+          "source": "implicit_default",
+          "reason": "",
+          "matched_ids": []
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "success": true,
+  "operation": {
+    "operation_id": "v5_rename_ab12",
+    "action": "graph_rename_node",
+    "target": "张老师",
+    "reason": "",
+    "updated_by": "webui",
+    "created_at": 1762403000.0,
+    "resolved_hashes": [
+      "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    ],
+    "result": { "renamed": true }
+  },
+  "renamed": true,
+  "old_name": "张老师",
+  "new_name": "张老师（语文）",
+  "entity_hash": "6666666666666666666666666666666666666666666666666666666666666666",
+  "relation_hash_map": {
+    "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef":
+      "7777777777777777777777777777777777777777777777777777777777777777"
+  },
+  "projection": { "status": "not_required", "queued": 0 },
+  "vector_projection": {
+    "status": "failed",
+    "invalidation": { "invalidated": 1, "skipped": 0 },
+    "rebuild": { "error": "embedding service unavailable" }
+  }
+}

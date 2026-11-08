@@ -1,0 +1,23 @@
+{
+  "initialized": true,
+  "server_count": 1,
+  "tool_count": 2,
+  "servers": [
+    {
+      "name": "filesystem",
+      "transport": "stdio",
+      "connected": true,
+      "protocol_version": "2025-06-18",
+      "tool_count": 2,
+      "error": ""
+    },
+    {
+      "name": "remote-search",
+      "transport": "streamable_http",
+      "connected": false,
+      "protocol_version": "",
+      "tool_count": 0,
+      "error": "连接超时"
+    }
+  ]
+}

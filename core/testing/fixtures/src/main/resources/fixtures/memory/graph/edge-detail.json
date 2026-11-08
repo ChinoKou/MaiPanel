@@ -1,0 +1,104 @@
+{
+  "success": true,
+  "edge": {
+    "source": "张老师",
+    "target": "唱歌",
+    "weight": 1.0,
+    "relation_hashes": [
+      "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "1111111111111111111111111111111111111111111111111111111111111111"
+    ],
+    "predicates": ["喜欢", "常常"],
+    "relation_count": 2,
+    "evidence_count": 2,
+    "label": "喜欢 +2"
+  },
+  "relations": [
+    {
+      "hash": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "subject": "张老师",
+      "predicate": "喜欢",
+      "object": "唱歌",
+      "text": "张老师 喜欢 唱歌",
+      "confidence": 0.92,
+      "paragraph_count": 2,
+      "paragraph_hashes": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "source_paragraph": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "hash": "1111111111111111111111111111111111111111111111111111111111111111",
+      "subject": "张老师",
+      "predicate": "常常",
+      "object": "唱歌",
+      "text": "张老师 常常 唱歌",
+      "confidence": 0.61,
+      "paragraph_count": 1,
+      "paragraph_hashes": [
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      ],
+      "source_paragraph": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    }
+  ],
+  "paragraphs": [
+    {
+      "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "content": "周五下班后，张老师去了社区活动中心，和李四一起练了两个小时的合唱。她说自己从年轻时就喜欢唱歌，只是工作以后很少有机会登台。",
+      "preview": "周五下班后，张老师去了社区活动中心……",
+      "source": "chat_summary:group_100",
+      "created_at": 1762400000.5,
+      "updated_at": 1762400100.25,
+      "entity_count": 3,
+      "relation_count": 2,
+      "entities": ["张老师", "李四", "唱歌"],
+      "relations": ["张老师 喜欢 唱歌", "李四 认识 张老师"],
+      "is_stale": true,
+      "stale_relation_marks": [
+        {
+          "hash": "1111111111111111111111111111111111111111111111111111111111111111",
+          "reason": "relation_inactive"
+        }
+      ]
+    }
+  ],
+  "evidence_graph": {
+    "nodes": [
+      {
+        "id": "paragraph:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "type": "paragraph",
+        "content": "周五下班后，张老师去了社区活动中心……",
+        "metadata": { "source": "chat_summary:group_100" }
+      },
+      {
+        "id": "entity:张老师",
+        "type": "entity",
+        "content": "张老师",
+        "metadata": { "appearance_count": 4 }
+      },
+      {
+        "id": "relation:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "type": "relation",
+        "content": "张老师 喜欢 唱歌",
+        "metadata": {}
+      }
+    ],
+    "edges": [
+      {
+        "source": "paragraph:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "target": "entity:张老师",
+        "kind": "mentions",
+        "label": "提及",
+        "weight": 1.0
+      },
+      {
+        "source": "relation:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "target": "paragraph:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "kind": "supports",
+        "label": "支撑",
+        "weight": 2.0
+      }
+    ],
+    "focus_entities": ["张老师", "唱歌"]
+  }
+}

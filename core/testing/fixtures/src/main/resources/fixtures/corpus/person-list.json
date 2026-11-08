@@ -1,0 +1,32 @@
+{
+  "success": true,
+  "total": 2,
+  "page": 1,
+  "page_size": 20,
+  "data": [
+    {
+      "id": 7,
+      "is_known": true,
+      "person_id": "person-placeholder-1",
+      "person_name": "占位称呼一",
+      "name_reason": "占位理由",
+      "platform": "qq",
+      "user_id": "10001",
+      "nickname": "占位昵称一",
+      "group_nick_name": [
+        { "group_id": "group-1", "group_cardname": "占位群名片" }
+      ],
+      "memory_points": "占位记忆要点",
+      "know_times": 3,
+      "know_since": 1700000000.5,
+      "last_know": 1700003600.0
+    },
+    {
+      "id": 8,
+      "is_known": false,
+      "person_id": "person-placeholder-2",
+      "platform": "qq",
+      "user_id": "10002"
+    }
+  ]
+}

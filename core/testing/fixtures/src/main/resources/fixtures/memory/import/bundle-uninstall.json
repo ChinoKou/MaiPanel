@@ -1,0 +1,21 @@
+{
+  "success": true,
+  "installation_id": "kpi_00000000000000000000000000000001",
+  "removed_memories": true,
+  "removed": {
+    "paragraphs": 12,
+    "entities": 4
+  },
+  "retained_shared": {
+    "paragraphs": 2
+  },
+  "removed_vectors": {
+    "paragraphs": 12,
+    "graph": 4
+  },
+  "removed_images": 2,
+  "graph": {
+    "nodes": 4
+  },
+  "message": "记忆包已卸载"
+}

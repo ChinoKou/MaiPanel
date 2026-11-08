@@ -1,0 +1,16 @@
+{
+  "success": true,
+  "data": [
+    {
+      "chat_id": "chat-2",
+      "chat_name": "占位导入目标聊天流",
+      "platform": "qq",
+      "expression_count": null
+    },
+    {
+      "chat_id": "chat-3",
+      "chat_name": "占位旧格式聊天流",
+      "is_legacy": true
+    }
+  ]
+}

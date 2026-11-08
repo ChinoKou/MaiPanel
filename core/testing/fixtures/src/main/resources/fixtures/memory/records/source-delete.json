@@ -1,0 +1,28 @@
+{
+  "success": true,
+  "mode": "source",
+  "operation_id": "operation-sample-0001",
+  "counts": {
+    "entities": 2,
+    "relations": 3,
+    "paragraphs": 12,
+    "sources": 1,
+    "requested_sources": 1,
+    "matched_sources": 1
+  },
+  "sources": ["chat_summary:sample-session-1"],
+  "deleted_count": 12,
+  "deleted_source_count": 1,
+  "deleted_paragraph_count": 12,
+  "deleted_entity_count": 2,
+  "deleted_relation_count": 3,
+  "deleted_vector_count": 12,
+  "requested_source_count": 1,
+  "matched_source_count": 1,
+  "manifest_invalidation": {
+    "success": true,
+    "sources": ["chat_summary:sample-session-1"],
+    "error": ""
+  },
+  "error": ""
+}

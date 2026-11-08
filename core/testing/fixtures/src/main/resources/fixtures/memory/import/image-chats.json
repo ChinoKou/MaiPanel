@@ -1,0 +1,15 @@
+{
+  "success": true,
+  "items": [
+    {
+      "chat_id": "sample-session-1",
+      "chat_name": "示例聊天流甲",
+      "asset_count": 3
+    },
+    {
+      "chat_id": "sample-session-2",
+      "chat_name": "sample-session-2",
+      "asset_count": 1
+    }
+  ]
+}

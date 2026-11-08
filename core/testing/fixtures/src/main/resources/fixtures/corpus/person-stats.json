@@ -1,0 +1,9 @@
+{
+  "success": true,
+  "data": {
+    "total": 9,
+    "known": 4,
+    "unknown": 5,
+    "platforms": { "qq": 6, "telegram": 3 }
+  }
+}

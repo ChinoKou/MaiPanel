@@ -1,0 +1,17 @@
+{
+  "success": true,
+  "report": {
+    "ok": true,
+    "code": "ok",
+    "message": "embedding 自检通过",
+    "configured_dimension": 1024,
+    "requested_dimension": 1024,
+    "vector_store_dimension": 1024,
+    "detected_dimension": 1024,
+    "encoded_dimension": 1024,
+    "elapsed_ms": 321.5,
+    "sample_text": "自检样本文本",
+    "vector_pools": { "paragraph": "ok", "graph": "ok" },
+    "checked_at": 1762400000.0
+  }
+}

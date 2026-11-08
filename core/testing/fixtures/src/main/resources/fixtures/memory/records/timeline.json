@@ -1,0 +1,73 @@
+{
+  "success": true,
+  "chat": {
+    "chat_id": "sample-session-1",
+    "chat_name": "示例聊天流",
+    "platform": "qq",
+    "group_id": "sample-group-1",
+    "user_id": null,
+    "account_id": "sample-account-1",
+    "is_group": true
+  },
+  "range": {
+    "time_start": null,
+    "time_end": null,
+    "min_time": 1762000000,
+    "max_time": 1762003600
+  },
+  "items": [
+    {
+      "event_id": "event-sample-0001",
+      "event_type": "profile_updated",
+      "category": "profile",
+      "occurred_at": 1762003600,
+      "chat_id": "sample-session-1",
+      "chat_name": "示例聊天流",
+      "title": "示例画像更新",
+      "summary": "示例画像更新摘要",
+      "object_count": 1,
+      "key_id": "person-sample-1",
+      "source": "chat_summary:sample-session-1",
+      "attribution": "来源段落哈希",
+      "metadata": {
+        "profile_version": 7
+      },
+      "jump_target": {
+        "tab": "profiles",
+        "params": {
+          "person_id": "person-sample-1"
+        }
+      }
+    },
+    {
+      "event_id": "event-sample-0002",
+      "event_type": "relation_reinforced",
+      "category": "maintenance",
+      "occurred_at": 1762000000,
+      "chat_id": "sample-session-1",
+      "chat_name": "示例聊天流",
+      "title": "示例关系强化",
+      "summary": "",
+      "object_count": 2,
+      "key_id": "sample-relation-hash",
+      "source": "chat_stream:sample-session-1",
+      "attribution": "元数据命中",
+      "metadata": {
+        "reinforcement_kind": "repeat"
+      },
+      "jump_target": {
+        "tab": "maintenance",
+        "params": {}
+      }
+    }
+  ],
+  "summary": {
+    "total": 2,
+    "by_type": {
+      "profile": 1,
+      "profile_updated": 1,
+      "maintenance": 1,
+      "relation_reinforced": 1
+    }
+  }
+}

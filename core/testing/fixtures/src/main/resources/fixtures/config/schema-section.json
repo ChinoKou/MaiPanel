@@ -1,0 +1,118 @@
+{
+  "success": true,
+  "message": null,
+  "schema": {
+    "className": "DebugConfig",
+    "classDoc": "调试配置类",
+    "uiParent": "bot",
+    "uiLabel": "调试",
+    "uiUseSubTabs": true,
+    "uiSubLabel": "调试",
+    "uiRootSubLabel": "高级调试",
+    "uiAdvanced": true,
+    "uiOrder": 180,
+    "fields": [
+      {
+        "name": "replyer_retro_prompt",
+        "type": "boolean",
+        "label": {
+          "zh_CN": "复古回复提示词",
+          "en_US": "Retro reply prompt"
+        },
+        "description": "模型分配为复古回复模板时该项只读。",
+        "required": false,
+        "default": false,
+        "readOnly": true,
+        "x-widget": "switch"
+      },
+      {
+        "name": "log_level",
+        "type": "select",
+        "label": {
+          "zh_CN": "日志级别",
+          "en_US": "Log level"
+        },
+        "description": "日志输出的详细程度。",
+        "required": false,
+        "default": "info",
+        "options": [
+          "debug",
+          "info",
+          "warning",
+          "error"
+        ],
+        "x-option-labels": {
+          "debug": "调试",
+          "info": "信息",
+          "warning": "警告",
+          "error": "错误"
+        },
+        "x-option-descriptions": {
+          "debug": "输出最详细的调试信息"
+        },
+        "x-widget": "select"
+      },
+      {
+        "name": "sample_ratio",
+        "type": "number",
+        "label": {
+          "zh_CN": "采样比例",
+          "en_US": "Sample ratio"
+        },
+        "required": false,
+        "default": 0.5,
+        "minValue": 0,
+        "maxValue": 1,
+        "step": 0.05
+      },
+      {
+        "name": "retry_interval",
+        "type": "integer",
+        "label": {
+          "zh_CN": "重试间隔",
+          "en_US": "Retry interval"
+        },
+        "required": false,
+        "default": 5
+      },
+      {
+        "name": "ignored_tags",
+        "type": "array",
+        "label": {
+          "zh_CN": "忽略的标签",
+          "en_US": "Ignored tags"
+        },
+        "required": false,
+        "items": {
+          "type": "string"
+        }
+      },
+      {
+        "name": "extra_options",
+        "type": "object",
+        "label": {
+          "zh_CN": "附加选项",
+          "en_US": "Extra options"
+        },
+        "required": false
+      },
+      {
+        "name": "trace_mode",
+        "type": "trace-enum",
+        "label": {
+          "zh_CN": "追踪模式",
+          "en_US": "Trace mode"
+        },
+        "required": false,
+        "default": "off"
+      },
+      {
+        "name": "internal_flag",
+        "type": "boolean",
+        "required": false,
+        "hidden": true
+      }
+    ],
+    "nested": {}
+  }
+}
