@@ -37,8 +37,8 @@ private var sharedImageLoader: MaiImageLoader? = null
  * 取得进程内共享的图片加载器（docs/ARCHITECTURE.md §11.6 第 11 条）。
  *
  * 内联字节只需要 `coil-compose`，不引入网络构件。当前 Coil 版本的 `ImageLoader.Builder` 没有
- * `allowHardware`；API 26 及以上的默认位图配置是 `HARDWARE`，这里改为 `ARGB_8888`，Roborazzi 的
- * 软件画布才能绘制解码结果。生产代码不读 Coil 的单例加载器。
+ * `allowHardware`；API 26 及以上的默认位图配置是 `HARDWARE`，这里改为 `ARGB_8888`，读取像素的界面测试
+ * 才能绘制解码结果。生产代码不读 Coil 的单例加载器。
  */
 @Composable
 public fun rememberMaiImageLoader(): MaiImageLoader {

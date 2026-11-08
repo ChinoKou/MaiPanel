@@ -3,7 +3,7 @@ package io.github.chinokou.maipanel.feature.settings.ui.diagnostics
 /**
  * 性能基准页面的界面测试标记（docs/ARCHITECTURE.md §11.10）。
  *
- * 语义测试与截图测试按这些标记定位关键控件；标记不进入产品文案。
+ * 语义测试按这些标记定位关键控件；标记不进入产品文案。
  */
 internal object BenchmarkTestTags {
     /** 测试类型的选择栏。 */

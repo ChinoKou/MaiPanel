@@ -90,7 +90,7 @@ internal fun CompatibilityCard(
     CompatibilityCardContent(state = state, modifier = modifier)
 }
 
-/** 版本兼容卡片的内容；状态由调用方给出，便于预览与截图测试。 */
+/** 版本兼容卡片的内容；状态由调用方给出，便于预览。 */
 @Composable
 internal fun CompatibilityCardContent(
     state: CompatibilityCardState?,

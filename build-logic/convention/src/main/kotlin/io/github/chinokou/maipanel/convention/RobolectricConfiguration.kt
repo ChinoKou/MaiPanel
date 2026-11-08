@@ -29,7 +29,7 @@ abstract class GenerateRobolectricProperties : DefaultTask() {
     @get:Input
     abstract val sdk: Property<String>
 
-    /** Robolectric 图形模式；截图测试需要 `NATIVE`。 */
+    /** Robolectric 图形模式；读取像素的界面测试需要 `NATIVE`。 */
     @get:Input
     abstract val graphicsMode: Property<String>
 

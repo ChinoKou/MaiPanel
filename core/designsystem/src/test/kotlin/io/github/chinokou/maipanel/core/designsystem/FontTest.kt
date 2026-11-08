@@ -29,7 +29,7 @@ import kotlin.math.abs
 /**
  * 两款随包字体的加载与中英混排（docs/ARCHITECTURE.md §11.4）。
  *
- * 中文字符由系统字体回退；混排不崩溃，截图基线 `font-sample.png` 覆盖回退效果。
+ * 中文字符由系统字体回退；混排不崩溃。
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

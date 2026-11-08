@@ -50,7 +50,7 @@ import org.intellij.markdown.ast.ASTNode
  * 链接在组合函数体内读取 [LocalLinkOpener]，只有 `http` 与 `https` 交给它；其他 scheme 与相对链接
  * 直接以 [LinkResult.Unsupported] 调用 [onLinkResult]。结果不是 [LinkResult.Opened] 时交给调用方显示提示。
  *
- * 库类型只在本文件内出现（R10）。解析是异步的，测试与截图需要等待内容出现。
+ * 库类型只在本文件内出现（R10）。解析是异步的，测试需要等待内容出现。
  *
  * @param content Markdown 文本。
  * @param onLinkResult 链接未打开时的结果回调。

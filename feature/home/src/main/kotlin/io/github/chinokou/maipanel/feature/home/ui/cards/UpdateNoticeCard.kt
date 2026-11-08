@@ -73,7 +73,7 @@ internal fun UpdateNoticeCard(
     )
 }
 
-/** 更新提示卡片的内容；状态由调用方给出，便于预览与截图测试。 */
+/** 更新提示卡片的内容；状态由调用方给出，便于预览。 */
 @Composable
 internal fun UpdateNoticeCardContent(
     notice: ContentState<UpdateNotice>,

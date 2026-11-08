@@ -565,7 +565,7 @@ private fun SetupWizardModelsPreview() {
     }
 }
 
-/** 预览与截图测试使用的 Bot 步骤状态。 */
+/** 预览使用的 Bot 步骤状态。 */
 internal fun previewBotState(): SetupWizardUiState {
     val fields: List<FormField> =
         listOf(
@@ -589,7 +589,7 @@ internal fun previewBotState(): SetupWizardUiState {
     )
 }
 
-/** 预览与截图测试使用的 Bot 步骤字段错误状态。 */
+/** 预览使用的 Bot 步骤字段错误状态。 */
 internal fun previewBotErrorState(): SetupWizardUiState {
     val fields: List<FormField> =
         listOf(
@@ -607,7 +607,7 @@ internal fun previewBotErrorState(): SetupWizardUiState {
     )
 }
 
-/** 预览与截图测试使用的模型步骤状态。 */
+/** 预览使用的模型步骤状态。 */
 internal fun previewModelsState(): SetupWizardUiState =
     SetupWizardUiState(
         firstSetup = true,

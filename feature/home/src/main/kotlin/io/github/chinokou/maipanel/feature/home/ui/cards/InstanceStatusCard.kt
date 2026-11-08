@@ -130,7 +130,7 @@ internal fun InstanceStatusCard(
     )
 }
 
-/** 实例状态卡片的内容；状态由调用方给出，便于预览与截图测试。 */
+/** 实例状态卡片的内容；状态由调用方给出，便于预览。 */
 @Composable
 internal fun InstanceStatusCardContent(
     state: ContentState<InstanceStatus>,

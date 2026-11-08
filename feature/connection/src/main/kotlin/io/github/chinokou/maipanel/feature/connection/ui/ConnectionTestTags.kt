@@ -3,7 +3,7 @@ package io.github.chinokou.maipanel.feature.connection.ui
 /**
  * 界面测试使用的标记（docs/ARCHITECTURE.md §11.10）。
  *
- * 页面里的关键控件带一个稳定的标记，语义测试与截图测试按它定位；标记不进入产品文案。
+ * 页面里的关键控件带一个稳定的标记，语义测试按它定位；标记不进入产品文案。
  */
 internal object ConnectionTestTags {
     /** 登录页的提交按钮。 */
