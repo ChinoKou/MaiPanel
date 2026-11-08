@@ -1,12 +1,17 @@
 package io.github.chinokou.maipanel.shell
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeRight
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.chinokou.maipanel.core.designsystem.theme.MaiTheme
 import io.github.chinokou.maipanel.core.designsystem.theme.MaiThemeStyle
@@ -64,7 +69,7 @@ class AppMenuHostTest {
         openMenu()
 
         val drawer = composeRule.onNodeWithTag(DRAWER_TAG).getBoundsInRoot()
-        assertEquals("360dp 窗口取窗口宽度减 56dp", 304f, drawer.right.value, 1f)
+        assertEquals("360dp 窗口取窗口宽度的 3/4", 270f, drawer.right.value, 1f)
     }
 
     @Test
@@ -75,7 +80,7 @@ class AppMenuHostTest {
         openMenu()
 
         val drawer = composeRule.onNodeWithTag(DRAWER_TAG).getBoundsInRoot()
-        assertEquals(264f, drawer.right.value, 1f)
+        assertEquals(240f, drawer.right.value, 1f)
     }
 
     @Test
@@ -86,7 +91,7 @@ class AppMenuHostTest {
         openMenu()
 
         val drawer = composeRule.onNodeWithTag(DRAWER_TAG).getBoundsInRoot()
-        assertTrue("字号放大后仍保留外部区域：${drawer.right.value}", drawer.right.value <= 304f)
+        assertTrue("字号放大后仍保留外部区域：${drawer.right.value}", drawer.right.value <= 270f)
         composeRule.onNodeWithTag(drawerItem("about")).assertIsDisplayed()
     }
 
@@ -95,6 +100,29 @@ class AppMenuHostTest {
         render(menuEnabled = false)
 
         openMenu()
+
+        composeRule.onNodeWithTag(DRAWER_TAG).assertIsNotDisplayed()
+    }
+
+    @Test
+    fun swipeGestureDoesNotOpenTheDrawer() {
+        render()
+
+        composeRule.onRoot().performTouchInput { swipeRight() }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag(DRAWER_TAG).assertIsNotDisplayed()
+    }
+
+    @Test
+    fun tappingOutsideTheDrawerClosesIt() {
+        render()
+
+        openMenu()
+        composeRule.onRoot().performTouchInput {
+            click(Offset(x = width * 0.9f, y = height / 2f))
+        }
+        composeRule.waitForIdle()
 
         composeRule.onNodeWithTag(DRAWER_TAG).assertIsNotDisplayed()
     }

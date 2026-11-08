@@ -1,5 +1,6 @@
 package io.github.chinokou.maipanel.diagnostics
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,12 +32,14 @@ import io.github.chinokou.maipanel.core.designsystem.component.MaiCard
 import io.github.chinokou.maipanel.core.designsystem.component.MaiText
 import io.github.chinokou.maipanel.core.designsystem.theme.MaiTheme
 import io.github.chinokou.maipanel.core.designsystem.theme.MaiThemeStyle
+import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.navigation.Destination
 import io.github.chinokou.maipanel.core.navigation.LocalBottomSheetAppearance
 import io.github.chinokou.maipanel.core.navigation.LocalMaiNavigator
 import io.github.chinokou.maipanel.core.navigation.LocalNavigationMotionSettled
 import io.github.chinokou.maipanel.core.navigation.LocalNavigationWindowObserver
+import io.github.chinokou.maipanel.core.navigation.LocalSidePanelAppearance
 import io.github.chinokou.maipanel.core.navigation.MaiOverlays
 import io.github.chinokou.maipanel.core.navigation.NavigationWindowObserver
 import io.github.chinokou.maipanel.core.navigation.TopLevelNavigation
@@ -62,9 +65,9 @@ import io.github.chinokou.maipanel.core.ui.risk.LocalUnlockGate
 import io.github.chinokou.maipanel.platform.diagnostics.AndroidBenchmarkPlatform
 import io.github.chinokou.maipanel.shell.ShellNavItem
 import io.github.chinokou.maipanel.shell.ShellNavigationLayout
-import io.github.chinokou.maipanel.shell.maiScreenPopTransition
-import io.github.chinokou.maipanel.shell.maiScreenTransition
+import io.github.chinokou.maipanel.shell.instantSceneTransition
 import io.github.chinokou.maipanel.shell.shellBottomSheetAppearance
+import io.github.chinokou.maipanel.shell.shellSidePanelAppearance
 
 internal val LocalBenchmarkRunner: ProvidableCompositionLocal<BenchmarkRunner?> = staticCompositionLocalOf { null }
 
@@ -190,25 +193,23 @@ internal fun BenchmarkWorkloadHost(
     CompositionLocalProvider(
         LocalMaiNavigator provides navigation,
         LocalBottomSheetAppearance provides shellBottomSheetAppearance(themeStyle),
+        LocalSidePanelAppearance provides shellSidePanelAppearance(),
     ) {
         ShellNavigationLayout(
             navItems = navItems,
             modules = fixedModules,
-            mountedIds = fixedModules.map { module -> module.id }.toSet(),
             navigator = navigation,
             onOpenCatalog = { navigation.navigate(BenchmarkPage("catalog")) },
             modifier = Modifier.fillMaxSize(),
         ) { contentModifier ->
-            val enterTransition = maiScreenTransition<NavKey>(topLevels = topLevels)
-            val popTransition = maiScreenPopTransition<NavKey>(topLevels = topLevels)
+            val sceneTransition = instantSceneTransition<NavKey>()
             NavDisplay(
                 entries = entries,
                 onBack = { navigation.goBack() },
                 sceneStrategies = strategies,
-                transitionSpec = enterTransition,
-                popTransitionSpec = popTransition,
-                predictivePopTransitionSpec = { popTransition.invoke(this) },
-                modifier = contentModifier,
+                transitionSpec = sceneTransition,
+                popTransitionSpec = sceneTransition,
+                modifier = contentModifier.background(MaiColor.background),
             )
         }
     }

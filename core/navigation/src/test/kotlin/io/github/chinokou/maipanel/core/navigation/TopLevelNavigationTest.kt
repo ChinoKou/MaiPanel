@@ -50,6 +50,8 @@ class TopLevelNavigationTest {
                 entry<Catalog> { Text(text = "Catalog") }
                 entry<SettingsTop> { Text(text = "Settings") }
                 entry<Detail> { key -> Text(text = "Detail-${key.id}") }
+                entry<OverlaySheet> { Text(text = "Sheet") }
+                entry<OverlayDialog> { Text(text = "Dialog") }
             }
         NavDisplay(
             entries =
@@ -88,6 +90,32 @@ class TopLevelNavigationTest {
         composeRule.runOnIdle { assertTrue(navigation().goBack()) }
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Home").assertIsDisplayed()
+    }
+
+    @Test
+    fun selectRootReturnsToTheTopLevelEntry() {
+        setContent()
+
+        composeRule.runOnIdle { navigation().navigate(Detail("1")) }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Detail-1").assertIsDisplayed()
+
+        composeRule.runOnIdle { navigation().selectRoot(Home) }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Home").assertIsDisplayed()
+        assertEquals(Home, navigation().currentEntry)
+    }
+
+    @Test
+    fun selectRootOnAPagePressesItOntoTheCurrentTopLevel() {
+        setContent()
+
+        composeRule.runOnIdle { navigation().selectRoot(Detail("2")) }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Detail-2").assertIsDisplayed()
+        assertEquals(Detail("2"), navigation().currentEntry)
     }
 
     @Test
@@ -358,5 +386,67 @@ class TopLevelNavigationTest {
         composeRule.runOnIdle { navigation().select(Home) }
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Home").assertIsDisplayed()
+    }
+
+    @Test
+    fun repeatedOverlayNavigationKeepsOneEntry() {
+        setContent()
+
+        composeRule.runOnIdle {
+            navigation().navigate(OverlaySheet)
+            navigation().navigate(OverlaySheet)
+            navigation().navigate(OverlaySheet)
+        }
+        composeRule.waitForIdle()
+
+        composeRule.runOnIdle {
+            assertEquals(
+                "重复触发浮层只保留一条返回记录",
+                listOf<NavKey>(Home, OverlaySheet),
+                navigation().backStacks.getValue(Home).toList(),
+            )
+            assertTrue("浮层下方的顶层页面仍是根页面", navigation().isTopLevelRoot(Home))
+        }
+    }
+
+    @Test
+    fun overlayDoesNotTurnChildPageIntoRoot() {
+        setContent()
+
+        composeRule.runOnIdle {
+            navigation().navigate(Detail("1"))
+            navigation().navigate(OverlaySheet)
+        }
+        composeRule.waitForIdle()
+
+        composeRule.runOnIdle {
+            assertFalse("普通二级页面之上打开浮层，首页不是根页面", navigation().isTopLevelRoot(Home))
+        }
+    }
+
+    @Test
+    fun closingOverlayIgnoresReopenUntilSceneRemoval() {
+        setContent()
+
+        composeRule.runOnIdle { navigation().navigate(OverlaySheet) }
+        composeRule.waitForIdle()
+        composeRule.runOnIdle { assertTrue(navigation().goBack()) }
+        composeRule.waitForIdle()
+
+        composeRule.runOnIdle {
+            navigation().navigate(OverlaySheet)
+            assertEquals(
+                "浮层收起动画期间忽略重新打开",
+                listOf<NavKey>(Home),
+                navigation().backStacks.getValue(Home).toList(),
+            )
+            navigation().onOverlaySceneRemoved(OverlaySheet)
+            navigation().navigate(OverlaySheet)
+            assertEquals(
+                "收起完成后可以再次打开",
+                listOf<NavKey>(Home, OverlaySheet),
+                navigation().backStacks.getValue(Home).toList(),
+            )
+        }
     }
 }

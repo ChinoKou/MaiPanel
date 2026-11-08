@@ -1,17 +1,22 @@
 package io.github.chinokou.maipanel.shell
 
+import android.content.res.Configuration
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -31,7 +36,7 @@ import org.robolectric.annotation.Config
  *
  * 首页与底栏挂载的模块是顶层；顶层内的页面压进同一条 back stack，返回与 `popToStart` 都回到当前
  * 顶层的根页面。底栏用当前顶层表达选中，模块进入子页面后底栏仍然高亮；卸载当前顶层后回到首页。
- * "全部应用"页由 expanded 抽屉的末行打开，编辑小组件面板由首页入口打开并以浮层呈现。
+ * wide 宽度由常驻侧导航列出首页、全部模块与"全部应用"入口，编辑小组件面板由首页入口打开并以浮层呈现。
  */
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "zh-rCN-w360dp-h900dp-mdpi")
@@ -150,25 +155,81 @@ class MainShellTest {
 
     @Test
     @Config(qualifiers = "zh-rCN-w1280dp-h900dp-mdpi")
-    fun expandedDrawerMarksBothTheTopLevelAndGroupedEntry() {
+    fun wideSideNavigationMarksTheModuleOnce() {
         render()
 
-        composeRule.onAllNodesWithText(newsTitle()).onFirst().performClick()
+        composeRule.onNodeWithText(newsTitle()).performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("module-news").assertIsDisplayed()
 
-        composeRule.onAllNodes(hasText(newsTitle()) and isSelected()).assertCountEquals(2)
+        composeRule.onAllNodes(hasText(newsTitle()) and isSelected()).assertCountEquals(1)
     }
 
     @Test
     @Config(qualifiers = "zh-rCN-w1280dp-h900dp-mdpi")
-    fun expandedDrawerLastRowOpensTheAllAppsPage() {
+    fun wideSideNavigationLastRowOpensTheAllAppsPage() {
         render()
 
         composeRule.onNodeWithText(composeRule.activity.getString(R.string.shell_nav_all_apps)).performClick()
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText("catalog-page").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rCN-w1280dp-h900dp-mdpi")
+    fun wideSideNavigationKeepsOneSelectionAndReturnsToTheModuleRoot() {
+        render()
+
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.shell_nav_all_apps)).performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("catalog-page").assertIsDisplayed()
+        composeRule.onAllNodes(isSelected()).assertCountEquals(1)
+
+        composeRule.onNodeWithText(newsTitle()).performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("module-news").assertIsDisplayed()
+        composeRule.onAllNodes(isSelected()).assertCountEquals(1)
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rCN-w1280dp-h900dp-mdpi")
+    fun shrinkingTheWindowKeepsTheSameContent() {
+        var widthDp: Int by mutableStateOf(1280)
+        render(windowWidthDp = { widthDp })
+        composeRule.onNodeWithText("home-page").assertIsDisplayed()
+
+        widthDp = 360
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("home-page").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rCN-w360dp-h900dp-mdpi")
+    fun growingTheWindowKeepsTheSameContent() {
+        var widthDp: Int by mutableStateOf(360)
+        render(windowWidthDp = { widthDp })
+        composeRule.onNodeWithText("home-page").assertIsDisplayed()
+
+        widthDp = 1280
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("home-page").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rCN-w1280dp-h900dp-mdpi")
+    fun wideWindowsShowTheWidgetPanelOnTheRightSide() {
+        render()
+
+        composeRule.onNodeWithText("编辑小组件").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("cards-page").assertIsDisplayed()
+        val bounds = composeRule.onNodeWithText("cards-page").getBoundsInRoot()
+
+        assertTrue("宽窗口的面板贴在右侧", bounds.left.value >= 800f)
     }
 
     @Test
@@ -233,20 +294,37 @@ class MainShellTest {
         navModules: List<ModuleDescriptor> = testNavModules,
         navModulesProvider: () -> List<ModuleDescriptor> = { navModules },
         themeStyle: MaiThemeStyle = MaiThemeStyle.Original,
+        windowWidthDp: (() -> Int)? = null,
     ) {
         composeRule.setContent {
-            MaiTheme(style = themeStyle, darkTheme = false, dynamicColor = false) {
-                MainShell(
-                    profile = testProfile(),
-                    sessionId = "session-1",
-                    installers = setOf(probeInstaller()),
-                    modules = testModules,
-                    navModules = navModulesProvider(),
-                    unverified = unverified,
-                    appViewModel = appViewModel,
-                    dispatchers = DefaultAppDispatchers,
-                    themeStyle = themeStyle,
-                )
+            val shell: @Composable () -> Unit = {
+                MaiTheme(style = themeStyle, darkTheme = false, dynamicColor = false) {
+                    MainShell(
+                        profile = testProfile(),
+                        sessionId = "session-1",
+                        installers = setOf(probeInstaller()),
+                        modules = testModules,
+                        navModules = navModulesProvider(),
+                        unverified = unverified,
+                        appViewModel = appViewModel,
+                        dispatchers = DefaultAppDispatchers,
+                        themeStyle = themeStyle,
+                    )
+                }
+            }
+            if (windowWidthDp == null) {
+                shell()
+            } else {
+                val widthDp: Int = windowWidthDp()
+                val base: Configuration = LocalConfiguration.current
+                val configuration: Configuration =
+                    remember(base, widthDp) {
+                        Configuration(base).apply {
+                            screenWidthDp = widthDp
+                            smallestScreenWidthDp = widthDp
+                        }
+                    }
+                CompositionLocalProvider(LocalConfiguration provides configuration) { shell() }
             }
         }
         composeRule.waitForIdle()

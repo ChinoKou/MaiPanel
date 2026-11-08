@@ -72,11 +72,11 @@ import io.github.chinokou.maipanel.core.designsystem.token.MaiMotion
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
 import io.github.chinokou.maipanel.core.navigation.AppMenuController
-import io.github.chinokou.maipanel.core.navigation.Destination
 import io.github.chinokou.maipanel.core.navigation.EntryInstaller
 import io.github.chinokou.maipanel.core.navigation.LocalAppMenu
 import io.github.chinokou.maipanel.core.navigation.LocalAppMenuTriggerFocus
 import io.github.chinokou.maipanel.core.navigation.LocalMaiNavigator
+import io.github.chinokou.maipanel.core.navigation.LocalSidePanelAppearance
 import io.github.chinokou.maipanel.core.navigation.SimpleNavigation
 import io.github.chinokou.maipanel.core.navigation.connection.ConnectionDestination
 import io.github.chinokou.maipanel.core.navigation.decoratedEntries
@@ -188,6 +188,7 @@ private fun LoadedShell(
         CompositionLocalProvider(
             LocalUnlockGate provides unlockGate,
             LocalLinkOpener provides rememberLinkOpener(),
+            LocalSidePanelAppearance provides shellSidePanelAppearance(),
         ) {
             LockSecureWindow(lockEnabled = preferences.appLockEnabled) {
                 ConnectionMaintenanceHost(
@@ -431,17 +432,10 @@ private fun ConnectionContent(
                 val productionEntry: androidx.navigation3.runtime.NavEntry<NavKey> = production(key)
                 val sceneEntry: androidx.navigation3.runtime.NavEntry<NavKey> =
                     benchmarkEntry(key, productionEntry) { navigation.currentEntry }
-                val destination: Destination? = key as? Destination
-                val metadata: Map<String, Any> =
-                    if (destination == null) {
-                        sceneEntry.metadata
-                    } else {
-                        sceneEntry.metadata + (SCENE_DESTINATION_KEY to destination)
-                    }
                 androidx.navigation3.runtime.NavEntry(
                     key = key,
                     contentKey = sceneEntry.contentKey,
-                    metadata = metadata,
+                    metadata = sceneEntry.metadata,
                 ) { sceneEntry.Content() }
             }
             decorated
@@ -456,7 +450,6 @@ private fun ConnectionContent(
             viewModelScopeKey = scopeKey,
         )
     val sceneStrategies = rememberMaiSceneStrategies()
-    val topLevels: List<Destination> = listOf(ConnectionDestination.ConnectionGate)
     CompositionLocalProvider(LocalMaiNavigator provides navigation) {
         val appMenu: AppMenuController? = LocalAppMenu.current
         AppMenuHost(
@@ -484,16 +477,14 @@ private fun ConnectionContent(
                     null
                 }
             CompositionLocalProvider(LocalMaiTopBarLeading provides menuButton) {
-                val enterTransition = maiScreenTransition<NavKey>(topLevels = topLevels)
-                val popTransition = maiScreenPopTransition<NavKey>(topLevels = topLevels)
+                val sceneTransition = instantSceneTransition<NavKey>()
                 NavDisplay(
                     entries = entries,
                     onBack = { navigation.goBack() },
                     sceneStrategies = sceneStrategies,
-                    transitionSpec = enterTransition,
-                    popTransitionSpec = popTransition,
-                    predictivePopTransitionSpec = { popTransition.invoke(this) },
-                    modifier = Modifier.fillMaxSize(),
+                    transitionSpec = sceneTransition,
+                    popTransitionSpec = sceneTransition,
+                    modifier = Modifier.fillMaxSize().background(MaiColor.background),
                 )
             }
         }

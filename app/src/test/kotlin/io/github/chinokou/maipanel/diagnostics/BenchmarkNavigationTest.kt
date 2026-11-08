@@ -30,8 +30,7 @@ import io.github.chinokou.maipanel.core.navigation.settings.Settings
 import io.github.chinokou.maipanel.core.ui.diagnostics.BenchmarkActionRegistry
 import io.github.chinokou.maipanel.core.ui.diagnostics.BenchmarkScene
 import io.github.chinokou.maipanel.core.ui.diagnostics.LocalBenchmarkActions
-import io.github.chinokou.maipanel.shell.maiScreenPopTransition
-import io.github.chinokou.maipanel.shell.maiScreenTransition
+import io.github.chinokou.maipanel.shell.instantSceneTransition
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
@@ -78,8 +77,8 @@ class BenchmarkNavigationTest {
                     NavDisplay(
                         entries = keys.map(provider),
                         onBack = { keys.removeLast() },
-                        transitionSpec = maiScreenTransition(topLevels = listOf(Home)),
-                        popTransitionSpec = maiScreenPopTransition(topLevels = listOf(Home)),
+                        transitionSpec = instantSceneTransition(),
+                        popTransitionSpec = instantSceneTransition(),
                     )
                 }
             }

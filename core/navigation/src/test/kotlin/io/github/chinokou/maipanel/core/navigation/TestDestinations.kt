@@ -25,8 +25,8 @@ internal data class Detail(
 
 /** 对话框条目。 */
 @Serializable
-internal data object OverlayDialog : TestDestination
+internal data object OverlayDialog : TestDestination, OverlayDestination
 
 /** 底部面板条目。 */
 @Serializable
-internal data object OverlaySheet : TestDestination
+internal data object OverlaySheet : TestDestination, BottomSheetDestination

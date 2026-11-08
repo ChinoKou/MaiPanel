@@ -85,12 +85,17 @@ internal class ShellViewModel
          */
         val navModules: StateFlow<List<ModuleDescriptor>> =
             preferencesStore.preferences
-                .map { preferences -> resolveNavModules(moduleIds = preferences.navModuleIds, modules = modules) }
-                .catch { error -> handlePreferencesFailure(error) }
+                .map { preferences ->
+                    resolveNavModules(
+                        moduleIds = preferences.navModuleIds,
+                        modules = modules,
+                        customized = preferences.navModulesCustomized,
+                    )
+                }.catch { error -> handlePreferencesFailure(error) }
                 .stateIn(
                     scope = viewModelScope,
                     started = SharingStarted.Eagerly,
-                    initialValue = resolveNavModules(moduleIds = AppPreferences().navModuleIds, modules = modules),
+                    initialValue = resolveNavModules(moduleIds = emptyList(), modules = modules, customized = false),
                 )
 
         /** 会话状态。 */
@@ -177,7 +182,7 @@ internal class ShellViewModel
          */
         private fun handlePreferencesFailure(error: Throwable): Flow<List<ModuleDescriptor>> =
             if (error is IOException) {
-                flowOf(resolveNavModules(moduleIds = AppPreferences().navModuleIds, modules = modules))
+                flowOf(resolveNavModules(moduleIds = emptyList(), modules = modules, customized = false))
             } else {
                 throw error
             }

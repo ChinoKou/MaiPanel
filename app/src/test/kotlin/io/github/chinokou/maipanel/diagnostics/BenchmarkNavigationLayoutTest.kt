@@ -21,7 +21,6 @@ import io.github.chinokou.maipanel.shell.ShellNavItem
 import io.github.chinokou.maipanel.shell.ShellNavigationLayout
 import io.github.chinokou.maipanel.shell.moduleNews
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -35,36 +34,37 @@ class BenchmarkNavigationLayoutTest {
 
     @Test
     @Config(qualifiers = "zh-rCN-w360dp-h900dp-mdpi")
-    fun compactFixedDestinationsUseProductionBottomBarGeometry() {
+    fun compactFixedDestinationsLeaveTheContentFullWidth() {
         render()
         val bounds = contentBounds()
         assertEquals(0f, bounds.left, 1f)
         assertEquals(360f, bounds.width, 1f)
-        assertTrue(bounds.bottom < 900f)
-        composeRule.onAllNodesWithText("首页").assertCountEquals(1)
+        assertEquals(900f, bounds.height, 1f)
+        composeRule.onAllNodesWithText("首页").assertCountEquals(0)
         composeRule.onNodeWithText("全部应用").assertDoesNotExist()
     }
 
     @Test
     @Config(qualifiers = "zh-rCN-w700dp-h900dp-mdpi")
-    fun mediumFixedDestinationsUseProductionRailGeometry() {
+    fun mediumFixedDestinationsShowTheSideNavigation() {
         render()
         val bounds = contentBounds()
-        assertTrue(bounds.left > 0f && bounds.left < 200f)
+        assertEquals(192f, bounds.left, 1f)
         assertEquals(700f, bounds.right, 1f)
         assertEquals(900f, bounds.height, 1f)
         composeRule.onNodeWithText("首页").assertIsDisplayed()
-        composeRule.onNodeWithText("全部应用").assertDoesNotExist()
+        composeRule.onNodeWithText("全部应用").assertIsDisplayed()
     }
 
     @Test
     @Config(qualifiers = "zh-rCN-w1280dp-h900dp-mdpi")
-    fun expandedFixedDestinationsUseProductionDrawerAndGroupedEntries() {
+    fun expandedFixedDestinationsShowTheSideNavigation() {
         render()
         val bounds = contentBounds()
-        assertTrue(bounds.left >= 200f)
+        assertEquals(240f, bounds.left, 1f)
         assertEquals(1280f, bounds.right, 1f)
         assertEquals(900f, bounds.height, 1f)
+        composeRule.onNodeWithText("首页").assertIsDisplayed()
         composeRule.onNodeWithText("全部应用").assertIsDisplayed()
     }
 
@@ -81,7 +81,6 @@ class BenchmarkNavigationLayoutTest {
                             ShellNavItem(module.id, module.shortTitle, module.title, module.icon, module.entry),
                         ),
                     modules = listOf(module),
-                    mountedIds = setOf(module.id),
                     navigator = navigation,
                     onOpenCatalog = {},
                     modifier = Modifier.fillMaxSize(),

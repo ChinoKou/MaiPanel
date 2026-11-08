@@ -38,6 +38,9 @@ public class TopLevelNavigation
         internal val backStacks: Map<Destination, NavBackStack<NavKey>>,
         private val savedTopLevel: MutableState<Destination>,
     ) : MaiNavigator {
+        /** 正在收起动画中的底部面板；同一面板在收起完成前忽略新的打开请求。 */
+        private val closingOverlays: MutableSet<Destination> = mutableSetOf()
+
         /** 当前顶层目的地；保存值不在 [topLevels] 中时是 [start]。 */
         public val current: Destination
             get() = savedTopLevel.value.takeIf { saved -> topLevels.contains(saved) } ?: start
@@ -51,7 +54,14 @@ public class TopLevelNavigation
                 select(key)
                 return
             }
-            backStacks.getValue(current).add(key)
+            val backStack: NavBackStack<NavKey> = backStacks.getValue(current)
+            if (backStack.lastOrNull() == key) {
+                return
+            }
+            if (key is BottomSheetDestination && (key in backStack || key in closingOverlays)) {
+                return
+            }
+            backStack.add(key)
         }
 
         override fun select(topLevel: Destination) {
@@ -61,9 +71,31 @@ public class TopLevelNavigation
             savedTopLevel.value = topLevel
         }
 
+        /**
+         * 切换到 [destination] 并显示它的入口页面（docs/ARCHITECTURE.md §10.2）。
+         *
+         * 侧导航的每一行是一个位置：点击后先清掉这条返回记录上的其他页面，再切换过去，之前打开的页面
+         * 不再挡住入口。未挂载的目的地没有顶层返回记录，按普通页面压入当前顶层。
+         *
+         * @param destination 目标位置。
+         */
+        public fun selectRoot(destination: Destination) {
+            if (!topLevels.contains(destination)) {
+                navigate(destination)
+                return
+            }
+            val backStack: NavBackStack<NavKey> = backStacks.getValue(destination)
+            while (backStack.size > 1) {
+                markClosing(backStack.lastOrNull())
+                backStack.removeLastOrNull()
+            }
+            savedTopLevel.value = destination
+        }
+
         override fun goBack(): Boolean {
             val backStack: NavBackStack<NavKey> = backStacks.getValue(current)
             if (backStack.size > 1) {
+                markClosing(backStack.lastOrNull())
                 backStack.removeLastOrNull()
                 return true
             }
@@ -80,6 +112,7 @@ public class TopLevelNavigation
         override fun popToStart() {
             val backStack: NavBackStack<NavKey> = backStacks.getValue(current)
             while (backStack.size > 1) {
+                markClosing(backStack.lastOrNull())
                 backStack.removeLastOrNull()
             }
         }
@@ -87,12 +120,35 @@ public class TopLevelNavigation
         override fun isTopLevel(key: Destination): Boolean = topLevels.contains(key)
 
         /**
-         * [key] 是否是其顶层返回记录的根页面（记录里只有它自己）。
+         * [key] 是否是渲染中的顶层根页面。
          *
-         * 外壳用它在顶层根页面与普通二级页面之间选择展示包装：根页面为导航保留空间，二级页面占满区域
-         * （docs/ARCHITECTURE.md §10.2）。
+         * 浮层条目压在同一条返回记录里，但它们不改变下方页面的身份：记录里只有 [key] 本身与浮层条目时
+         * 仍算根页面。普通二级页面出现在记录里时不算根页面（docs/ARCHITECTURE.md §10.2）。
          */
-        public fun isTopLevelRoot(key: Destination): Boolean = topLevels.contains(key) && backStacks[key]?.size == 1
+        public fun isTopLevelRoot(key: Destination): Boolean {
+            if (!topLevels.contains(key)) {
+                return false
+            }
+            val backStack: NavBackStack<NavKey> = backStacks[key] ?: return false
+            return backStack.drop(1).none { entry -> entry !is OverlayDestination }
+        }
+
+        /**
+         * 底部面板场景离开组合后的通知。
+         *
+         * 记录中的面板条目在收起动画开始时就已移除，动画结束、场景离开组合后才收到这里的清除；下一次
+         * 打开请求从这时起生效。
+         */
+        public fun onOverlaySceneRemoved(key: Destination) {
+            closingOverlays -= key
+        }
+
+        /** 记录刚被移除的底部面板条目；其他条目不影响打开请求。 */
+        private fun markClosing(removed: NavKey?) {
+            if (removed is BottomSheetDestination) {
+                closingOverlays += removed
+            }
+        }
 
         /** 自动诊断保存当前导航位置；不改变任何目的地。 */
         public fun snapshot(): TopLevelNavigationSnapshot =

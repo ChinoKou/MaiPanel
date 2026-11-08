@@ -1,5 +1,6 @@
 package io.github.chinokou.maipanel.core.navigation.connection
 
+import io.github.chinokou.maipanel.core.navigation.BottomSheetDestination
 import io.github.chinokou.maipanel.core.navigation.Destination
 import kotlinx.serialization.Serializable
 
@@ -28,5 +29,5 @@ public sealed interface ConnectionDestination : Destination {
 
     /** 实例切换的底部面板。 */
     @Serializable
-    public data object ProfileSwitcher : ConnectionDestination
+    public data object ProfileSwitcher : ConnectionDestination, BottomSheetDestination
 }
