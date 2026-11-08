@@ -27,7 +27,7 @@ flowchart LR
 ```
 
 1. `tools:gen-endpoints` 读取快照的端点索引，生成 `core/contract` 的 `Endpoints.kt`：全部端点的方法、路径模板与所属领域。方法取端点索引中的值：HTTP 端点为 HTTP 方法名，WebSocket 端点为 `WEBSOCKET`；所属领域取该条目所在的快照领域文档。生成物入 git，禁止手改，格式符合 spotless 规则；快照更新后由维护者重新生成。构建和测试只读取生成物，不读取快照。
-2. `EndpointDispositions.kt` 为已判定的端点登记处置，每个端点至多一个：
+2. `EndpointDispositions` 为已判定的端点登记处置，每个端点至多一个；列表按领域放在 `dispositions/` 包内，一个领域一份文件，记忆按施工单元拆成四份：
    - `Typed`：由 `core:contract` 中的一个类型化声明实现，业务代码经该声明调用。
    - `Alias`：旧路径别名，指向一个 `Typed` 主端点；客户端统一调用主端点。
    - `Raw`：不建类型化声明（服务端渲染页、静态资源、SPA 回退），只经专家模式的原始请求访问。
@@ -394,7 +394,7 @@ flowchart LR
 
 ### 7.1 领域表
 
-能力归宿决定页面与任务流程放在哪个模块。feature 可以调用任何领域的 contract 声明：跨领域展示数据时直接调用，不依赖另一个 feature。路径模式中的 `**` 匹配零个或多个路径段；端点索引的每个条目只属于表中一行，每个端点的处置以 `EndpointDispositions.kt` 为准。
+能力归宿决定页面与任务流程放在哪个模块。feature 可以调用任何领域的 contract 声明：跨领域展示数据时直接调用，不依赖另一个 feature。路径模式中的 `**` 匹配零个或多个路径段；端点索引的每个条目只属于表中一行，每个端点的处置以 `EndpointDispositions` 为准。
 
 | 服务端领域（路径） | contract 包 | 通道 | 能力归宿 |
 |---|---|---|---|
