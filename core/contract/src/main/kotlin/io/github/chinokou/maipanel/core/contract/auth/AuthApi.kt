@@ -85,6 +85,16 @@ public interface AuthApi {
     public suspend fun setupStatus(): ApiResult<SetupStatusDto>
 
     /**
+     * 换取 WebSocket 握手用的一次性 token（`GET /api/webui/ws-token`），可选鉴权。
+     *
+     * 响应固定 200，成败看 `success`；token 60 秒过期，并在握手校验时立即消费，每次建立连接前现取，
+     * 不缓存上一次的取值（docs/ARCHITECTURE.md §6.5 第 2 条）。
+     */
+    @ResponseEnvelope(EnvelopeKind.Success)
+    @GET("/api/webui/ws-token")
+    public suspend fun wsToken(): ApiResult<WsTokenDto>
+
+    /**
      * 标记首次配置已完成（`POST /api/webui/setup/complete`），需鉴权。
      *
      * 只写 `first_setup_completed`，不改变令牌来源；临时令牌未更换时完成首次配置后握手仍进入

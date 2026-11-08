@@ -1,5 +1,24 @@
 package io.github.chinokou.maipanel.core.contract
 
+import io.github.chinokou.maipanel.core.contract.dispositions.assetsStatisticsPageDispositions
+import io.github.chinokou.maipanel.core.contract.dispositions.authDispositions
+import io.github.chinokou.maipanel.core.contract.dispositions.avatarEmojiDispositions
+import io.github.chinokou.maipanel.core.contract.dispositions.chatDispositions
+import io.github.chinokou.maipanel.core.contract.dispositions.computerDispositions
+import io.github.chinokou.maipanel.core.contract.dispositions.configDispositions
+import io.github.chinokou.maipanel.core.contract.dispositions.corpusDispositions
+import io.github.chinokou.maipanel.core.contract.dispositions.dataTransferDispositions
+import io.github.chinokou.maipanel.core.contract.dispositions.desktopPetDispositions
+import io.github.chinokou.maipanel.core.contract.dispositions.filesDispositions
+import io.github.chinokou.maipanel.core.contract.dispositions.memoryGraphDispositions
+import io.github.chinokou.maipanel.core.contract.dispositions.memoryImportDispositions
+import io.github.chinokou.maipanel.core.contract.dispositions.memoryLegacyDispositions
+import io.github.chinokou.maipanel.core.contract.dispositions.memoryRecordDispositions
+import io.github.chinokou.maipanel.core.contract.dispositions.modelsDispositions
+import io.github.chinokou.maipanel.core.contract.dispositions.reasoningDispositions
+import io.github.chinokou.maipanel.core.contract.dispositions.statisticsDispositions
+import io.github.chinokou.maipanel.core.contract.dispositions.systemDispositions
+import io.github.chinokou.maipanel.core.contract.dispositions.websocketDispositions
 import io.github.chinokou.maipanel.core.contract.generated.EndpointMethod
 
 /** 已判定端点的处置（docs/ARCHITECTURE.md §2 第 2 条）。 */
@@ -27,159 +46,29 @@ public data class DispositionEntry(
 /**
  * 已判定端点的处置登记表（docs/ARCHITECTURE.md §2 第 2 条）。
  *
- * 每个领域一段私有列表，段名与 `EndpointDomain` 对应；施工某个领域的能力时只修改该段。
- * 重复登记由契约覆盖测试报告，这里不去重。
+ * 每个领域一份列表文件（`dispositions/` 包，文件名与 `EndpointDomain` 对应），施工一个领域只改
+ * 对应文件；记忆按施工单元拆成四份。重复登记由契约覆盖测试报告，这里不去重。
  */
 public object EndpointDispositions {
-    private val assetsStatisticsPage: List<DispositionEntry> =
-        listOf(
-            DispositionEntry(
-                method = EndpointMethod.GET,
-                pathTemplate = "/maibot_statistics.html",
-                disposition = EndpointDisposition.Raw,
-            ),
-            DispositionEntry(
-                method = EndpointMethod.GET,
-                pathTemplate = "/robots.txt",
-                disposition = EndpointDisposition.Raw,
-            ),
-            DispositionEntry(
-                method = EndpointMethod.GET,
-                pathTemplate = "/{full_path:path}",
-                disposition = EndpointDisposition.Raw,
-            ),
-        )
-
-    private val auth: List<DispositionEntry> =
-        listOf(
-            DispositionEntry(
-                method = EndpointMethod.GET,
-                pathTemplate = "/api/webui/auth/check",
-                disposition = EndpointDisposition.Typed,
-            ),
-            DispositionEntry(
-                method = EndpointMethod.POST,
-                pathTemplate = "/api/webui/auth/logout",
-                disposition = EndpointDisposition.Typed,
-            ),
-            DispositionEntry(
-                method = EndpointMethod.POST,
-                pathTemplate = "/api/webui/auth/regenerate",
-                disposition = EndpointDisposition.Typed,
-            ),
-            DispositionEntry(
-                method = EndpointMethod.POST,
-                pathTemplate = "/api/webui/auth/update",
-                disposition = EndpointDisposition.Typed,
-            ),
-            DispositionEntry(
-                method = EndpointMethod.POST,
-                pathTemplate = "/api/webui/auth/verify",
-                disposition = EndpointDisposition.Typed,
-            ),
-            DispositionEntry(
-                method = EndpointMethod.GET,
-                pathTemplate = "/api/webui/health",
-                disposition = EndpointDisposition.Typed,
-            ),
-            DispositionEntry(
-                method = EndpointMethod.POST,
-                pathTemplate = "/api/webui/setup/reset",
-                disposition = EndpointDisposition.Typed,
-            ),
-            DispositionEntry(
-                method = EndpointMethod.POST,
-                pathTemplate = "/api/webui/setup/complete",
-                disposition = EndpointDisposition.Typed,
-            ),
-            DispositionEntry(
-                method = EndpointMethod.GET,
-                pathTemplate = "/api/webui/setup/status",
-                disposition = EndpointDisposition.Typed,
-            ),
-            DispositionEntry(
-                method = EndpointMethod.GET,
-                pathTemplate = "/api/webui/version-compatibility",
-                disposition = EndpointDisposition.Typed,
-            ),
-        )
-
-    private val config: List<DispositionEntry> =
-        listOf(
-            DispositionEntry(
-                method = EndpointMethod.GET,
-                pathTemplate = "/api/webui/config/bot",
-                disposition = EndpointDisposition.Typed,
-            ),
-            DispositionEntry(
-                method = EndpointMethod.POST,
-                pathTemplate = "/api/webui/config/bot/section/{section_name}",
-                disposition = EndpointDisposition.Typed,
-            ),
-            DispositionEntry(
-                method = EndpointMethod.GET,
-                pathTemplate = "/api/webui/config/model",
-                disposition = EndpointDisposition.Typed,
-            ),
-            DispositionEntry(
-                method = EndpointMethod.POST,
-                pathTemplate = "/api/webui/config/model",
-                disposition = EndpointDisposition.Typed,
-            ),
-            DispositionEntry(
-                method = EndpointMethod.GET,
-                pathTemplate = "/api/webui/config/schema/bot",
-                disposition = EndpointDisposition.Typed,
-            ),
-        )
-
-    private val models: List<DispositionEntry> =
-        listOf(
-            DispositionEntry(
-                method = EndpointMethod.GET,
-                pathTemplate = "/api/webui/models/list-by-url",
-                disposition = EndpointDisposition.Typed,
-            ),
-        )
-
-    private val statistics: List<DispositionEntry> =
-        listOf(
-            DispositionEntry(
-                method = EndpointMethod.GET,
-                pathTemplate = "/api/webui/statistics/dashboard",
-                disposition = EndpointDisposition.Typed,
-            ),
-        )
-
-    private val system: List<DispositionEntry> =
-        listOf(
-            DispositionEntry(
-                method = EndpointMethod.GET,
-                pathTemplate = "/api/webui/news",
-                disposition = EndpointDisposition.Typed,
-            ),
-            DispositionEntry(
-                method = EndpointMethod.GET,
-                pathTemplate = "/api/webui/system/local-cache",
-                disposition = EndpointDisposition.Typed,
-            ),
-            DispositionEntry(
-                method = EndpointMethod.GET,
-                pathTemplate = "/api/webui/system/status",
-                disposition = EndpointDisposition.Typed,
-            ),
-            DispositionEntry(
-                method = EndpointMethod.GET,
-                pathTemplate = "/api/webui/system/update-notice",
-                disposition = EndpointDisposition.Typed,
-            ),
-            DispositionEntry(
-                method = EndpointMethod.POST,
-                pathTemplate = "/api/webui/system/update-notice/ack",
-                disposition = EndpointDisposition.Typed,
-            ),
-        )
-
     /** 全部领域登记的依次连接结果。 */
-    public val entries: List<DispositionEntry> = assetsStatisticsPage + auth + config + models + statistics + system
+    public val entries: List<DispositionEntry> =
+        assetsStatisticsPageDispositions +
+            authDispositions +
+            avatarEmojiDispositions +
+            chatDispositions +
+            computerDispositions +
+            configDispositions +
+            corpusDispositions +
+            dataTransferDispositions +
+            desktopPetDispositions +
+            filesDispositions +
+            memoryRecordDispositions +
+            memoryGraphDispositions +
+            memoryImportDispositions +
+            memoryLegacyDispositions +
+            modelsDispositions +
+            reasoningDispositions +
+            statisticsDispositions +
+            systemDispositions +
+            websocketDispositions
 }

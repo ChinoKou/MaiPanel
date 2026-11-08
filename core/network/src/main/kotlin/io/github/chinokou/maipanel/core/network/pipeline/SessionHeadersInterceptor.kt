@@ -5,13 +5,14 @@ import io.github.chinokou.maipanel.core.network.endpoint.wireName
 import io.github.chinokou.maipanel.core.network.raw.RawRequestMarker
 import io.github.chinokou.maipanel.core.network.session.CookieToken
 import io.github.chinokou.maipanel.core.network.session.SecretProvider
+import io.github.chinokou.maipanel.core.network.transfer.TransferTokenGuard
+import io.github.chinokou.maipanel.core.network.transfer.TransferTokenMarker
 import io.github.chinokou.maipanel.core.security.ExposedSecretApi
 import io.github.chinokou.maipanel.core.security.Secret
 import okhttp3.HttpUrl
 import okhttp3.Interceptor
 import okhttp3.Request
 import okhttp3.Response
-import java.nio.charset.StandardCharsets
 
 /**
  * 请求侧的公共处理：同源检查、basePath 拼接、User-Agent 与 Cookie 注入
@@ -20,8 +21,9 @@ import java.nio.charset.StandardCharsets
  * 同源检查在改写路径之前：请求的目标会话端点不一致属于编程错误，就地抛出。
  * 路径拼接作用在编码后的路径上，百分号编码片段与末尾斜杠原样保留。
  *
- * 原始请求（带 [RawRequestMarker]）在拼接 basePath 之后的最终路径上做安全检查：文件传输令牌路径与
- * 编码分隔符、点段、以 `//` 开头的路径都不允许经原始请求发出。
+ * 原始请求（带 [RawRequestMarker]）在拼接 basePath 之后的最终路径上做安全检查，规则见
+ * [TransferTokenGuard]。文件传输令牌请求（带 [TransferTokenMarker]）不注入 Cookie：令牌处于
+ * Cookie 鉴权之外（§6.6 第 3 条）。
  */
 internal class SessionHeadersInterceptor(
     private val endpoint: ServerEndpoint,
@@ -42,7 +44,7 @@ internal class SessionHeadersInterceptor(
 
         val path: String = endpoint.basePath + url.encodedPath
         if (request.tag(RawRequestMarker::class) != null) {
-            requireRawPathAllowed(path)
+            TransferTokenGuard.requireRawPathAllowed(finalPath = path)
         }
         val requestBuilder: Request.Builder =
             request
@@ -50,7 +52,7 @@ internal class SessionHeadersInterceptor(
                 .url(url.newBuilder().encodedPath(path).build())
                 .header(USER_AGENT_HEADER, userAgent)
         val secret: Secret? = secretProvider.currentSecret()
-        if (secret != null) {
+        if (secret != null && request.tag(TransferTokenMarker::class) == null) {
             requestBuilder.header(COOKIE_HEADER, "${CookieToken.NAME}=${CookieToken.encoded(secret.reveal())}")
         }
         return chain.proceed(requestBuilder.build())
@@ -59,54 +61,3 @@ internal class SessionHeadersInterceptor(
 
 private const val USER_AGENT_HEADER: String = "User-Agent"
 private const val COOKIE_HEADER: String = "Cookie"
-
-/** 文件传输令牌路径；原始请求不允许访问（docs/ARCHITECTURE.md §6.6 第 3 条）。 */
-private const val FILE_TRANSFER_PREFIX: String = "/api/files/transfers/"
-
-/**
- * 原始请求的路径检查：拒绝文件传输令牌路径、编码分隔符与点段、以 `//` 开头的路径。
- *
- * 检查对象是拼接 basePath 之后的最终路径（[path]），编码形式与解码后的形式都要判断。OkHttp 构建
- * `HttpUrl` 时已经把 `.` 与 `..` 归一，点段检查针对未经 OkHttp 归一的路径形态；文件传输前缀在归一
- * 后的路径上判断。
- */
-private fun requireRawPathAllowed(path: String) {
-    val lowerCasePath: String = path.lowercase()
-    require(!lowerCasePath.contains("%2f") && !lowerCasePath.contains("%2e")) {
-        "原始请求的路径不允许编码后的分隔符与点段：$path"
-    }
-    require(!path.startsWith("//")) {
-        "原始请求的路径不允许以 // 开头：$path"
-    }
-    require(path.split('/').none { segment -> segment == "." || segment == ".." }) {
-        "原始请求的路径不允许点段：$path"
-    }
-    val decodedPath: String = percentDecode(path)
-    require(!decodedPath.startsWith(FILE_TRANSFER_PREFIX)) {
-        "文件传输令牌路径只能由文件传输通道访问：$path"
-    }
-}
-
-/** 解码百分号编码；只用于路径判断，非法编码已被 OkHttp 拒绝。 */
-private fun percentDecode(value: String): String {
-    if (!value.contains('%')) {
-        return value
-    }
-    val bytes: MutableList<Byte> = mutableListOf()
-    var index: Int = 0
-    while (index < value.length) {
-        val character: Char = value[index]
-        if (character == '%' && index + 2 < value.length) {
-            val hex: Int = value.substring(index + 1, index + 3).toIntOrNull(16) ?: -1
-            if (hex >= 0) {
-                bytes += hex.toByte()
-                index += 3
-                continue
-            }
-        }
-        val code: ByteArray = character.toString().toByteArray(StandardCharsets.UTF_8)
-        bytes += code.toList()
-        index += 1
-    }
-    return bytes.toByteArray().toString(StandardCharsets.UTF_8)
-}

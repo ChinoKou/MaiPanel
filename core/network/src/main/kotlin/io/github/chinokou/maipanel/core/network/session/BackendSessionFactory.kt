@@ -26,6 +26,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
+import retrofit2.converter.scalars.ScalarsConverterFactory
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.security.cert.CertificateException
@@ -97,6 +98,7 @@ public class BackendSessionFactory(
                 .Builder()
                 .baseUrl(baseUrl(endpoint))
                 .client(client)
+                .addConverterFactory(ScalarsConverterFactory.create())
                 .addConverterFactory(ContractJson.asConverterFactory(JSON_MEDIA_TYPE))
                 .addConverterFactory(SecretQueryConverterFactory())
                 .addCallAdapterFactory(
@@ -116,6 +118,8 @@ public class BackendSessionFactory(
             client = client,
             logger = logger,
             dispatchers = dispatchers,
+            authEvents = authEvents,
+            clock = clock,
         )
     }
 

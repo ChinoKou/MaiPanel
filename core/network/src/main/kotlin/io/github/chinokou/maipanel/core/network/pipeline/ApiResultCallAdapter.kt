@@ -10,8 +10,6 @@ import io.github.chinokou.maipanel.core.contract.EnvelopeKind
 import io.github.chinokou.maipanel.core.contract.ResponseEnvelope
 import io.github.chinokou.maipanel.core.contract.envelope.SuccessEnvelope
 import io.github.chinokou.maipanel.core.contract.envelope.ValidEnvelope
-import io.github.chinokou.maipanel.core.contract.error.ParsedError
-import io.github.chinokou.maipanel.core.contract.error.parseErrorBody
 import io.github.chinokou.maipanel.core.network.diagnostics.RequestDiagnostics
 import kotlinx.serialization.SerializationException
 import okhttp3.Request
@@ -93,11 +91,12 @@ private class ApiResultCallAdapter<T : Any>(
     override fun responseType(): Type = valueType
 
     override fun adapt(call: Call<T>): Call<ApiResult<T>> =
-        ApiResultCall(call, envelopeKind, summary, logger, clock, diagnostics, instanceCode)
+        ApiResultCall(call, valueType, envelopeKind, summary, logger, clock, diagnostics, instanceCode)
 }
 
 private class ApiResultCall<T : Any>(
     private val delegate: Call<T>,
+    private val valueType: Type,
     private val envelopeKind: EnvelopeKind,
     private val summary: RequestSummary,
     private val logger: Logger,
@@ -209,7 +208,7 @@ private class ApiResultCall<T : Any>(
     override fun isCanceled(): Boolean = delegate.isCanceled()
 
     override fun clone(): Call<ApiResult<T>> =
-        ApiResultCall(delegate.clone(), envelopeKind, summary, logger, clock, diagnostics, instanceCode)
+        ApiResultCall(delegate.clone(), valueType, envelopeKind, summary, logger, clock, diagnostics, instanceCode)
 
     override fun timeout(): Timeout = delegate.timeout()
 
@@ -217,7 +216,14 @@ private class ApiResultCall<T : Any>(
         if (!response.isSuccessful) {
             return ApiResult.Failure(errorFor(response))
         }
-        val body: T = response.body() ?: return ApiResult.Failure(ApiError.Contract(summary, "响应体为空"))
+        val body: T? = response.body()
+        if (body == null) {
+            if (envelopeKind == EnvelopeKind.None && valueType == Unit::class.java) {
+                @Suppress("UNCHECKED_CAST")
+                return ApiResult.Success(Unit as T)
+            }
+            return ApiResult.Failure(ApiError.Contract(summary, "响应体为空"))
+        }
         return when (envelopeKind) {
             EnvelopeKind.None -> {
                 ApiResult.Success(body)
@@ -255,24 +261,13 @@ private class ApiResultCall<T : Any>(
 
     private fun errorFor(response: Response<T>): ApiError {
         val text: String? = errorBodyText(response)
-        return when (response.code()) {
-            401 -> {
-                ApiError.Unauthorized(summary)
-            }
-
-            429 -> {
-                ApiError.RateLimited(summary, parseRetryAfter(response.headers(), clock.now()))
-            }
-
-            422 -> {
-                val parsed: ParsedError = text?.let(::parseErrorBody) ?: ParsedError(null, emptyList())
-                ApiError.Validation(summary, parsed.fieldErrors, parsed.message)
-            }
-
-            else -> {
-                ApiError.Http(summary, response.code(), text?.let(::parseErrorBody)?.message)
-            }
-        }
+        return httpErrorFor(
+            code = response.code(),
+            errorBodyText = text,
+            headers = response.headers(),
+            now = clock.now(),
+            summary = summary,
+        )
     }
 
     private fun errorBodyText(response: Response<T>): String? =
@@ -281,16 +276,6 @@ private class ApiResultCall<T : Any>(
         } catch (_: IOException) {
             null
         }
-
-    /** 只保留字段路径与字符位置；原始响应体在 kotlinx.serialization 的消息里跟在 `JSON input:` 之后。 */
-    private fun decodeFailureReason(error: SerializationException): String {
-        val reason: String =
-            error.message
-                .orEmpty()
-                .substringBefore(JSON_INPUT_MARKER)
-                .trim()
-        return reason.ifEmpty { "响应体解码失败" }
-    }
 
     private fun log(
         status: Int,
@@ -341,8 +326,6 @@ private fun ApiResult<*>.category(): String =
             }
         }
     }
-
-private const val JSON_INPUT_MARKER: String = "JSON input:"
 
 private const val MAX_CAUSE_DEPTH: Int = 32
 

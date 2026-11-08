@@ -51,8 +51,9 @@ import io.github.chinokou.maipanel.core.ui.R
 /**
  * 媒体查看（docs/ARCHITECTURE.md §11.5、§11.6 第 11 条）。
  *
- * 内联字节交给 Coil 解码，支持缩放查看；无法解码时显示占位与原因。复制由调用方提供：剪贴板必须
- * 经调用方的敏感剪贴板（docs/ARCHITECTURE.md §9.2 第 2 条），本组件不接触凭证。
+ * 内联字节直接交给 Coil 解码，会话路径形式交给 `app/platform/image` 注册的加载器按当前会话加载，
+ * 支持缩放查看；无法解码时显示占位与原因。复制由调用方提供：剪贴板必须经调用方的敏感剪贴板
+ * （docs/ARCHITECTURE.md §9.2 第 2 条），本组件不接触凭证。
  *
  * @param source 媒体来源。
  * @param modifier 修饰符。
@@ -65,13 +66,15 @@ public fun MaiMediaView(
     onCopy: (() -> Unit)? = null,
 ) {
     when (source) {
-        is MediaSource.Inline -> InlineMedia(source = source, modifier = modifier, onCopy = onCopy)
+        is MediaSource.Inline -> MediaImage(source = source, model = source.bytes, modifier = modifier, onCopy = onCopy)
+        is MediaSource.SessionPath -> MediaImage(source = source, model = source, modifier = modifier, onCopy = onCopy)
     }
 }
 
 @Composable
-private fun InlineMedia(
-    source: MediaSource.Inline,
+private fun MediaImage(
+    source: MediaSource,
+    model: Any,
     modifier: Modifier,
     onCopy: (() -> Unit)?,
 ) {
@@ -95,7 +98,7 @@ private fun InlineMedia(
             contentAlignment = Alignment.Center,
         ) {
             AsyncImage(
-                model = source.bytes,
+                model = model,
                 imageLoader = imageLoader.imageLoader,
                 contentDescription = stringResource(R.string.mai_media_image_description),
                 contentScale = ContentScale.Fit,

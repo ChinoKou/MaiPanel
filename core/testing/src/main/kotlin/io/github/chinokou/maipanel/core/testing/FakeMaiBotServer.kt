@@ -6,6 +6,7 @@ import mockwebserver3.MockWebServer
 import mockwebserver3.RecordedRequest
 import mockwebserver3.SocketEffect
 import okhttp3.HttpUrl
+import okhttp3.WebSocketListener
 import okhttp3.tls.HandshakeCertificates
 import java.net.InetAddress
 import java.util.concurrent.TimeUnit
@@ -79,12 +80,17 @@ public class FakeMaiBotServer : AutoCloseable {
     }
 }
 
-/** 一次路由响应的内容。 */
+/**
+ * 一次路由响应的内容。
+ *
+ * [webSocketListener] 非空时把响应当作 WebSocket 升级：由监听器处理握手后的输入帧，[body] 被忽略。
+ */
 public data class FakeResponse(
     public val status: Int = 200,
     public val headers: List<Pair<String, String>> = emptyList(),
     public val body: String = "",
     public val dropConnection: Boolean = false,
+    public val webSocketListener: WebSocketListener? = null,
 )
 
 private data class Route(
@@ -94,9 +100,17 @@ private data class Route(
 )
 
 private fun toMockResponse(fake: FakeResponse): MockResponse {
-    val builder: MockResponse.Builder = MockResponse.Builder().code(fake.status).body(fake.body)
+    val builder: MockResponse.Builder = MockResponse.Builder().code(fake.status)
+    val webSocketListener: WebSocketListener? = fake.webSocketListener
+    if (webSocketListener == null) {
+        builder.body(fake.body)
+    } else {
+        builder.webSocketUpgrade(webSocketListener)
+    }
     if (fake.headers.none { (name, _) -> name.equals("Content-Type", ignoreCase = true) }) {
-        builder.addHeader("Content-Type", "application/json")
+        if (webSocketListener == null) {
+            builder.addHeader("Content-Type", "application/json")
+        }
     }
     fake.headers.forEach { (name, value) -> builder.addHeader(name, value) }
     if (fake.dropConnection) {

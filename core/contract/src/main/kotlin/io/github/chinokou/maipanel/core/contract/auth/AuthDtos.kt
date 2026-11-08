@@ -30,6 +30,20 @@ public data class AuthCheckDto(
     @SerialName("requires_custom_token") public val requiresCustomToken: Boolean? = null,
 )
 
+/**
+ * WebSocket 握手 token 的响应（`GET /api/webui/ws-token`）。
+ *
+ * 未登录或 Cookie 失效时 `success=false`、`token=null`、`expires_in=0`。token 一次性使用，
+ * 只在建立连接前使用，不写入日志与持久化。
+ */
+@Serializable
+public data class WsTokenDto(
+    @SerialName("success") override val success: Boolean,
+    @SerialName("message") override val message: String? = null,
+    @SerialName("token") public val token: Secret? = null,
+    @SerialName("expires_in") public val expiresInSeconds: Int = 0,
+) : SuccessEnvelope
+
 /** 登录请求体。 */
 @Serializable
 public data class VerifyRequestDto(

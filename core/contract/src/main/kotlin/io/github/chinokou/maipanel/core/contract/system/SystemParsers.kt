@@ -49,3 +49,12 @@ public fun SystemStatusDto.startLocalDateTime(): LocalDateTime? = parseServerLoc
 
 /** 解析公告的发布时间；缺失或无法解析时返回 null，保留服务端本地日期时间。 */
 public fun NewsItemDto.publishedLocalDateTime(): LocalDateTime? = parseServerLocalDateTime(publishedAt)
+
+/** 账号档案的首次发现时刻；缺失或无法解析时返回 null。 */
+public fun BotAccountDto.firstSeenLocalDateTime(): LocalDateTime? = parseServerLocalDateTime(firstSeenAt)
+
+/** 账号档案的最近活动时刻；缺失或无法解析时返回 null。 */
+public fun BotAccountDto.lastSeenLocalDateTime(): LocalDateTime? = parseServerLocalDateTime(lastSeenAt)
+
+/** 账号档案的停用时刻；未停用时返回 null。 */
+public fun BotAccountDto.disabledLocalDateTime(): LocalDateTime? = disabledAt?.let(::parseServerLocalDateTime)

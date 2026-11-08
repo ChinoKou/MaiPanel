@@ -4,7 +4,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * `GET /api/webui/statistics/dashboard` 的响应（契约快照 `statistics.md` 的 DashboardData）。
+ * `GET /api/webui/statistics/dashboard` 的响应（DashboardData）。
  *
  * 字段缺失按缺省处理，未知字段忽略；缺失与非法取值不抛异常，界面按空数据或未知状态显示。
  * 数量与 Token 使用 `Long`，费用、比率与时长使用 `Double`，时间标签保留服务端原文。
@@ -18,7 +18,7 @@ public data class DashboardDto(
     @SerialName("recent_activity") public val recentActivity: List<RecentActivityDto> = emptyList(),
 )
 
-/** 汇总数据（契约快照 `statistics.md` 的 summary）。 */
+/** 汇总数据。 */
 @Serializable
 public data class DashboardSummaryDto(
     @SerialName("total_requests") public val totalRequests: Long = 0,
@@ -40,7 +40,7 @@ public data class DashboardSummaryDto(
     @SerialName("tokens_per_hour") public val tokensPerHour: Double = 0.0,
 )
 
-/** 按模型聚合的一项（契约快照的 model_stats 元素）。 */
+/** 按模型聚合的一项。 */
 @Serializable
 public data class ModelStatDto(
     @SerialName("model_name") public val modelName: String = "",
@@ -55,7 +55,7 @@ public data class ModelStatDto(
     @SerialName("avg_response_time") public val avgResponseTimeSeconds: Double = 0.0,
 )
 
-/** 小时或日粒度的时间序列点（契约快照的 TimeSeriesData）。 */
+/** 小时或日粒度的时间序列点。 */
 @Serializable
 public data class TimeSeriesPointDto(
     @SerialName("timestamp") public val label: String = "",
@@ -69,7 +69,7 @@ public data class TimeSeriesPointDto(
     @SerialName("cache_miss_tokens") public val cacheMissTokens: Long = 0,
 )
 
-/** 最近一次模型调用的原始记录（契约快照的 recent_activity 元素）。 */
+/** 最近一次模型调用的原始记录。 */
 @Serializable
 public data class RecentActivityDto(
     @SerialName("timestamp") public val timestamp: String = "",

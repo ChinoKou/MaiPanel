@@ -18,7 +18,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /**
- * `model_config.toml` 的整棵树（docs/ARCHITECTURE.md §11.8；契约快照 `config.md` §3）。
+ * `model_config.toml` 的整棵树（docs/ARCHITECTURE.md §11.8）。
  *
  * [rest] 保存除 `api_providers` 外的全部顶层键（`models`、`model_task_config`、`web` 等），
  * [apiProviders] 是其中的提供商数组。密钥只以 [Secret] 表示，编码时空值省略 `api_key` 键。
@@ -30,7 +30,7 @@ public data class ModelConfigDocument(
 )
 
 /**
- * 模型提供商的一项（契约快照 `config.md` 的 `api_providers` 元素）。
+ * 模型提供商的一项（`api_providers` 元素）。
  *
  * [extras] 是名称、地址、客户端类型与密钥之外的键；[apiKey] 为空表示该项没有密钥
  * （`auth_type = "none"` 的提供商合法地没有密钥）。
@@ -47,7 +47,7 @@ public data class ApiProviderEntry(
 public const val API_PROVIDERS_KEY: String = "api_providers"
 
 /**
- * VLM 任务是否配置了有效模型（契约快照 `config.md` §3 的 `model_task_config.vlm.model_list`）。
+ * VLM 任务是否配置了有效模型（`model_task_config.vlm.model_list`）。
  *
  * 任务存在且列表里有非空名称时返回 true；任务缺失、列表为空或值无法识别时返回 false。
  * 首页只读取这一项结论，不保留整份模型配置。
@@ -64,6 +64,42 @@ public fun ModelConfigDocument.hasConfiguredVlmTask(): Boolean {
 private const val MODEL_TASK_CONFIG_KEY: String = "model_task_config"
 private const val VLM_TASK_KEY: String = "vlm"
 private const val MODEL_LIST_KEY: String = "model_list"
+private const val INNER_SECTION_KEY: String = "inner"
+private const val VERSION_KEY: String = "version"
+private const val WEB_SECTION_KEY: String = "web"
+private const val MODELS_KEY: String = "models"
+
+/**
+ * 当前文档声明的模型配置版本（`[inner].version`）。
+ *
+ * 缺失、不是对象或不是字符串时为 null。整树写与分节写都会在合并时跳过任意层级的 `version` 键，
+ * 因此读到的版本不会被这些写入口改动；副本的版本号经 [ModelConfigVersionDto.innerConfigVersion] 上报。
+ */
+public fun ModelConfigDocument.innerVersion(): String? {
+    val inner: JsonObject = rest[INNER_SECTION_KEY] as? JsonObject ?: return null
+    val value: JsonPrimitive = inner[VERSION_KEY] as? JsonPrimitive ?: return null
+    if (!value.isString) {
+        return null
+    }
+    return value.content
+}
+
+/** 联网服务节（`web`）；缺失或不是对象时为 null。分节写入该节时是整体替换。 */
+public fun ModelConfigDocument.webSection(): JsonObject? = rest[WEB_SECTION_KEY] as? JsonObject
+
+/** 任务分配节（`model_task_config`）；缺失或不是对象时为 null。 */
+public fun ModelConfigDocument.taskAssignments(): JsonObject? = rest[MODEL_TASK_CONFIG_KEY] as? JsonObject
+
+/**
+ * 模型列表（`models`）中的对象项，保持配置顺序。
+ *
+ * `models` 缺失或不是数组时为空列表；数组中不是对象的项被忽略。
+ */
+public fun ModelConfigDocument.modelEntries(): List<JsonObject> =
+    (rest[MODELS_KEY] as? JsonArray).orEmpty().mapNotNull { element -> element as? JsonObject }
+
+/** 提供商名称，保持配置顺序；`models[].api_provider` 按名称引用它们。 */
+public fun ModelConfigDocument.providerNames(): List<String> = apiProviders.map { provider -> provider.name }
 
 /** 服务端密钥字段的键名。 */
 public const val API_KEY: String = "api_key"

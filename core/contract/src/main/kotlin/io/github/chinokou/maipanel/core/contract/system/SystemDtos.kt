@@ -66,7 +66,7 @@ public data class UpdateNoticeAckDto(
 ) : SuccessEnvelope
 
 /**
- * 本地存储概览（`GET /api/webui/system/local-cache`，契约快照 `system.md` 的 LocalCacheStatsResponse）。
+ * 本地存储概览（`GET /api/webui/system/local-cache` 的响应）。
  *
  * 概览的 `database.tables` 恒为空数组，这里不建模表级明细。缺失字段按缺省处理。
  */
@@ -105,4 +105,20 @@ public data class LocalCacheDatabaseFileDto(
     @SerialName("path") public val path: String = "",
     @SerialName("exists") public val exists: Boolean = false,
     @SerialName("size") public val size: Long = 0,
+)
+
+/** 历史版本更新记录的分页结果（`GET /api/webui/system/update-history`）。 */
+@Serializable
+public data class UpdateHistoryDto(
+    @SerialName("entries") public val entries: List<UpdateHistoryEntryDto> = emptyList(),
+    @SerialName("next_offset") public val nextOffset: Int = 0,
+    @SerialName("has_more") public val hasMore: Boolean = false,
+)
+
+/** 一个版本的更新记录；[content] 含标题行的完整 Markdown 原文。 */
+@Serializable
+public data class UpdateHistoryEntryDto(
+    @SerialName("version") public val version: String = "",
+    @SerialName("title") public val title: String = "",
+    @SerialName("content") public val content: String = "",
 )
