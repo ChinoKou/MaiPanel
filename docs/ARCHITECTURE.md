@@ -413,8 +413,8 @@ flowchart LR
 | 文件（`/api/webui/files/**`、`/api/files/transfers/{token}`） | `files` | HTTP、原始字节、传输令牌 | `feature:transfer`；聊天附件：`feature:chat` |
 | 记忆（`/api/webui/memory/**`） | `memory` | HTTP、multipart、任务轮询、带请求体的 DELETE | `feature:memory` |
 | 推理过程（`/api/webui/reasoning-process/**`） | `reasoning` | HTTP | `feature:monitor` |
-| 统计（`/api/webui/statistics/**`） | `statistics` | HTTP | `feature:statistics`（统计摘要卡片属于后续阶段，经 `feature:home` 的卡片宿主提供） |
-| 系统（`/api/webui/system/**`、`/api/webui/news`、`/api/webui/search/ai/stream`） | `system` | HTTP、NDJSON | `feature:system`；公告（`/api/webui/news`）、实例状态（`system/status`）与更新提示（`system/update-notice/**`）：`feature:home`；推理监控媒体（`system/maisaka-monitor/media/**`）：`feature:monitor` |
+| 统计（`/api/webui/statistics/**`） | `statistics` | HTTP | `feature:statistics`；首页统计卡片经 `HomeCard` multibinding 注册，由 `:app` 汇总 |
+| 系统（`/api/webui/system/**`、`/api/webui/news`、`/api/webui/search/ai/stream`） | `system` | HTTP、NDJSON | `feature:system`；本地存储卡片经 `HomeCard` multibinding 注册；公告（`/api/webui/news`）、实例状态（`system/status`）与更新提示（`system/update-notice/**`）：`feature:home`；推理监控媒体（`system/maisaka-monitor/media/**`）：`feature:monitor` |
 | Bot 账号（`/api/webui/bot-accounts/**`） | `system` | HTTP | `feature:config` |
 | 插件（`/api/webui/plugins/**`） | `plugins` | HTTP、multipart、WebSocket 进度 | `feature:plugins`；首页卡片：`feature:home` 的卡片宿主 |
 | 记忆旧前缀兼容族（`/api/` 下的 `config`、`config/auto_save`、`edge/**`、`episodes/**`、`graph/**`、`import/**`、`memory/**`、`node/**`、`person_profile/**`、`query/**`、`retrieval_tuning/**`、`runtime/**`、`save/**`、`source/**`、`timeline/**`） | 无 | 无 | `Alias`，主端点在 `/api/webui/memory/**`；没有主端点对应的条目按 §2 判定 |
@@ -444,7 +444,7 @@ flowchart LR
 ### 7.4 接口能力归宿
 
 1. `Typed` 端点的归宿是 §7.1 指定 feature 中的页面或任务流程。
-2. 全部端点（含 `Alias`、`Raw` 与 `Pending`）都可在专家模式（`feature:expert`）访问：端点目录来自 `Endpoints.kt`，按领域分组、可搜索；请求编辑器填写路径参数、查询与请求体，经 `RawRequests` 执行；响应以 JSON 树、文本、十六进制、图片或 NDJSON 逐条显示；实时域控制台订阅任意域并显示原始帧。
+2. 全部端点（含 `Alias`、`Raw` 与 `Pending`）都可在端点目录（`feature:expert`，从设置的开发者工具进入）访问：端点目录来自 `Endpoints.kt`，按领域分组、可搜索；请求编辑器填写路径参数、查询与请求体，经 `RawRequests` 执行；响应以 JSON 树、文本、十六进制、图片或 NDJSON 逐条显示；实时域控制台订阅任意域并显示原始帧。
 3. 每个数据页面提供"查看原始数据"入口，打开专家模式并预填该页面使用的请求。
 4. 专家模式按 HTTP 方法确认：GET 直接执行；POST、PUT、PATCH 执行前确认；DELETE 需要输入路径确认。
 
@@ -503,13 +503,17 @@ flowchart LR
 
 顶层目的地是首页与底栏挂载的模块：首页（`feature:home`）固定在最前，挂载的模块按设置顺序排在后面，一共不超过五个。设置、通知、未挂载的模块页与其余普通页面都压进当前顶层的 back stack，页面顶部提供返回；顶层的根页面没有系统返回。首页自己提供设置入口、全局搜索入口与通知入口，通知入口带未读角标。
 
-首页的顶部行（设置、搜索、通知）在网格之外；网格里依次是实例卡、固定抽屉卡、整行宽的可动小组件与底部的"编辑小组件"入口，随该网格滚动；内容区在宽窗口居中，最宽 840dp。抽屉卡是固定卡片，内部用非惰性的行与列排布应用格：可见应用取容量内的前若干项，末尾是"更多"格；抽屉卡不进入小组件顺序与显示配置，不能隐藏或移动。容量是"列数乘二减一"，只计应用格，"更多"格不计入容量；5 列时 9 个应用加"更多"正好两行，4 列时 7 个应用加"更多"正好两行。列数按窗口宽度与字号缩放（宽度不小于 360dp 且字号缩放不超过 1.3 时 5 列，否则 4 列）。列数装不下的应用在"全部应用"页标为"未显示在首页"，"更多"格打开该页。
+首页的顶部行（设置、搜索、通知）在网格之外；网格里依次是实例卡、固定抽屉卡、可动小组件与底部的"编辑小组件"入口，随该网格滚动；内容区在宽窗口居中，单列时最宽 840dp、双列时最宽 1200dp。底部的"编辑小组件"入口是内容区居中一行文字，文字前有一个小图标，没有卡片外框与说明文字，可点击区域不小于 48dp。实例卡在卡内直接展示实例名称、连接状态、Core 版本与兼容结论，实例主体点击打开实例切换；版本与兼容结论没有二级页面、没有下拉图标，也不新增返回记录。小组件在网格之外准备，由宿主统一外框，详见本节末尾的小组件注册表。抽屉卡是固定卡片，内部用非惰性的行与列排布应用格：可见应用取容量内的前若干项，末尾是"更多"格；抽屉卡不进入小组件顺序与显示配置，不能隐藏或移动。容量是"列数乘二减一"，只计应用格，"更多"格不计入容量；5 列时 9 个应用加"更多"正好两行，4 列时 7 个应用加"更多"正好两行。列数按窗口宽度与字号缩放（宽度不小于 360dp 且字号缩放不超过 1.3 时 5 列，否则 4 列）。列数装不下的应用在"全部应用"页标为"未显示在首页"，"更多"格打开该页。实例卡下方一行是链路心跳：首页可见且会话就绪时每 3 秒用 `health` 探测一次，连续两次失败判定不可达，失败按 3、6、12、24 秒退避，身份不是 MaiBot WebUI 时单独标明。可达时绿点在心跳位置呼吸；不可达时停止呼吸并变红，身份不符时停止呼吸并变黄；卡片同时显示时延或状态文字。
 
 模块由各 feature 以 Hilt multibinding 提供的 `ModuleDescriptor` 描述（稳定标识、分组、标题、简称、图标、搜索关键词、入口 NavKey、默认首页可见、是否可挂载）。字段只使用 Compose 与资源类型：图标是 `core:common` 的 `MaiIconRef`，标题与简称是字符串资源 id，关键词是字符串数组资源 id；feature 从 `core:designsystem` 的 `MaiIcons` 取得 `MaiIconRef`，`core:navigation` 因此不依赖 `core:designsystem`。首页自身的标识、标题、简称与图标定义在 `core:navigation` 的 `HomeModule`，外壳与 `feature:home` 共用一份。首页按本地化标题在分组内排序，未登记的标识在显示时忽略、在写入设置时清除，重复标识或缺少资源的注册表在首页布局仓库构造时失败。默认不显示在首页的模块保持隐藏，直到它的标识出现在已保存的首页顺序中。`mountable` 默认 false，只有拥有独立顶层页面的模块显式写 true；普通页面即使被声明为模块，也不能默认进入底栏。生产模块集合与可挂载集合由 `:app` 的注册表测试断言，新增模块时显式更新。插件扩展页面的动态条目属于后续计划，应用外壳用统一的插件图标显示。
 
-底栏挂载的模块标识保存在应用设置里，顺序即底栏顺序；读取时丢弃未登记、不可挂载、重复与超过四项的标识，写入时清除。挂载与卸载在"全部应用"页的"首页底部栏"段完成：挂载后模块成为顶层，卸载后仍在其他顶层返回记录中的页面作为普通页面保留。外壳按窗口宽度选择导航形态：compact 是底栏、medium 是侧栏，条目由首页与挂载模块组成，标签取简称、单行显示并省略；expanded 是抽屉，先列顶层条目，再按分组列出全部模块，末尾是"全部应用"入口。选中状态在底栏与侧栏按当前顶层表达，抽屉里挂载的模块同样按当前顶层高亮，未挂载的模块按当前顶层的最后一项高亮。
+底栏挂载的模块标识保存在应用设置里，顺序即底栏顺序；没有自定义过挂载时挂载全部可挂载模块，自定义之后读取时丢弃未登记、不可挂载、重复与超过四项的标识，写入时清除。挂载与卸载在"全部应用"页的"首页底部栏"段完成：挂载后模块成为顶层，卸载后仍在其他顶层返回记录中的页面作为普通页面保留。外壳按窗口宽度选择导航形态：compact 是底栏，条目由首页与挂载模块组成，标签取简称、单行显示并省略，只出现在顶层根页面；medium 与 expanded 是左侧常驻的侧导航，一行一个按钮列出首页、按分组排列的全部模块与末尾的"全部应用"入口，导航只有这一份，二级页面在右侧内容区切换，导航保持原位。两种宽度下侧导航槽位与内容槽位的顺序固定，窗口宽度变化只改变槽位宽度与底栏是否出现，`NavDisplay` 不重建。选中状态按当前页面表达，任意时刻只有一行高亮。端点目录属于开发者工具，不注册模块，因此不出现在侧导航、"全部应用"与搜索里。
 
-首页小组件同样以 Hilt multibinding 提供：每张小组件有稳定标识、标题、默认顺序与相对跨度（占当前整行或占半行，半行按当前列数向下取整），内容由提供方的 composable 渲染。小组件整行排列，顺序与显示在首页底部的"编辑小组件"浮层面板里调整：已添加的小组件可移除、上移、下移，可添加的小组件可加入；写入立即生效，面板不提供跨度选择，也不出现应用条目。应用的管理入口是"全部应用"页，由首页"更多"格与 expanded 外壳抽屉的末行打开；两类入口互不复用。
+首页小组件以 Hilt multibinding 提供：每张小组件有稳定标识、标题、图标、默认顺序、默认添加状态与一个准备函数，准备函数接收首页可交互状态与该卡片是否在视口内，返回是否可见、标题行动作槽、状态槽与正文槽（`HomeCard`、`HomeCardScope`、`HomeCardPresentation`）。外框、标题行与内边距由 `core:ui` 的 `HomeCardHost` 统一创建，提供方只给内容槽；小组件全部占内容区整行，宽度由宿主统一。首页在惰性网格之外逐张执行准备函数（`rememberPreparedHomeCards`），只有可见的项目成为网格项，条件不满足时没有空外框与额外行距。注册表固定为运行状态、统计总览、服务端存储、请求趋势、Token 趋势、公告、更新提示、Prompt 缓存、费用趋势、模型分布、模型明细与按日统计，共十二项；默认添加前七项，其余可在"编辑小组件"面板加入。运行状态、统计总览、服务端存储、请求趋势、Token 趋势、公告与更新提示默认显示；顺序与添加状态在"编辑小组件"面板调整，写入立即生效，面板不出现应用条目。应用的管理入口是"全部应用"页，由首页"更多"格与 expanded 外壳抽屉的末行打开；两类入口互不复用。顶部实例卡显示实例名称、连接状态、Core 版本与兼容结论，实例主体打开实例切换；兼容说明不注册为独立小组件。
+
+首页支持下拉刷新：网格在 `MaiHomeTemplate` 的刷新容器里，手势到达触发距离后松手，页面把刷新计数加一并重新读取运行信息与更新提示，已添加的小组件按住 `HomeCardScope.refreshToken` 的变化重新取数。各卡片的 ViewModel 按刷新计数只处理一次，跳过一次性的内存缓存；同一份共享来源的并发读取仍由来源合并成一次请求。刷新期间标题区以外不显示额外页面，指示器由设计系统的 `MaiPullToRefresh` 给出。
+
+运行状态卡的运动集中在实时感上：状态灯在运行时外圈缓慢呼吸，扫描线以匀速光带循环，运行时长按秒在本地推进并在文本变化时上滑切换，状态标签与记忆、视觉状态在取值变化时切换动画，各分区在数据到达后按下标依次淡入上移。停止运行时状态灯与扫描线退回静态；时长与曲线取自 `MaiMotion`，系统关闭动画时直接落到终态。
 
 | 分组 | 能力区域 | 主要页面 |
 |---|---|---|
@@ -528,18 +532,18 @@ flowchart LR
 
 "全部应用"页有三个分段：首页应用（顺序与容量提示、保存与取消草稿）、首页底部栏（挂载、移出与排序）、应用列表（按分组列出全部应用与"显示在首页应用区"的开关，标出没有显示在首页的应用）。应用显示开关、底栏挂载与移出立即写入；首页应用区与底栏的排序使用保存与取消草稿，取消只丢弃本次排序。
 
-`feature:home` 提供首页、"全部应用"页、编辑小组件面板、通知列表与通知详情，以及实例状态、版本兼容、公告与更新提示四张小组件；更新提示的确认是不可撤销的写入，确认前需要风险确认。`feature:settings` 提供主题与动态色彩、语言、应用锁与开发者工具。`feature:connection` 提供实例列表与编辑、实例切换、登录、首次配置向导与服务器维护。`feature:chat` 提供本地聊天室与聊天流管理，`feature:journal` 提供实时日志、筛选与跟随。
+`feature:home` 提供首页、"全部应用"页、编辑小组件面板、通知列表与通知详情，以及实例状态、版本兼容、公告与更新提示四张小组件；更新提示的确认是不可撤销的写入，确认前需要风险确认。`feature:settings` 提供设置页、外观页、语言页、应用锁页与开发者工具（性能基准与端点目录）：设置页是四个入口的列表，入口行显示当前取值；外观、语言与应用锁各自是独立页面，返回回到设置页。`feature:connection` 提供实例列表与编辑、实例切换、登录、首次配置向导与服务器维护。`feature:chat` 提供本地聊天室与聊天流管理，`feature:journal` 提供实时日志、筛选与跟随。
 
-应用菜单由外壳的左侧抽屉提供，三个条目固定为应用设置、实例管理（实例列表）与关于 MaiPanel。抽屉从内容区左侧推入，宽度取 `min(320dp, 窗口宽度 - 56dp)`，外部可见区域始终保留；应用锁定时菜单不可打开，菜单打开时系统返回只关闭菜单。首页顶部行最左是菜单按钮，设置页与关于页不再重复实例管理与关于入口。普通二级页面占满内容区域，只提供返回，不显示底栏、侧栏与抽屉；顶层根页面显示主导航。未经验证提示条在兼容结论为未经验证时出现在内容区上方并消费状态栏间距，结论恢复后消失。
+应用菜单由外壳的左侧抽屉提供，三个条目固定为应用设置、实例管理（实例列表）与关于 MaiPanel。抽屉从内容区左侧推入，宽度取 `min(280dp, 窗口宽度的 3/4)`，外部遮罩区域始终保留并可点击关闭；应用锁定时菜单不可打开，菜单打开时系统返回只关闭菜单。抽屉不响应滑动手势，只能经根页面顶部行的菜单按钮打开；首页顶部行最左是菜单按钮，连接流程根页面的顶栏同样提供入口。设置页与关于页不再重复实例管理与关于入口。普通二级页面占满内容区域，只提供返回，不显示底栏、侧栏与抽屉；顶层根页面显示主导航。未经验证提示条在兼容结论为未经验证时出现在内容区上方并消费状态栏间距，结论恢复后消失。
 
 ### 10.3 导航实现
 
 1. 导航使用 Navigation 3。全部 NavKey 定义在 `core:navigation`：根为 `interface Destination : NavKey`，每个能力区域一个子接口，kotlinx.serialization 覆盖整个层级，back stack 在进程重建后恢复。根接口不用 `sealed`：测试源集与后续模块都要实现它，sealed 禁止跨模块继承；具体 NavKey 的类型集合由各计划与工具检查维护。
 2. 每个 feature 以 Hilt multibinding 提供 entry builder，类型是 `core:navigation` 定义的 `EntryInstaller`（`fun interface`，唯一方法接收 `EntryProviderScope<NavKey>`），`:app` 汇总后交给 `NavDisplay`。feature 用 `core:navigation` 的注册函数声明条目与窗格、浮层 metadata，不直接构造 metadata。
-3. 每个顶层目的地有自己的 back stack。顶层清单来自底栏挂载：首页固定最前，挂载的模块按设置顺序排列，一共不超过五个；清单变化时条目随之增删，移除顶层时它的返回记录与保存状态一起消失，重新挂载时从模块入口开始。挂载一个模块时把它从其他顶层的返回记录中移除：同一个 key 不能同时出现在两份返回记录里，`decoratedEntries` 会同时交出起始顶层与当前顶层。保存的当前顶层在下次组合时按清单校验，不在清单中时换回起始顶层（首页）并把结果写回保存值；导航器的 `current` 是当前顶层，`currentEntry` 是当前顶层的最后一项。导航器提供 `goBack`、`canGoBack`、`popToStart` 与 `isTopLevel`，回到顶层根页面不清除保存的导航状态；`navigate` 收到清单中的顶层 key 时转为切换顶层，其余压进当前顶层。页面用 `isTopLevel` 在顶层与普通页面两种形态之间选择是否显示返回。外壳的导航部件围绕同一个内容槽组合，窗口宽度类别变化只更换底栏、侧栏或抽屉与内容内边距，`NavDisplay` 不重建。列表-详情、对话框、底部面板的场景策略在 `core:navigation`；feature 用 `core:navigation` 的 `MaiPanes` 函数生成窗格 metadata，不直接使用自适应导航库。导航底部面板的形状、容器色、遮罩与拖拽条由外壳按主题 token 经 `BottomSheetAppearance` 向下提供，`BottomSheetSceneStrategy` 把它交给 `ModalBottomSheet`；页面内的底部面板组件不读取这份外观。
+3. 每个顶层目的地有自己的 back stack。顶层清单来自底栏挂载：首页固定最前，挂载的模块按设置顺序排列，一共不超过五个；清单变化时条目随之增删，移除顶层时它的返回记录与保存状态一起消失，重新挂载时从模块入口开始。挂载一个模块时把它从其他顶层的返回记录中移除：同一个 key 不能同时出现在两份返回记录里，`decoratedEntries` 会同时交出起始顶层与当前顶层。保存的当前顶层在下次组合时按清单校验，不在清单中时换回起始顶层（首页）并把结果写回保存值；导航器的 `current` 是当前顶层，`currentEntry` 是当前顶层的最后一项。导航器提供 `goBack`、`canGoBack`、`popToStart` 与 `isTopLevel`，回到顶层根页面不清除保存的导航状态；`navigate` 收到清单中的顶层 key 时转为切换顶层，其余压进当前顶层；侧导航点击顶层条目走 `selectRoot`，先清掉这条返回记录上的其他页面再切换，之前打开的页面不会挡住入口。浮层目的地实现 `OverlayDestination`，底部面板同时实现 `BottomSheetDestination`：`navigate` 对与当前返回记录最后一项相同的 key 去重，已经在记录里的底部面板与处于收起动画中的底部面板忽略新的打开请求；面板场景在收起动画结束、离开组合时把目的地交给导航器并清除"正在关闭"状态，同一个面板收好之后可以再次打开。页面用 `isTopLevel` 在顶层与普通页面两种形态之间选择是否显示返回。外壳的导航部件围绕同一个内容槽组合：compact 宽度是底栏，只出现在顶层根场景里；medium 与 expanded 宽度是左侧常驻的侧导航，一行一个按钮列出首页、按分组排列的全部模块与"全部应用"，侧导航在场景之外，`NavDisplay` 不重建。列表-详情、对话框、底部面板的场景策略在 `core:navigation`；feature 用 `core:navigation` 的 `MaiPanes` 函数生成窗格 metadata，不直接使用自适应导航库。导航底部面板的形状、容器色、遮罩与拖拽条由外壳按主题 token 经 `BottomSheetAppearance` 向下提供，`BottomSheetSceneStrategy` 在 compact 宽度把它交给 `ModalBottomSheet`，在宽窗口改由右侧面板承载：面板从右侧滑入，宽度 400dp，遮罩覆盖其余区域，底色、遮罩与圆角经 `SidePanelAppearance` 提供，点击遮罩关闭；页面内的底部面板组件不读取这两份外观。
 4. ViewModel 经 ViewModelStore entry decorator 绑定到 NavEntry。
 5. 导航状态以实例档案 id 为 key 保存，切换实例时全部 back stack 重建，同一实例在进程重建后恢复导航位置；entry 级 ViewModel 的存储由会话作用域持有，会话 id 改变时清除，旧会话的状态不会进入新会话；存储由 Activity 级持有者按会话 id 提供，跨 Activity 重建存活。
-6. 两个 `NavDisplay`（连接流程与主界面）都配置进入、pop 与预测式返回转场，转场规则见 §11.4 第 7 条。普通二级页面占满内容区域，主导航只在顶层根页面出现；外壳的内容区包装按 `isTopLevelRoot` 判定，避免二级页面沿用根页面的底栏或侧栏。菜单、对话框与面板优先关闭，背景页不同时返回；顶部返回与系统返回的最终导航结果一致，快速连续操作从当前动画状态接续。
+6. 两个 `NavDisplay`（连接流程与主界面）的页面切换不带转场动画，预测式返回交给导航库的默认转场；转场规则见 §11.4 第 7 条。compact 宽度的普通二级页面占满内容区域，主导航只在顶层根页面出现，外壳的内容区包装按 `isTopLevelRoot` 判定；wide 宽度的导航常驻在场景之外，二级页面在右侧内容区切换。菜单、对话框与面板优先关闭，背景页不同时返回；顶部返回与系统返回的最终导航结果一致，快速连续操作从当前动画状态接续。
 
 ## 11. 界面架构
 
@@ -566,7 +570,7 @@ flowchart LR
 
 | 模板 | 结构 | 宽窗口 | 典型页面 |
 |---|---|---|---|
-| Home | 顶部行在网格之外；实例卡、固定抽屉卡、整行小组件与"编辑小组件"入口的单个网格 | 内容居中，最宽 840dp | 首页 |
+| Home | 顶部行在网格之外；实例卡、固定抽屉卡、小组件与居中文字的"编辑小组件"入口的单个惰性网格，宽内容区为双列瀑布流 | 内容居中，单列最宽 840dp、双列最宽 1200dp | 首页 |
 | Overview | 摘要卡片、状态条、快捷操作、最近事件 | 卡片按列排布 | 运行状态、统计看板、统计摘要 |
 | Collection | 筛选排序栏、分页列表、选择与批量操作、空状态；顶部可带返回 | 与 Detail 组成列表-详情 | 全部应用、通知、人物、表达方式、黑话、表情包库、已安装插件、插件市场、文件管理、聊天流、记忆记录、导入任务 |
 | Detail | 对象摘要、分组内容、主要操作 | 作为详情窗格 | 插件详情、人物详情、聊天流详情、Episode |
@@ -579,7 +583,7 @@ flowchart LR
 3. 筛选、排序与搜索栏可以随内容滚动，当前筛选状态始终可见。
 4. 底部面板有半展开与全展开两种状态，切换时不丢失选择。
 5. 重要操作不只通过滑动手势提供。
-6. 首页模板的网格容量与跨度：可见应用数不超过列数乘二减一（"更多"格不计入容量，5 列时 9 个应用加"更多"、4 列时 7 个应用加"更多"都正好两行）；小组件占整行或半行，半行按当前列数向下取整；顺序与显示结果写入应用设置，编辑小组件面板与全部应用页是仅有的两个管理入口。
+6. 首页模板的网格容量与结构：内容区宽度不到 720dp 时是单列网格，可见应用数不超过列数乘二减一（"更多"格不计入容量，5 列时 9 个应用加"更多"、4 列时 7 个应用加"更多"都正好两行），实例卡、固定抽屉卡与编辑入口占整行；内容区宽度达到 720dp 时改成双列瀑布流，实例卡与编辑入口占整行，小组件按保存顺序流入两列，固定抽屉卡不出现（wide 宽度的侧导航已经列出全部功能）。外框宽度由卡片宿主统一；准备函数在惰性容器之外执行，可见条件不满足的卡片不创建网格项。注册表包含十二项，标识与默认顺序唯一，默认添加前七项；顺序与添加状态写入应用设置，编辑小组件面板与全部应用页是仅有的两个管理入口。`:app` 的注册表测试核对完整集合、默认顺序与默认添加状态。
 7. Collection 与 Monitor 模板作为普通页面时顶部提供返回，作为顶层页面时不显示返回。
 8. Workspace 模板的 compact 宽度一次显示一个窗格，初始窗格由调用方给出（默认是列表），用顶部的窗格切换按钮逐级进入。
 
@@ -587,17 +591,17 @@ flowchart LR
 
 1. 应用以 Android 17 及以上为目标平台时，系统在大屏（sw ≥ 600dp）上忽略方向、可调整大小与宽高比限制，每个页面都必须适配全部窗口尺寸。
 2. 列表-详情类页面经 `core:navigation` 的场景策略在单窗格与双窗格之间切换；页面内的局部布局用 `core:ui` 的自适应框架，按窗口宽度类别、内容最小宽度与可用高度选择，不靠缩小字号适配。窗口高度为 compact 时（如手机横屏）减少顶部留白，主要操作保持可见。
-3. 界面采用 edge-to-edge，内边距一律来自 `WindowInsets`。
+3. 界面采用 edge-to-edge，内边距一律来自 `WindowInsets`。背景画到屏幕底边，可读、可点的内容用 `WindowInsets.safeDrawing` 或 `navigationBars` 抬起；滚动列表把底部内边距放在滚动容器的 `contentPadding` 上，最后一项能停在手势条上方，滚动过程中内容从手势条下方穿过。固定操作区与键盘的底部内边距取 `navigationBars` 与 `ime` 的并集，同边取最大值，不相加；`MaiScaffold` 下发的 `PaddingValues` 由内容区应用并 consume 一次。横屏时系统导航栏位于左右侧，相关界面使用 `safeDrawing` 的横向边。应用菜单的抽屉面板铺满窗口高度，内容列按 `safeDrawing` 留白，遮罩层铺满窗口并承接点击关闭；面板底部不留露出下层页面的缝隙。不使用固定的导航栏高度，手势条、三键导航栏与横屏侧边导航栏都来自系统 inset，系统手势条由系统绘制，应用不另铺色带。
 
 ### 11.4 设计系统
 
 1. 设计令牌分六组，由 `MaiThemeTokens` 汇总：`MaiColorTokens`（语义颜色与材质色）、`MaiSpacingTokens`（页面、分组、卡片、字段、列表行与行内间距）、`MaiDepthTokens`（线宽、四档圆角、键帽与浮层厚度、屏幕外沿、阴影高度）、可选的 `MaiTextureTokens`（点阵与网格）、`MaiMotionTokens`（三段时长与曲线）、`MaiFeedbackTokens`（反馈方式与涟漪开关）；排版由 `MaiTypeTokens` 给出九个样式与字体族。访问对象 `MaiColor`、`MaiSpacing`、`MaiShape`、`MaiTypography`、`MaiMotion` 与 `MaiElevation` 只读 `LocalMaiThemeTokens`；控件尺寸 `MaiSize` 是普通对象，控件高度与触摸目标不随主题变化。`core:designsystem` 的 `theme` 包以外的代码与 `core:ui` 不引用 `MaterialTheme` 的三组方案，由架构测试检查。组件的固有几何（状态标签图标的边长、进度环的直径与线宽、导航键帽与容器内边距、开关轨道与滑块、分段进度的色段、滑块轨道、底部面板的散热栅格、通知角标圆点的直径）集中放在内部常量对象里，随主题变化的颜色、间距、线宽与动效仍取自 token。
 2. 主题支持浅色、深色、Android 12 及以上的动态色彩、品牌色板，以及跟随系统对比度设置的高对比度方案。`MaiTheme` 接收主题风格（`MaiThemeStyle`），按风格构造 token，并向下提供 token、完整的 `MaterialTheme` 方案、`LocalMaiIconSet`、`LocalIndication` 与 `LocalRippleConfiguration`；Material 的配色按风格解析后进入颜色令牌，形状由深度令牌派生，文字样式由排版令牌映射到 Material 的排版角色。动态色彩只在原版风格生效；千禧使用固定色板、无涟漪与方头焦点轮廓。主题风格切换立即生效，只更换 token 与 Material 方案，不重建内容子树，也不做整树交叉淡入。正文、次要文字、危险文字、强调文字与状态文字对机壳、面板与屏幕三种承载面达到 4.5:1；焦点轮廓与状态图标达到 3:1，系统对比度加强时只调整对比度相关角色。状态在颜色之外还以图标、文字或形状表达。
-3. 承载面原语 `MaiSurface` 有五种：机壳、面板、屏幕、示波屏、键帽。页面根（`MaiScaffold` 与首页模板）是机壳，卡片、浮层与导航部件是面板，输入类控件是屏幕，可点击控件是键帽。厚度参与布局：键帽厚度记入控件高度，面板与浮层的厚度作为底部内边距，屏幕的外沿与内容内边距作为四周留白；底色画在内容之下，背景、裁剪与外沿描边使用同一 `Shape` 与 `Outline`，屏幕与机壳的外沿按真实形状绘制，原版为连续圆角、千禧为方角。错误与焦点状态共用一个描边入口：`MaiTextField` 与 `MaiSelectField` 经同一函数按状态取描边色，原版只描错误与焦点，千禧按 token 线宽与边框色常驻一圈。`MaiSwitch` 的整行修饰符在尺寸与最小触摸区域确定后依次是 `clip(MaiShape.field)`、`toggleable(...)`，裁剪包含指示反馈，原版涟漪遵守圆角、千禧保持方角，整行只有唯一的 `Role.Switch`。`MaiSelectField` 保留轻量锚点与展开语义，展开菜单显式使用 `MaiShape.field` 与 `MaiColor.surface`，原版不加额外外沿描边、千禧按 token 画一圈描边，选项的焦点与按压反馈取当前主题。点阵与网格纹理各有暗、亮两层，由承载面各自绘制，瓦片按密度与颜色缓存，相位以窗口原点为基准，相邻承载面的纹理连续；无纹理主题不安装用于纹理相位的窗口位置写入。亮层圆点在格角，瓦片四边的圆点按边界复制。可点击承载面驱动按压状态，厚度与位移按短时长令牌做动画，并在原版使用 Material 涟漪、在千禧使用方头焦点轮廓；残留的 Material3 组件拿不到主题反馈时，调用方用 `Modifier.maiFocusRing()` 补绘。
-4. 图标以 `core:common` 的 `MaiIconRef` 表示。源文件在 `core/designsystem/src/main/icons/`，是 24×24 视口、只含 `path` 元素的 SVG，来自 Lucide（ISC 许可），文件头注释写明上游文件与授权。`:tools:gen-icons` 读取源文件生成 `MaiIconsGenerated.kt`：`Round` 与 `Square` 两套变体，生成物带内容校验值，禁止手改。`MaiIconSet` 按标识给出矢量，`LocalMaiIconSet` 由主题提供，`MaiIcon` 从图标集取图；缺标识就地抛出。新增图标按同一流程加源文件与标识。
+3. 承载面原语 `MaiSurface` 有五种：机壳、面板、屏幕、示波屏、键帽。页面根（`MaiScaffold` 与首页模板）是机壳，卡片、浮层与导航部件是面板，输入类控件是屏幕，可点击控件是键帽。厚度参与布局：键帽厚度记入控件高度，面板与浮层的厚度作为底部内边距，屏幕的外沿与内容内边距作为四周留白；底色画在内容之下，背景、裁剪与外沿描边使用同一 `Shape` 与 `Outline`，屏幕与机壳的外沿按真实形状绘制，原版为连续圆角、千禧为方角。错误与焦点状态共用一个描边入口：`MaiTextField` 与 `MaiSelectField` 经同一函数按状态取描边色，原版只描错误与焦点，千禧按 token 线宽与边框色常驻一圈。`MaiSwitch` 的整行修饰符在尺寸与最小触摸区域确定后依次是 `clip(MaiShape.field)`、`toggleable(...)`，裁剪包含指示反馈，原版涟漪遵守圆角、千禧保持方角，整行只有唯一的 `Role.Switch`。`MaiSelectField` 保留轻量锚点与展开语义，展开菜单是面板材质的浮层，宽度取锚点宽度，从锚点上沿向下展开，下方空间不足时改到上方展开并把菜单限制在窗口内，超出时在菜单内部滚动，缩放原点在左上角，选项的焦点与按压反馈取当前主题。点阵与网格纹理各有暗、亮两层，由承载面各自绘制，瓦片按密度与颜色缓存，相位以窗口原点为基准，相邻承载面的纹理连续；无纹理主题不安装用于纹理相位的窗口位置写入。亮层圆点在格角，瓦片四边的圆点按边界复制。可点击承载面驱动按压状态，厚度与位移按短时长令牌做动画，并在原版使用 Material 涟漪、在千禧使用方头焦点轮廓；残留的 Material3 组件拿不到主题反馈时，调用方用 `Modifier.maiFocusRing()` 补绘。
+4. 图标以 `core:common` 的 `MaiIconRef` 表示。源文件在 `core/designsystem/src/main/icons/`，是 24×24 视口、只含 `path` 元素的 SVG，来自 Lucide（ISC 许可），文件头注释写明上游文件与授权。`:tools:gen-icons` 读取源文件生成 `MaiIconsGenerated.kt`：`Round` 与 `Square` 两套变体，生成物带内容校验值，禁止手改。`MaiIconSet` 按标识给出矢量，`LocalMaiIconSet` 由主题提供，`MaiIcon` 从图标集取图；缺标识就地抛出。新增图标按同一流程加源文件与标识。进入下一层页面的行尾用 `Navigation.forward`；`expand` 与 `collapse` 只表达展开与收起，不用作跳转提示。
 5. 随包字体两款：Departure Mono（像素拉丁）与 JetBrains Mono Medium（等宽），都是 OFL 授权，放在 `res/font`；`MaiFonts.pixelLatin` 与 `MaiFonts.mono` 给出字体族。像素字体只用于展示文字（`display`、`title` 与底栏标签以外的展示场景），按钮、导航与正文使用系统无衬线；像素字体的字号按最终像素取整，行高随字号，字号放大时不重复乘缩放比例；中文不指定字体族，由系统字体回退。字体与图标的授权文本在 `assets/licenses/`，条目由 `core:designsystem` 的 `legal` 包提供，关于页据此显示。
-6. `Mai*` 组件对 Material3 做项目级封装，按类别有框架与导航（`MaiScaffold`、`MaiTopBar`、`MaiNavigationSuite`、`MaiNavigationEntry`）、容器（`MaiCard`、`MaiSection`、`MaiStatusPill`、`MaiBadge`）、输入（`MaiTextField`、`MaiNumberField`、`MaiSecretField`、`MaiSelectField`）、浮层（`MaiBottomSheet`、`MaiDialog`、`MaiConfirmPanel`、`MaiSheetHeatGrille`）、列表与状态（`MaiListRow`、`MaiFilterBar`、`MaiEmptyState`、`MaiErrorState`、`MaiLoadingState`、`MaiProgress`）、文字与图标（`MaiText`、`MaiIcon`、`MaiIcons`）、承载面（`MaiSurface`）。按钮、开关、筛选芯片、进度与导航条目自绘，形状与厚度取 token；输入类的载体是自绘的屏幕材质，对话框与导航底部面板用面板材质；每个组件提供语义属性、最小触摸尺寸与预览样本。
-7. 页面转场的时长与曲线取自 `MaiMotionTokens`：原版页面 320ms、顶层切换 220ms、控件反馈 100ms；千禧页面 280ms、顶层 180ms、控件 60ms。页面曲线是 `CubicBezierEasing(0.2, 0, 0, 1)`，顶层曲线是 `CubicBezierEasing(0.22, 1, 0.36, 1)`。位移关系按内容宽度 `W` 与进度 `p` 描述：进入二级页时新页从 `W` 到 0、来源页从 0 到 `-0.25W`；返回时当前页从 0 到 `W`、来源页从 `-0.25W` 到 0；顶层切换按挂载顺序决定方向，新旧页反向移动 24dp 并辅以透明度；向导步骤按前进或返回方向移动 24dp；连接与主界面之间移动 16dp 并从 0.98 放大到 1。透明度作为辅助，每次转场都有位置或缩放变化；数据刷新与轮询不触发整页运动。转场由 Compose 的动画引擎逐帧插值，应用不另设计时器；动画倍率为 0 时直接完成目标状态。系统返回进度由 Navigation 3 的预测式返回驱动，收束沿用库的 `SeekableTransitionState`，取消手势恢复原位置，完成后恰好返回一层。场景分类读取条目 metadata 中登记的目的地类型，不拼接 `Scene.key` 字符串。
+6. `Mai*` 组件对 Material3 做项目级封装，按类别有框架与导航（`MaiScaffold`、`MaiTopBar`、`MaiNavigationSuite`、`MaiNavigationEntry`）、容器（`MaiCard`、`MaiSection`、`MaiStatusPill`、`MaiBadge`）、输入（`MaiTextField`、`MaiNumberField`、`MaiSecretField`、`MaiSelectField`）、浮层（`MaiBottomSheet`、`MaiDialog`、`MaiConfirmPanel`、`MaiSheetHeatGrille`）、列表与状态（`MaiListRow`、`MaiFilterBar`、`MaiEmptyState`、`MaiErrorState`、`MaiLoadingState`、`MaiProgress`、`MaiPullToRefresh`）、文字与图标（`MaiText`、`MaiIcon`、`MaiIcons`）、承载面（`MaiSurface`）。按钮、开关、筛选芯片、进度与导航条目自绘，形状与厚度取 token；输入类的载体是自绘的屏幕材质，对话框与导航底部面板用面板材质；每个组件提供语义属性、最小触摸尺寸与预览样本。
+7. 页面切换不带转场动画：切换顶层与进出二级页只替换内容，不做插值。预测式返回沿用导航库的默认转场，进度由库的 `SeekableTransitionState` 驱动，取消手势恢复原位置，完成后恰好返回一层。连接与主界面之间保留整页运动：移动 16dp 并从 0.98 放大到 1，时长取 `MaiMotionTokens` 的 medium（原版 220ms、千禧 180ms），曲线为 `CubicBezierEasing(0.22, 1, 0.36, 1)`；向导步骤按前进或返回方向移动 24dp；控件反馈时长保持原版 100ms、千禧 60ms。数据刷新与轮询不触发整页运动；动画倍率为 0 时直接完成目标状态。
 8. 中性启动外观由 `MaiStartupTheme` 提供：中性灰底色与内容色、跟随系统明暗、不使用尚未读出的主题风格与纹理。设置读取完成后由 `MaiTheme` 接管，第一帧业务内容即使用保存的风格。
 9. feature 的界面元素只来自设计令牌、`Mai*` 组件、`core:ui` 与 `core:form`（R10），不写字面颜色与尺寸。
 
@@ -612,11 +616,11 @@ flowchart LR
 | 运行时库许可 | 清单由 `:app` 的 `generateRuntimeLibraries<变体>` 任务生成到构建目录，经 AGP 的 generated assets 进入打包；映射 `LicenseCatalog`、许可文本与合并页面在 `feature:settings` 的 `legal` 包与 `assets/licenses/` | `feature:settings`（开源许可页） |
 | 页面状态容器 | `core:ui` 的 `state` 包 | 全部 feature |
 | 页面模板与自适应框架 | `core:ui` 的 `template` 包 | 全部 feature |
-| 首页模板与小组件宿主 | `core:ui` 的 `home` 包（`MaiHomeTemplate`、`HomeCard`、`homeCards`、`LocalGlobalSearch`） | `feature:home`；后续的卡片提供方 |
+| 首页模板与小组件宿主 | `core:ui` 的 `home` 包（`MaiHomeTemplate`、`HomeCard`、`HomeCardHost`、`rememberPreparedHomeCards`、`homeCards`、`LocalGlobalSearch`） | `feature:home` 与各卡片提供方 |
 | 首页抽屉卡与编辑小组件面板 | `feature:home` 的 `ui/home` 与 `ui/cards`（`HomeDrawerCard`、`HomeCardsSheet`）；只由首页使用，不向其他模块开放 | `feature:home` |
 | 集合 | `core:ui` 的 `collection` 包 | home、system、resources、memory、plugins、chat、transfer |
 | 日志查看器 | `core:ui` 的 `log` 包 | monitor、plugins |
-| 图表 | `core:ui` 的 `chart` 包 | statistics、memory、plugins |
+| 图表 | `core:ui` 的 `chart` 包（`MaiTimeSeriesChart`、`MaiRankedBarChart`）；Vico 是唯一图表库，只在 `core:ui` 内部使用，feature 不接触第三方图表类型；坐标轴文字取 `MaiColor` 的次要文字色，轴线、刻度与辅助线取分隔色，不依赖图表库默认配色；纵轴刻度小于一千保留最多两位小数，小于十万按整数显示，更大的取值用 K、M、B 缩写；请求趋势用折线，Token 趋势与按日统计用柱状，Token 的输入与输出在同一根柱上堆叠 | statistics、memory、plugins |
 | 关系图 | `core:ui` 的 `graph` 包 | memory |
 | 文本与代码编辑器 | `core:ui` 的 `editor` 包 | config、plugins、memory、expert |
 | 时间线 | `core:ui` 的 `timeline` 包 | memory、agent、system、monitor |
@@ -702,7 +706,7 @@ flowchart LR
 
 1. 每个公共组件与页面的预览覆盖：原版与千禧两种主题风格、浅色、深色与动态色彩；compact、medium、expanded 宽度；中文、英文与长文本；字号放大；状态容器的全部状态；大数据量、无数据与极端错误文案。
 2. 页面在没有应用外壳与平台实现时也能组合：预览环境由 `LocalInspectionMode` 表示，`SecureWindow` 只显示内容、确认流程使用预览解锁入口，页面不依赖应用外壳、Activity 与平台实现。
-3. 界面验证包含应用菜单与导航：菜单三个条目的选中状态、二级页面隐藏主导航、浮层关闭优先于返回、系统边缘间距只保留一次、键盘出现时固定操作区不被遮挡、未经验证提示条的出现与消失，以及 compact、medium、expanded 下根页面与二级页面的首帧与 25%/50%/75% 转场位置。菜单另测 360dp、320dp 与字号 2.0 的宽度公式、可见外部区域与可点击目标。性能基准为菜单开关、实例管理往返与普通页面返回登记场景，并与其余场景一起运行。
+3. 界面验证包含应用菜单与导航：菜单三个条目的选中状态、二级页面隐藏主导航、浮层打开时下方顶层页面的主导航保留、重复打开浮层只留一条记录、收起动画期间忽略重新打开、浮层关闭优先于返回、系统边缘间距只保留一次、键盘出现时固定操作区不被遮挡、未经验证提示条的出现与消失，以及 compact、medium、expanded 下根页面与二级页面的首帧。首页卡片验证包含十二项注册表、默认添加状态、视口条件、实例卡内的版本与兼容结论、状态卡的功能状态图标与两套主题下的图表读数。菜单另测 360dp、320dp 与字号 2.0 的宽度公式、可见外部区域与可点击目标。性能基准为菜单开关、实例管理往返与普通页面返回登记场景，并与其余场景一起运行。
 
 ## 12. 平台适配
 
