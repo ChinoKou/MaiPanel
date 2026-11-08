@@ -40,4 +40,13 @@ public interface SystemApi {
     @ResponseEnvelope(EnvelopeKind.Success)
     @POST("/api/webui/system/update-notice/ack")
     public suspend fun acknowledgeUpdateNotice(): ApiResult<UpdateNoticeAckDto>
+
+    /**
+     * 本地存储概览（`GET /api/webui/system/local-cache`）。
+     *
+     * 服务端缓存 120 秒；概览不返回表级明细，`database.tables` 恒为空。
+     */
+    @ResponseEnvelope(EnvelopeKind.None)
+    @GET("/api/webui/system/local-cache")
+    public suspend fun localCache(): ApiResult<LocalCacheStatsDto>
 }

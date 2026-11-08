@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="statistics_card_overview_title">统计总览</string>
+    <string name="statistics_card_request_trend_title">请求趋势</string>
+    <string name="statistics_card_token_trend_title">Token 趋势</string>
+    <string name="statistics_card_prompt_cache_title">Prompt 缓存</string>
+    <string name="statistics_card_cost_trend_title">费用趋势</string>
+    <string name="statistics_card_model_distribution_title">模型分布</string>
+    <string name="statistics_card_model_details_title">模型明细</string>
+    <string name="statistics_card_daily_title">按日统计</string>
+    <string name="statistics_range_24h">24 小时</string>
+    <string name="statistics_range_7d">7 天</string>
+    <string name="statistics_range_30d">30 天</string>
+    <string name="statistics_label_requests">请求数：%1$s</string>
+    <string name="statistics_label_cost">费用：%1$s</string>
+    <string name="statistics_label_tokens">Token：%1$s</string>
+    <string name="statistics_label_input">输入：%1$s</string>
+    <string name="statistics_label_output">输出：%1$s</string>
+    <string name="statistics_label_cache_hit">缓存命中：%1$s</string>
+    <string name="statistics_label_cache_miss">缓存未命中：%1$s</string>
+    <string name="statistics_label_cache_rate">缓存命中率：%1$s</string>
+    <string name="statistics_label_avg_response">平均响应：%1$s</string>
+    <string name="statistics_label_messages">消息：%1$s</string>
+    <string name="statistics_label_replies">回复：%1$s</string>
+    <string name="statistics_label_online">在线时长：%1$s</string>
+    <string name="statistics_label_model">%1$s（%2$s）</string>
+    <string name="statistics_label_share">请求占比 %1$s</string>
+    <string name="statistics_range_mismatch_note">其他部分按汇总合计计算</string>
+    <string name="statistics_empty">没有统计数据</string>
+    <string name="statistics_loading">读取中</string>
+    <string name="statistics_unit_seconds">%1$s 秒</string>
+    <string name="statistics_unit_hours">%1$s 小时</string>
+    <string name="statistics_unit_percent">%1$s%%</string>
+    <string name="statistics_legend_input">输入</string>
+    <string name="statistics_legend_output">输出</string>
+</resources>

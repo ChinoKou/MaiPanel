@@ -1,9 +1,7 @@
 package io.github.chinokou.maipanel.core.contract.system
 
-import java.time.Instant
+import io.github.chinokou.maipanel.core.contract.parseServerLocalDateTime
 import java.time.LocalDateTime
-import java.time.ZoneId
-import java.time.format.DateTimeParseException
 
 /** 插件市场给出的更新状态（`incompatible_plugins[].update_status`）。 */
 public enum class PluginUpdateStatus {
@@ -45,16 +43,9 @@ public fun IncompatiblePluginDto.updateStatusKind(): PluginUpdateStatus = parseP
  * 解析实例的启动时刻。
  *
  * 服务端按本地时间输出、不带时区后缀；小数秒非零时带微秒。无法解析时返回 null，界面按缺少启动时间处理。
+ * 返回服务端本地日期时间，不换算到手机时区。
  */
-public fun SystemStatusDto.startInstant(): Instant? = parseLocalInstant(startTime)
+public fun SystemStatusDto.startLocalDateTime(): LocalDateTime? = parseServerLocalDateTime(startTime)
 
-/** 解析公告的发布时间；缺失或无法解析时返回 null。 */
-public fun NewsItemDto.publishedInstant(): Instant? = parseLocalInstant(publishedAt)
-
-/** 服务端的时间字符串是本地时间、不带时区后缀；解析失败返回 null，不抛出。 */
-private fun parseLocalInstant(text: String): Instant? =
-    try {
-        LocalDateTime.parse(text).atZone(ZoneId.systemDefault()).toInstant()
-    } catch (_: DateTimeParseException) {
-        null
-    }
+/** 解析公告的发布时间；缺失或无法解析时返回 null，保留服务端本地日期时间。 */
+public fun NewsItemDto.publishedLocalDateTime(): LocalDateTime? = parseServerLocalDateTime(publishedAt)

@@ -103,5 +103,53 @@ class SystemDtoTest {
         assertEquals(true, envelope.success, "确认结果带 success 信封")
     }
 
+    @Test
+    fun localCacheOverview() {
+        val cache: LocalCacheStatsDto = decode("local-cache")
+
+        assertEquals(3, cache.directories.size)
+        val images: LocalCacheDirectoryDto = cache.directories.first()
+        assertEquals("images", images.key)
+        assertEquals("图片缓存", images.label)
+        assertEquals(12L, images.fileCount)
+        assertEquals(3456789L, images.totalSize)
+        assertEquals(10L, images.dbRecords)
+        assertEquals("logs", cache.directories.last().key)
+        assertEquals(false, cache.directories.last().exists)
+        assertEquals(6291456L, cache.database.totalSize)
+        assertEquals(4096L, cache.database.pageSize)
+        assertEquals(1280L, cache.database.pageCount)
+        assertEquals(12L, cache.database.freelistCount)
+        assertEquals(49152L, cache.database.freeSize)
+        assertEquals(3, cache.database.files.size)
+        assertEquals(
+            true,
+            cache.database.files
+                .first()
+                .exists,
+        )
+        assertEquals(
+            false,
+            cache.database.files
+                .last()
+                .exists,
+        )
+    }
+
+    @Test
+    fun localCacheMissingFieldsUseDefaults() {
+        val cache: LocalCacheStatsDto = decode("local-cache-empty")
+
+        val images: LocalCacheDirectoryDto = cache.directories.single()
+        assertEquals("images", images.key)
+        assertEquals("", images.path)
+        assertEquals(false, images.exists)
+        assertEquals(0L, images.fileCount)
+        assertEquals(0L, cache.database.totalSize)
+        assertEquals(0L, cache.database.pageSize)
+        assertEquals(0L, cache.database.freeSize)
+        assertTrue(cache.database.files.isEmpty())
+    }
+
     private inline fun <reified T> decode(name: String): T = ContractJson.decodeFromString(Fixtures.read("system", name))
 }

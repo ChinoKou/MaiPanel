@@ -142,11 +142,25 @@ public object EndpointDispositions {
             ),
         )
 
+    private val statistics: List<DispositionEntry> =
+        listOf(
+            DispositionEntry(
+                method = EndpointMethod.GET,
+                pathTemplate = "/api/webui/statistics/dashboard",
+                disposition = EndpointDisposition.Typed,
+            ),
+        )
+
     private val system: List<DispositionEntry> =
         listOf(
             DispositionEntry(
                 method = EndpointMethod.GET,
                 pathTemplate = "/api/webui/news",
+                disposition = EndpointDisposition.Typed,
+            ),
+            DispositionEntry(
+                method = EndpointMethod.GET,
+                pathTemplate = "/api/webui/system/local-cache",
                 disposition = EndpointDisposition.Typed,
             ),
             DispositionEntry(
@@ -167,5 +181,5 @@ public object EndpointDispositions {
         )
 
     /** 全部领域登记的依次连接结果。 */
-    public val entries: List<DispositionEntry> = assetsStatisticsPage + auth + config + models + system
+    public val entries: List<DispositionEntry> = assetsStatisticsPage + auth + config + models + statistics + system
 }

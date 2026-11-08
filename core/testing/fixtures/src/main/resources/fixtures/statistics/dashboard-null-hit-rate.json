@@ -1,0 +1,38 @@
+{
+  "summary": {
+    "total_requests": 12,
+    "total_cost": 0.05,
+    "total_tokens": 4000,
+    "input_tokens": 3000,
+    "output_tokens": 1000,
+    "cache_hit_tokens": 0,
+    "cache_miss_tokens": 4000,
+    "cache_hit_rate": null,
+    "chat_cache_hit_tokens": 0,
+    "chat_cache_miss_tokens": 4000,
+    "chat_cache_hit_rate": null,
+    "online_time": 600,
+    "total_messages": 20,
+    "total_replies": 18,
+    "avg_response_time": 0.9,
+    "cost_per_hour": 0.3,
+    "tokens_per_hour": 24000
+  },
+  "model_stats": [
+    {
+      "model_name": "no-cache-model",
+      "request_count": 12,
+      "total_cost": 0.05,
+      "total_tokens": 4000,
+      "input_tokens": 3000,
+      "output_tokens": 1000,
+      "cache_hit_tokens": 0,
+      "cache_miss_tokens": 4000,
+      "cache_hit_rate": null,
+      "avg_response_time": 0.9
+    }
+  ],
+  "hourly_data": [],
+  "daily_data": [],
+  "recent_activity": []
+}

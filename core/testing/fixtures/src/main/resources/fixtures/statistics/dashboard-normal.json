@@ -1,0 +1,99 @@
+{
+  "summary": {
+    "total_requests": 1280,
+    "total_cost": 12.3456,
+    "total_tokens": 987654,
+    "input_tokens": 654321,
+    "output_tokens": 333333,
+    "cache_hit_tokens": 210000,
+    "cache_miss_tokens": 777654,
+    "cache_hit_rate": 0.2126,
+    "chat_cache_hit_tokens": 180000,
+    "chat_cache_miss_tokens": 500000,
+    "chat_cache_hit_rate": 0.2647,
+    "online_time": 86400.0,
+    "total_messages": 4321,
+    "total_replies": 4300,
+    "avg_response_time": 1.234,
+    "cost_per_hour": 0.5144,
+    "tokens_per_hour": 41152.25
+  },
+  "model_stats": [
+    {
+      "model_name": "deepseek-chat",
+      "request_count": 900,
+      "total_cost": 8.1,
+      "total_tokens": 700000,
+      "input_tokens": 460000,
+      "output_tokens": 240000,
+      "cache_hit_tokens": 150000,
+      "cache_miss_tokens": 550000,
+      "cache_hit_rate": 0.2143,
+      "avg_response_time": 1.1
+    },
+    {
+      "model_name": "deepseek-reasoner",
+      "request_count": 380,
+      "total_cost": 4.2456,
+      "total_tokens": 287654,
+      "input_tokens": 194321,
+      "output_tokens": 93333,
+      "cache_hit_tokens": 60000,
+      "cache_miss_tokens": 227654,
+      "cache_hit_rate": 0.2086,
+      "avg_response_time": 2.4
+    }
+  ],
+  "hourly_data": [
+    {
+      "timestamp": "2026-11-08T10:00:00",
+      "online_seconds": 3600.0,
+      "requests": 40,
+      "cost": 0.4,
+      "tokens": 32000,
+      "input_tokens": 21000,
+      "output_tokens": 11000,
+      "cache_hit_tokens": 7000,
+      "cache_miss_tokens": 25000
+    },
+    {
+      "timestamp": "2026-11-08T11:00:00",
+      "online_seconds": 3600.0,
+      "requests": 52,
+      "cost": 0.5,
+      "tokens": 41000,
+      "input_tokens": 27000,
+      "output_tokens": 14000,
+      "cache_hit_tokens": 9000,
+      "cache_miss_tokens": 32000
+    }
+  ],
+  "daily_data": [
+    {
+      "timestamp": "2026-11-07T00:00:00",
+      "online_seconds": 86400.0,
+      "requests": 1200,
+      "cost": 11.2,
+      "tokens": 900000,
+      "input_tokens": 600000,
+      "output_tokens": 300000,
+      "cache_hit_tokens": 190000,
+      "cache_miss_tokens": 710000
+    }
+  ],
+  "recent_activity": [
+    {
+      "timestamp": "2026-11-08T11:53:20.123456",
+      "model": "deepseek-chat",
+      "request_type": "replyer",
+      "tokens": 800,
+      "input_tokens": 530,
+      "output_tokens": 270,
+      "cache_hit_tokens": 100,
+      "cache_miss_tokens": 700,
+      "cost": 0.01,
+      "time_cost": 1.2,
+      "status": null
+    }
+  ]
+}

@@ -629,6 +629,8 @@ dependencies {
     implementation(project(":feature:home"))
     implementation(project(":feature:journal"))
     implementation(project(":feature:settings"))
+    implementation(project(":feature:statistics"))
+    implementation(project(":feature:system"))
 
     "debugImplementation"(project(":core:testing:fixtures"))
     "diagnosticImplementation"(project(":core:testing:fixtures"))

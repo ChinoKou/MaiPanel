@@ -1,0 +1,56 @@
+{
+  "directories": [
+    {
+      "key": "images",
+      "label": "图片缓存",
+      "path": "D:/MaiBot/data/images",
+      "exists": true,
+      "file_count": 12,
+      "total_size": 3456789,
+      "db_records": 10
+    },
+    {
+      "key": "emoji",
+      "label": "表情包缓存",
+      "path": "D:/MaiBot/data/emoji",
+      "exists": true,
+      "file_count": 200,
+      "total_size": 12345678,
+      "db_records": 180
+    },
+    {
+      "key": "logs",
+      "label": "日志文件",
+      "path": "D:/MaiBot/logs",
+      "exists": false,
+      "file_count": 0,
+      "total_size": 0,
+      "db_records": 0
+    }
+  ],
+  "database": {
+    "files": [
+      {
+        "path": "D:/MaiBot/data/MaiBot.db",
+        "exists": true,
+        "size": 5242880
+      },
+      {
+        "path": "D:/MaiBot/data/MaiBot.db-wal",
+        "exists": true,
+        "size": 1048576
+      },
+      {
+        "path": "D:/MaiBot/data/MaiBot.db-shm",
+        "exists": false,
+        "size": 0
+      }
+    ],
+    "tables": [],
+    "total_size": 6291456,
+    "page_size": 4096,
+    "page_count": 1280,
+    "freelist_count": 12,
+    "free_size": 49152
+  }
+}

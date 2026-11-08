@@ -8,20 +8,46 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+
+/** 只读功能开关的三种状态（docs/ARCHITECTURE.md §7.1 的配置行）。 */
+public enum class FeatureSwitchState {
+    /** 服务端明确开启。 */
+    Enabled,
+
+    /** 服务端明确关闭。 */
+    Disabled,
+
+    /** 字段缺失、读取失败或取值无法识别。 */
+    Unknown,
+}
+
+/**
+ * 首页需要的只读功能状态投影。
+ *
+ * 只保留结论，不保留配置树与提供商密钥；读取失败或字段无法识别时保持 [FeatureSwitchState.Unknown]。
+ */
+public data class BotFeatureStatus(
+    /** 长期记忆系统是否启用（`a_memorix.plugin.enabled`）。 */
+    public val memoryEnabled: FeatureSwitchState = FeatureSwitchState.Unknown,
+)
 
 /**
  * `GET /api/webui/config/bot` 的响应（docs/ARCHITECTURE.md §11.8）。
  *
  * [config] 只保留 `bot` 与 `personality` 两段：其余段（含 MCP 的凭证）在解码时丢弃，不进入内存中的表单。
+ * [featureStatus] 是从原始响应提取的只读结论，不参与写回。
  */
 @Serializable(with = BotConfigDtoSerializer::class)
 public class BotConfigDto(
     override val success: Boolean,
     override val message: String? = null,
     public val config: JsonObject,
+    public val featureStatus: BotFeatureStatus = BotFeatureStatus(),
 ) : SuccessEnvelope
 
 /** `GET /api/webui/config/model` 的响应。 */
@@ -95,6 +121,9 @@ public data class FieldItemsDto(
 
 private const val BOT_SECTION: String = "bot"
 private const val PERSONALITY_SECTION: String = "personality"
+private const val MEMORY_SECTION: String = "a_memorix"
+private const val MEMORY_PLUGIN_SECTION: String = "plugin"
+private const val ENABLED_KEY: String = "enabled"
 
 @Serializable
 private data class BotConfigEnvelope(
@@ -103,7 +132,7 @@ private data class BotConfigEnvelope(
     val config: JsonObject,
 )
 
-/** [BotConfigDto] 的序列化器：只保留 `bot` 与 `personality` 两段。 */
+/** [BotConfigDto] 的序列化器：只保留 `bot` 与 `personality` 两段，并提取只读功能结论。 */
 internal object BotConfigDtoSerializer : KSerializer<BotConfigDto> {
     override val descriptor: SerialDescriptor = BotConfigEnvelope.serializer().descriptor
 
@@ -115,6 +144,7 @@ internal object BotConfigDtoSerializer : KSerializer<BotConfigDto> {
             success = envelope.success,
             message = envelope.message,
             config = JsonObject(kept),
+            featureStatus = parseFeatureStatus(envelope.config),
         )
     }
 
@@ -127,6 +157,20 @@ internal object BotConfigDtoSerializer : KSerializer<BotConfigDto> {
             BotConfigEnvelope(success = value.success, message = value.message, config = value.config),
         )
     }
+}
+
+/** 从原始配置树提取功能结论；字段缺失或不是布尔值时保持未知。 */
+private fun parseFeatureStatus(config: JsonObject): BotFeatureStatus {
+    val memory: JsonObject = config[MEMORY_SECTION] as? JsonObject ?: return BotFeatureStatus()
+    val plugin: JsonObject = memory[MEMORY_PLUGIN_SECTION] as? JsonObject ?: return BotFeatureStatus()
+    val enabled: Boolean? = (plugin[ENABLED_KEY] as? JsonPrimitive)?.booleanOrNull
+    val state: FeatureSwitchState =
+        when (enabled) {
+            true -> FeatureSwitchState.Enabled
+            false -> FeatureSwitchState.Disabled
+            null -> FeatureSwitchState.Unknown
+        }
+    return BotFeatureStatus(memoryEnabled = state)
 }
 
 /** 解码一个必须存在的字符串键；缺失或类型不符按契约解析失败抛出。 */

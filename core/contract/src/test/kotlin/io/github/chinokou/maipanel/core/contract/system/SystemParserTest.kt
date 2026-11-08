@@ -4,36 +4,40 @@ import io.github.chinokou.maipanel.core.contract.ContractJson
 import io.github.chinokou.maipanel.core.testing.Fixtures
 import kotlinx.serialization.decodeFromString
 import org.junit.Test
-import java.time.Instant
 import java.time.LocalDateTime
-import java.time.ZoneId
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 /** `system` 域的解析规则（docs/ARCHITECTURE.md §2 第 6 条、§11.9 第 2 条）。 */
 class SystemParserTest {
     @Test
-    fun startInstantParsesMicroseconds() {
+    fun startTimeParsesMicroseconds() {
         val status: SystemStatusDto = statusOf(startTime = "2026-11-03T08:12:45.123456")
-        val expected: Instant =
-            LocalDateTime.parse("2026-11-03T08:12:45.123456").atZone(ZoneId.systemDefault()).toInstant()
 
-        assertEquals(expected, status.startInstant())
+        assertEquals(
+            LocalDateTime.parse("2026-11-03T08:12:45.123456"),
+            status.startLocalDateTime(),
+        )
     }
 
     @Test
-    fun startInstantParsesWholeSeconds() {
+    fun startTimeParsesWholeSeconds() {
         val status: SystemStatusDto = statusOf(startTime = "2026-11-03T08:12:45")
-        val expected: Instant =
-            LocalDateTime.parse("2026-11-03T08:12:45").atZone(ZoneId.systemDefault()).toInstant()
 
-        assertEquals(expected, status.startInstant())
+        assertEquals(LocalDateTime.parse("2026-11-03T08:12:45"), status.startLocalDateTime())
     }
 
     @Test
-    fun startInstantIsNullWhenTextCannotBeParsed() {
-        assertNull(statusOf(startTime = "启动时间未知").startInstant())
-        assertNull(statusOf(startTime = "").startInstant())
+    fun offsetValueKeepsItsOwnWallTime() {
+        val status: SystemStatusDto = statusOf(startTime = "2026-11-03T08:12:45+08:00")
+
+        assertEquals(LocalDateTime.parse("2026-11-03T08:12:45"), status.startLocalDateTime())
+    }
+
+    @Test
+    fun startTimeIsNullWhenTextCannotBeParsed() {
+        assertNull(statusOf(startTime = "启动时间未知").startLocalDateTime())
+        assertNull(statusOf(startTime = "").startLocalDateTime())
     }
 
     @Test
@@ -57,37 +61,37 @@ class SystemParserTest {
     }
 
     @Test
-    fun publishedInstantParsesMicroseconds() {
+    fun publishedTimeParsesMicroseconds() {
         val item: NewsItemDto = newsItem(publishedAt = "2026-10-31T12:00:00.123456")
-        val expected: Instant =
-            LocalDateTime.parse("2026-10-31T12:00:00.123456").atZone(ZoneId.systemDefault()).toInstant()
 
-        assertEquals(expected, item.publishedInstant())
+        assertEquals(
+            LocalDateTime.parse("2026-10-31T12:00:00.123456"),
+            item.publishedLocalDateTime(),
+        )
     }
 
     @Test
-    fun publishedInstantParsesWholeSeconds() {
+    fun publishedTimeParsesWholeSeconds() {
         val item: NewsItemDto = newsItem(publishedAt = "2026-10-31T12:00:00")
-        val expected: Instant =
-            LocalDateTime.parse("2026-10-31T12:00:00").atZone(ZoneId.systemDefault()).toInstant()
 
-        assertEquals(expected, item.publishedInstant())
+        assertEquals(LocalDateTime.parse("2026-10-31T12:00:00"), item.publishedLocalDateTime())
     }
 
     @Test
-    fun publishedInstantIsNullWhenMissingOrUnparseable() {
-        assertNull(newsItem(publishedAt = "").publishedInstant())
-        assertNull(newsItem(publishedAt = "发布时间未知").publishedInstant())
+    fun publishedTimeIsNullWhenMissingOrUnparseable() {
+        assertNull(newsItem(publishedAt = "").publishedLocalDateTime())
+        assertNull(newsItem(publishedAt = "发布时间未知").publishedLocalDateTime())
     }
 
     @Test
     fun fixtureNewsItemsUseTheParser() {
         val news: NewsDto = ContractJson.decodeFromString(Fixtures.read("system", "news"))
-        val expected: Instant =
-            LocalDateTime.parse("2026-10-31T12:00:00").atZone(ZoneId.systemDefault()).toInstant()
 
-        assertEquals(expected, news.items.first().publishedInstant())
-        assertNull(news.items.last().publishedInstant(), "缺省发布时间映射为 null")
+        assertEquals(
+            LocalDateTime.parse("2026-10-31T12:00:00"),
+            news.items.first().publishedLocalDateTime(),
+        )
+        assertNull(news.items.last().publishedLocalDateTime(), "缺省发布时间映射为 null")
     }
 
     @Test

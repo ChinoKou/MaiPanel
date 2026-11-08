@@ -46,6 +46,25 @@ public data class ApiProviderEntry(
 /** `api_providers` 的键名。 */
 public const val API_PROVIDERS_KEY: String = "api_providers"
 
+/**
+ * VLM 任务是否配置了有效模型（契约快照 `config.md` §3 的 `model_task_config.vlm.model_list`）。
+ *
+ * 任务存在且列表里有非空名称时返回 true；任务缺失、列表为空或值无法识别时返回 false。
+ * 首页只读取这一项结论，不保留整份模型配置。
+ */
+public fun ModelConfigDocument.hasConfiguredVlmTask(): Boolean {
+    val tasks: JsonObject = rest[MODEL_TASK_CONFIG_KEY] as? JsonObject ?: return false
+    val task: JsonObject = tasks[VLM_TASK_KEY] as? JsonObject ?: return false
+    val models: JsonArray = task[MODEL_LIST_KEY] as? JsonArray ?: return false
+    return models.any { element ->
+        element is JsonPrimitive && element.isString && element.content.isNotBlank()
+    }
+}
+
+private const val MODEL_TASK_CONFIG_KEY: String = "model_task_config"
+private const val VLM_TASK_KEY: String = "vlm"
+private const val MODEL_LIST_KEY: String = "model_list"
+
 /** 服务端密钥字段的键名。 */
 public const val API_KEY: String = "api_key"
 

@@ -36,6 +36,34 @@ class ConfigDtoTest {
     }
 
     @Test
+    fun featureStatusProjectsMemorySwitch() {
+        val enabled: BotConfigDto =
+            decodeBot("""{"success": true, "config": {"a_memorix": {"plugin": {"enabled": true}}, "bot": {}}}""")
+        assertEquals(FeatureSwitchState.Enabled, enabled.featureStatus.memoryEnabled)
+        assertEquals(setOf("bot"), enabled.config.keys, "功能结论提取后仍只保留表单的两段")
+
+        val disabled: BotConfigDto =
+            decodeBot("""{"success": true, "config": {"a_memorix": {"plugin": {"enabled": false}}, "bot": {}}}""")
+        assertEquals(FeatureSwitchState.Disabled, disabled.featureStatus.memoryEnabled)
+    }
+
+    @Test
+    fun featureStatusIsUnknownWhenMissingOrNotBoolean() {
+        val missing: BotConfigDto = decodeBot("""{"success": true, "config": {"bot": {}}}""")
+        assertEquals(FeatureSwitchState.Unknown, missing.featureStatus.memoryEnabled)
+
+        val wrongType: BotConfigDto =
+            decodeBot("""{"success": true, "config": {"a_memorix": {"plugin": {"enabled": "yes"}}}}""")
+        assertEquals(FeatureSwitchState.Unknown, wrongType.featureStatus.memoryEnabled)
+
+        val fixture: BotConfigDto =
+            ContractJson.decodeFromString(BotConfigDto.serializer(), Fixtures.read("config", "bot-config"))
+        assertEquals(FeatureSwitchState.Unknown, fixture.featureStatus.memoryEnabled, "fixture 没有记忆节")
+    }
+
+    private fun decodeBot(text: String): BotConfigDto = ContractJson.decodeFromString(BotConfigDto.serializer(), text)
+
+    @Test
     fun modelConfigDecodesProvidersAndRest() {
         val text: String = Fixtures.read("config", "model-config")
         val dto: ModelConfigResponseDto = ContractJson.decodeFromString(ModelConfigResponseDto.serializer(), text)

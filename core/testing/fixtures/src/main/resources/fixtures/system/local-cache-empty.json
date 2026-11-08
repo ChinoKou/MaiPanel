@@ -1,0 +1,12 @@
+{
+  "directories": [
+    {
+      "key": "images",
+      "label": "图片缓存",
+      "exists": false
+    }
+  ],
+  "database": {
+    "tables": []
+  }
+}

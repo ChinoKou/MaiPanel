@@ -1,0 +1,25 @@
+{
+  "summary": {
+    "total_requests": 0,
+    "total_cost": 0,
+    "total_tokens": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cache_hit_tokens": 0,
+    "cache_miss_tokens": 0,
+    "cache_hit_rate": null,
+    "chat_cache_hit_tokens": 0,
+    "chat_cache_miss_tokens": 0,
+    "chat_cache_hit_rate": null,
+    "online_time": 0,
+    "total_messages": 0,
+    "total_replies": 0,
+    "avg_response_time": 0,
+    "cost_per_hour": 0,
+    "tokens_per_hour": 0
+  },
+  "model_stats": [],
+  "hourly_data": [],
+  "daily_data": [],
+  "recent_activity": []
+}

@@ -64,3 +64,45 @@ public data class UpdateNoticeAckDto(
     @SerialName("message") override val message: String? = null,
     @SerialName("version") public val version: String = "",
 ) : SuccessEnvelope
+
+/**
+ * 本地存储概览（`GET /api/webui/system/local-cache`，契约快照 `system.md` 的 LocalCacheStatsResponse）。
+ *
+ * 概览的 `database.tables` 恒为空数组，这里不建模表级明细。缺失字段按缺省处理。
+ */
+@Serializable
+public data class LocalCacheStatsDto(
+    @SerialName("directories") public val directories: List<LocalCacheDirectoryDto> = emptyList(),
+    @SerialName("database") public val database: LocalCacheDatabaseDto = LocalCacheDatabaseDto(),
+)
+
+/** 一个缓存目录的统计（固定为 images、emoji、logs 三项）。 */
+@Serializable
+public data class LocalCacheDirectoryDto(
+    @SerialName("key") public val key: String = "",
+    @SerialName("label") public val label: String = "",
+    @SerialName("path") public val path: String = "",
+    @SerialName("exists") public val exists: Boolean = false,
+    @SerialName("file_count") public val fileCount: Long = 0,
+    @SerialName("total_size") public val totalSize: Long = 0,
+    @SerialName("db_records") public val dbRecords: Long = 0,
+)
+
+/** 数据库文件级统计；`free_size` 是空闲页字节数，不是磁盘剩余容量。 */
+@Serializable
+public data class LocalCacheDatabaseDto(
+    @SerialName("files") public val files: List<LocalCacheDatabaseFileDto> = emptyList(),
+    @SerialName("total_size") public val totalSize: Long = 0,
+    @SerialName("page_size") public val pageSize: Long = 0,
+    @SerialName("page_count") public val pageCount: Long = 0,
+    @SerialName("freelist_count") public val freelistCount: Long = 0,
+    @SerialName("free_size") public val freeSize: Long = 0,
+)
+
+/** 数据库目录下的一个文件（主库文件、WAL 与 SHM）。 */
+@Serializable
+public data class LocalCacheDatabaseFileDto(
+    @SerialName("path") public val path: String = "",
+    @SerialName("exists") public val exists: Boolean = false,
+    @SerialName("size") public val size: Long = 0,
+)
