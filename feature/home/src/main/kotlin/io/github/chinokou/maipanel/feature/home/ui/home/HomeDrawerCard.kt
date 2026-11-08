@@ -54,7 +54,7 @@ internal fun HomeDrawerCard(
     val capacity: Int = homeModuleCapacity(columns)
     val visibleModules: List<ModuleDescriptor> = modules.take(capacity)
     MaiCard(
-        modifier = Modifier.fillMaxWidth().testTag(HomeTestTags.DRAWER_CARD),
+        modifier = modifier.fillMaxWidth().testTag(HomeTestTags.DRAWER_CARD),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(MaiSpacing.inline)) {
             visibleModules
