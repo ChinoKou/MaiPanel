@@ -1,12 +1,21 @@
 package io.github.chinokou.maipanel.feature.home.ui.home
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import io.github.chinokou.maipanel.core.navigation.Destination
 import io.github.chinokou.maipanel.core.ui.diagnostics.BenchmarkData
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 
 /**
  * 首页的 Route（docs/ARCHITECTURE.md §11.1）。
@@ -34,6 +43,30 @@ internal fun HomeRoute(
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state: HomeUiState by viewModel.state.collectAsStateWithLifecycle()
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val refreshScope = rememberCoroutineScope()
+    LaunchedEffect(viewModel, lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (isActive) {
+                viewModel.refreshRuntime()
+                delay(RUNTIME_REFRESH_INTERVAL_MILLIS)
+            }
+        }
+    }
+    LaunchedEffect(viewModel, lifecycleOwner, state.connection) {
+        if (state.connection != HomeConnection.Connected) {
+            viewModel.stopPulse()
+            return@LaunchedEffect
+        }
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            viewModel.startPulse()
+            try {
+                awaitCancellation()
+            } finally {
+                viewModel.stopPulse()
+            }
+        }
+    }
     BenchmarkData(
         "home",
         "home",
@@ -52,7 +85,11 @@ internal fun HomeRoute(
                 onOpenCatalog = onOpenCatalog,
                 onOpenCards = onOpenCards,
                 onOpenProfileSwitcher = onOpenProfileSwitcher,
+                onRefresh = { refreshScope.launch { viewModel.pullRefresh() } },
             ),
         modifier = modifier,
     )
 }
+
+/** 运行信息的刷新间隔；共享来源按同一间隔合并请求。 */
+private const val RUNTIME_REFRESH_INTERVAL_MILLIS: Long = 30_000L

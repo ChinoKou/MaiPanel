@@ -2,18 +2,18 @@ package io.github.chinokou.maipanel.feature.home.domain
 
 import io.github.chinokou.maipanel.core.contract.system.PluginUpdateStatus
 import java.time.Duration
-import java.time.Instant
+import java.time.LocalDateTime
 
 /**
  * 实例状态（`GET /api/webui/system/status`）。
  *
- * [uptime] 是服务端给出的运行时长；[startedAt] 由服务端的本地时间解析，无法解析时为 null。
+ * [uptime] 是服务端给出的运行时长；[startedAt] 是服务端本地日期时间，无法解析时为 null，不换算手机时区。
  */
 internal data class InstanceStatus(
     val running: Boolean,
     val uptime: Duration,
     val version: String,
-    val startedAt: Instant?,
+    val startedAt: LocalDateTime?,
 )
 
 /** 一条公告；[content] 是 Markdown，为空时详情显示 [summary]。 */
@@ -24,7 +24,7 @@ internal data class NewsEntry(
     val content: String,
     val url: String,
     val source: String,
-    val publishedAt: Instant?,
+    val publishedAt: LocalDateTime?,
     val pinned: Boolean,
 )
 

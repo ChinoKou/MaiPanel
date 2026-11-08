@@ -2,26 +2,51 @@ package io.github.chinokou.maipanel.feature.home.ui.home
 
 import io.github.chinokou.maipanel.core.navigation.module.ModuleDescriptor
 import io.github.chinokou.maipanel.core.ui.home.HomeCard
+import io.github.chinokou.maipanel.core.ui.state.ContentState
+import io.github.chinokou.maipanel.feature.home.domain.HomeRuntime
+import io.github.chinokou.maipanel.feature.home.domain.InstancePulse
 
 /**
  * 首页的状态。
  *
  * @param moduleOrder 抽屉卡中可见的应用顺序；页面按当前列数截取。
- * @param cards 可见小组件，按保存顺序。
+ * @param cards 已添加的小组件，按保存顺序。
  * @param instanceName 当前实例的显示名。
  * @param connection 连接状态文本的取值。
+ * @param pulse 实例链路的实时心跳。
+ * @param runtime 共享运行信息；顶部版本与运行卡使用同一份。
+ * @param compatibility 会话给出的兼容结论；没有可用会话时为未知。
  * @param hasNoticeBadge 是否有未读的更新提示。
+ * @param refreshing 是否正在下拉刷新。
+ * @param refreshToken 下拉刷新的计数；每次下拉加一，卡片据此重新取数。
  */
 internal data class HomeUiState(
     val moduleOrder: List<ModuleDescriptor> = emptyList(),
     val cards: List<HomeCard> = emptyList(),
     val instanceName: String = "",
     val connection: HomeConnection = HomeConnection.Connecting,
+    val pulse: InstancePulse = InstancePulse(),
+    val runtime: ContentState<HomeRuntime> = ContentState.Loading,
+    val compatibility: HomeCompatibility = HomeCompatibility.Unknown,
     val hasNoticeBadge: Boolean = false,
     val layoutReady: Boolean = false,
     val updateNoticeReady: Boolean = false,
     val updateNoticeFailed: Boolean = false,
+    val refreshing: Boolean = false,
+    val refreshToken: Int = 0,
 )
+
+/** 首页展示的兼容结论；与契约类型分开，界面状态只保留结论。 */
+internal enum class HomeCompatibility {
+    /** 版本已验证。 */
+    Supported,
+
+    /** 版本未经验证。 */
+    Unverified,
+
+    /** 没有可用结论。 */
+    Unknown,
+}
 
 /** 实例卡的连接状态；首页只在会话就绪时显示，连接中来自切换实例的短暂时段。 */
 internal enum class HomeConnection {

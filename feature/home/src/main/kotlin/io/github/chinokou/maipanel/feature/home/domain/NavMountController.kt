@@ -48,7 +48,7 @@ internal class NavMountController
             layoutRepository.updateWithResult { layout ->
                 val mounted: List<String> = layout.navModuleIds
                 when {
-                    resolveNavModules(moduleIds = listOf(id), modules = modules).isEmpty() -> {
+                    resolveNavModules(moduleIds = listOf(id), modules = modules, customized = true).isEmpty() -> {
                         HomeLayoutUpdate(layout = layout, result = NavMountResult.NotMountable)
                     }
 
@@ -62,7 +62,7 @@ internal class NavMountController
 
                     else -> {
                         HomeLayoutUpdate(
-                            layout = layout.copy(navModuleIds = mounted + id),
+                            layout = layout.copy(navModuleIds = mounted + id, navModulesCustomized = true),
                             result = NavMountResult.Mounted,
                         )
                     }
@@ -77,7 +77,7 @@ internal class NavMountController
         suspend fun unmount(id: String) {
             layoutRepository.update { layout ->
                 if (id in layout.navModuleIds) {
-                    layout.copy(navModuleIds = layout.navModuleIds - id)
+                    layout.copy(navModuleIds = layout.navModuleIds - id, navModulesCustomized = true)
                 } else {
                     layout
                 }

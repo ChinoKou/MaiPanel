@@ -2,7 +2,6 @@ package io.github.chinokou.maipanel.feature.home.domain
 
 import io.github.chinokou.maipanel.core.common.coroutines.DefaultAppDispatchers
 import io.github.chinokou.maipanel.core.data.preferences.AppPreferences
-import io.github.chinokou.maipanel.core.data.preferences.DefaultNavModuleIds
 import io.github.chinokou.maipanel.core.navigation.AreaGroup
 import io.github.chinokou.maipanel.core.navigation.module.ModuleDescriptor
 import io.github.chinokou.maipanel.core.testing.InMemoryPreferencesStore
@@ -47,42 +46,47 @@ class NavMountControllerTest {
     @Test
     fun mountingAddsTheModuleAndWritesTheSettings() =
         runBlocking {
-            val store: InMemoryPreferencesStore = InMemoryPreferencesStore()
+            val store: InMemoryPreferencesStore =
+                InMemoryPreferencesStore(AppPreferences(navModuleIds = listOf("monitor"), navModulesCustomized = true))
             val controller: NavMountController = newController(store)
 
             assertEquals(NavMountResult.Mounted, controller.mount("system"))
-            assertEquals(listOf("system"), store.preferences.first().navModuleIds)
+            val preferences: AppPreferences = store.preferences.first()
+            assertEquals(listOf("monitor", "system"), preferences.navModuleIds)
+            assertEquals(true, preferences.navModulesCustomized, "挂载后挂载清单由用户自定义")
         }
 
     @Test
     fun mountingKeepsTheExistingOrder() =
         runBlocking {
-            val store: InMemoryPreferencesStore = InMemoryPreferencesStore()
+            val store: InMemoryPreferencesStore =
+                InMemoryPreferencesStore(AppPreferences(navModuleIds = listOf("plugins"), navModulesCustomized = true))
             val controller: NavMountController = newController(store)
 
             controller.mount("system")
             controller.mount("monitor")
 
-            assertEquals(listOf("system", "monitor"), store.preferences.first().navModuleIds)
+            assertEquals(listOf("plugins", "system", "monitor"), store.preferences.first().navModuleIds)
         }
 
     @Test
     fun unknownAndNotMountableModulesAreRejected() =
         runBlocking {
-            val store: InMemoryPreferencesStore = InMemoryPreferencesStore()
+            val initial: AppPreferences = AppPreferences()
+            val store: InMemoryPreferencesStore = InMemoryPreferencesStore(initial)
             val controller: NavMountController = newController(store)
 
             assertEquals(NavMountResult.NotMountable, controller.mount("missing"))
             assertEquals(NavMountResult.NotMountable, controller.mount("optional"))
-            assertEquals(DefaultNavModuleIds, store.preferences.first().navModuleIds, "被拒绝的挂载不写入")
+            assertEquals(initial, store.preferences.first(), "被拒绝的挂载不写入")
         }
 
     @Test
     fun mountingTheSameModuleTwiceIsRejected() =
         runBlocking {
-            val store: InMemoryPreferencesStore = InMemoryPreferencesStore()
+            val store: InMemoryPreferencesStore =
+                InMemoryPreferencesStore(AppPreferences(navModuleIds = listOf("system"), navModulesCustomized = true))
             val controller: NavMountController = newController(store)
-            controller.mount("system")
 
             assertEquals(NavMountResult.Duplicate, controller.mount("system"))
             assertEquals(listOf("system"), store.preferences.first().navModuleIds, "重复挂载不写入")
@@ -92,7 +96,8 @@ class NavMountControllerTest {
     fun mountingBeyondTheLimitIsRejected() =
         runBlocking {
             val full: List<String> = listOf("system", "monitor", "config", "plugins")
-            val store: InMemoryPreferencesStore = InMemoryPreferencesStore(AppPreferences(navModuleIds = full))
+            val store: InMemoryPreferencesStore =
+                InMemoryPreferencesStore(AppPreferences(navModuleIds = full, navModulesCustomized = true))
             val controller: NavMountController = newController(store)
 
             assertEquals(NavMountResult.LimitReached, controller.mount("agent"))
@@ -102,7 +107,8 @@ class NavMountControllerTest {
     @Test
     fun concurrentMountsKeepBothModules() =
         runBlocking {
-            val store: InMemoryPreferencesStore = InMemoryPreferencesStore()
+            val store: InMemoryPreferencesStore =
+                InMemoryPreferencesStore(AppPreferences(navModuleIds = listOf("config", "plugins"), navModulesCustomized = true))
             val controller: NavMountController = newController(store)
 
             val results: List<NavMountResult> =
@@ -114,7 +120,7 @@ class NavMountControllerTest {
 
             assertEquals(setOf(NavMountResult.Mounted), results.toSet(), "两次挂载都成功")
             assertEquals(
-                listOf("monitor", "system"),
+                listOf("config", "monitor", "plugins", "system"),
                 store.preferences
                     .first()
                     .navModuleIds
@@ -125,18 +131,21 @@ class NavMountControllerTest {
     @Test
     fun writeFailurePropagatesAndKeepsTheSettings() =
         runBlocking {
-            val store: InMemoryPreferencesStore = InMemoryPreferencesStore(writeFailure = IOException("磁盘写入失败"))
+            val initial: AppPreferences = AppPreferences(navModuleIds = emptyList(), navModulesCustomized = true)
+            val store: InMemoryPreferencesStore = InMemoryPreferencesStore(initial, writeFailure = IOException("磁盘写入失败"))
             val controller: NavMountController = newController(store)
 
             assertFailsWith<IOException> { controller.mount("system") }
-            assertEquals(DefaultNavModuleIds, store.preferences.first().navModuleIds, "写入失败时设置不变")
+            assertEquals(initial, store.preferences.first(), "写入失败时设置不变")
         }
 
     @Test
     fun unmountingRemovesTheModuleAndKeepsTheRest() =
         runBlocking {
             val store: InMemoryPreferencesStore =
-                InMemoryPreferencesStore(AppPreferences(navModuleIds = listOf("system", "monitor")))
+                InMemoryPreferencesStore(
+                    AppPreferences(navModuleIds = listOf("system", "monitor"), navModulesCustomized = true),
+                )
             val controller: NavMountController = newController(store)
 
             controller.unmount("system")

@@ -1,7 +1,7 @@
 package io.github.chinokou.maipanel.core.ui.home
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -9,16 +9,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyGridScope
-import androidx.compose.foundation.lazy.grid.LazyGridState
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
+import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.chinokou.maipanel.core.designsystem.component.MaiPullToRefresh
 import io.github.chinokou.maipanel.core.designsystem.material.MaiSurface
 import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceKind
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
@@ -52,28 +53,31 @@ public fun homeModuleCapacity(columns: Int): Int = columns * 2 - 1
  * 首页模板：顶部行在网格之外，网格里依次是实例卡、固定抽屉卡、可动小组件与小组件管理入口
  * （docs/ARCHITECTURE.md §10.2、§11.2）。
  *
- * 页面只有一个 `LazyVerticalGrid`，不存在同方向嵌套的惰性容器；顶部行不参与滚动，其余四项都占整行。
- * 模板处理继承外层消费状态后剩余的 `safeDrawing`，顶部、左右与底部各留一次；顶部行与网格因此都不再
- * 单独为系统栏加留白，滚动区只另外加页面设计间距。
+ * 页面只有一个惰性容器，不存在同方向嵌套的惰性容器；顶部行不参与滚动，实例卡与小组件管理入口占满
+ * 整行。内容区宽度达到 [TWO_COLUMN_MIN_WIDTH] 时网格是双列：小组件按保存顺序流入两列，固定抽屉卡
+ * 不出现（wide 宽度的侧导航已经列出全部功能）。模板处理继承外层消费状态后剩余的 `safeDrawing`，
+ * 顶部、左右与底部各留一次；顶部行与网格因此都不再单独为系统栏加留白，滚动区只另外加页面设计间距。
  *
- * @param columns 网格列数，取自 [homeGridColumns]。
  * @param modifier 修饰符。
  * @param gridState 网格的滚动状态。
+ * @param isRefreshing 是否正在刷新。
+ * @param onRefresh 下拉刷新回调；为空时不提供刷新手势。
  * @param topBar 顶部行（菜单、搜索与通知），在网格之外。
  * @param instanceRow 实例卡，占整行。
- * @param drawerCard 固定抽屉卡，占整行。
- * @param cards 可动小组件，用 [homeCards] 发出。
+ * @param drawerCard 固定抽屉卡，占整行；只在单列网格里出现。
+ * @param cards 已准备的小组件，双列时按同一顺序流入两列。
  * @param cardEntry 小组件管理入口，占整行；始终出现在小组件之后。
  */
 @Composable
 public fun MaiHomeTemplate(
-    columns: Int,
     modifier: Modifier = Modifier,
-    gridState: LazyGridState = rememberLazyGridState(),
+    gridState: LazyStaggeredGridState = rememberLazyStaggeredGridState(),
+    isRefreshing: Boolean = false,
+    onRefresh: (() -> Unit)? = null,
     topBar: @Composable () -> Unit = {},
     instanceRow: @Composable () -> Unit = {},
     drawerCard: @Composable () -> Unit = {},
-    cards: LazyGridScope.() -> Unit = {},
+    cards: List<PreparedHomeCard> = emptyList(),
     cardEntry: @Composable () -> Unit = {},
 ) {
     val windowClass = currentMaiWindowClass()
@@ -81,50 +85,68 @@ public fun MaiHomeTemplate(
         kind = MaiSurfaceKind.Shell,
         modifier = modifier.fillMaxSize(),
     ) {
-        Box(
+        BoxWithConstraints(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.TopCenter,
         ) {
+            val twoColumns: Boolean = maxWidth >= TWO_COLUMN_MIN_WIDTH
+            val contentCap: Dp = if (twoColumns) MaxTwoColumnWidth else MaxContentWidth
             Column(
                 modifier =
                     Modifier
-                        .widthIn(max = MaxContentWidth)
+                        .widthIn(max = contentCap)
                         .fillMaxSize()
                         .windowInsetsPadding(WindowInsets.safeDrawing),
             ) {
                 topBar()
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(columns),
-                    state = gridState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding =
-                        PaddingValues(
-                            start = MaiSpacing.page,
-                            end = MaiSpacing.page,
-                            top = windowClass.pageVerticalPadding,
-                            bottom = MaiSpacing.page,
-                        ),
-                    verticalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
-                    horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
-                ) {
-                    item(
-                        key = "home-instance-card",
-                        span = { GridItemSpan(maxLineSpan) },
+                val contentPadding: PaddingValues =
+                    PaddingValues(
+                        start = MaiSpacing.page,
+                        end = MaiSpacing.page,
+                        top = windowClass.pageVerticalPadding,
+                        bottom = MaiSpacing.page,
+                    )
+                val grid: @Composable () -> Unit = {
+                    LazyVerticalStaggeredGrid(
+                        columns = StaggeredGridCells.Fixed(if (twoColumns) 2 else 1),
+                        state = gridState,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = contentPadding,
+                        verticalItemSpacing = MaiSpacing.inline,
+                        horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
                     ) {
-                        instanceRow()
+                        item(
+                            key = "home-instance-card",
+                            span = StaggeredGridItemSpan.FullLine,
+                        ) {
+                            instanceRow()
+                        }
+                        if (!twoColumns) {
+                            item(
+                                key = "home-drawer-card",
+                                span = StaggeredGridItemSpan.FullLine,
+                            ) {
+                                drawerCard()
+                            }
+                        }
+                        homeCards(cards = cards)
+                        item(
+                            key = "home-card-entry",
+                            span = StaggeredGridItemSpan.FullLine,
+                        ) {
+                            cardEntry()
+                        }
                     }
-                    item(
-                        key = "home-drawer-card",
-                        span = { GridItemSpan(maxLineSpan) },
+                }
+                if (onRefresh == null) {
+                    grid()
+                } else {
+                    MaiPullToRefresh(
+                        isRefreshing = isRefreshing,
+                        onRefresh = onRefresh,
+                        modifier = Modifier.fillMaxSize(),
                     ) {
-                        drawerCard()
-                    }
-                    cards()
-                    item(
-                        key = "home-card-entry",
-                        span = { GridItemSpan(maxLineSpan) },
-                    ) {
-                        cardEntry()
+                        grid()
                     }
                 }
             }
@@ -132,8 +154,14 @@ public fun MaiHomeTemplate(
     }
 }
 
-/** 宽窗口下内容的最大宽度；两个方向都居中留白。 */
+/** 单列时内容的最大宽度；两个方向都居中留白。 */
 private val MaxContentWidth = 840.dp
+
+/** 双列时内容的最大宽度，宽窗口下留出两列卡片的空间。 */
+private val MaxTwoColumnWidth = 1200.dp
+
+/** 内容区宽度达到这个值后首页改用双列。 */
+private val TWO_COLUMN_MIN_WIDTH = 720.dp
 
 private const val MIN_FIVE_COLUMN_WIDTH_DP: Int = 360
 

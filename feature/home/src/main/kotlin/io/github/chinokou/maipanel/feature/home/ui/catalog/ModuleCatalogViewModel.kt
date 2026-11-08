@@ -170,7 +170,9 @@ internal class ModuleCatalogViewModel
             val draft: List<ModuleDescriptor> = mutableState.value.draftNavOrder ?: return
             mutableState.update { state -> state.copy(draftNavOrder = null) }
             viewModelScope.launch {
-                layoutRepository.update { layout -> layout.copy(navModuleIds = draft.map { module -> module.id }) }
+                layoutRepository.update { layout ->
+                    layout.copy(navModuleIds = draft.map { module -> module.id }, navModulesCustomized = true)
+                }
             }
         }
 

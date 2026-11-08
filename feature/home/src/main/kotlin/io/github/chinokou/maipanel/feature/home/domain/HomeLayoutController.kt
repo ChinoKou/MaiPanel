@@ -16,6 +16,7 @@ import java.util.Locale
  * @param cards 可见卡片，按保存顺序或默认顺序。
  * @param hiddenCards 已隐藏的卡片，保持顺序。
  * @param navModuleIds 底栏挂载的模块标识，按底栏顺序；已按注册表校验。
+ * @param navModulesCustomized 底栏挂载是否由用户自定义过；没有自定义时挂载全部可挂载模块。
  */
 internal data class HomeLayout(
     val drawerModules: List<ModuleDescriptor>,
@@ -23,6 +24,7 @@ internal data class HomeLayout(
     val cards: List<HomeCard>,
     val hiddenCards: List<HomeCard>,
     val navModuleIds: List<String>,
+    val navModulesCustomized: Boolean,
 )
 
 /**
@@ -81,16 +83,36 @@ internal class HomeLayoutController(
             preferences.hiddenModuleIds.filter { id -> moduleById.containsKey(id) }.toSet() + defaultHidden
         val defaultCards: List<HomeCard> = cards.sortedBy { card -> card.defaultOrder }
         val cardById: Map<String, HomeCard> = defaultCards.associateBy { card -> card.id }
+        val savedCardIds: Set<String> = preferences.homeCardIds.toSet()
+        val hiddenCardIds: Set<String> = preferences.hiddenCardIds.filter { id -> cardById.containsKey(id) }.toSet()
+        val enabledCards: Set<String> =
+            defaultCards
+                .filter { card ->
+                    card.id !in hiddenCardIds && (card.defaultVisible || card.id in savedCardIds)
+                }.map { card -> card.id }
+                .toSet()
         val orderedCards: List<HomeCard> =
+            applySavedOrder(
+                savedIds = preferences.homeCardIds.filter { id -> id in enabledCards },
+                defaults = defaultCards.filter { card -> card.id in enabledCards },
+                ids = { card -> card.id },
+            )
+        val allCards: List<HomeCard> =
             applySavedOrder(savedIds = preferences.homeCardIds, defaults = defaultCards, ids = { card -> card.id })
-        val hiddenCards: Set<String> = preferences.hiddenCardIds.filter { id -> cardById.containsKey(id) }.toSet()
-        val navModules: List<ModuleDescriptor> = resolveNavModules(moduleIds = preferences.navModuleIds, modules = modules)
+        val hiddenCards: Set<String> = allCards.map { card -> card.id }.toSet() - enabledCards
+        val navModules: List<ModuleDescriptor> =
+            resolveNavModules(
+                moduleIds = preferences.navModuleIds,
+                modules = modules,
+                customized = preferences.navModulesCustomized,
+            )
         return HomeLayout(
             drawerModules = orderedModules.filter { module -> module.id !in hiddenModules },
             hiddenModules = orderedModules.filter { module -> module.id in hiddenModules },
-            cards = orderedCards.filter { card -> card.id !in hiddenCards },
-            hiddenCards = orderedCards.filter { card -> card.id in hiddenCards },
+            cards = orderedCards,
+            hiddenCards = allCards.filter { card -> card.id in hiddenCards },
             navModuleIds = navModules.map { module -> module.id },
+            navModulesCustomized = preferences.navModulesCustomized,
         )
     }
 
@@ -113,6 +135,7 @@ internal class HomeLayoutController(
             homeCardIds = (layout.cards + layout.hiddenCards).map { card -> card.id },
             hiddenCardIds = layout.hiddenCards.map { card -> card.id }.toSet(),
             navModuleIds = layout.navModuleIds,
+            navModulesCustomized = layout.navModulesCustomized,
         )
 
     private fun <T> applySavedOrder(

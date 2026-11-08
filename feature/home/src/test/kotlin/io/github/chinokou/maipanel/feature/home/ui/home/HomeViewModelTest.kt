@@ -3,6 +3,7 @@ package io.github.chinokou.maipanel.feature.home.ui.home
 import io.github.chinokou.maipanel.core.common.coroutines.DefaultAppDispatchers
 import io.github.chinokou.maipanel.core.data.preferences.AppPreferences
 import io.github.chinokou.maipanel.core.navigation.module.ModuleDescriptor
+import io.github.chinokou.maipanel.core.testing.FakeMonotonicClock
 import io.github.chinokou.maipanel.core.testing.Fixtures
 import io.github.chinokou.maipanel.core.testing.InMemoryPreferencesStore
 import io.github.chinokou.maipanel.core.testing.MainDispatcherRule
@@ -12,6 +13,8 @@ import io.github.chinokou.maipanel.feature.home.HomeTestModules
 import io.github.chinokou.maipanel.feature.home.domain.HomeLayoutController
 import io.github.chinokou.maipanel.feature.home.domain.HomeLayoutRepository
 import io.github.chinokou.maipanel.feature.home.domain.HomeRepository
+import io.github.chinokou.maipanel.feature.home.domain.HomeRuntimeRepository
+import io.github.chinokou.maipanel.feature.home.domain.InstancePulseRepository
 import io.github.chinokou.maipanel.feature.home.domain.UpdateNoticeRepository
 import io.github.chinokou.maipanel.feature.home.testCards
 import kotlinx.coroutines.flow.Flow
@@ -142,6 +145,12 @@ class HomeViewModelTest {
             )
         return HomeViewModel(
             layoutRepository = layoutRepository,
+            runtimeRepository =
+                HomeRuntimeRepository(
+                    sessionController = environment.controller,
+                    clock = FakeMonotonicClock(),
+                ),
+            instancePulseRepository = InstancePulseRepository(sessionController = environment.controller, clock = FakeMonotonicClock()),
             updateNoticeRepository = noticeRepository,
             profileStore = environment.profileStore,
             sessionController = environment.controller,

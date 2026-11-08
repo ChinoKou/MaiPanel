@@ -22,6 +22,9 @@ internal class RecordingHomeCallbacks {
     var openProfileSwitcherCount: Int = 0
         private set
 
+    var refreshCount: Int = 0
+        private set
+
     val openedModules: MutableList<Destination> = mutableListOf()
 
     /** 生成传给页面的回调集合。 */
@@ -34,5 +37,6 @@ internal class RecordingHomeCallbacks {
             onOpenCatalog = { openCatalogCount += 1 },
             onOpenCards = { openCardsCount += 1 },
             onOpenProfileSwitcher = { openProfileSwitcherCount += 1 },
+            onRefresh = { refreshCount += 1 },
         )
 }

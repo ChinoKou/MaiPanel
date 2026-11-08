@@ -1,6 +1,6 @@
 package io.github.chinokou.maipanel.core.navigation.home
 
-import io.github.chinokou.maipanel.core.navigation.Destination
+import io.github.chinokou.maipanel.core.navigation.BottomSheetDestination
 import kotlinx.serialization.Serializable
 
 /**
@@ -10,4 +10,4 @@ import kotlinx.serialization.Serializable
  * 面板由 `feature:home` 用 `MaiOverlays.bottomSheet()` 注册，内容只列小组件，不列应用。
  */
 @Serializable
-public data object HomeCards : Destination
+public data object HomeCards : BottomSheetDestination

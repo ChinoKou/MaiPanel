@@ -3,7 +3,7 @@ package io.github.chinokou.maipanel.feature.home.domain
 import io.github.chinokou.maipanel.core.data.preferences.AppPreferences
 import io.github.chinokou.maipanel.core.navigation.AreaGroup
 import io.github.chinokou.maipanel.core.navigation.module.ModuleDescriptor
-import io.github.chinokou.maipanel.core.ui.home.HomeCardSpan
+import io.github.chinokou.maipanel.core.ui.home.HomeCard
 import io.github.chinokou.maipanel.core.ui.home.homeModuleCapacity
 import io.github.chinokou.maipanel.feature.home.HomeTestModules
 import io.github.chinokou.maipanel.feature.home.testCard
@@ -82,7 +82,10 @@ class HomeLayoutControllerTest {
             HomeTestModules.module(id = "appearance", group = AreaGroup.Configure, mountable = false)
         val modules: List<ModuleDescriptor> = HomeTestModules.four + optional
         val preferences: AppPreferences =
-            AppPreferences(navModuleIds = listOf("missing", "plugins", "appearance", "system", "system"))
+            AppPreferences(
+                navModuleIds = listOf("missing", "plugins", "appearance", "system", "system"),
+                navModulesCustomized = true,
+            )
 
         val layout: HomeLayout = controller.resolve(preferences, modules, emptyList())
         val written: AppPreferences = controller.toPreferences(preferences, layout)
@@ -95,7 +98,8 @@ class HomeLayoutControllerTest {
     fun navModulesAreLimitedToTheBarCapacity() {
         val modules: List<ModuleDescriptor> =
             (1..6).map { index -> HomeTestModules.module(id = "module-$index", group = AreaGroup.Run) }
-        val preferences: AppPreferences = AppPreferences(navModuleIds = modules.map { module -> module.id })
+        val preferences: AppPreferences =
+            AppPreferences(navModuleIds = modules.map { module -> module.id }, navModulesCustomized = true)
 
         val layout: HomeLayout = controller.resolve(preferences, modules, emptyList())
 
@@ -140,7 +144,7 @@ class HomeLayoutControllerTest {
         val cards =
             listOf(
                 testCard(id = "status", order = 1),
-                testCard(id = "news", order = 2, span = HomeCardSpan.Full),
+                testCard(id = "news", order = 2),
                 testCard(id = "notice", order = 3),
             )
         val preferences: AppPreferences =

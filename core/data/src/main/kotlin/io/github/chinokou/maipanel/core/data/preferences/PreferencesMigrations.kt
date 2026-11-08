@@ -1,6 +1,5 @@
 package io.github.chinokou.maipanel.core.data.preferences
 
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
@@ -40,10 +39,8 @@ private fun migrateStep(
         }
 
         2 -> {
-            // 版本 3 增加底栏挂载的模块标识；旧文件没有这个字段，按默认值写入。
-            val defaultNavModules: JsonArray = JsonArray(DefaultNavModuleIds.map { id -> JsonPrimitive(id) })
-            val withNavModules: JsonObject = JsonObject(document + (FIELD_NAV_MODULE_IDS to defaultNavModules))
-            JsonObject(withNavModules + (FIELD_VERSION to JsonPrimitive(3)))
+            // 版本 3 增加底栏挂载字段；默认跟随注册表挂载全部可挂载模块，旧文件只需改变版本号。
+            JsonObject(document + (FIELD_VERSION to JsonPrimitive(3)))
         }
 
         else -> {
@@ -60,6 +57,3 @@ private const val FIELD_VERSION: String = "version"
 
 /** 版本 1 中的概览固定入口字段；版本 2 起删除。 */
 private const val FIELD_PINNED_AREA_IDS: String = "pinnedAreaIds"
-
-/** 底栏挂载的模块标识字段；版本 3 起出现。 */
-private const val FIELD_NAV_MODULE_IDS: String = "navModuleIds"

@@ -33,8 +33,11 @@ class HomeLayoutValidationTest {
         registry: List<ModuleDescriptor> = modules,
     ): List<String> =
         controller
-            .resolve(AppPreferences(navModuleIds = navModuleIds), registry, emptyList())
-            .navModuleIds
+            .resolve(
+                AppPreferences(navModuleIds = navModuleIds, navModulesCustomized = true),
+                registry,
+                emptyList(),
+            ).navModuleIds
 
     @Test
     fun storedUnregisteredIdentifiersAreIgnored() {
@@ -69,6 +72,7 @@ class HomeLayoutValidationTest {
                         homeModuleIds = listOf("missing", "system"),
                         hiddenModuleIds = setOf("missing"),
                         navModuleIds = listOf("missing", "optional", "system", "system"),
+                        navModulesCustomized = true,
                     ),
                 )
             val repository: HomeLayoutRepository =
@@ -94,7 +98,8 @@ class HomeLayoutValidationTest {
 
     @Test
     fun invalidIdentifiersAreIgnoredWithoutAWrite() {
-        val preferences: AppPreferences = AppPreferences(navModuleIds = listOf("missing", "system"))
+        val preferences: AppPreferences =
+            AppPreferences(navModuleIds = listOf("missing", "system"), navModulesCustomized = true)
 
         val layout: HomeLayout = controller.resolve(preferences, modules, emptyList())
 

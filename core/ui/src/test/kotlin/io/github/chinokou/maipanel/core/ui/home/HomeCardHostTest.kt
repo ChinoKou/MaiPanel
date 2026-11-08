@@ -1,12 +1,11 @@
 package io.github.chinokou.maipanel.core.ui.home
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -27,44 +26,26 @@ import io.github.chinokou.maipanel.core.designsystem.component.MaiButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiText
 import io.github.chinokou.maipanel.core.designsystem.theme.MaiTheme
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** 首页小组件的相对跨度与状态跟随（docs/ARCHITECTURE.md §11.2）。 */
+/** 首页卡片的宿主外框、可见条件与状态跟随（docs/ARCHITECTURE.md §11.2）。 */
 @RunWith(AndroidJUnit4::class)
 class HomeCardHostTest {
     @get:Rule
     val composeRule = createComposeRule()
 
     @Test
-    fun fullCardTakesTheWholeRow() {
+    fun cardsOccupyTheColumnWidth() {
         composeRule.setContent {
             MaiTheme(darkTheme = false, dynamicColor = false) {
-                LazyVerticalGrid(columns = GridCells.Fixed(5)) {
-                    homeCards(cards = listOf(card(id = "full", span = HomeCardSpan.Full)))
-                }
-            }
-        }
-        composeRule.waitForIdle()
-
-        val fullWidth: Float =
-            composeRule
-                .onNodeWithTag("card-full")
-                .getBoundsInRoot()
-                .let { bounds -> bounds.right.value - bounds.left.value }
-        assertTrue("整行小组件有可读宽度", fullWidth > 0f)
-    }
-
-    @Test
-    fun fullCardFillsTheWholeRow() {
-        composeRule.setContent {
-            MaiTheme(darkTheme = false, dynamicColor = false) {
-                Box(modifier = Modifier.width(300.dp).testTag("grid-host")) {
-                    LazyVerticalGrid(columns = GridCells.Fixed(5)) {
-                        homeCards(cards = listOf(card(id = "full", span = HomeCardSpan.Full)))
-                    }
+                val prepared = preparedCards(listOf(card(id = "single")))
+                LazyVerticalStaggeredGrid(
+                    columns = StaggeredGridCells.Fixed(1),
+                    modifier = Modifier.width(320.dp).testTag("grid-host"),
+                ) {
+                    homeCards(cards = prepared)
                 }
             }
         }
@@ -75,82 +56,51 @@ class HomeCardHostTest {
                 .onNodeWithTag("grid-host")
                 .getBoundsInRoot()
                 .let { bounds -> bounds.right.value - bounds.left.value }
-        val fullWidth: Float =
+        val cardWidth: Float =
             composeRule
-                .onNodeWithTag("card-full")
+                .onNodeWithTag("home-card-single")
                 .getBoundsInRoot()
                 .let { bounds -> bounds.right.value - bounds.left.value }
 
-        assertEquals("整行小组件占满网格的当前整行", hostWidth.toDouble(), fullWidth.toDouble(), 1.0)
+        assertEquals("卡片宿主占满网格的当前整行", hostWidth.toDouble(), cardWidth.toDouble(), 1.0)
     }
 
     @Test
-    fun twoHalfCardsShareOneRowInFiveColumns() {
+    fun invisibleCardCreatesNoItem() {
         composeRule.setContent {
             MaiTheme(darkTheme = false, dynamicColor = false) {
-                LazyVerticalGrid(columns = GridCells.Fixed(5)) {
-                    homeCards(
-                        cards =
-                            listOf(
-                                card(id = "first", span = HomeCardSpan.Half),
-                                card(id = "second", span = HomeCardSpan.Half),
-                                card(id = "full", span = HomeCardSpan.Full),
-                            ),
+                val prepared =
+                    preparedCards(
+                        listOf(
+                            card(id = "shown"),
+                            card(id = "hidden", visible = false),
+                        ),
                     )
+                LazyVerticalStaggeredGrid(columns = StaggeredGridCells.Fixed(2)) {
+                    homeCards(cards = prepared)
                 }
             }
         }
         composeRule.waitForIdle()
 
-        val first = composeRule.onNodeWithTag("card-first").getBoundsInRoot()
-        val second = composeRule.onNodeWithTag("card-second").getBoundsInRoot()
-        val full = composeRule.onNodeWithTag("card-full").getBoundsInRoot()
-        val firstWidth: Float = first.right.value - first.left.value
-        val secondWidth: Float = second.right.value - second.left.value
-        val fullWidth: Float = full.right.value - full.left.value
-
-        assertEquals("两张半行小组件同排", first.top.value.toDouble(), second.top.value.toDouble(), 0.5)
-        assertEquals("两张半行小组件等宽", firstWidth.toDouble(), secondWidth.toDouble(), 0.5)
-        assertTrue("半行小组件宽度小于整行的一半以上", fullWidth > firstWidth * 2)
-    }
-
-    @Test
-    fun twoHalfCardsShareOneRowInFourColumns() {
-        composeRule.setContent {
-            MaiTheme(darkTheme = false, dynamicColor = false) {
-                LazyVerticalGrid(columns = GridCells.Fixed(4)) {
-                    homeCards(
-                        cards =
-                            listOf(
-                                card(id = "first", span = HomeCardSpan.Half),
-                                card(id = "second", span = HomeCardSpan.Half),
-                            ),
-                    )
-                }
-            }
-        }
-        composeRule.waitForIdle()
-
-        val first = composeRule.onNodeWithTag("card-first").getBoundsInRoot()
-        val second = composeRule.onNodeWithTag("card-second").getBoundsInRoot()
-        val firstWidth: Float = first.right.value - first.left.value
-        val secondWidth: Float = second.right.value - second.left.value
-        assertEquals("四列时两张半行小组件同排", first.top.value.toDouble(), second.top.value.toDouble(), 0.5)
-        assertEquals(firstWidth.toDouble(), secondWidth.toDouble(), 0.5)
+        composeRule.onNodeWithTag("card-shown").assertIsDisplayed()
+        composeRule.onNodeWithTag("card-hidden").assertDoesNotExist()
     }
 
     @Test
     fun stateFollowsCardIdentifierWhenOrderChanges() {
-        var cards by mutableStateOf(
-            listOf(
-                card(id = "first") { CounterCard(id = "first") },
-                card(id = "second") { CounterCard(id = "second") },
-            ),
-        )
+        var cards by
+            mutableStateOf(
+                listOf(
+                    card(id = "first") { CounterCard(id = "first") },
+                    card(id = "second") { CounterCard(id = "second") },
+                ),
+            )
         composeRule.setContent {
             MaiTheme(darkTheme = false, dynamicColor = false) {
-                LazyVerticalGrid(columns = GridCells.Fixed(2)) {
-                    homeCards(cards = cards)
+                val prepared = preparedCards(cards)
+                LazyVerticalStaggeredGrid(columns = StaggeredGridCells.Fixed(2)) {
+                    homeCards(cards = prepared)
                 }
             }
         }
@@ -167,18 +117,28 @@ class HomeCardHostTest {
         composeRule.onNodeWithTag("calls-second").assertTextEquals("调用 0")
     }
 
+    @Composable
+    private fun preparedCards(cards: List<HomeCard>): List<PreparedHomeCard> =
+        rememberPreparedHomeCards(cards = cards, viewportIds = emptySet(), homeActive = true)
+
     private fun card(
         id: String,
-        span: HomeCardSpan = HomeCardSpan.Half,
+        visible: Boolean = true,
         content: @Composable () -> Unit = { MaiText(text = id) },
     ): HomeCard =
         HomeCard(
             id = id,
             title = android.R.string.ok,
+            icon = null,
             defaultOrder = 0,
-            defaultSpan = span,
-            content = {
-                Column(modifier = Modifier.fillMaxWidth().height(80.dp).testTag("card-$id")) { content() }
+            defaultVisible = true,
+            prepare = {
+                HomeCardPresentation(
+                    visible = visible,
+                    content = {
+                        Box(modifier = Modifier.fillMaxWidth().height(80.dp).testTag("card-$id")) { content() }
+                    },
+                )
             },
         )
 

@@ -34,7 +34,7 @@ class ModuleCatalogViewModelTest {
 
     private val modules: List<ModuleDescriptor> = HomeTestModules.four + optional
 
-    private val store: InMemoryPreferencesStore = InMemoryPreferencesStore()
+    private val store: InMemoryPreferencesStore = InMemoryPreferencesStore(AppPreferences(navModulesCustomized = true))
 
     private val repository: HomeLayoutRepository = newRepository(store)
 
@@ -99,7 +99,11 @@ class ModuleCatalogViewModelTest {
             viewModel.cancelDrawerOrder()
 
             assertNull(viewModel.state.value.draftOrder, "取消只丢弃草稿")
-            assertEquals(AppPreferences(), store.preferences.first(), "取消不写入设置")
+            assertEquals(
+                AppPreferences(navModulesCustomized = true),
+                store.preferences.first(),
+                "取消不写入设置",
+            )
             assertEquals(
                 listOf("monitor", "system", "config", "plugins"),
                 viewModel.state.value.drawerModules
@@ -162,7 +166,8 @@ class ModuleCatalogViewModelTest {
         runBlocking {
             val full: List<String> = listOf("system", "monitor", "config", "plugins")
             val fullModules: List<ModuleDescriptor> = modules + agent
-            val fullStore: InMemoryPreferencesStore = InMemoryPreferencesStore(AppPreferences(navModuleIds = full))
+            val fullStore: InMemoryPreferencesStore =
+                InMemoryPreferencesStore(AppPreferences(navModuleIds = full, navModulesCustomized = true))
             val fullRepository: HomeLayoutRepository = newRepository(store = fullStore, moduleList = fullModules)
             val fullViewModel: ModuleCatalogViewModel =
                 ModuleCatalogViewModel(
@@ -188,7 +193,7 @@ class ModuleCatalogViewModelTest {
     fun cancelingNavDraftKeepsSavedOrder() =
         runBlocking {
             val navStore: InMemoryPreferencesStore =
-                InMemoryPreferencesStore(AppPreferences(navModuleIds = listOf("system", "monitor")))
+                InMemoryPreferencesStore(AppPreferences(navModuleIds = listOf("system", "monitor"), navModulesCustomized = true))
             val navRepository: HomeLayoutRepository = newRepository(navStore)
             val navViewModel: ModuleCatalogViewModel =
                 ModuleCatalogViewModel(
@@ -210,7 +215,7 @@ class ModuleCatalogViewModelTest {
     fun savingNavDraftWritesTheNewOrder() =
         runBlocking {
             val navStore: InMemoryPreferencesStore =
-                InMemoryPreferencesStore(AppPreferences(navModuleIds = listOf("system", "monitor")))
+                InMemoryPreferencesStore(AppPreferences(navModuleIds = listOf("system", "monitor"), navModulesCustomized = true))
             val navRepository: HomeLayoutRepository = newRepository(navStore)
             val navViewModel: ModuleCatalogViewModel =
                 ModuleCatalogViewModel(

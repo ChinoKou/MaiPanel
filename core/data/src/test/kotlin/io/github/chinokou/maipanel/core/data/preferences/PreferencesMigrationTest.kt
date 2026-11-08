@@ -8,7 +8,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
@@ -52,11 +51,12 @@ class PreferencesMigrationTest {
             assertEquals(emptySet(), preferences.hiddenModuleIds, "新增字段取默认值")
             assertEquals(emptyList(), preferences.homeCardIds, "新增字段取默认值")
             assertEquals(emptySet(), preferences.hiddenCardIds, "新增字段取默认值")
-            assertEquals(DefaultNavModuleIds, preferences.navModuleIds, "版本 2 到 3 写入底栏挂载的默认值")
+            assertEquals(emptyList(), preferences.navModuleIds, "底栏挂载清单默认留空")
+            assertFalse(preferences.navModulesCustomized, "底栏挂载默认跟随注册表")
         }
 
     @Test
-    fun versionTwoFileKeepsThemeAndHomeLayoutAndGainsDefaultNavModules() =
+    fun versionTwoFileKeepsThemeAndHomeLayoutAndLeavesNavModulesToRegistry() =
         runTest {
             val file: File = settingsFile("version-two")
             file.writeText(VERSION_TWO_DOCUMENT)
@@ -68,7 +68,8 @@ class PreferencesMigrationTest {
             assertEquals(listOf("plugins", "system"), preferences.homeModuleIds, "版本 2 的首页顺序应保留")
             assertEquals(setOf("config"), preferences.hiddenModuleIds, "版本 2 的隐藏模块应保留")
             assertEquals(listOf("news"), preferences.homeCardIds, "版本 2 的卡片顺序应保留")
-            assertEquals(DefaultNavModuleIds, preferences.navModuleIds, "新增的底栏字段取默认值")
+            assertEquals(emptyList(), preferences.navModuleIds, "底栏挂载清单默认留空")
+            assertFalse(preferences.navModulesCustomized, "底栏挂载默认跟随注册表")
 
             store.update { current -> current.copy(dynamicColor = true) }
             val written: String = file.readText()
@@ -96,9 +97,7 @@ class PreferencesMigrationTest {
         val migrated: JsonObject = migratePreferences(LocalJson.parseToJsonElement(VERSION_ONE_DOCUMENT).jsonObject)
 
         assertEquals(PREFERENCES_DOCUMENT_VERSION, migrated["version"]?.jsonPrimitive?.intOrNull, "迁移链升到当前版本")
-        val navModuleIds: List<String> =
-            (migrated["navModuleIds"] as? JsonArray)?.map { element -> element.jsonPrimitive.content } ?: emptyList()
-        assertEquals(DefaultNavModuleIds, navModuleIds, "迁移链写入底栏挂载的默认值")
+        assertFalse(migrated.containsKey("navModuleIds"), "迁移链不写入底栏字段，默认跟随注册表")
         assertFalse(migrated.containsKey("pinnedAreaIds"), "迁移链删除版本 1 的固定入口字段")
     }
 

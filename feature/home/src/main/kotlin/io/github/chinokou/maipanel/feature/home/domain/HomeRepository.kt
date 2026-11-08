@@ -8,8 +8,8 @@ import io.github.chinokou.maipanel.core.contract.system.NewsItemDto
 import io.github.chinokou.maipanel.core.contract.system.SystemApi
 import io.github.chinokou.maipanel.core.contract.system.SystemStatusDto
 import io.github.chinokou.maipanel.core.contract.system.UpdateNoticeDto
-import io.github.chinokou.maipanel.core.contract.system.publishedInstant
-import io.github.chinokou.maipanel.core.contract.system.startInstant
+import io.github.chinokou.maipanel.core.contract.system.publishedLocalDateTime
+import io.github.chinokou.maipanel.core.contract.system.startLocalDateTime
 import io.github.chinokou.maipanel.core.contract.system.updateStatusKind
 import io.github.chinokou.maipanel.core.network.session.BackendSession
 import io.github.chinokou.maipanel.core.session.SessionController
@@ -53,7 +53,7 @@ internal fun SystemStatusDto.toDomain(): InstanceStatus =
         running = running,
         uptime = Duration.ofMillis((uptime * MILLIS_PER_SECOND).roundToLong()),
         version = version,
-        startedAt = startInstant(),
+        startedAt = startLocalDateTime(),
     )
 
 internal fun NewsItemDto.toDomain(): NewsEntry =
@@ -64,7 +64,7 @@ internal fun NewsItemDto.toDomain(): NewsEntry =
         content = content,
         url = url,
         source = source,
-        publishedAt = publishedInstant(),
+        publishedAt = publishedLocalDateTime(),
         pinned = pinned,
     )
 

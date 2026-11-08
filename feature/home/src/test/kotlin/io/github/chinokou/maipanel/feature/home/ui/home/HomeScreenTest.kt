@@ -27,6 +27,8 @@ import io.github.chinokou.maipanel.core.navigation.module.ModuleDescriptor
 import io.github.chinokou.maipanel.feature.home.HomeTestModules
 import io.github.chinokou.maipanel.feature.home.R
 import io.github.chinokou.maipanel.feature.home.TestModuleDestination
+import io.github.chinokou.maipanel.feature.home.domain.InstancePulse
+import io.github.chinokou.maipanel.feature.home.domain.InstancePulseStatus
 import io.github.chinokou.maipanel.feature.home.testCard
 import io.github.chinokou.maipanel.feature.home.ui.HomeTestTags
 import org.junit.Rule
@@ -97,6 +99,47 @@ class HomeScreenTest {
 
         assertEquals(1, callbacks.openProfileSwitcherCount)
         composeRule.onNodeWithText("实例一").assertIsDisplayed()
+    }
+
+    @Test
+    fun instanceCardShowsHeartbeatLatency() {
+        composeRule.mainClock.autoAdvance = false
+        render(
+            HomeUiState(
+                instanceName = "实例一",
+                pulse = InstancePulse(status = InstancePulseStatus.Reachable, latencyMillis = 12),
+            ),
+        )
+        composeRule.mainClock.advanceTimeBy(1_000L)
+
+        composeRule.onNodeWithText("12 ms").assertIsDisplayed()
+    }
+
+    @Test
+    fun instanceCardShowsTheHeartbeatDot() {
+        composeRule.mainClock.autoAdvance = false
+        render(
+            HomeUiState(
+                instanceName = "实例一",
+                pulse = InstancePulse(status = InstancePulseStatus.Reachable, latencyMillis = 12),
+            ),
+        )
+        composeRule.mainClock.advanceTimeBy(800L)
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag(HomeTestTags.INSTANCE_PULSE_DOT, useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun instanceCardShowsUnreachableLink() {
+        render(
+            HomeUiState(
+                instanceName = "实例一",
+                pulse = InstancePulse(status = InstancePulseStatus.Unreachable, consecutiveFailures = 2),
+            ),
+        )
+
+        composeRule.onNodeWithText(context.getString(R.string.home_instance_pulse_unreachable)).assertIsDisplayed()
     }
 
     @Test

@@ -5,15 +5,12 @@
     <string name="home_open_search">Search</string>
     <string name="home_open_notifications">Notifications</string>
     <string name="home_open_notifications_unread">Notifications, unread update</string>
-    <string name="home_connection_connected">Connected</string>
-    <string name="home_connection_connecting">Connecting</string>
     <string name="home_module_more">More</string>
     <string name="home_action_open_module">Open app</string>
     <string name="home_action_move_up">Move up</string>
     <string name="home_action_move_down">Move down</string>
 
     <string name="home_card_entry_title">Edit widgets</string>
-    <string name="home_card_entry_hint">Change the order and visibility of widgets.</string>
 
     <string name="home_cards_sheet_title">Edit widgets</string>
     <string name="home_cards_section_visible">Added widgets</string>
@@ -27,9 +24,26 @@
     <string name="home_status_title">Instance status</string>
     <string name="home_status_running">Running</string>
     <string name="home_status_stopped">Stopped</string>
-    <string name="home_status_uptime">Uptime: %1$s</string>
-    <string name="home_status_version">Core version: %1$s</string>
-    <string name="home_status_started_at">Started at: %1$s</string>
+    <string name="home_status_uptime_label">Uptime</string>
+    <string name="home_status_started_at">Started at: %1$s (server time)</string>
+    <string name="home_status_memory_short">Memory</string>
+    <string name="home_status_vlm_short">Vision</string>
+    <string name="home_feature_pill">%1$s %2$s</string>
+    <string name="home_feature_enabled">Enabled</string>
+    <string name="home_feature_disabled">Disabled</string>
+    <string name="home_feature_unknown">Unknown</string>
+    <string name="home_instance_latency">%1$d ms</string>
+    <string name="home_instance_pulse_checking">Checking</string>
+    <string name="home_instance_pulse_unreachable">Unreachable</string>
+    <string name="home_instance_pulse_wrong_service">Unexpected service</string>
+    <string name="home_instance_version">Core %1$s</string>
+    <string name="home_instance_support_single">Supports %1$s</string>
+    <string name="home_instance_support_range">Supports %1$s – %2$s</string>
+    <string name="home_version_loading">Loading</string>
+    <string name="home_version_failed">Unknown</string>
+    <string name="home_compat_supported">Verified</string>
+    <string name="home_compat_unverified">Unverified</string>
+    <string name="home_compat_unknown">Unknown</string>
     <string name="home_uptime_days">%1$d d %2$d h %3$d min</string>
     <string name="home_uptime_hours">%1$d h %2$d min</string>
     <string name="home_uptime_minutes">%1$d min</string>
@@ -46,7 +60,7 @@
     <string name="home_news_empty">No news yet</string>
     <string name="home_news_pinned">Pinned</string>
     <string name="home_news_source">Source: %1$s</string>
-    <string name="home_news_published">Published %1$s</string>
+    <string name="home_news_published">Published %1$s (server time)</string>
     <string name="home_news_open_all">View all news</string>
     <string name="home_news_detail_title">News detail</string>
     <string name="home_news_not_found">This news entry was not found.</string>

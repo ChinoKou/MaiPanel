@@ -23,7 +23,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import java.time.Instant
+import java.time.LocalDateTime
 import kotlin.test.assertEquals
 
 /** 通知页与通知详情（docs/ARCHITECTURE.md §11.2）。 */
@@ -171,7 +171,7 @@ class NotificationsTest {
             content = "# 正文",
             url = "",
             source = "官方公告",
-            publishedAt = Instant.parse("2026-10-31T12:00:00Z"),
+            publishedAt = LocalDateTime.parse("2026-10-31T12:00:00"),
             pinned = false,
         )
 

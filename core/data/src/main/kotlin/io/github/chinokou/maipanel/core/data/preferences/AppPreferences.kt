@@ -54,20 +54,13 @@ public object AppLockTimeouts {
 }
 
 /**
- * 底栏挂载的默认模块标识：麦麦聊天与麦麦日志（docs/ARCHITECTURE.md §10.2）。
- *
- * 顺序即底栏顺序，首页固定在最前且不在列表中。标识与模块注册表的稳定标识一致，读取时由
- * `feature:home` 的布局仓库按注册表校验。
- */
-public val DefaultNavModuleIds: List<String> = listOf("chat", "journal")
-
-/**
  * 应用设置（docs/ARCHITECTURE.md §8）。
  *
  * 主题风格默认千禧，明暗跟随系统；动态色彩只在原版生效。首页布局的四个字段保存模块与卡片的顺序和
  * 隐藏状态：列表为空表示按默认排序；集合中的标识是已隐藏的条目。读到未登记的标识时只在显示时忽略，
- * 写入时清除。[navModuleIds] 是底栏挂载的模块标识，最多四项；读到未登记、不可挂载、重复或超过上限的
- * 标识时同样忽略，写入时清除。[appLockTimeout] 使用 [Duration] 与 `Clock` 的时长表示一致。
+ * 写入时清除。[navModuleIds] 是底栏挂载的模块标识，[navModulesCustomized] 为 false 时忽略这份清单、
+ * 挂载全部可挂载模块；自定义后按清单顺序取，最多四项。读到未登记、不可挂载、重复或超过上限的标识时
+ * 同样忽略，写入时清除。[appLockTimeout] 使用 [Duration] 与 `Clock` 的时长表示一致。
  */
 public data class AppPreferences(
     public val themeMode: ThemeMode = ThemeMode.System,
@@ -79,5 +72,6 @@ public data class AppPreferences(
     public val hiddenModuleIds: Set<String> = emptySet(),
     public val homeCardIds: List<String> = emptyList(),
     public val hiddenCardIds: Set<String> = emptySet(),
-    public val navModuleIds: List<String> = DefaultNavModuleIds,
+    public val navModuleIds: List<String> = emptyList(),
+    public val navModulesCustomized: Boolean = false,
 )

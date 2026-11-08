@@ -14,7 +14,8 @@ class NavModulesTest {
     fun keepsRegisteredMountableModulesInTheGivenOrder() {
         val modules: List<ModuleDescriptor> = listOf(chat, journal, unmountable)
 
-        val resolved: List<String> = resolveNavModules(listOf("journal", "chat"), modules).map { it.id }
+        val resolved: List<String> =
+            resolveNavModules(moduleIds = listOf("journal", "chat"), modules = modules, customized = true).map { it.id }
 
         assertEquals(listOf("journal", "chat"), resolved)
     }
@@ -24,7 +25,21 @@ class NavModulesTest {
         val modules: List<ModuleDescriptor> = listOf(chat, journal, unmountable)
 
         val resolved: List<String> =
-            resolveNavModules(listOf("missing", "chat", "unmountable", "journal"), modules).map { it.id }
+            resolveNavModules(
+                moduleIds = listOf("missing", "chat", "unmountable", "journal"),
+                modules = modules,
+                customized = true,
+            ).map { it.id }
+
+        assertEquals(listOf("chat", "journal"), resolved)
+    }
+
+    @Test
+    fun mountsEveryMountableModuleWhenNotCustomized() {
+        val modules: List<ModuleDescriptor> = listOf(chat, unmountable, journal)
+
+        val resolved: List<String> =
+            resolveNavModules(moduleIds = emptyList(), modules = modules, customized = false).map { it.id }
 
         assertEquals(listOf("chat", "journal"), resolved)
     }
@@ -33,7 +48,8 @@ class NavModulesTest {
     fun dropsDuplicatesAndKeepsTheFirstOccurrence() {
         val modules: List<ModuleDescriptor> = listOf(chat, journal)
 
-        val resolved: List<String> = resolveNavModules(listOf("chat", "journal", "chat"), modules).map { it.id }
+        val resolved: List<String> =
+            resolveNavModules(moduleIds = listOf("chat", "journal", "chat"), modules = modules, customized = true).map { it.id }
 
         assertEquals(listOf("chat", "journal"), resolved)
     }
@@ -43,15 +59,16 @@ class NavModulesTest {
         val modules: List<ModuleDescriptor> = (1..6).map { index -> module(id = "module-$index") }
         val ids: List<String> = modules.map { module -> module.id }
 
-        val resolved: List<String> = resolveNavModules(ids, modules).map { it.id }
+        val resolved: List<String> = resolveNavModules(moduleIds = ids, modules = modules, customized = true).map { it.id }
 
         assertEquals(NAV_MODULE_LIMIT, resolved.size)
         assertEquals(ids.take(NAV_MODULE_LIMIT), resolved)
     }
 
     @Test
-    fun emptyListResolvesToNoModules() {
-        val resolved: List<ModuleDescriptor> = resolveNavModules(emptyList(), listOf(chat))
+    fun emptyCustomListResolvesToNoModules() {
+        val resolved: List<ModuleDescriptor> =
+            resolveNavModules(moduleIds = emptyList(), modules = listOf(chat), customized = true)
 
         assertTrue(resolved.isEmpty())
     }

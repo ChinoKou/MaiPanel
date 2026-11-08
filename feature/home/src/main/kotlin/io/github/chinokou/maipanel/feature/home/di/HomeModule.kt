@@ -8,19 +8,20 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
 import dagger.multibindings.Multibinds
+import io.github.chinokou.maipanel.core.common.time.MonotonicClock
 import io.github.chinokou.maipanel.core.navigation.EntryInstaller
 import io.github.chinokou.maipanel.core.navigation.module.ModuleDescriptor
 import io.github.chinokou.maipanel.core.session.SessionController
 import io.github.chinokou.maipanel.core.ui.home.HomeCard
-import io.github.chinokou.maipanel.core.ui.home.HomeCardSpan
 import io.github.chinokou.maipanel.feature.home.R
 import io.github.chinokou.maipanel.feature.home.domain.HomeLayoutController
 import io.github.chinokou.maipanel.feature.home.domain.HomeRepository
+import io.github.chinokou.maipanel.feature.home.domain.HomeRuntimeRepository
+import io.github.chinokou.maipanel.feature.home.domain.InstancePulseRepository
 import io.github.chinokou.maipanel.feature.home.navigation.homeEntries
-import io.github.chinokou.maipanel.feature.home.ui.cards.CompatibilityCard
-import io.github.chinokou.maipanel.feature.home.ui.cards.InstanceStatusCard
-import io.github.chinokou.maipanel.feature.home.ui.cards.NewsCard
-import io.github.chinokou.maipanel.feature.home.ui.cards.UpdateNoticeCard
+import io.github.chinokou.maipanel.feature.home.ui.cards.instanceStatusPresentation
+import io.github.chinokou.maipanel.feature.home.ui.cards.newsPresentation
+import io.github.chinokou.maipanel.feature.home.ui.cards.updateNoticePresentation
 import java.util.Locale
 import javax.inject.Singleton
 
@@ -43,6 +44,22 @@ internal object HomeModule {
     @Singleton
     fun homeRepository(sessionController: SessionController): HomeRepository = HomeRepository(sessionController = sessionController)
 
+    /** 运行信息与功能状态的共享入口。 */
+    @Provides
+    @Singleton
+    fun homeRuntimeRepository(
+        sessionController: SessionController,
+        clock: MonotonicClock,
+    ): HomeRuntimeRepository = HomeRuntimeRepository(sessionController = sessionController, clock = clock)
+
+    /** 实例链路心跳的共享入口。 */
+    @Provides
+    @Singleton
+    fun instancePulseRepository(
+        sessionController: SessionController,
+        clock: MonotonicClock,
+    ): InstancePulseRepository = InstancePulseRepository(sessionController = sessionController, clock = clock)
+
     /** 布局的纯计算；模块标题取应用资源，组内按当前界面语言排序。 */
     @Provides
     @Singleton
@@ -58,28 +75,17 @@ internal object HomeModule {
         )
     }
 
-    /** 实例状态卡片。 */
+    /** 运行状态卡片；内容由共享运行来源提供。 */
     @Provides
     @IntoSet
     fun instanceStatusCard(): HomeCard =
         HomeCard(
             id = "instance-status",
             title = R.string.home_status_title,
-            defaultOrder = 1,
-            defaultSpan = HomeCardSpan.Full,
-            content = { InstanceStatusCard() },
-        )
-
-    /** 版本兼容卡片。 */
-    @Provides
-    @IntoSet
-    fun compatibilityCard(): HomeCard =
-        HomeCard(
-            id = "compatibility",
-            title = R.string.home_compatibility_title,
-            defaultOrder = 2,
-            defaultSpan = HomeCardSpan.Full,
-            content = { CompatibilityCard() },
+            icon = null,
+            defaultOrder = 10,
+            defaultVisible = true,
+            prepare = { scope -> instanceStatusPresentation(scope) },
         )
 
     /** 公告卡片。 */
@@ -89,21 +95,23 @@ internal object HomeModule {
         HomeCard(
             id = "news",
             title = R.string.home_news_title,
-            defaultOrder = 3,
-            defaultSpan = HomeCardSpan.Full,
-            content = { NewsCard() },
+            icon = null,
+            defaultOrder = 60,
+            defaultVisible = true,
+            prepare = { scope -> newsPresentation(scope) },
         )
 
-    /** 更新提示卡片。 */
+    /** 更新提示卡片；没有待展示内容时不创建卡片项。 */
     @Provides
     @IntoSet
     fun updateNoticeCard(): HomeCard =
         HomeCard(
             id = "update-notice",
             title = R.string.home_update_title,
-            defaultOrder = 4,
-            defaultSpan = HomeCardSpan.Full,
-            content = { UpdateNoticeCard() },
+            icon = null,
+            defaultOrder = 70,
+            defaultVisible = true,
+            prepare = { scope -> updateNoticePresentation(scope) },
         )
 }
 

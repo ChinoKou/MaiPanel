@@ -8,7 +8,7 @@ import io.github.chinokou.maipanel.core.navigation.AreaGroup
 import io.github.chinokou.maipanel.core.navigation.Destination
 import io.github.chinokou.maipanel.core.navigation.module.ModuleDescriptor
 import io.github.chinokou.maipanel.core.ui.home.HomeCard
-import io.github.chinokou.maipanel.core.ui.home.HomeCardSpan
+import io.github.chinokou.maipanel.core.ui.home.HomeCardPresentation
 import kotlinx.serialization.Serializable
 
 /** 测试用的模块入口；测试只比较 NavKey 本身。 */
@@ -82,26 +82,32 @@ internal object HomeTestModules {
     val four: List<ModuleDescriptor> = listOf(system, monitor, config, plugins)
 }
 
-/** 测试用的卡片。 */
+/** 测试用的卡片；默认可见，正文显示标识。 */
 internal fun testCard(
     id: String,
     order: Int,
-    span: HomeCardSpan = HomeCardSpan.Half,
     title: Int = R.string.test_widget_title_status,
+    defaultVisible: Boolean = true,
 ): HomeCard =
     HomeCard(
         id = id,
         title = title,
+        icon = null,
         defaultOrder = order,
-        defaultSpan = span,
-        content = { MaiText(text = id) },
+        defaultVisible = defaultVisible,
+        prepare = {
+            HomeCardPresentation(
+                visible = true,
+                content = { MaiText(text = id) },
+            )
+        },
     )
 
 /** 测试用的两张卡片；标题取自 debug 源集的中性小组件文案。 */
 internal val testCards: List<HomeCard> =
     listOf(
         testCard(id = "status", order = 1, title = R.string.test_widget_title_status),
-        testCard(id = "news", order = 2, span = HomeCardSpan.Full, title = R.string.test_widget_title_news),
+        testCard(id = "news", order = 2, title = R.string.test_widget_title_news),
     )
 
 /** 构造实例状态的响应体；[uptimeSeconds] 用来区分每次轮询的响应。 */

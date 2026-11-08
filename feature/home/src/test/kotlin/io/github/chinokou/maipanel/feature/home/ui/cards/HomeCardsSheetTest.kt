@@ -16,7 +16,6 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.chinokou.maipanel.core.designsystem.theme.MaiTheme
 import io.github.chinokou.maipanel.core.ui.home.HomeCard
-import io.github.chinokou.maipanel.core.ui.home.HomeCardSpan
 import io.github.chinokou.maipanel.feature.home.R
 import io.github.chinokou.maipanel.feature.home.testCard
 import io.github.chinokou.maipanel.feature.home.ui.HomeTestTags
@@ -49,7 +48,7 @@ class HomeCardsSheetTest {
     private val visibleCards: List<HomeCard> =
         listOf(
             testCard(id = "status", order = 1, title = R.string.test_widget_title_status),
-            testCard(id = "news", order = 2, title = R.string.test_widget_title_news, span = HomeCardSpan.Full),
+            testCard(id = "news", order = 2, title = R.string.test_widget_title_news),
         )
 
     private val hiddenCards: List<HomeCard> =

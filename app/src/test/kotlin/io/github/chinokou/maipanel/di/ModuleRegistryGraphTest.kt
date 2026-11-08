@@ -7,7 +7,6 @@ import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
 import io.github.chinokou.maipanel.core.common.icon.MaiIconRef
-import io.github.chinokou.maipanel.core.data.preferences.DefaultNavModuleIds
 import io.github.chinokou.maipanel.core.navigation.AreaGroup
 import io.github.chinokou.maipanel.core.navigation.home.Home
 import io.github.chinokou.maipanel.core.navigation.module.ModuleDescriptor
@@ -55,11 +54,11 @@ class ModuleRegistryGraphTest {
     }
 
     @Test
-    fun productionModuleSetIsChatJournalAndExpert() {
+    fun productionModuleSetIsChatAndJournal() {
         assertEquals(
-            setOf("chat", "journal", "expert"),
+            setOf("chat", "journal"),
             moduleDescriptors.map { module -> module.id }.toSet(),
-            "生产模块恰好是聊天、日志与专家模式；新增模块时更新断言并说明原因",
+            "生产模块恰好是聊天与日志；端点目录在开发者工具里，不注册模块",
         )
     }
 
@@ -90,14 +89,18 @@ class ModuleRegistryGraphTest {
     }
 
     @Test
-    fun defaultBottomBarIsChatAndJournal() {
-        val defaultNavModules: List<String> =
-            resolveNavModules(moduleIds = DefaultNavModuleIds, modules = moduleDescriptors.toList()).map { module -> module.id }
+    fun defaultBottomBarMountsEveryMountableModule() {
+        val defaultNavModules: List<ModuleDescriptor> =
+            resolveNavModules(
+                moduleIds = emptyList(),
+                modules = moduleDescriptors.toList(),
+                customized = false,
+            )
 
-        assertEquals(listOf("chat", "journal"), defaultNavModules, "默认底栏是麦麦聊天与麦麦日志")
-        assertTrue(
-            moduleDescriptors.filter { module -> module.id in DefaultNavModuleIds }.all { module -> module.mountable },
-            "默认底栏的两个模块可以挂载",
+        assertEquals(
+            moduleDescriptors.filter { module -> module.mountable }.map { module -> module.id }.toSet(),
+            defaultNavModules.map { module -> module.id }.toSet(),
+            "默认底栏挂载全部可挂载模块",
         )
     }
 

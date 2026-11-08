@@ -10,18 +10,21 @@ import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
 import io.github.chinokou.maipanel.core.common.diagnostics.BenchmarkWorkloadSource
 import io.github.chinokou.maipanel.core.contract.ContractJson
+import io.github.chinokou.maipanel.core.contract.config.FeatureSwitchState
 import io.github.chinokou.maipanel.core.contract.system.NewsDto
 import io.github.chinokou.maipanel.core.contract.system.SystemStatusDto
 import io.github.chinokou.maipanel.core.navigation.module.ModuleDescriptor
 import io.github.chinokou.maipanel.core.ui.diagnostics.BenchmarkWorkload
 import io.github.chinokou.maipanel.core.ui.home.HomeCard
-import io.github.chinokou.maipanel.core.ui.home.HomeCardSpan
+import io.github.chinokou.maipanel.core.ui.home.HomeCardPresentation
 import io.github.chinokou.maipanel.core.ui.state.ContentState
 import io.github.chinokou.maipanel.feature.home.R
+import io.github.chinokou.maipanel.feature.home.domain.HomeRuntime
 import io.github.chinokou.maipanel.feature.home.domain.toDomain
-import io.github.chinokou.maipanel.feature.home.ui.cards.InstanceStatusCardContent
-import io.github.chinokou.maipanel.feature.home.ui.cards.NewsCardContent
+import io.github.chinokou.maipanel.feature.home.ui.cards.InstanceStatusBody
+import io.github.chinokou.maipanel.feature.home.ui.cards.NewsBody
 import io.github.chinokou.maipanel.feature.home.ui.home.HomeCallbacks
+import io.github.chinokou.maipanel.feature.home.ui.home.HomeCompatibility
 import io.github.chinokou.maipanel.feature.home.ui.home.HomeConnection
 import io.github.chinokou.maipanel.feature.home.ui.home.HomeScreen
 import io.github.chinokou.maipanel.feature.home.ui.home.HomeUiState
@@ -53,15 +56,57 @@ internal class HomeBenchmarkWorkload(
         onBack: () -> Unit,
         onNavigate: (String) -> Unit,
     ) {
+        val runtime =
+            remember(status) {
+                HomeRuntime(
+                    status = status,
+                    memoryEnabled = FeatureSwitchState.Unknown,
+                    vlmEnabled = FeatureSwitchState.Disabled,
+                )
+            }
         val cards =
-            remember {
+            remember(runtime) {
                 listOf(
-                    HomeCard("instance-status", R.string.home_status_title, 1, HomeCardSpan.Full) {
-                        InstanceStatusCardContent(ContentState.Content(status), onRetry = {}, onViewRawData = null)
-                    },
-                    HomeCard("news", R.string.home_news_title, 3, HomeCardSpan.Full) {
-                        NewsCardContent(ContentState.Content(news), onRetry = {}, onViewRawData = null, onOpenNotice = {}, onOpenAll = {})
-                    },
+                    HomeCard(
+                        id = "instance-status",
+                        title = R.string.home_status_title,
+                        icon = null,
+                        defaultOrder = 10,
+                        defaultVisible = true,
+                        prepare = {
+                            HomeCardPresentation(
+                                visible = true,
+                                content = {
+                                    InstanceStatusBody(
+                                        state = ContentState.Content(runtime),
+                                        onRetry = {},
+                                        onViewRawData = null,
+                                    )
+                                },
+                            )
+                        },
+                    ),
+                    HomeCard(
+                        id = "news",
+                        title = R.string.home_news_title,
+                        icon = null,
+                        defaultOrder = 60,
+                        defaultVisible = true,
+                        prepare = {
+                            HomeCardPresentation(
+                                visible = true,
+                                content = {
+                                    NewsBody(
+                                        state = ContentState.Content(news),
+                                        onRetry = {},
+                                        onViewRawData = null,
+                                        onOpenNotice = {},
+                                        onOpenAll = {},
+                                    )
+                                },
+                            )
+                        },
+                    ),
                 )
             }
         HomeScreen(
@@ -71,6 +116,8 @@ internal class HomeBenchmarkWorkload(
                     cards = cards,
                     instanceName = stringResource(R.string.home_benchmark_instance),
                     connection = HomeConnection.Connected,
+                    runtime = ContentState.Content(runtime),
+                    compatibility = HomeCompatibility.Supported,
                 ),
             callbacks =
                 HomeCallbacks(
@@ -81,6 +128,7 @@ internal class HomeBenchmarkWorkload(
                     onOpenCatalog = { onNavigate("catalog") },
                     onOpenCards = {},
                     onOpenProfileSwitcher = { onNavigate("instances") },
+                    onRefresh = {},
                 ),
         )
     }

@@ -8,7 +8,8 @@ import java.time.Duration
  *
  * 文件内容是带版本字段的 kotlinx.serialization JSON，版本低于 1 或高于当前版本按数据损坏处理并重置为
  * 默认设置；迁移链把旧版本逐级升级到当前版本：版本 1 升级到版本 2 时丢弃概览的固定入口字段，版本 2
- * 升级到版本 3 时写入底栏挂载的默认值。主题模式与主题风格以字符串保存，读取时归一为枚举。超时以秒
+ * 升级到版本 3 只改变版本号，底栏挂载字段在模型里取默认值（跟随注册表挂载全部可挂载模块）。主题模式与
+ * 主题风格以字符串保存，读取时归一为枚举。超时以秒
  * 保存：读取时只有文件无法解析才整份重置，单个字段的非法取值只让该字段取默认值，其余字段照常读取。
  *
  * 开发期间新增的字段直接进入当前版本模型并取默认值，不新增迁移级（§8 第 9 条）。
@@ -26,6 +27,7 @@ internal data class PreferencesDocument(
     val homeCardIds: List<String> = EmptyFileDefaults.homeCardIds,
     val hiddenCardIds: Set<String> = EmptyFileDefaults.hiddenCardIds,
     val navModuleIds: List<String> = EmptyFileDefaults.navModuleIds,
+    val navModulesCustomized: Boolean = EmptyFileDefaults.navModulesCustomized,
 )
 
 /** 空文件落到的设置；各字段的默认值来自 [AppPreferences]。 */
@@ -77,6 +79,7 @@ internal fun PreferencesDocument.toPreferences(): PreferencesRead {
                 homeCardIds = homeCardIds,
                 hiddenCardIds = hiddenCardIds,
                 navModuleIds = navModuleIds,
+                navModulesCustomized = navModulesCustomized,
             ),
         invalidFields = invalidFields,
     )
@@ -99,6 +102,7 @@ internal fun AppPreferences.toDocument(): PreferencesDocument {
         homeCardIds = homeCardIds,
         hiddenCardIds = hiddenCardIds,
         navModuleIds = navModuleIds,
+        navModulesCustomized = navModulesCustomized,
     )
 }
 

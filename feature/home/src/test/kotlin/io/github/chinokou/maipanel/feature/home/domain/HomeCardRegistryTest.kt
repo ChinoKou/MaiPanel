@@ -1,6 +1,5 @@
 package io.github.chinokou.maipanel.feature.home.domain
 
-import io.github.chinokou.maipanel.core.ui.home.HomeCardSpan
 import io.github.chinokou.maipanel.feature.home.testCard
 import org.junit.Test
 import kotlin.test.assertFailsWith
@@ -12,7 +11,7 @@ class HomeCardRegistryTest {
         HomeCardRegistry.validate(
             listOf(
                 testCard(id = "status", order = 1),
-                testCard(id = "news", order = 2, span = HomeCardSpan.Full),
+                testCard(id = "news", order = 2),
             ),
         )
     }

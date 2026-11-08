@@ -5,15 +5,12 @@
     <string name="home_open_search">搜索</string>
     <string name="home_open_notifications">通知</string>
     <string name="home_open_notifications_unread">通知，有未读更新</string>
-    <string name="home_connection_connected">已连接</string>
-    <string name="home_connection_connecting">正在连接</string>
     <string name="home_module_more">更多</string>
     <string name="home_action_open_module">打开应用</string>
     <string name="home_action_move_up">上移</string>
     <string name="home_action_move_down">下移</string>
 
     <string name="home_card_entry_title">编辑小组件</string>
-    <string name="home_card_entry_hint">调整小组件的顺序与显示。</string>
 
     <string name="home_cards_sheet_title">编辑小组件</string>
     <string name="home_cards_section_visible">已添加的小组件</string>
@@ -27,9 +24,26 @@
     <string name="home_status_title">实例状态</string>
     <string name="home_status_running">运行中</string>
     <string name="home_status_stopped">未运行</string>
-    <string name="home_status_uptime">运行时长：%1$s</string>
-    <string name="home_status_version">主程序版本：%1$s</string>
-    <string name="home_status_started_at">启动时间：%1$s</string>
+    <string name="home_status_uptime_label">运行时长</string>
+    <string name="home_status_started_at">启动时间：%1$s（服务器时间）</string>
+    <string name="home_status_memory_short">记忆</string>
+    <string name="home_status_vlm_short">视觉</string>
+    <string name="home_feature_pill">%1$s %2$s</string>
+    <string name="home_feature_enabled">已启用</string>
+    <string name="home_feature_disabled">未启用</string>
+    <string name="home_feature_unknown">未知</string>
+    <string name="home_instance_latency">%1$d ms</string>
+    <string name="home_instance_pulse_checking">检测中</string>
+    <string name="home_instance_pulse_unreachable">不可达</string>
+    <string name="home_instance_pulse_wrong_service">服务身份不符</string>
+    <string name="home_instance_version">Core %1$s</string>
+    <string name="home_instance_support_single">支持 %1$s</string>
+    <string name="home_instance_support_range">支持 %1$s – %2$s</string>
+    <string name="home_version_loading">读取中</string>
+    <string name="home_version_failed">未知</string>
+    <string name="home_compat_supported">已验证</string>
+    <string name="home_compat_unverified">未经验证</string>
+    <string name="home_compat_unknown">未知</string>
     <string name="home_uptime_days">%1$d 天 %2$d 小时 %3$d 分钟</string>
     <string name="home_uptime_hours">%1$d 小时 %2$d 分钟</string>
     <string name="home_uptime_minutes">%1$d 分钟</string>
@@ -46,7 +60,7 @@
     <string name="home_news_empty">暂无公告</string>
     <string name="home_news_pinned">置顶</string>
     <string name="home_news_source">来源：%1$s</string>
-    <string name="home_news_published">发布于 %1$s</string>
+    <string name="home_news_published">发布于 %1$s（服务器时间）</string>
     <string name="home_news_open_all">查看全部公告</string>
     <string name="home_news_detail_title">公告详情</string>
     <string name="home_news_not_found">没有找到这条公告。</string>
