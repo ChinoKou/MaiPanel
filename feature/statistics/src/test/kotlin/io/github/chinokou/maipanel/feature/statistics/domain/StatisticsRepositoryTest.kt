@@ -103,9 +103,16 @@ class StatisticsRepositoryTest {
                 }
                 val repository = newRepository(environment)
 
-                val result: ApiResult<StatisticsDashboard> = repository.dashboard(StatisticsRange.Last24Hours)
+                val first: ApiResult<StatisticsDashboard> = repository.dashboard(StatisticsRange.Last24Hours)
+                val second: ApiResult<StatisticsDashboard> = repository.dashboard(StatisticsRange.Last24Hours)
 
-                assertTrue(result is ApiResult.Failure, "500 应返回失败：$result")
+                assertTrue(first is ApiResult.Failure, "500 应返回失败：$first")
+                assertTrue(second is ApiResult.Failure, "失败结果不缓存，重试应重新请求并返回失败：$second")
+                val requests: Int =
+                    environment.server.requests().count { request ->
+                        request.url.encodedPath == "/api/webui/statistics/dashboard"
+                    }
+                assertEquals(2, requests, "失败结果不缓存，两次调用各发一次请求")
             } finally {
                 environment.close()
             }

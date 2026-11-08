@@ -16,7 +16,7 @@ import java.time.Duration
 /**
  * 首页统计数据的共享入口（docs/ARCHITECTURE.md §7.1 的统计行）。
  *
- * 全部统计卡按范围订阅同一份响应：同一会话与范围的并发调用复用同一个请求，结果在内存中短暂缓存。
+ * 全部统计卡按范围订阅同一份响应：同一会话与范围的并发调用复用同一个请求，成功结果在内存中短暂缓存。
  * 缓存与会话标识绑定，实例或会话切换后旧数据不再返回；调用方据此丢弃迟到结果。
  */
 internal class StatisticsRepository(
@@ -30,8 +30,9 @@ internal class StatisticsRepository(
     /**
      * 读取一个范围的仪表盘数据。
      *
-     * 相同会话与范围的并发调用共用一个请求；缓存有效期内直接返回。[force] 为 true 时跳过缓存读取，
-     * 仍与进行中的请求共用结果。迟到的结果不会写入其他会话的缓存。
+     * 相同会话与范围的并发调用共用一个请求；成功结果在缓存有效期内直接返回，失败结果不缓存，
+     * 下一次调用重新请求。[force] 为 true 时跳过缓存读取，仍与进行中的请求共用结果。迟到的结果不会
+     * 写入其他会话的缓存。
      */
     suspend fun dashboard(
         range: StatisticsRange,
@@ -57,9 +58,11 @@ internal class StatisticsRepository(
                 }
             try {
                 val result: ApiResult<StatisticsDashboard> = deferred.await()
-                mutex.withLock {
-                    if (sessionController.activeSession.value?.id == session.id) {
-                        cached[key] = CachedDashboard(result = result, fetchedAt = clock.elapsed())
+                if (result is ApiResult.Success) {
+                    mutex.withLock {
+                        if (sessionController.activeSession.value?.id == session.id) {
+                            cached[key] = CachedDashboard(result = result, fetchedAt = clock.elapsed())
+                        }
                     }
                 }
                 result
