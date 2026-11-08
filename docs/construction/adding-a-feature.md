@@ -15,7 +15,6 @@
 - `feature/memory/src/main/res/values/strings.xml`：中文文案
 - `feature/memory/src/main/res/values-en/strings.xml`：英文文案
 - `feature/memory/src/test/kotlin/io/github/chinokou/maipanel/feature/memory/`：Repository、ViewModel 与界面测试
-- `feature/memory/src/test/screenshots/`：截图基线
 
 ## 2. 构建接线
 
@@ -35,16 +34,9 @@ plugins {
 dependencies {
     // 只声明本模块特有的依赖；allowlist 之外的依赖不会由约定插件提供。
 }
-
-@OptIn(com.github.takahirom.roborazzi.ExperimentalRoborazziApi::class)
-roborazzi {
-    // 截图基线随源码入 git（docs/ARCHITECTURE.md §13 的界面测试行）。
-    outputDir.set(layout.projectDirectory.dir("src/test/screenshots"))
-    separateOutputDirs.set(true)
-}
 ```
 
-约定插件 `maipanel.android.feature` 已经提供 Android 库、Compose、依赖注入、namespace 与 §5.2 允许的 core 依赖，模块脚本只追加本模块特有的依赖（版本一律来自 `gradle/libs.versions.toml`）。截图基线写在模块的 `src/test/screenshots/`，录制用 `:feature:memory:recordRoborazziDebug`。`:app` 的依赖中加入 `project(":feature:memory")`。
+约定插件 `maipanel.android.feature` 已经提供 Android 库、Compose、依赖注入、namespace 与 §5.2 允许的 core 依赖，模块脚本只追加本模块特有的依赖（版本一律来自 `gradle/libs.versions.toml`）。`:app` 的依赖中加入 `project(":feature:memory")`。
 
 ## 3. 导航与注册
 
@@ -172,14 +164,14 @@ fun summaryCard(): HomeCard = HomeCard(
 
 1. 页面根用机壳承载面：`MaiScaffold` 与 `MaiHomeTemplate` 已经画好底色、厚度与纹理，页面不再各自绘制底色或边框。卡片与浮层用面板承载面（`MaiCard` 已提供），输入类控件用屏幕承载面，可点击控件用键帽承载面；需要自己选承载面时用 `MaiSurface(MaiSurfaceKind.…)`，五种取值是 `Shell`、`Panel`、`Screen`、`Scope`、`Keycap`。厚度、描边、斜面与纹理全部取 token，页面不写这些参数。
 2. 页面与组件不判断主题风格。风格由 `MaiThemeStyle` 表达，`MaiTheme` 按风格构造 token 与 Material 方案，页面只读 `MaiColor`、`MaiSpacing`、`MaiShape`、`MaiTypography`、`MaiMotion` 与 `MaiElevation`。需要按风格分支的行为只出现在 `core:designsystem` 的主题装配与外壳的浮层外观参数里。
-3. 预览与截图覆盖两套风格：`@MaiPreviews` 分别以原版与千禧组合一次，浅色、深色与动态色彩、三种宽度与中英文按 ARCHITECTURE §11.10 的矩阵选取。像素字体只用于展示文字，按钮、导航与正文使用系统无衬线（ARCHITECTURE §11.4）。
+3. 预览覆盖两套风格：`@MaiPreviews` 分别以原版与千禧组合一次，浅色、深色与动态色彩、三种宽度与中英文按 ARCHITECTURE §11.10 的矩阵选取。像素字体只用于展示文字，按钮、导航与正文使用系统无衬线（ARCHITECTURE §11.4）。
 4. 千禧下没有涟漪：反馈方式由 token 的 `MaiFeedbackTokens` 给出，可点击的承载面自带按压位移与方头焦点轮廓。拿不到主题反馈的残留 Material3 组件用 `Modifier.maiFocusRing()` 补绘焦点轮廓。
 
 ## 7. 测试
 
 1. Repository 测试：`core:testing` 的 `FakeMaiBotServer` 加 fixtures，覆盖成功、业务失败、422、401、429 与契约不符。
 2. ViewModel 测试：`core:testing` 的测试会话与 Store 替身，验证状态序列。
-3. 界面测试：Compose 语义测试覆盖主要交互；Roborazzi 截图覆盖两套主题风格的浅色与深色、compact 与 expanded 宽度。
+3. 界面测试：Compose 语义测试覆盖主要交互。
 4. 测试替身只来自 `core:testing`。
 5. Robolectric 下主窗口与对话框同时存在文本输入时，同步等待会超时（`AppNotIdleException`）。含破坏性操作确认流程的页面，页面级测试用"解锁先于执行"的断言加 `core:ui` 的确认流程测试覆盖，完整破坏性流程放到 12 接入后的设备检查。
 

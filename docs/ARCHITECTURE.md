@@ -267,6 +267,8 @@ classDiagram
 2. `BackendSession`（`core:network`）是运行期会话，由 `BackendSessionFactory` 以端点、信任策略和凭证提供者构建，不依赖任何 Store。实例编辑页的"测试连接"与 liveTest 用同一个工厂处理未保存的输入。
 3. 一个 BackendSession 持有一套 OkHttp 客户端与 Retrofit 实例：普通请求、流式请求与 WebSocket 共用连接池；`api(type)` 按 contract Api 接口类型提供实现，`realtime`、`streams`、`transfers` 与 `raw` 分别是 `RealtimeChannel`（§6.5）、`StreamReader`、`TransferChannel` 与 `RawRequests`（§6.6）；`close()` 释放全部连接与订阅。
 4. `core:session` 持有当前会话，feature 通过它取得 BackendSession。实例切换时旧会话关闭，新会话的 id 改变，界面层据此重建（§10.3）。
+5. 保存实例经 `SessionController.saveProfile` 在会话互斥量中完成：先写入实例档案，再写入内存凭证与 TokenVault，最后按结果决定是否重新握手。重新握手的条件是新实例、当前实例的连接参数或凭证发生变化、当前会话尚未就绪；编辑其他实例与只改显示名不重新握手。结果按 `ProfileSaveOutcome` 返回档案、凭证写入是否失败与会话状态；凭证写入失败时内存中保留用户输入的令牌，`saveCachedCredential` 据此重试保存且不发送服务器请求。
+6. 服务器维护经 `ConnectionMaintenanceController` 执行，领域动作在 `SessionController` 上：`changeToken`、`regenerateToken`、`resetSetup`、`completeSetup` 与 `saveCachedCredential`。每次动作先校验目标仍是当前实例，目标已变化时返回 `MaintenanceOutcome.TargetChanged`；本地保存失败与会话未就绪分别由 `MaintenanceOutcome.Completed` 的 `localSaveFailed` 与会话状态表达，不折叠成单一失败。
 
 ### 6.2 会话状态机
 
@@ -318,7 +320,7 @@ sequenceDiagram
 2. 登录在 `NeedsLogin` 且存在活动会话时发起：把用户输入的原始 Token 提交到 auth/verify；成功后写入 TokenVault，再重新握手。服务端返回 429 时进入带等待时间的 `NeedsLogin`，等待结束前不允许再次提交。
 3. 认证 Cookie 只有 `maibot_session` 一个。值按服务端规则编码：Token 含非 ASCII 字符时做百分号编码。
 4. 登出要求存在活动会话：调用 auth/logout，删除 TokenVault 条目，清空内存凭证，会话回到 `NeedsLogin`；会话保留，登录页继续使用它。删除条目失败只记日志，状态转移不受影响。
-5. 令牌管理：`changeToken`、`regenerateToken`、`resetSetup` 只在 `Ready` 或 `SetupRequired` 时调用。auth/update 与 auth/regenerate 成功后旧令牌立即失效，客户端先写内存缓存再写本机存储，随后握手；握手失败只改变会话状态，本地写入失败按业务失败返回并保留内存中的新令牌供重试保存。regenerate 的新令牌在响应体中，由凭证展示页显示一次；重置首次配置并换新令牌时，新临时令牌只在响应的 `Set-Cookie` 中下发，请求期间进入接收状态、结束后取出，没有收到时返回契约失败并进入 `NeedsLogin`。删除当前实例的流程见 §6.2 第 6 条。
+5. 服务器维护：`changeToken`、`regenerateToken`、`resetSetup` 与 `completeSetup` 由实例编辑页的维护区经 `ConnectionMaintenanceController` 发起，动作本身在 `SessionController` 上执行，只在 `Ready` 或 `SetupRequired` 时可用。auth/update 与 auth/regenerate 成功后旧令牌立即失效，客户端先写内存缓存再写本机存储，随后握手；握手失败只改变会话状态，本地写入失败按业务失败返回并保留内存中的新令牌供重试保存。regenerate 的新令牌在响应体中，由 `CredentialReveal` 在 `SecureWindow` 中显示一次；重置首次配置并换新令牌时，新临时令牌只在响应的 `Set-Cookie` 中下发，请求期间进入接收状态、结束后取出，没有收到时返回契约失败并进入 `NeedsLogin`。动作执行前校验目标仍是当前实例，目标变化时返回目标已变化而不写入服务器；动作寿命由界面作用域持有，清除 entry ViewModel、更换 session id 后结果仍保留在维护状态中，确认或切换目标后清理。删除当前实例的流程见 §6.2 第 6 条。
 6. 首次配置的最后一步调用 `SessionController.completeSetup`：前置为 `SetupRequired` 且不需要自定义令牌，成功后调用 setup/complete 并重新握手；服务端返回的首次配置状态决定会话进入 `Ready` 或仍为 `SetupRequired`。模型配置写入返回 500 且提示热重载失败时，客户端重新读取模型配置，本次提交的提供商名称、基础地址与 `client_type`，以及提交的全部模型项都与重新读取结果一致时，先向用户显示"已保存、运行时未生效"提示，用户确认后才调用 setup/complete；不一致时按失败处理。
 
 ### 6.4 请求管线与错误模型
@@ -465,7 +467,7 @@ flowchart LR
 6. TokenVault 数据、草稿、传输记录与全部缓存不参与备份。恢复到新设备后，实例档案还在、凭证不在，会话按"无凭证"进入 `NeedsLogin`。
 7. DataStore 文件的位置由 `app/platform/storage` 提供。
 8. `PreferencesStore` 的文档版本是 3；迁移链把旧版本逐级升级：版本 1 的文件在读取时删除 `pinnedAreaIds` 并升级到 2，版本 2 的文件写入底栏挂载的默认值（麦麦聊天与麦麦日志）并升级到 3。写入一律是当前版本。版本未知或无法解析时按损坏文件处理，界面回到默认设置。
-9. 开发期间未发布的新增字段直接进入当前设置文档模型并取默认值，不新增迁移级；推送前统一调整应用版本与各文档版本常量，只调整一次。现有迁移链保留，不回溯改写。主题模式与主题风格以字符串保存，读取时归一为枚举；非法取值只让该字段取默认值并记日志，其余字段照常读取，文件内容不改写。
+9. 开发期间未发布的新增字段直接进入当前设置文档模型并取默认值，不新增迁移级；推送前统一调整应用版本与各文档版本常量，只调整一次。现有迁移链保留，不回溯改写。主题模式与主题风格以字符串保存，读取时归一为枚举；非法取值只让该字段取默认值并记日志，其余字段照常读取，文件内容不改写。主题风格的默认值是千禧：`AppPreferences` 的默认值、文档缺少该字段时的回退与非法取值的回退都取同一个默认值，读取结果里的 `invalidFields` 只记录非法字段。
 
 ## 9. 安全边界
 
@@ -477,8 +479,8 @@ flowchart LR
 
 ### 9.2 界面中的凭证
 
-1. 三类页面允许凭证出现在界面状态中：登录输入（`Secret` 只在该页面 ViewModel 的内存中持有，提交后立即清除）、凭证展示（如新生成的访问令牌）、专家模式的响应查看（任意响应都可能包含凭证）。
-2. 这三类页面强制 `FLAG_SECURE`，由 `core:ui` 的 `SecureWindow` 组件施加。复制凭证时剪贴板内容标记为敏感（Android 13 及以上）。预览样本、截图基线与错误详情不包含凭证。
+1. 三类页面允许凭证出现在界面状态中：登录输入（`Secret` 只在该页面 ViewModel 的内存中持有，提交后立即清除）、凭证展示（`CredentialReveal`，如新生成的访问令牌）、专家模式的响应查看（任意响应都可能包含凭证）。凭证展示由 `ConnectionMaintenanceHost` 挂在实例编辑页之上，内容在 `SecureWindow` 中显示，关闭或确认后清理。
+2. 这三类页面强制 `FLAG_SECURE`，由 `core:ui` 的 `SecureWindow` 组件施加。复制凭证时剪贴板内容标记为敏感（Android 13 及以上）。预览样本与错误详情不包含凭证。
 3. 应用锁是界面门禁：应用回到前台且超过超时时间时，应用外壳显示锁定页，经生物识别或设备凭据解锁；后台传输不受影响。
 4. 应用锁开启期间窗口持续施加 `FLAG_SECURE`，最近任务缩略图与截图不含内容；锁定时锁定页覆盖在内容之上，内容被清除语义并拦截返回键，组合树保持不变。
 
@@ -494,6 +496,8 @@ flowchart LR
 ### 10.1 应用状态
 
 应用外壳按 `SessionState` 显示页面：无实例时显示添加实例页；连接中显示进度；`LocalNetworkPermissionRequired`、`Unreachable`、`NotMaiBot`、`Incompatible` 显示说明页与可执行的操作；`NeedsLogin` 显示登录页；`SetupRequired` 显示首次配置向导；`Ready` 显示主界面。应用锁覆盖在全部状态之上。
+
+设置读取有明确的三态：`Loading`、`Ready` 与 `Failed`。`Loading` 时只显示 `MaiStartupTheme` 提供的中性启动外观，主题风格取默认值、明暗跟随系统，不显示看似已完成初始化的主界面；读取完成后才按读到的设置创建内容主题，因此保存原版或千禧设置时第一帧业务内容即使用对应风格。读取失败显示可重试的启动错误页，应用锁初始化仍然生效，重试成功后进入主界面。设置读取状态与锁初始化都就绪后才解除启动覆盖。
 
 ### 10.2 主界面与模块目录
 
@@ -524,7 +528,9 @@ flowchart LR
 
 "全部应用"页有三个分段：首页应用（顺序与容量提示、保存与取消草稿）、首页底部栏（挂载、移出与排序）、应用列表（按分组列出全部应用与"显示在首页应用区"的开关，标出没有显示在首页的应用）。应用显示开关、底栏挂载与移出立即写入；首页应用区与底栏的排序使用保存与取消草稿，取消只丢弃本次排序。
 
-`feature:home` 提供首页、"全部应用"页、编辑小组件面板、通知列表与通知详情，以及实例状态、版本兼容、公告与更新提示四张小组件；更新提示的确认是不可撤销的写入，确认前需要风险确认。`feature:settings` 提供主题与动态色彩、语言、应用锁、实例管理入口，以及"关于"（应用版本与支持的 Core 版本范围）与开源许可（运行时库、字体与图标）。`feature:connection` 提供实例列表与编辑、实例切换、登录、首次配置向导、访问令牌管理与本地网络授权引导。`feature:chat` 提供本地聊天室与聊天流管理，`feature:journal` 提供实时日志、筛选与跟随。
+`feature:home` 提供首页、"全部应用"页、编辑小组件面板、通知列表与通知详情，以及实例状态、版本兼容、公告与更新提示四张小组件；更新提示的确认是不可撤销的写入，确认前需要风险确认。`feature:settings` 提供主题与动态色彩、语言、应用锁与开发者工具。`feature:connection` 提供实例列表与编辑、实例切换、登录、首次配置向导与服务器维护。`feature:chat` 提供本地聊天室与聊天流管理，`feature:journal` 提供实时日志、筛选与跟随。
+
+应用菜单由外壳的左侧抽屉提供，三个条目固定为应用设置、实例管理（实例列表）与关于 MaiPanel。抽屉从内容区左侧推入，宽度取 `min(320dp, 窗口宽度 - 56dp)`，外部可见区域始终保留；应用锁定时菜单不可打开，菜单打开时系统返回只关闭菜单。首页顶部行最左是菜单按钮，设置页与关于页不再重复实例管理与关于入口。普通二级页面占满内容区域，只提供返回，不显示底栏、侧栏与抽屉；顶层根页面显示主导航。未经验证提示条在兼容结论为未经验证时出现在内容区上方并消费状态栏间距，结论恢复后消失。
 
 ### 10.3 导航实现
 
@@ -533,6 +539,7 @@ flowchart LR
 3. 每个顶层目的地有自己的 back stack。顶层清单来自底栏挂载：首页固定最前，挂载的模块按设置顺序排列，一共不超过五个；清单变化时条目随之增删，移除顶层时它的返回记录与保存状态一起消失，重新挂载时从模块入口开始。挂载一个模块时把它从其他顶层的返回记录中移除：同一个 key 不能同时出现在两份返回记录里，`decoratedEntries` 会同时交出起始顶层与当前顶层。保存的当前顶层在下次组合时按清单校验，不在清单中时换回起始顶层（首页）并把结果写回保存值；导航器的 `current` 是当前顶层，`currentEntry` 是当前顶层的最后一项。导航器提供 `goBack`、`canGoBack`、`popToStart` 与 `isTopLevel`，回到顶层根页面不清除保存的导航状态；`navigate` 收到清单中的顶层 key 时转为切换顶层，其余压进当前顶层。页面用 `isTopLevel` 在顶层与普通页面两种形态之间选择是否显示返回。外壳的导航部件围绕同一个内容槽组合，窗口宽度类别变化只更换底栏、侧栏或抽屉与内容内边距，`NavDisplay` 不重建。列表-详情、对话框、底部面板的场景策略在 `core:navigation`；feature 用 `core:navigation` 的 `MaiPanes` 函数生成窗格 metadata，不直接使用自适应导航库。导航底部面板的形状、容器色、遮罩与拖拽条由外壳按主题 token 经 `BottomSheetAppearance` 向下提供，`BottomSheetSceneStrategy` 把它交给 `ModalBottomSheet`；页面内的底部面板组件不读取这份外观。
 4. ViewModel 经 ViewModelStore entry decorator 绑定到 NavEntry。
 5. 导航状态以实例档案 id 为 key 保存，切换实例时全部 back stack 重建，同一实例在进程重建后恢复导航位置；entry 级 ViewModel 的存储由会话作用域持有，会话 id 改变时清除，旧会话的状态不会进入新会话；存储由 Activity 级持有者按会话 id 提供，跨 Activity 重建存活。
+6. 两个 `NavDisplay`（连接流程与主界面）都配置进入、pop 与预测式返回转场，转场规则见 §11.4 第 7 条。普通二级页面占满内容区域，主导航只在顶层根页面出现；外壳的内容区包装按 `isTopLevelRoot` 判定，避免二级页面沿用根页面的底栏或侧栏。菜单、对话框与面板优先关闭，背景页不同时返回；顶部返回与系统返回的最终导航结果一致，快速连续操作从当前动画状态接续。
 
 ## 11. 界面架构
 
@@ -586,12 +593,13 @@ flowchart LR
 
 1. 设计令牌分六组，由 `MaiThemeTokens` 汇总：`MaiColorTokens`（语义颜色与材质色）、`MaiSpacingTokens`（页面、分组、卡片、字段、列表行与行内间距）、`MaiDepthTokens`（线宽、四档圆角、键帽与浮层厚度、屏幕外沿、阴影高度）、可选的 `MaiTextureTokens`（点阵与网格）、`MaiMotionTokens`（三段时长与曲线）、`MaiFeedbackTokens`（反馈方式与涟漪开关）；排版由 `MaiTypeTokens` 给出九个样式与字体族。访问对象 `MaiColor`、`MaiSpacing`、`MaiShape`、`MaiTypography`、`MaiMotion` 与 `MaiElevation` 只读 `LocalMaiThemeTokens`；控件尺寸 `MaiSize` 是普通对象，控件高度与触摸目标不随主题变化。`core:designsystem` 的 `theme` 包以外的代码与 `core:ui` 不引用 `MaterialTheme` 的三组方案，由架构测试检查。组件的固有几何（状态标签图标的边长、进度环的直径与线宽、导航键帽与容器内边距、开关轨道与滑块、分段进度的色段、滑块轨道、底部面板的散热栅格、通知角标圆点的直径）集中放在内部常量对象里，随主题变化的颜色、间距、线宽与动效仍取自 token。
 2. 主题支持浅色、深色、Android 12 及以上的动态色彩、品牌色板，以及跟随系统对比度设置的高对比度方案。`MaiTheme` 接收主题风格（`MaiThemeStyle`），按风格构造 token，并向下提供 token、完整的 `MaterialTheme` 方案、`LocalMaiIconSet`、`LocalIndication` 与 `LocalRippleConfiguration`；Material 的配色按风格解析后进入颜色令牌，形状由深度令牌派生，文字样式由排版令牌映射到 Material 的排版角色。动态色彩只在原版风格生效；千禧使用固定色板、无涟漪与方头焦点轮廓。主题风格切换立即生效，只更换 token 与 Material 方案，不重建内容子树，也不做整树交叉淡入。正文、次要文字、危险文字、强调文字与状态文字对机壳、面板与屏幕三种承载面达到 4.5:1；焦点轮廓与状态图标达到 3:1，系统对比度加强时只调整对比度相关角色。状态在颜色之外还以图标、文字或形状表达。
-3. 承载面原语 `MaiSurface` 有五种：机壳、面板、屏幕、示波屏、键帽。页面根（`MaiScaffold` 与首页模板）是机壳，卡片、浮层与导航部件是面板，输入类控件是屏幕，可点击控件是键帽。厚度参与布局：键帽厚度记入控件高度，面板与浮层的厚度作为底部内边距，屏幕的外沿与内容内边距作为四周留白；底色画在内容之下。点阵与网格纹理各有暗、亮两层，由承载面各自绘制，瓦片按密度与颜色缓存，相位以窗口原点为基准，相邻承载面的纹理连续；亮层圆点在格角，瓦片四边的圆点按边界复制。可点击承载面驱动按压状态，厚度与位移按短时长令牌做动画，并在原版使用 Material 涟漪、在千禧使用方头焦点轮廓；残留的 Material3 组件拿不到主题反馈时，调用方用 `Modifier.maiFocusRing()` 补绘。
+3. 承载面原语 `MaiSurface` 有五种：机壳、面板、屏幕、示波屏、键帽。页面根（`MaiScaffold` 与首页模板）是机壳，卡片、浮层与导航部件是面板，输入类控件是屏幕，可点击控件是键帽。厚度参与布局：键帽厚度记入控件高度，面板与浮层的厚度作为底部内边距，屏幕的外沿与内容内边距作为四周留白；底色画在内容之下，背景、裁剪与外沿描边使用同一 `Shape` 与 `Outline`，屏幕与机壳的外沿按真实形状绘制，原版为连续圆角、千禧为方角。错误与焦点状态共用一个描边入口：`MaiTextField` 与 `MaiSelectField` 经同一函数按状态取描边色，原版只描错误与焦点，千禧按 token 线宽与边框色常驻一圈。`MaiSwitch` 的整行修饰符在尺寸与最小触摸区域确定后依次是 `clip(MaiShape.field)`、`toggleable(...)`，裁剪包含指示反馈，原版涟漪遵守圆角、千禧保持方角，整行只有唯一的 `Role.Switch`。`MaiSelectField` 保留轻量锚点与展开语义，展开菜单显式使用 `MaiShape.field` 与 `MaiColor.surface`，原版不加额外外沿描边、千禧按 token 画一圈描边，选项的焦点与按压反馈取当前主题。点阵与网格纹理各有暗、亮两层，由承载面各自绘制，瓦片按密度与颜色缓存，相位以窗口原点为基准，相邻承载面的纹理连续；无纹理主题不安装用于纹理相位的窗口位置写入。亮层圆点在格角，瓦片四边的圆点按边界复制。可点击承载面驱动按压状态，厚度与位移按短时长令牌做动画，并在原版使用 Material 涟漪、在千禧使用方头焦点轮廓；残留的 Material3 组件拿不到主题反馈时，调用方用 `Modifier.maiFocusRing()` 补绘。
 4. 图标以 `core:common` 的 `MaiIconRef` 表示。源文件在 `core/designsystem/src/main/icons/`，是 24×24 视口、只含 `path` 元素的 SVG，来自 Lucide（ISC 许可），文件头注释写明上游文件与授权。`:tools:gen-icons` 读取源文件生成 `MaiIconsGenerated.kt`：`Round` 与 `Square` 两套变体，生成物带内容校验值，禁止手改。`MaiIconSet` 按标识给出矢量，`LocalMaiIconSet` 由主题提供，`MaiIcon` 从图标集取图；缺标识就地抛出。新增图标按同一流程加源文件与标识。
 5. 随包字体两款：Departure Mono（像素拉丁）与 JetBrains Mono Medium（等宽），都是 OFL 授权，放在 `res/font`；`MaiFonts.pixelLatin` 与 `MaiFonts.mono` 给出字体族。像素字体只用于展示文字（`display`、`title` 与底栏标签以外的展示场景），按钮、导航与正文使用系统无衬线；像素字体的字号按最终像素取整，行高随字号，字号放大时不重复乘缩放比例；中文不指定字体族，由系统字体回退。字体与图标的授权文本在 `assets/licenses/`，条目由 `core:designsystem` 的 `legal` 包提供，关于页据此显示。
 6. `Mai*` 组件对 Material3 做项目级封装，按类别有框架与导航（`MaiScaffold`、`MaiTopBar`、`MaiNavigationSuite`、`MaiNavigationEntry`）、容器（`MaiCard`、`MaiSection`、`MaiStatusPill`、`MaiBadge`）、输入（`MaiTextField`、`MaiNumberField`、`MaiSecretField`、`MaiSelectField`）、浮层（`MaiBottomSheet`、`MaiDialog`、`MaiConfirmPanel`、`MaiSheetHeatGrille`）、列表与状态（`MaiListRow`、`MaiFilterBar`、`MaiEmptyState`、`MaiErrorState`、`MaiLoadingState`、`MaiProgress`）、文字与图标（`MaiText`、`MaiIcon`、`MaiIcons`）、承载面（`MaiSurface`）。按钮、开关、筛选芯片、进度与导航条目自绘，形状与厚度取 token；输入类的载体是自绘的屏幕材质，对话框与导航底部面板用面板材质；每个组件提供语义属性、最小触摸尺寸与预览样本。
-7. 页面转场用设计令牌的时长：顶层目的地之间切换用中等时长，进入能力区域内部与其余跳转用长时长；转场是淡入淡出，过渡期间两个场景同时组合。
-8. feature 的界面元素只来自设计令牌、`Mai*` 组件、`core:ui` 与 `core:form`（R10），不写字面颜色与尺寸。
+7. 页面转场的时长与曲线取自 `MaiMotionTokens`：原版页面 320ms、顶层切换 220ms、控件反馈 100ms；千禧页面 280ms、顶层 180ms、控件 60ms。页面曲线是 `CubicBezierEasing(0.2, 0, 0, 1)`，顶层曲线是 `CubicBezierEasing(0.22, 1, 0.36, 1)`。位移关系按内容宽度 `W` 与进度 `p` 描述：进入二级页时新页从 `W` 到 0、来源页从 0 到 `-0.25W`；返回时当前页从 0 到 `W`、来源页从 `-0.25W` 到 0；顶层切换按挂载顺序决定方向，新旧页反向移动 24dp 并辅以透明度；向导步骤按前进或返回方向移动 24dp；连接与主界面之间移动 16dp 并从 0.98 放大到 1。透明度作为辅助，每次转场都有位置或缩放变化；数据刷新与轮询不触发整页运动。转场由 Compose 的动画引擎逐帧插值，应用不另设计时器；动画倍率为 0 时直接完成目标状态。系统返回进度由 Navigation 3 的预测式返回驱动，收束沿用库的 `SeekableTransitionState`，取消手势恢复原位置，完成后恰好返回一层。场景分类读取条目 metadata 中登记的目的地类型，不拼接 `Scene.key` 字符串。
+8. 中性启动外观由 `MaiStartupTheme` 提供：中性灰底色与内容色、跟随系统明暗、不使用尚未读出的主题风格与纹理。设置读取完成后由 `MaiTheme` 接管，第一帧业务内容即使用保存的风格。
+9. feature 的界面元素只来自设计令牌、`Mai*` 组件、`core:ui` 与 `core:form`（R10），不写字面颜色与尺寸。
 
 ### 11.5 共享界面能力
 
@@ -693,7 +701,8 @@ flowchart LR
 ### 11.10 预览与界面验证
 
 1. 每个公共组件与页面的预览覆盖：原版与千禧两种主题风格、浅色、深色与动态色彩；compact、medium、expanded 宽度；中文、英文与长文本；字号放大；状态容器的全部状态；大数据量、无数据与极端错误文案。
-2. 截图测试从该矩阵中选取组合录制基线（§13）：主题风格、明暗、宽度、字号与语言是矩阵的列。
+2. 页面在没有应用外壳与平台实现时也能组合：预览环境由 `LocalInspectionMode` 表示，`SecureWindow` 只显示内容、确认流程使用预览解锁入口，页面不依赖应用外壳、Activity 与平台实现。
+3. 界面验证包含应用菜单与导航：菜单三个条目的选中状态、二级页面隐藏主导航、浮层关闭优先于返回、系统边缘间距只保留一次、键盘出现时固定操作区不被遮挡、未经验证提示条的出现与消失，以及 compact、medium、expanded 下根页面与二级页面的首帧与 25%/50%/75% 转场位置。菜单另测 360dp、320dp 与字号 2.0 的宽度公式、可见外部区域与可点击目标。性能基准为菜单开关、实例管理往返与普通页面返回登记场景，并与其余场景一起运行。
 
 ## 12. 平台适配
 
@@ -725,7 +734,7 @@ flowchart LR
 | 架构测试 | §5.4 中由 Konsist 检查的规则 | `:app` 的单元测试，以全部模块的 Kotlin 源码为输入 |
 | 运行时依赖清单与许可映射 | 生成清单的格式、每个构件的映射、被引用许可文本的非空 | `:app` 的单元测试，清单由 `generateRuntimeLibraries<变体>` 任务生成到构建目录并作为 generated assets 打包 |
 | 模块依赖检查 | §5.2 的允许依赖表 | 构建的配置阶段（§5.3） |
-| 界面测试 | Compose 语义测试与 Roborazzi 截图比对，在 Robolectric 上运行；截图基线入 git | 语义测试在 `testDebugUnitTest`；截图比对用 `verifyRoborazziDebug` |
+| 界面测试 | Compose 语义测试，在 Robolectric 上运行 | `testDebugUnitTest` |
 | 实机测试 | 连接真实 MaiBot 实例，按本节第 3 条执行不改变实例状态的请求 | `liveTest`，不属于质量门 |
 | 性能基准 | 应用内场景、采集、恢复、报告与历史比较；固定输入和当前实例模式各自标明范围 | 设置的开发者工具手动运行；协议、运行器和平台行为由单元测试覆盖 |
 | 外部性能驱动 | Baseline Profile、Macrobenchmark、真实系统手势与冷启动 | `:benchmark`，按设备与驱动可用情况记录 |
@@ -740,11 +749,10 @@ flowchart LR
    - `StreamEndpoint` 与 `TransferEndpoint`：执行前需要写操作，或会让服务端调用外部服务（代码仓库、模型提供商），不在 `liveTest` 中执行，由单元测试以 `FakeMaiBotServer` 与 fixtures 覆盖。
 
    按上述条件没有执行的声明（参数无法取得、会改变实例状态或会调用外部服务），在测试报告中列为未覆盖。
-4. 截图基线只在有意修改界面时重新录制，录制与比对用同一套测试代码。当前基线在 compact、medium、expanded 三种宽度、中英两种语言、原版与千禧两种主题风格下共 145 张。录制后逐张打开核对画面；视觉核对只提供参考，界面是否可读、可用以用户体验结果为准，数量、尺寸与哈希不构成完成证据。
-5. 运行时依赖清单由 `:app` 的 `generateRuntimeLibraries<变体>` 任务从各变体的运行时类路径生成到 `app/build/generated/runtimeLibraries/<变体>/assets/licenses/runtime-libraries.txt`，每个外部构件一行、只写 `group:name`、按字母排序；生成目录经 AGP 的 generated assets 进入打包，不写入源码树。许可文本每种许可一份放在 `feature/settings/src/main/assets/licenses/`；`:app` 的单元测试读取 debug 任务的输出，检查清单格式、每个构件都有映射、被引用的文本非空。
-6. 性能验收以场景动作正确、样本与缺失信息可信、环境与负载变化可追溯为依据；按同环境重复轮次比较持续变化，不以跨设备固定时间判定通过。发布质量另检查体积：release 不高于 5.6 MiB，share 不高于 3.5 MiB；diagnostic 大小单独记录。diagnostic 继承 release 的 R8 与混淆规则，非调试、调试签名、matchingFallbacks 包含 release，运行时不得含 JUnit、Robolectric、MockWebServer、coroutines-test 等测试库。设备上验证 R8 后导航恢复、固定负载解码、自动场景与报告复制导出，未执行的设备项目明确保留状态。
-7. 发布质量检查要求契约覆盖测试报告的 `Pending` 端点数为零。
-8. 设备验收从应用设置的开发者工具进入，启动应用内场景并检查保存的报告。验证优化后的 diagnostic 构建、正式页面往返、停止与恢复、报告复制及系统分享；数据范围与尚未执行的项目随报告记录。
+4. 运行时依赖清单由 `:app` 的 `generateRuntimeLibraries<变体>` 任务从各变体的运行时类路径生成到 `app/build/generated/runtimeLibraries/<变体>/assets/licenses/runtime-libraries.txt`，每个外部构件一行、只写 `group:name`、按字母排序；生成目录经 AGP 的 generated assets 进入打包，不写入源码树。许可文本每种许可一份放在 `feature/settings/src/main/assets/licenses/`；`:app` 的单元测试读取 debug 任务的输出，检查清单格式、每个构件都有映射、被引用的文本非空。
+5. 性能验收以场景动作正确、样本与缺失信息可信、环境与负载变化可追溯为依据；按同环境重复轮次比较持续变化，不以跨设备固定时间判定通过。发布质量另检查体积：release 不高于 5.6 MiB，share 不高于 3.5 MiB；diagnostic 大小单独记录。diagnostic 继承 release 的 R8 与混淆规则，非调试、调试签名、matchingFallbacks 包含 release，运行时不得含 JUnit、Robolectric、MockWebServer、coroutines-test 等测试库。设备上验证 R8 后导航恢复、固定负载解码、自动场景与报告复制导出，未执行的设备项目明确保留状态。
+6. 发布质量检查要求契约覆盖测试报告的 `Pending` 端点数为零。
+7. 设备验收从应用设置的开发者工具进入，启动应用内场景并检查保存的报告。验证优化后的 diagnostic 构建、正式页面往返、停止与恢复、报告复制及系统分享；数据范围与尚未执行的项目随报告记录。
 
 ## 14. 按需创建
 
