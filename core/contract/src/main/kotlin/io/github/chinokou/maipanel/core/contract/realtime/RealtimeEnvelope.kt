@@ -12,7 +12,7 @@ import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.put
 
 /**
- * 统一 WebSocket 的外层操作名（契约快照 `websocket.md` 第 0 节）。
+ * 统一 WebSocket 的外层操作名（契约快照 第 0 节）。
  *
  * 外层字段是 `op`，不是 `type`；取值区分大小写。
  */
@@ -40,7 +40,7 @@ public object RealtimeOps {
 }
 
 /**
- * 服务端下行帧的信封（契约快照 `websocket.md` 第 0 节、`docs/ARCHITECTURE.md` §6.5 第 1 条）。
+ * 服务端下行帧的信封（契约快照 第 0 节、`docs/ARCHITECTURE.md` §6.5 第 1 条）。
  *
  * `data` 保留解析后的 JSON 树，域类型由 `core:contract` 的域 DTO 表达；单帧解析失败不抛异常，
  * 由调用方按 `Undecodable` 处理。
@@ -96,7 +96,7 @@ public sealed interface RealtimeEnvelope {
     ) : RealtimeEnvelope
 }
 
-/** 帧级错误对象；错误不关闭连接，错误码见契约快照 `websocket.md` 第 8 节。 */
+/** 帧级错误对象；错误不关闭连接，错误码见契约快照 第 8 节。 */
 public data class RealtimeError(
     /** 错误码，例如 `missing_session`、`unsupported_method`。 */
     public val code: String,
@@ -105,7 +105,7 @@ public data class RealtimeError(
 )
 
 /**
- * 客户端上行帧（契约快照 `websocket.md` 第 0 节）。
+ * 客户端上行帧（契约快照 第 0 节）。
  *
  * 帧构造统一走 [encodeRealtimeRequest]；`core:network` 的 `RealtimeChannel` 在实现内部按下发协议
  * 构造同样的帧，本类型用于专家模式的实时域控制台与协议测试。
@@ -159,7 +159,7 @@ public sealed interface RealtimeRequest {
 }
 
 /**
- * 解析一帧服务端下行文本（契约快照 `websocket.md` 第 0 节）。
+ * 解析一帧服务端下行文本（契约快照 第 0 节）。
  *
  * 不是 JSON 对象、缺少 `op`、事件帧缺少 `domain` 或 `event`、应答帧缺少 `ok` 时返回 null；
  * 未知 `op` 返回 [RealtimeEnvelope.Unknown]。字段缺省按 null 处理，未知字段忽略。

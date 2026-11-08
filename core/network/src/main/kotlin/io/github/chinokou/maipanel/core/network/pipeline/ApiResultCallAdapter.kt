@@ -219,6 +219,7 @@ private class ApiResultCall<T : Any>(
         val body: T? = response.body()
         if (body == null) {
             if (envelopeKind == EnvelopeKind.None && valueType == Unit::class.java) {
+                // 空响应体只可能是 Unit 声明；把 Unit 收窄成同一泛型参数。
                 @Suppress("UNCHECKED_CAST")
                 return ApiResult.Success(Unit as T)
             }

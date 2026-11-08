@@ -14,7 +14,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 
 /*
- * 聊天域的 DTO（docs/ARCHITECTURE.md §2 第 6 条；契约快照 `chat.md`）。
+ * 聊天域的 DTO（docs/ARCHITECTURE.md §2 第 6 条；契约快照）。
  *
  * 端点分五组：适配器策略、内置聊天室历史与元信息、配置目标解析、聊天流清单与详情、聊天流配置写入。
  * 字段全部有默认值，缺字段按默认值处理、未知字段忽略；可缺省字段保持 null 或空列表，由 Parser 归一。

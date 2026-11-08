@@ -1,13 +1,9 @@
 package io.github.chinokou.maipanel.core.network.realtime
 
-import io.github.chinokou.maipanel.core.contract.ContractJson
-import kotlinx.serialization.SerializationException
+import io.github.chinokou.maipanel.core.contract.realtime.RealtimeEnvelope
+import io.github.chinokou.maipanel.core.contract.realtime.parseRealtimeEnvelope
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.booleanOrNull
-import kotlinx.serialization.json.contentOrNull
 
 /**
  * WebSocket 文本帧的信封（docs/ARCHITECTURE.md §6.5 第 1 条）。
@@ -70,54 +66,38 @@ public data class RealtimeFrameError(
  * 解析只读取协议字段，不解释 `data` 的内容。
  */
 internal fun parseRealtimeFrame(text: String): RealtimeFrame? {
-    val element: JsonElement =
-        try {
-            ContractJson.parseToJsonElement(text)
-        } catch (_: SerializationException) {
-            return null
-        }
-    val frame: JsonObject = element as? JsonObject ?: return null
-    val op: String = frame.string("op") ?: return null
-    return when (op) {
-        OP_EVENT -> {
-            val domain: String = frame.string("domain") ?: return null
-            val event: String = frame.string("event") ?: return null
+    val envelope: RealtimeEnvelope = parseRealtimeEnvelope(text) ?: return null
+    return when (envelope) {
+        is RealtimeEnvelope.Event -> {
             RealtimeFrame.Event(
-                domain = domain,
-                session = frame.string("session"),
-                topic = frame.string("topic"),
-                event = event,
-                data = (frame["data"] ?: JsonNull).toString(),
+                domain = envelope.domain,
+                session = envelope.session,
+                topic = envelope.topic,
+                event = envelope.event,
+                data = envelope.data.toString(),
             )
         }
 
-        OP_RESPONSE -> {
-            val ok: Boolean = (frame["ok"] as? JsonPrimitive)?.booleanOrNull ?: return null
-            val error: RealtimeFrameError? = (frame["error"] as? JsonObject)?.toFrameError()
+        is RealtimeEnvelope.Response -> {
             RealtimeFrame.Response(
-                id = frame.string("id"),
-                ok = ok,
-                data = frame["data"]?.takeIf { data -> data !is JsonNull }?.toString(),
-                error = error,
+                id = envelope.id,
+                ok = envelope.ok,
+                data = envelope.data?.takeIf { data -> data !is JsonNull }?.toString(),
+                error =
+                    envelope.error?.let { error ->
+                        RealtimeFrameError(code = error.code, message = error.message)
+                    },
             )
         }
 
-        OP_PONG -> {
+        is RealtimeEnvelope.Pong -> {
             RealtimeFrame.Pong
         }
 
-        else -> {
-            RealtimeFrame.Unknown(op = op, raw = text)
+        is RealtimeEnvelope.Unknown -> {
+            RealtimeFrame.Unknown(op = envelope.op, raw = envelope.raw)
         }
     }
-}
-
-/** 事件帧的 `data` 是 JSON 文本；把字符串字段读成 null 表示缺省。 */
-private fun JsonObject.string(name: String): String? = (this[name] as? JsonPrimitive)?.contentOrNull
-
-private fun JsonObject.toFrameError(): RealtimeFrameError? {
-    val code: String = string("code") ?: return null
-    return RealtimeFrameError(code = code, message = string("message").orEmpty())
 }
 
 /** 事件帧的 `op`。 */

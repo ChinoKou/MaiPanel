@@ -7,7 +7,7 @@ import java.time.LocalTime
 import java.time.format.DateTimeParseException
 
 /*
- * 聊天域的形态归一（docs/ARCHITECTURE.md §2 第 6 条；契约快照 `chat.md` 第 0 节）。
+ * 聊天域的形态归一（docs/ARCHITECTURE.md §2 第 6 条；契约快照 第 0 节）。
  *
  * 时间：聊天流与历史消息的时间字段是 epoch 秒（浮点），归一为 Instant；发言频率的 `current_time` 是
  * 服务端本地 `HH:MM` 文本，归一为 LocalTime。epoch 秒换算复用记忆域已公开的 parseEpochSeconds。

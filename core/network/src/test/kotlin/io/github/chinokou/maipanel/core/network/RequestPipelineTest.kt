@@ -34,7 +34,9 @@ import okhttp3.Request
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
+import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.Path
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneOffset
@@ -364,6 +366,16 @@ class RequestPipelineTest {
         return checkNotNull(result) { "请求没有返回结果" }
     }
 
+    @Test
+    fun noneEnvelopeUnitAcceptsEmptyBody() {
+        server.on("DELETE", "/api/webui/bot-accounts/1") { FakeResponse(status = 204) }
+
+        val result: ApiResult<Unit> =
+            runCall { newSession().api(UnitApi::class).deleteBotAccount("1") }
+
+        assertIs<ApiResult.Success<Unit>>(result)
+    }
+
     private fun newSession(
         basePath: String = "",
         secret: Secret? = Secret.of(DEFAULT_TOKEN),
@@ -410,6 +422,15 @@ private interface MismatchedEnvelopeApi {
     @ResponseEnvelope(EnvelopeKind.Valid)
     @GET("/api/webui/health")
     suspend fun health(): ApiResult<HealthDto>
+}
+
+/** 返回 `ApiResult<Unit>` 的删除接口；服务端以 204 无响应体应答。 */
+private interface UnitApi {
+    @ResponseEnvelope(EnvelopeKind.None)
+    @DELETE("/api/webui/bot-accounts/{account_id}")
+    suspend fun deleteBotAccount(
+        @Path("account_id") accountId: String,
+    ): ApiResult<Unit>
 }
 
 /** 用绝对 URL 指向另一个源，用于验证挂起调用路径上的同源检查编程错误。 */

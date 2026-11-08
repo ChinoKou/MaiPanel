@@ -10,7 +10,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** Bot 账号域的 fixtures 解码与解析（契约快照 `system.md` 的 bot-accounts 一节）。 */
+/** Bot 账号域的 fixtures 解码与解析（契约快照 的 bot-accounts 一节）。 */
 class SystemBotAccountDtoTest {
     @Test
     fun botAccountsDecodeAllFields() {

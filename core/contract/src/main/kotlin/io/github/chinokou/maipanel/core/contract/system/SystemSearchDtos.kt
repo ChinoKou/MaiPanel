@@ -18,7 +18,7 @@ public data class AiSearchRequestDto(
     @SerialName("language") public val language: String = "zh-CN",
 )
 
-/** 一条本地搜索候选（契约快照 `system.md` 的 candidates 元素）。 */
+/** 一条本地搜索候选（契约快照 的 candidates 元素）。 */
 @Serializable
 public data class AiSearchCandidateDto(
     @SerialName("id") public val id: String,

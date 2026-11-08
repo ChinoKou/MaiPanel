@@ -7,7 +7,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 
 /**
- * 实时域名称（契约快照 `websocket.md` 第 0 节、`docs/ARCHITECTURE.md` §7.2）。
+ * 实时域名称（契约快照 第 0 节、`docs/ARCHITECTURE.md` §7.2）。
  *
  * `chat` 与 `system` 不经过订阅：`system` 在连接建立时下发 `ready`，`chat` 由 `call` 与推送事件组成。
  */
@@ -54,7 +54,7 @@ public data class RealtimeSubscriptionAckDto(
 public fun isKnownRealtimeDomain(domain: String): Boolean = domain in RealtimeDomainNames.all
 
 // ---------------------------------------------------------------------------------------------
-// chat 域（契约快照 `websocket.md` 第 3 节）
+// chat 域（契约快照 第 3 节）
 // ---------------------------------------------------------------------------------------------
 
 /** `session.open` 的 `data`；`platform`、`person_id` 成对出现时才进入虚拟身份模式。 */
@@ -251,15 +251,10 @@ public data class ChatSenderDto(
     @SerialName("is_bot") public val isBot: Boolean = false,
 )
 
-/** 富文本消息的一段；未知 `type` 由 `core:contract` 的解析辅助返回 null，界面静默忽略。 */
-@Serializable
-public data class ChatMessageSegmentDto(
-    @SerialName("type") public val type: String = "",
-    @SerialName("data") public val data: JsonElement = JsonNull,
-    @SerialName("original_type") public val originalType: String? = null,
-)
+/** 富文本消息的一段；与内置聊天室 HTTP 历史使用同一类型。 */
+public typealias ChatMessageSegmentDto = io.github.chinokou.maipanel.core.contract.chat.ChatMessageSegmentDto
 
-/** `MessageSegment` 的 `type` 取值（契约快照 `websocket.md` 第 3.2 节）。 */
+/** `MessageSegment` 的 `type` 取值（契约快照 第 3.2 节）。 */
 public object ChatSegmentTypes {
     /** 纯文本，`data` 是字符串。 */
     public const val TEXT: String = "text"
@@ -355,7 +350,7 @@ public data class ChatVirtualIdentityConfigDto(
 )
 
 // ---------------------------------------------------------------------------------------------
-// logs 域（契约快照 `websocket.md` 第 4 节）
+// logs 域（契约快照 第 4 节）
 // ---------------------------------------------------------------------------------------------
 
 /** `logs` 域的订阅参数；[replay] 是回放条数，服务端夹取 0 到 500。 */
@@ -393,7 +388,7 @@ public data class LogEntryDto(
     @SerialName("moduleDisplayName") public val moduleDisplayName: String? = null,
 )
 
-/** 日志等级（契约快照 `websocket.md` 第 4 节）。 */
+/** 日志等级（契约快照 第 4 节）。 */
 public enum class LogLevel(
     /** 服务端取值。 */
     public val wireValue: String,
@@ -415,7 +410,7 @@ public enum class LogLevel(
 }
 
 // ---------------------------------------------------------------------------------------------
-// plugin_progress 域（契约快照 `websocket.md` 第 5 节）
+// plugin_progress 域（契约快照 第 5 节）
 // ---------------------------------------------------------------------------------------------
 
 /** `plugin_progress` 域的推送事件载荷。 */
@@ -458,7 +453,7 @@ public data class PluginProgressDto(
 )
 
 // ---------------------------------------------------------------------------------------------
-// plugin_runtime 域（契约快照 `websocket.md` 第 6 节）
+// plugin_runtime 域（契约快照 第 6 节）
 // ---------------------------------------------------------------------------------------------
 
 /**
@@ -472,7 +467,7 @@ public data class PluginRuntimeChangedEventDto(
 )
 
 // ---------------------------------------------------------------------------------------------
-// maisaka_monitor 域（契约快照 `websocket.md` 第 7 节）
+// maisaka_monitor 域（契约快照 第 7 节）
 // ---------------------------------------------------------------------------------------------
 
 /** 推理监控的订阅模式。 */

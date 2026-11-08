@@ -14,7 +14,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** 配置域新增响应 DTO 与请求体的 fixtures 解码（契约快照 `config.md`）。 */
+/** 配置域新增响应 DTO 与请求体的 fixtures 解码（契约快照）。 */
 class ConfigResponseDtoTest {
     @Test
     fun rawContentDecodesMainConfigText() {

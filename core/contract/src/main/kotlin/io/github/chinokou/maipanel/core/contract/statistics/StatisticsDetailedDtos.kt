@@ -4,7 +4,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * `GET /api/webui/statistics/detailed` 的响应（契约快照 `statistics.md` 的 DetailedStatisticsData）。
+ * `GET /api/webui/statistics/detailed` 的响应（契约快照 的 DetailedStatisticsData）。
  *
  * [generatedAt] 是快照生成时刻，不是请求时刻；[periods] 固定 8 个时段，[trends] 的键固定为
  * `6h`、`12h`、`24h`、`48h`，[metrics] 的键固定为 `24h`、`7d`、`30d`。缺失与非法取值按空数据或

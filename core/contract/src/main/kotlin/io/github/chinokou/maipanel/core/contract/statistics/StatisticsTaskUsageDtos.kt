@@ -4,7 +4,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * `GET /api/webui/statistics/task-usage` 的响应（契约快照 `statistics.md` 的 task-usage）。
+ * `GET /api/webui/statistics/task-usage` 的响应（契约快照 的 task-usage）。
  *
  * [requestCount] 是各模型请求数的合计；[models] 按请求量降序、同名次按模型名排序，无数据时为空数组。
  */

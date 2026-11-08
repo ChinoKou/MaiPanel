@@ -20,7 +20,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** 聊天域 DTO 的 fixtures 解码与请求体编码（契约快照 `chat.md`）。 */
+/** 聊天域 DTO 的 fixtures 解码与请求体编码（契约快照）。 */
 class ChatDtoTest {
     // ------------------------------------------------------------ 会话列表
 

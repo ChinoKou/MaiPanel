@@ -6,6 +6,8 @@ import io.github.chinokou.maipanel.core.common.result.ApiError
 import io.github.chinokou.maipanel.core.common.result.ApiResult
 import io.github.chinokou.maipanel.core.common.result.RequestSummary
 import io.github.chinokou.maipanel.core.common.time.Clock
+import io.github.chinokou.maipanel.core.contract.ContractJson
+import io.github.chinokou.maipanel.core.contract.EnvelopeKind
 import io.github.chinokou.maipanel.core.contract.TokenUsage
 import io.github.chinokou.maipanel.core.contract.TransferEndpoint
 import io.github.chinokou.maipanel.core.contract.TransferShape
@@ -23,6 +25,10 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.job
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
 import okhttp3.HttpUrl
 import okhttp3.MediaType
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
@@ -99,6 +105,12 @@ internal class OkHttpTransferChannel(
                         val text: String = response.body.string()
                         if (!response.isSuccessful) {
                             send(TransferEvent.Completed(failureFrom(response = response, body = text, summary = summary)))
+                            return@use
+                        }
+                        val envelopeFailure: ApiResult.Failure? =
+                            envelopeFailureOf(endpoint = endpoint, body = text, summary = summary)
+                        if (envelopeFailure != null) {
+                            send(TransferEvent.Completed(envelopeFailure))
                             return@use
                         }
                         val result: ApiResult<Payload> =
@@ -313,6 +325,34 @@ internal class OkHttpTransferChannel(
             }
         }
         send(TransferEvent.Completed(ApiResult.Failure(ApiError.Contract(summary, "下载重试次数超过上限"))))
+    }
+
+    private fun envelopeFailureOf(
+        endpoint: TransferEndpoint,
+        body: String,
+        summary: RequestSummary,
+    ): ApiResult.Failure? {
+        val kind: EnvelopeKind = endpoint.responseEnvelope
+        if (kind == EnvelopeKind.None) {
+            return null
+        }
+        val payload: JsonObject =
+            try {
+                ContractJson.parseToJsonElement(body) as? JsonObject
+            } catch (_: SerializationException) {
+                null
+            } ?: return ApiResult.Failure(ApiError.Contract(summary, "上传响应不是 JSON 对象"))
+        val flag: Boolean? =
+            when (kind) {
+                EnvelopeKind.Success -> (payload["success"] as? JsonPrimitive)?.booleanOrNull
+                EnvelopeKind.Valid -> (payload["valid"] as? JsonPrimitive)?.booleanOrNull
+                EnvelopeKind.None -> null
+            }
+        if (flag != false) {
+            return null
+        }
+        val message: String? = (payload["message"] as? JsonPrimitive)?.contentOrNull
+        return ApiResult.Failure(ApiError.Business(summary, message))
     }
 
     private fun failureFrom(

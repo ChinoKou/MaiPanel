@@ -87,13 +87,15 @@ public interface RealtimeChannel : AutoCloseable {
     /**
      * 在通道上调用域方法，等待应答并解码。
      *
-     * [payload] 是请求的 `data` JSON 文本；[decode] 把应答的 `data` JSON 文本解成 contract 类型。
+     * [payload] 是请求的 `data` JSON 文本；[session] 是顶层 `session`（`chat` 域必需，其余域为 null），
+     * 不是 `data` 的成员。[decode] 把应答的 `data` JSON 文本解成 contract 类型。
      * 连接失败、应答超时、服务端 `ok=false` 与解码失败都返回 [ApiResult.Failure]。
      */
     public suspend fun <T : Any> call(
         domain: String,
         method: String,
         payload: String? = null,
+        session: String? = null,
         decode: (String) -> T,
     ): ApiResult<T>
 

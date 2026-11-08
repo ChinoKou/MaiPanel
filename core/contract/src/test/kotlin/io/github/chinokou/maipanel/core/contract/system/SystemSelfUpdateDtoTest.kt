@@ -14,7 +14,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** 自更新域的 fixtures 解码与解析（契约快照 `system.md` 的自更新一节）。 */
+/** 自更新域的 fixtures 解码与解析（契约快照 的自更新一节）。 */
 class SystemSelfUpdateDtoTest {
     @Test
     fun statusDecodesLocalAndRemoteState() {

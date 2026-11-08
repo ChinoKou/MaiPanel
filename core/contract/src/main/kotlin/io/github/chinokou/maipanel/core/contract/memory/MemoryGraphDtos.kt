@@ -7,7 +7,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 
 /*
- * 记忆域第二组的 DTO（docs/ARCHITECTURE.md §2 第 6 条；契约快照 `memory.md` 第 2、4、8、9、10、11 节）。
+ * 记忆域第二组的 DTO（docs/ARCHITECTURE.md §2 第 6 条；契约快照 第 2、4、8、9、10、11 节）。
  *
  * 全部响应都带 `success` 字段；业务失败时服务端返回 HTTP 200 加 `success:false`，原因写在 `error`，
  * 部分端点写在 `detail`。各响应 DTO 实现 `SuccessEnvelope`，并把服务端的原因接到信封的 `message` 上，
@@ -132,7 +132,7 @@ public data class MemoryGraphEdgeDeleteRequestDto(
     @SerialName("updated_by") public val updatedBy: String = "webui",
 )
 
-/** 删除关系的回执（契约快照 `memory.md` §0 的 DeleteResult 叠加关系相关字段）。 */
+/** 删除关系的回执（契约快照 §0 的 DeleteResult 叠加关系相关字段）。 */
 @Serializable
 public data class MemoryGraphEdgeDeleteResponseDto(
     @SerialName("success") override val success: Boolean,

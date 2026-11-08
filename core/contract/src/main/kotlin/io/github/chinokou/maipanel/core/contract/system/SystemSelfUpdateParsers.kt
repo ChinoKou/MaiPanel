@@ -5,7 +5,7 @@ import io.github.chinokou.maipanel.core.contract.parseServerLocalDateTime
 import java.time.Instant
 import java.time.LocalDateTime
 
-/** 自更新的部署形态（契约快照 `system.md` 的 `deployment_type`）。 */
+/** 自更新的部署形态（契约快照 的 `deployment_type`）。 */
 public enum class SelfUpdateDeploymentType(
     /** 请求与响应里的取值。 */
     public val wireValue: String,
@@ -31,7 +31,7 @@ public fun parseSelfUpdateDeploymentType(value: String?): SelfUpdateDeploymentTy
 /** [SelfUpdateStatusDto] 的部署形态。 */
 public fun SelfUpdateStatusDto.deploymentTypeKind(): SelfUpdateDeploymentType = parseSelfUpdateDeploymentType(deploymentType)
 
-/** 自更新的阻断原因码（契约快照 `system.md` 的 blockers）。 */
+/** 自更新的阻断原因码（契约快照 的 blockers）。 */
 public enum class SelfUpdateBlocker(
     /** 请求与响应里的取值。 */
     public val wireValue: String,

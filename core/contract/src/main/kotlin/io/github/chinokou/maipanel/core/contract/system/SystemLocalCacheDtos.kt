@@ -21,7 +21,7 @@ public data class LocalCacheCleanupRequestDto(
 )
 
 /**
- * 清理与删除的结果（契约快照 `system.md` 的 LocalCacheCleanupResponse），五个删除与清理端点共用。
+ * 清理与删除的结果（契约快照 的 LocalCacheCleanupResponse），五个删除与清理端点共用。
  *
  * 未涉及的字段保持缺省：例如删除 data 条目时 [target] 固定 `data`、[vacuumed] 为 false、
  * [databaseSizeBefore] 与 [databaseSizeAfter] 为 null。

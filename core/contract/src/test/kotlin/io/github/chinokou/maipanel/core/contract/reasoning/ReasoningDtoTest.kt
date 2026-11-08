@@ -10,7 +10,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** 推理过程域 DTO 的 fixtures 解码（契约快照 `reasoning.md`）。 */
+/** 推理过程域 DTO 的 fixtures 解码（契约快照）。 */
 class ReasoningDtoTest {
     @Test
     fun activeContextDecodesRunningSnapshot() {

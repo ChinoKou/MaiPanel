@@ -3,6 +3,7 @@ package io.github.chinokou.maipanel.core.network.transfer
 import io.github.chinokou.maipanel.core.common.coroutines.DefaultAppDispatchers
 import io.github.chinokou.maipanel.core.common.result.ApiError
 import io.github.chinokou.maipanel.core.common.result.ApiResult
+import io.github.chinokou.maipanel.core.contract.EnvelopeKind
 import io.github.chinokou.maipanel.core.contract.TokenUsage
 import io.github.chinokou.maipanel.core.contract.TransferEndpoint
 import io.github.chinokou.maipanel.core.contract.TransferShape
@@ -136,6 +137,29 @@ class TransferChannelTest {
 
         val http = assertIs<ApiError.Http>(assertIs<ApiResult.Failure>(completed.result).error)
         assertEquals(409, http.status)
+    }
+
+    @Test
+    fun uploadBusinessFailureInEnvelopeIsReturnedAsApiError() {
+        server.on("POST", UPLOADS_PATH) {
+            FakeResponse(body = """{"success":false,"message":"导入被拒绝"}""")
+        }
+
+        val completed: TransferEvent.Completed<TransferResponseDto> =
+            runBlocking {
+                session.transfers
+                    .upload(
+                        endpoint = ENVELOPE_UPLOAD,
+                        parameters = emptyMap(),
+                        file = TransferFile(name = "a.txt", contentType = "text/plain", source = TransferSources.ofBytes(FILE_BYTES)),
+                        decode = { text -> decodeResponse(text) },
+                    ).toList()
+                    .filterIsInstance<TransferEvent.Completed<TransferResponseDto>>()
+                    .single()
+            }
+
+        val business = assertIs<ApiError.Business>(assertIs<ApiResult.Failure>(completed.result).error)
+        assertEquals("导入被拒绝", business.message)
     }
 
     @Test
@@ -351,6 +375,14 @@ class TransferChannelTest {
                 override val method: EndpointMethod = EndpointMethod.POST
                 override val pathTemplate: String = UPLOADS_PATH
                 override val shape: TransferShape = TransferShape.RawUpload
+            }
+
+        private val ENVELOPE_UPLOAD: TransferEndpoint =
+            object : TransferEndpoint {
+                override val method: EndpointMethod = EndpointMethod.POST
+                override val pathTemplate: String = UPLOADS_PATH
+                override val shape: TransferShape = TransferShape.RawUpload
+                override val responseEnvelope: EnvelopeKind = EnvelopeKind.Success
             }
 
         private val TOKEN_DOWNLOAD: TransferEndpoint =

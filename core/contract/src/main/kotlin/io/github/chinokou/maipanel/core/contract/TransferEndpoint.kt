@@ -18,6 +18,15 @@ public interface TransferEndpoint : EndpointDeclaration {
 
     /** 传输形态，决定请求体编码与令牌用法。 */
     public val shape: TransferShape
+
+    /**
+     * 上传响应自身的信封形态（docs/ARCHITECTURE.md §6.4 第 3 条）。
+     *
+     * 下载不解析响应体，保持 [EnvelopeKind.None]；上传端点若返回 `success:false` 表示业务失败，
+     * 声明为 [EnvelopeKind.Success]（或 `Valid`）后由 `TransferChannel` 转成业务失败。
+     */
+    public val responseEnvelope: EnvelopeKind
+        get() = EnvelopeKind.None
 }
 
 /** 传输形态：上传的请求体编码与下载的续传能力（docs/ARCHITECTURE.md §6.6 第 2、3、4 条）。 */

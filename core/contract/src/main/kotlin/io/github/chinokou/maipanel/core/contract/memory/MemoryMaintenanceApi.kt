@@ -10,7 +10,7 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 /**
- * 关系维护、V5 生命周期与删除回收的 Api 方法（docs/ARCHITECTURE.md §7.1 的记忆行；契约快照 `memory.md`
+ * 关系维护、V5 生命周期与删除回收的 Api 方法（docs/ARCHITECTURE.md §7.1 的记忆行；契约快照
  * 第 10、11 节）。
  *
  * 全部方法需要鉴权，响应都带 `success` 信封；业务失败是 HTTP 200 加 `success:false`，原因在 `error`

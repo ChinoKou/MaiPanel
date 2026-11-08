@@ -99,6 +99,7 @@ internal class OkHttpRealtimeChannel(
                         topic = topic,
                         data = dataElement,
                         events = events,
+                        createdGeneration = connectionGeneration,
                     ).also { created -> subscriptions[id] = created }
                 }
             val pump: Job =
@@ -106,6 +107,7 @@ internal class OkHttpRealtimeChannel(
                     for (event in subscription.events) {
                         send(event)
                     }
+                    close()
                 }
             ensureConnection()
             sendSubscribeIfNeeded(subscription)
@@ -120,6 +122,7 @@ internal class OkHttpRealtimeChannel(
         domain: String,
         method: String,
         payload: String?,
+        session: String?,
         decode: (String) -> T,
     ): ApiResult<T> {
         check(!synchronized(lock) { closed }) { "实时通道已关闭，不能再调用" }
@@ -151,7 +154,7 @@ internal class OkHttpRealtimeChannel(
                 },
             )
         }
-        val sent: Boolean = socketSend(callFrame(frameId, domain, method, dataElement))
+        val sent: Boolean = socketSend(callFrame(frameId, domain, method, session, dataElement))
         if (!sent) {
             synchronized(lock) { pendingCalls.remove(frameId) }
             scheduleGracefulCloseIfIdle()
@@ -363,7 +366,9 @@ internal class OkHttpRealtimeChannel(
         }
         waiters.forEach { waiter -> waiter.complete(true) }
         if (reconnected) {
-            snapshot.forEach { subscription -> subscription.emitReconnected() }
+            snapshot
+                .filter { subscription -> subscription.createdGeneration < generation }
+                .forEach { subscription -> subscription.emitReconnected() }
         }
         snapshot.forEach { subscription -> sendSubscribeIfNeeded(subscription) }
         startHeartbeat(webSocket = webSocket, generation = generation)
@@ -620,6 +625,7 @@ internal class OkHttpRealtimeChannel(
         id: String,
         domain: String,
         method: String,
+        session: String?,
         data: JsonElement?,
     ): String =
         buildJsonObject {
@@ -627,6 +633,7 @@ internal class OkHttpRealtimeChannel(
             put("id", id)
             put("domain", domain)
             put("method", method)
+            session?.let { value -> put("session", value) }
             data?.let { payload -> put("data", payload) }
         }.toString()
 
@@ -686,6 +693,8 @@ private class RealtimeSubscription<T : Any>(
     val topic: String?,
     val data: JsonElement?,
     val events: Channel<RealtimeEvent<T>>,
+    /** 订阅建立时的连接序号；只有早于当前连接的订阅才收到 `Reconnected`。 */
+    val createdGeneration: Long,
 ) {
     /** 已经发送过订阅请求的连接序号；同一连接不重复发送。 */
     var sentGeneration: Long = Long.MIN_VALUE

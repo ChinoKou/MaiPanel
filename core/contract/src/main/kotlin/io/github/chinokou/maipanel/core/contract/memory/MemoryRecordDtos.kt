@@ -6,7 +6,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 
 /*
- * 记忆域第一组的 DTO（docs/ARCHITECTURE.md §2 第 6 条；契约快照 `memory.md` 第 1、3、5、6、7 节）。
+ * 记忆域第一组的 DTO（docs/ARCHITECTURE.md §2 第 6 条；契约快照 第 1、3、5、6、7 节）。
  *
  * 全部响应都带 `success` 字段；业务失败时服务端返回 HTTP 200 加 `success:false` 与 `error` 文本，
  * 因此各响应 DTO 实现 `SuccessEnvelope`，并把服务端的 `error` 接到信封的 `message` 上。
@@ -14,7 +14,7 @@ import kotlinx.serialization.json.JsonObject
  * 响应里的内部结构（查询快照、决策载荷、级联预览等）服务端不保证稳定，按 JSON 对象保留。
  */
 
-/** 事实账本的一行（契约快照 `memory.md` §0 的 FactClaim）。 */
+/** 事实账本的一行（契约快照 §0 的 FactClaim）。 */
 @Serializable
 public data class FactClaimDto(
     @SerialName("claim_id") public val claimId: String = "",
@@ -127,7 +127,7 @@ public data class FactAuditRequestDto(
     @SerialName("requested_by") public val requestedBy: String? = null,
 )
 
-/** 聚合检索的一条命中（契约快照 `memory.md` §0 的 MemoryHit）。 */
+/** 聚合检索的一条命中（契约快照 §0 的 MemoryHit）。 */
 @Serializable
 public data class MemoryAggregateHitDto(
     @SerialName("content") public val content: String = "",
@@ -150,7 +150,7 @@ public data class MemoryAggregateResponseDto(
     @SerialName("error") override val message: String? = null,
 ) : SuccessEnvelope
 
-/** 记录检索与记录详情共用的记录形态（契约快照 `memory.md` §0 的 MemoryRecord）。 */
+/** 记录检索与记录详情共用的记录形态（契约快照 §0 的 MemoryRecord）。 */
 @Serializable
 public data class MemoryRecordDto(
     @SerialName("type") public val type: String = "",
@@ -234,7 +234,7 @@ public data class MemoryRecordRelatedCountsDto(
     @SerialName("profiles") public val profiles: Int = 0,
 )
 
-/** 事实记录的一条证据（契约快照 `memory.md` §1 的 fact_evidence 元素）。 */
+/** 事实记录的一条证据（契约快照 §1 的 fact_evidence 元素）。 */
 @Serializable
 public data class MemoryRecordFactEvidenceDto(
     @SerialName("evidence_type") public val evidenceType: String = "",
@@ -245,7 +245,7 @@ public data class MemoryRecordFactEvidenceDto(
     @SerialName("metadata") public val metadata: JsonObject = JsonObject(emptyMap()),
 )
 
-/** 事实记录的一次状态迁移（契约快照 `memory.md` §1 的 fact_transitions 元素）。 */
+/** 事实记录的一次状态迁移（契约快照 §1 的 fact_transitions 元素）。 */
 @Serializable
 public data class MemoryRecordFactTransitionDto(
     @SerialName("transition_id") public val transitionId: String = "",
@@ -258,7 +258,7 @@ public data class MemoryRecordFactTransitionDto(
     @SerialName("created_at") public val createdAt: Double? = null,
 )
 
-/** 图谱投影任务的一行（契约快照 `memory.md` §1 的 projection.graph_jobs 元素）。 */
+/** 图谱投影任务的一行（契约快照 §1 的 projection.graph_jobs 元素）。 */
 @Serializable
 public data class MemoryRecordGraphJobDto(
     @SerialName("relation_hash") public val relationHash: String = "",
@@ -322,7 +322,7 @@ public data class MemoryTimelineJumpTargetDto(
     @SerialName("params") public val params: JsonObject = JsonObject(emptyMap()),
 )
 
-/** 时间线的一条事件（契约快照 `memory.md` §1 的 items 元素）。 */
+/** 时间线的一条事件（契约快照 §1 的 items 元素）。 */
 @Serializable
 public data class MemoryTimelineEventDto(
     @SerialName("event_id") public val eventId: String = "",
@@ -419,7 +419,7 @@ public data class MemoryRecordManifestInvalidationDto(
 )
 
 /**
- * 删除回执（契约快照 `memory.md` §0 的 DeleteResult）。
+ * 删除回执（契约快照 §0 的 DeleteResult）。
  *
  * 来源删除与画像证据纠错共用这个形态；`success` 为 false 时 `message` 承接服务端的 `error` 文本。
  */
@@ -450,7 +450,7 @@ public data class MemoryManualOverrideDto(
     @SerialName("updated_at") public val updatedAt: Double? = null,
 )
 
-/** 人物画像列表的一条（契约快照 `memory.md` §5 的 items 元素）。 */
+/** 人物画像列表的一条（契约快照 §5 的 items 元素）。 */
 @Serializable
 public data class MemoryProfileItemDto(
     @SerialName("person_id") public val personId: String = "",
@@ -636,7 +636,7 @@ public data class ProfileAliasesDeleteResponseDto(
     @SerialName("error") override val message: String? = null,
 ) : SuccessEnvelope
 
-/** 画像证据的一条（契约快照 `memory.md` §5 的 evidence 元素）。 */
+/** 画像证据的一条（契约快照 §5 的 evidence 元素）。 */
 @Serializable
 public data class ProfileEvidenceItemDto(
     @SerialName("evidence_key") public val evidenceKey: String = "",
@@ -714,7 +714,7 @@ public data class FeedbackAffectedCountsDto(
     @SerialName("corrected_relations") public val correctedRelations: Int = 0,
 )
 
-/** 反馈纠错任务列表的一条（契约快照 `memory.md` §6 的 items 元素）；`task_status` 取值未穷举，保留原文。 */
+/** 反馈纠错任务列表的一条（契约快照 §6 的 items 元素）；`task_status` 取值未穷举，保留原文。 */
 @Serializable
 public data class FeedbackCorrectionItemDto(
     @SerialName("task_id") public val taskId: Long = 0,
@@ -866,7 +866,7 @@ public data class MemoryCorrectionPlanListResponseDto(
 ) : SuccessEnvelope
 
 /**
- * 修改计划的一项操作（契约快照 `memory.md` §7 的 plan.operations 元素）。
+ * 修改计划的一项操作（契约快照 §7 的 plan.operations 元素）。
  *
  * 操作有三种形态（标记旧记忆失效、写入新记忆、刷新人物画像），这里合在一个 DTO 里，按 `action` 取用相应字段。
  */

@@ -11,7 +11,7 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 /**
- * 推理过程域的 Api 方法（docs/ARCHITECTURE.md §7.1 的推理过程行；契约快照 `reasoning.md`）。
+ * 推理过程域的 Api 方法（docs/ARCHITECTURE.md §7.1 的推理过程行；契约快照）。
  *
  * 方法、路径与端点索引逐字一致，返回值属于 `ApiResult` 家族；全部方法需要鉴权。10 个端点里
  * `/reasoning-process/image` 返回图片字节，声明为 `ReasoningImageEndpoint` 的 `ImageEndpoint`，

@@ -1,5 +1,6 @@
 package io.github.chinokou.maipanel.core.contract.memory
 
+import io.github.chinokou.maipanel.core.contract.EnvelopeKind
 import io.github.chinokou.maipanel.core.contract.TransferEndpoint
 import io.github.chinokou.maipanel.core.contract.TransferShape
 import io.github.chinokou.maipanel.core.contract.generated.EndpointMethod
@@ -24,6 +25,8 @@ public object MemoryImportUploadEndpoint : TransferEndpoint {
     override val pathTemplate: String = "/api/webui/memory/import/upload"
 
     override val shape: TransferShape = TransferShape.MultipartUpload(fileFieldName = "files")
+
+    override val responseEnvelope: EnvelopeKind = EnvelopeKind.Success
 }
 
 /**
@@ -39,6 +42,8 @@ public object MemoryBundleImportEndpoint : TransferEndpoint {
     override val pathTemplate: String = "/api/webui/memory/bundles/import"
 
     override val shape: TransferShape = TransferShape.MultipartUpload(fileFieldName = "file")
+
+    override val responseEnvelope: EnvelopeKind = EnvelopeKind.Success
 }
 
 /**

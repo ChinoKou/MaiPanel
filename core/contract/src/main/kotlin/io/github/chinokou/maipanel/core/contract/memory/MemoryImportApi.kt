@@ -11,7 +11,7 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 /**
- * 记忆域「记忆导入」「记忆包」的 Api 方法（docs/ARCHITECTURE.md §7.1 的记忆行；契约快照 `memory.md` 第 12、13 节）。
+ * 记忆域「记忆导入」「记忆包」的 Api 方法（docs/ARCHITECTURE.md §7.1 的记忆行；契约快照 第 12、13 节）。
  *
  * 方法、路径与端点索引逐字相同；返回值全部属于 `ApiResult` 家族，全部方法需要鉴权。
  * 导入任务、扫描、迁移、粘贴与回填都是「建任务 + 后台执行」模型：本接口只同步返回任务摘要，

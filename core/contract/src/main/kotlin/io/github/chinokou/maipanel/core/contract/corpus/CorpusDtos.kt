@@ -6,7 +6,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 
 /*
- * 语料域的 DTO（docs/ARCHITECTURE.md §2 第 6 条；契约快照 `corpus.md`）。
+ * 语料域的 DTO（docs/ARCHITECTURE.md §2 第 6 条；契约快照）。
  *
  * 端点分五组：人物与画像、表达方式与审核、黑话、文本学习语料、导入与导出。
  * 带 `success` 字段的响应实现 SuccessEnvelope，没有该字段的三个端点不实现。

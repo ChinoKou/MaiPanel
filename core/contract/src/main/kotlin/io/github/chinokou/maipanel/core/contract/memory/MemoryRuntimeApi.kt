@@ -11,7 +11,7 @@ import retrofit2.http.PUT
 import retrofit2.http.Path
 
 /**
- * 记忆运行时配置与运行时的 Api 方法（docs/ARCHITECTURE.md §7.1 的记忆行；契约快照 `memory.md` 第 8、9 节）。
+ * 记忆运行时配置与运行时的 Api 方法（docs/ARCHITECTURE.md §7.1 的记忆行；契约快照 第 8、9 节）。
  *
  * 全部方法需要鉴权，响应都带 `success` 信封。写配置失败是 400 加 `detail` 字符串，重载失败是 500；
  * 运行时动作类端点多数会把失败放在 HTTP 200 加 `success:false` 里，必须按 `success` 判断。

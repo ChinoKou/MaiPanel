@@ -12,7 +12,7 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 /**
- * 记忆图谱与 Episode 的 Api 方法（docs/ARCHITECTURE.md §7.1 的记忆行；契约快照 `memory.md` 第 2、4 节）。
+ * 记忆图谱与 Episode 的 Api 方法（docs/ARCHITECTURE.md §7.1 的记忆行；契约快照 第 2、4 节）。
  *
  * 全部方法需要鉴权，响应都带 `success` 信封。业务失败是 HTTP 200 加 `success:false`，原因在 DTO 的
  * `message` 上；只有边与节点的详情在目标不存在时返回 404，段落详情的参数为空时返回 400。

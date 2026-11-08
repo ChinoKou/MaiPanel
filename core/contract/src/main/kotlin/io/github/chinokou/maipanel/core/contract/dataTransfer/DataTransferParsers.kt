@@ -1,7 +1,7 @@
 package io.github.chinokou.maipanel.core.contract.dataTransfer
 
 /*
- * 数据迁移域的解析规则（docs/ARCHITECTURE.md §2 第 6 条；契约快照 `data-transfer.md` 第 0 节）。
+ * 数据迁移域的解析规则（docs/ARCHITECTURE.md §2 第 6 条；契约快照 第 0 节）。
  *
  * 枚举：DTO 保留服务端原文，解析函数把已知取值归一为枚举，未知取值归为 Unknown 且不抛出异常。
  * 未知阶段不折叠成失败，[DataTransferJobStatus.isTerminal] 对未知取值返回 false，轮询继续。

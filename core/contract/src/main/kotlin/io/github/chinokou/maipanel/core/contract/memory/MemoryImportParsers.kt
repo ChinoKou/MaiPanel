@@ -4,7 +4,7 @@ import java.time.Instant
 import java.time.format.DateTimeParseException
 
 /*
- * 记忆域第三组的解析规则（docs/ARCHITECTURE.md §2 第 6 条；契约快照 `memory.md` 第 12、13、14、15 节）。
+ * 记忆域第三组的解析规则（docs/ARCHITECTURE.md §2 第 6 条；契约快照 第 12、13、14、15 节）。
  *
  * 时间：除记忆包清单的 `created_at` 是 ISO-8601 文本外，本族时间字段一律是 UTC epoch 秒（浮点），
  * 统一经同包的 parseEpochSeconds 归一为 Instant；空值、NaN、无穷与越界值返回 null。
@@ -1042,7 +1042,7 @@ public fun MemoryTuningApplyResponseDto.appliedInstant(): Instant? = parseEpochS
 /** [MemoryTuningRollbackResponseDto] 的回滚时刻。 */
 public fun MemoryTuningRollbackResponseDto.rolledBackInstant(): Instant? = parseEpochSeconds(rolledBackAt)
 
-/** 记忆导入、记忆包、图片记忆与检索调优的分页口径（契约快照 `memory.md` 第 12、13、14、15 节）。 */
+/** 记忆导入、记忆包、图片记忆与检索调优的分页口径（契约快照 第 12、13、14、15 节）。 */
 public object MemoryImportPages {
     /** 导入任务列表的默认 `limit`，上限 200。 */
     public const val IMPORT_TASK_LIST_DEFAULT: Int = 50

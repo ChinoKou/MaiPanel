@@ -13,7 +13,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** 语料域 DTO 的 fixtures 解码（契约快照 `corpus.md`）。 */
+/** 语料域 DTO 的 fixtures 解码（契约快照）。 */
 class CorpusDtoTest {
     @Test
     fun personListDecodesKnownAndUnknownProfiles() {

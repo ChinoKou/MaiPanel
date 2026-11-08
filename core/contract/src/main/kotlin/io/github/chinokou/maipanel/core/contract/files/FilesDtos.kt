@@ -4,7 +4,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * 文件列表的响应（`GET /api/webui/files`，契约快照 `files.md`）。
+ * 文件列表的响应（`GET /api/webui/files`，契约快照）。
  *
  * 列表按 `created_at` 降序、`file_ref` 升序排列，只含 `state != "deleted"` 的条目。
  */

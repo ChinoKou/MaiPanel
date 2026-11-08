@@ -6,7 +6,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 
 /*
- * 记忆域第三组的 DTO（docs/ARCHITECTURE.md §2 第 6 条；契约快照 `memory.md` 第 12、13、14、15 节）。
+ * 记忆域第三组的 DTO（docs/ARCHITECTURE.md §2 第 6 条；契约快照 第 12、13、14、15 节）。
  *
  * 本组端点全部需要鉴权，业务失败以 HTTP 200 加 `success:false` 加 `error` 呈现；响应 DTO 实现
  * `SuccessEnvelope`，把服务端的 `error` 接到信封的 `message` 上。个别成功响应也带 `message`

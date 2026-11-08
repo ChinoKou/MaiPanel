@@ -12,7 +12,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** 实时帧信封的解析与上行帧编码（契约快照 `websocket.md` 第 0 节）。 */
+/** 实时帧信封的解析与上行帧编码（契约快照 第 0 节）。 */
 class RealtimeEnvelopeTest {
     @Test
     fun eventFrameKeepsEnvelopeFields() {

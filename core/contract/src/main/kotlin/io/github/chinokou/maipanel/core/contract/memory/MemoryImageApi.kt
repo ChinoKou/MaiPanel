@@ -13,7 +13,7 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 /**
- * 记忆域「图片记忆与图片任务」的 Api 方法与图片读取声明（docs/ARCHITECTURE.md §7.1 的记忆行；契约快照 `memory.md` 第 14 节）。
+ * 记忆域「图片记忆与图片任务」的 Api 方法与图片读取声明（docs/ARCHITECTURE.md §7.1 的记忆行；契约快照 第 14 节）。
  *
  * 方法、路径与端点索引逐字相同；返回值全部属于 `ApiResult` 家族，全部方法需要鉴权。内核透传类端点的
  * 业务失败是 HTTP 200 加 `success:false`；`images/backfill` 与 `image-jobs/retry` 在运行时未就绪时

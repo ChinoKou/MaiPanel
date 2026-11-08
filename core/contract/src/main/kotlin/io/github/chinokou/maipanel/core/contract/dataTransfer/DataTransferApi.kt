@@ -11,7 +11,7 @@ import retrofit2.http.POST
 import retrofit2.http.Path
 
 /**
- * 数据迁移域的 JSON 端点（docs/ARCHITECTURE.md §7.1 的数据迁移行；契约快照 `data-transfer.md` 第 1 节）。
+ * 数据迁移域的 JSON 端点（docs/ARCHITECTURE.md §7.1 的数据迁移行；契约快照 第 1 节）。
  *
  * 全部端点需要 Cookie。导出与导入都在服务端后台线程执行，创建接口立刻返回任务快照，完成与否只能
  * 轮询 [job]。导出包下载与导入包上传是传输端点，声明在 `DataTransferTransfers.kt`。

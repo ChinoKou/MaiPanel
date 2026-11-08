@@ -1,6 +1,6 @@
 package io.github.chinokou.maipanel.core.contract.models
 
-/** 单模型能力测试的种类（契约快照 `models.md` 的 `test_kind`）。 */
+/** 单模型能力测试的种类（契约快照 的 `test_kind`）。 */
 public enum class ModelTestKind(
     /** 请求与响应里的取值。 */
     public val wireValue: String,

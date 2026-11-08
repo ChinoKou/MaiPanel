@@ -108,9 +108,7 @@ class MemoryImportDispositionTest {
             TransferShape.Download(rangeSupported = false, etagSupported = false),
             MemoryBundleDownloadEndpoint.shape,
         )
-        assertTrue(MemoryBundleDownloadEndpoint is TransferEndpoint)
 
-        assertTrue(MemoryImageContentEndpoint is ImageEndpoint)
         assertEquals(EndpointMethod.GET, MemoryImageContentEndpoint.method)
         assertEquals("/api/webui/memory/images/{asset_id}/content", MemoryImageContentEndpoint.pathTemplate)
         assertTrue(MemoryImageContentEndpoint.contentType.isNotEmpty())

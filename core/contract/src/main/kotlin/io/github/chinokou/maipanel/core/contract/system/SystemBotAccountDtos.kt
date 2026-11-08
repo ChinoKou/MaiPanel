@@ -13,7 +13,7 @@ public data class BotAccountsDto(
 ) : SuccessEnvelope
 
 /**
- * 一个平台机器人账号档案（契约快照 `system.md` 的 BotPlatformAccountItem）。
+ * 一个平台机器人账号档案（契约快照 的 BotPlatformAccountItem）。
  *
  * [id] 是后续停用、恢复与删除操作的 path 参数；[online] 只覆盖插件驱动注册的账号，本地平台恒为
  * false，不代表历史活跃度。

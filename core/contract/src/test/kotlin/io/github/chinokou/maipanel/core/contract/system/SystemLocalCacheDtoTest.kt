@@ -11,7 +11,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** 本地存储与数据库的 fixtures 解码（契约快照 `system.md` 的 local-cache 一节）。 */
+/** 本地存储与数据库的 fixtures 解码（契约快照 的 local-cache 一节）。 */
 class SystemLocalCacheDtoTest {
     @Test
     fun cleanupResultForDatabaseLogs() {

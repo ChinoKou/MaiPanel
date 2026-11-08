@@ -24,7 +24,7 @@ private val MEDIA_SEGMENT_TYPES: Set<String> =
     setOf(ChatSegmentTypes.IMAGE, ChatSegmentTypes.EMOJI, ChatSegmentTypes.VOICE)
 
 /**
- * 把服务端的秒级时间戳转换为 [Instant]（契约快照 `websocket.md` 的 `timestamp` 字段）。
+ * 把服务端的秒级时间戳转换为 [Instant]（契约快照 的 `timestamp` 字段）。
  *
  * 缺省、零与负数表示服务端没有给出时间，返回 null；带小数的秒保留到毫秒。
  */
@@ -54,7 +54,7 @@ public fun parseLogLevel(value: String?): LogLevel? {
 public fun LogEntryDto.levelKind(): LogLevel? = parseLogLevel(level)
 
 /**
- * 日志条目的本地日期时间（契约快照 `websocket.md` 第 4 节）。
+ * 日志条目的本地日期时间（契约快照 第 4 节）。
  *
  * 服务端写出 `YYYY-MM-DD HH:MM:SS`；带 `T` 分隔符的 ISO 文本也能读取，无法解析时返回 null。
  */

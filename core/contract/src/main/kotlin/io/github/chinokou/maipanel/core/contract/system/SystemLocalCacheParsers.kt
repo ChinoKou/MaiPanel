@@ -3,7 +3,7 @@ package io.github.chinokou.maipanel.core.contract.system
 import io.github.chinokou.maipanel.core.contract.memory.parseEpochSeconds
 import java.time.Instant
 
-/** 本地缓存清理与删除的目标（契约快照 `system.md` 的 `target`）。 */
+/** 本地缓存清理与删除的目标（契约快照 的 `target`）。 */
 public enum class LocalCacheTarget(
     /** 请求与响应里的取值。 */
     public val wireValue: String,

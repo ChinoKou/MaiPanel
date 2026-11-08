@@ -6,7 +6,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonClassDiscriminator
 
 /**
- * 自更新状态（契约快照 `system.md` 的 SelfUpdateStatusResponse）。
+ * 自更新状态（契约快照 的 SelfUpdateStatusResponse）。
  *
  * `status`、`check` 与检查流的终态行共用这一结构。本次进程还没联网检查过时 [checkedAt] 为 null，
  * `latest_*`、[behind]、[commits] 与 [sourceId] 保持缺省值；[lastResult] 是外部启动器最近一次真实

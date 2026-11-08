@@ -4,7 +4,7 @@ import java.time.DateTimeException
 import java.time.Instant
 
 /*
- * 记忆域第一组的解析规则（docs/ARCHITECTURE.md §2 第 6 条；契约快照 `memory.md` 第 0 节）。
+ * 记忆域第一组的解析规则（docs/ARCHITECTURE.md §2 第 6 条；契约快照 第 0 节）。
  *
  * 时间：快照第 0 节规定本族时间字段一律是 UTC epoch 秒（浮点），没有 ISO 文本，也没有本地时间与
  * 带时区文本的区分。这里统一归一为 Instant；空值、NaN、无穷与越界值返回 null。

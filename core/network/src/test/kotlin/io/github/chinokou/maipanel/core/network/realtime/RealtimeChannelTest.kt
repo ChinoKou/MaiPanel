@@ -27,6 +27,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.onSubscription
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.Serializable
 import okhttp3.Response
 import okhttp3.WebSocket
@@ -201,6 +202,23 @@ class RealtimeChannelTest {
     }
 
     @Test
+    fun closeEndsSubscriptionFlows() {
+        val channel: RealtimeChannel = newChannel()
+        val collector: Job =
+            flowScope.launch {
+                channel.subscribe(logsDomain(), REALTIME_MAIN_TOPIC).collect { }
+            }
+        awaitUntil { connections.isNotEmpty() }
+
+        channel.close()
+
+        runBlocking {
+            withTimeout(2_000) { collector.join() }
+        }
+        assertTrue(collector.isCompleted)
+    }
+
+    @Test
     fun reconnectsAndRestoresSubscriptions() {
         val channel: RealtimeChannel =
             newChannel(
@@ -274,7 +292,12 @@ class RealtimeChannelTest {
 
         val result: ApiResult<CallResponseDto> =
             runBlocking {
-                channel.call(domain = "chat", method = "session.open", payload = """{"user_name":"x"}""") { data ->
+                channel.call(
+                    domain = "chat",
+                    method = "session.open",
+                    payload = """{"user_name":"x"}""",
+                    session = "s-1",
+                ) { data ->
                     ContractJson.decodeFromString(CallResponseDto.serializer(), data)
                 }
             }
@@ -283,6 +306,7 @@ class RealtimeChannelTest {
         val callFrame: String = connections.first().awaitFrame { text -> text.contains("\"op\":\"call\"") }
         assertTrue(callFrame.contains("\"domain\":\"chat\""))
         assertTrue(callFrame.contains("\"method\":\"session.open\""))
+        assertTrue(callFrame.contains("\"session\":\"s-1\""))
         assertTrue(callFrame.contains("\"data\":{\"user_name\":\"x\"}"))
     }
 

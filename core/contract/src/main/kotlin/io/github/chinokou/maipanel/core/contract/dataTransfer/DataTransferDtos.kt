@@ -4,7 +4,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * 数据迁移任务（`DataTransferJobResponse`，契约快照 `data-transfer.md` 第 0 节）。
+ * 数据迁移任务（`DataTransferJobResponse`，契约快照 第 0 节）。
  *
  * 导入导出任务状态大部分只存在服务端进程内存，进程重启会丢掉进行中的任务。字段恒全量返回，
  * 缺省时取 null 或 0。[kind] 与 [status] 保留服务端原始字符串，由 `DataTransferParsers.kt` 归一；

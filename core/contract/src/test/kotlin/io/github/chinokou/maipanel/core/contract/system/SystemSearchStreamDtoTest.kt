@@ -12,7 +12,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** AI 文档搜索流的 fixtures 解码（契约快照 `system.md` 的搜索一节）。 */
+/** AI 文档搜索流的 fixtures 解码（契约快照 的搜索一节）。 */
 class SystemSearchStreamDtoTest {
     @Test
     fun requestWritesQueryAndCandidates() {

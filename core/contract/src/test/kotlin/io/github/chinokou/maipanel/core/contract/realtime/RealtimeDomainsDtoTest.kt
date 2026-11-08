@@ -13,7 +13,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** 五个实时域的 DTO 解码（契约快照 `websocket.md` 第 3 至 7 节）。 */
+/** 五个实时域的 DTO 解码（契约快照 第 3 至 7 节）。 */
 class RealtimeDomainsDtoTest {
     @Test
     fun chatSessionOpenResponseDecodesClient() {

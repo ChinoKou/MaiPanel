@@ -1,7 +1,7 @@
 package io.github.chinokou.maipanel.core.contract.memory
 
 /*
- * 记忆域第二组的形态归一（docs/ARCHITECTURE.md §2 第 6 条；契约快照 `memory.md` 第 2、9、10 节）。
+ * 记忆域第二组的形态归一（docs/ARCHITECTURE.md §2 第 6 条；契约快照 第 2、9、10 节）。
  *
  * 服务端把枚举型状态写成小写字符串，缺字段与未知取值的处理统一放在这里：未知值一律归为 Unknown，
  * 由调用方按未知状态显示，不在解码时抛异常。时间字段保持 DTO 里的 UTC epoch 秒原值，不做时区换算。

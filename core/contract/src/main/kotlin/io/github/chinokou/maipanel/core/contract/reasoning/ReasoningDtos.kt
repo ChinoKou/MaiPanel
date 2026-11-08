@@ -6,7 +6,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 
 /*
- * 推理过程域的 DTO（docs/ARCHITECTURE.md §7.1 的推理过程行；契约快照 `reasoning.md`）。
+ * 推理过程域的 DTO（docs/ARCHITECTURE.md §7.1 的推理过程行；契约快照）。
  *
  * 10 个端点全部需要鉴权；除 `replay` 的 `success` 字段外没有响应信封。日志与 Context Item 快照随
  * 主程序演进：未知字段忽略，缺失字段按缺省处理，多态结构（Context Item、生成尝试）保持原始 JSON。

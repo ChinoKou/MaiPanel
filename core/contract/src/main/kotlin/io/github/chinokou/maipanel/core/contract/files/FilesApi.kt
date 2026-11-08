@@ -12,7 +12,7 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 /**
- * 文件管理域的 JSON 端点（docs/ARCHITECTURE.md §7.1 的文件行；契约快照 `files.md` 第 1 节）。
+ * 文件管理域的 JSON 端点（docs/ARCHITECTURE.md §7.1 的文件行；契约快照 第 1 节）。
  *
  * 管理面 `/api/webui/files/` 前缀下的全部请求需要 Cookie。聊天附件与文件上传是原始字节请求体，
  * 令牌下载、令牌上传与元数据探测是 Cookie 鉴权之外的三条通道，都声明为 `FileTransferEndpoints.kt`

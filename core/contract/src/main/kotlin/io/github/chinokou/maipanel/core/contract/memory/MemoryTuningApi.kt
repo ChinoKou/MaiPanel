@@ -10,7 +10,7 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 /**
- * 记忆域「检索调优」的 Api 方法（docs/ARCHITECTURE.md §7.1 的记忆行；契约快照 `memory.md` 第 15 节）。
+ * 记忆域「检索调优」的 Api 方法（docs/ARCHITECTURE.md §7.1 的记忆行；契约快照 第 15 节）。
  *
  * 方法、路径与端点索引逐字相同；返回值全部属于 `ApiResult` 家族，全部方法需要鉴权。
  * 全部端点经内核的调优管理组件透传：业务与环境失败是 HTTP 200 加 `success:false`，不抛 HTTP 错误码，
