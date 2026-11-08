@@ -2,7 +2,6 @@ package io.github.chinokou.maipanel.core.network.realtime
 
 import io.github.chinokou.maipanel.core.contract.realtime.RealtimeEnvelope
 import io.github.chinokou.maipanel.core.contract.realtime.parseRealtimeEnvelope
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 
 /**
@@ -99,15 +98,6 @@ internal fun parseRealtimeFrame(text: String): RealtimeFrame? {
         }
     }
 }
-
-/** 事件帧的 `op`。 */
-internal const val OP_EVENT: String = "event"
-
-/** 调用应答的 `op`。 */
-internal const val OP_RESPONSE: String = "response"
-
-/** 心跳应答的 `op`。 */
-internal const val OP_PONG: String = "pong"
 
 /** 某一个实时域的订阅入口；域名称与事件解码器（docs/ARCHITECTURE.md §6.5、§7.2）。 */
 public class RealtimeDomain<out T : Any> internal constructor(

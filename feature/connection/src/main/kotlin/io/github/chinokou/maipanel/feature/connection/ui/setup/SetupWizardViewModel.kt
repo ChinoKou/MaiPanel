@@ -277,9 +277,7 @@ internal class SetupWizardViewModel
                     applyModelDraft(values)
                 }
 
-                SetupStep.Token -> {
-                    Unit
-                }
+                SetupStep.Token -> {}
             }
             pendingDraftValues = null
             pendingDraftTargets = emptyList()
@@ -322,9 +320,7 @@ internal class SetupWizardViewModel
                     loadModels()
                 }
 
-                SetupStep.Token -> {
-                    Unit
-                }
+                SetupStep.Token -> {}
             }
         }
 
@@ -390,9 +386,7 @@ internal class SetupWizardViewModel
 
         private fun ensureStepLoaded(step: SetupStep) {
             when (step) {
-                SetupStep.Token -> {
-                    Unit
-                }
+                SetupStep.Token -> {}
 
                 SetupStep.Bot -> {
                     if (!botLoadStarted) {
@@ -894,9 +888,15 @@ internal class SetupWizardViewModel
             val profileId: ProfileId = repository.currentProfileId() ?: return
             val current: SetupWizardUiState = mutableState.value
             when (current.step) {
-                SetupStep.Token -> Unit
-                SetupStep.Bot -> writeBotDrafts(profileId = profileId, state = current.bot)
-                SetupStep.Models -> writeModelsDraft(profileId = profileId, state = current.models)
+                SetupStep.Token -> {}
+
+                SetupStep.Bot -> {
+                    writeBotDrafts(profileId = profileId, state = current.bot)
+                }
+
+                SetupStep.Models -> {
+                    writeModelsDraft(profileId = profileId, state = current.models)
+                }
             }
         }
 

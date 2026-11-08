@@ -219,6 +219,30 @@ class RealtimeChannelTest {
     }
 
     @Test
+    fun freshSubscriptionAfterIdleCloseGetsNoReconnected() {
+        val channel: RealtimeChannel =
+            newChannel(
+                timing = defaultTiming().copy(gracePeriod = Duration.ofMillis(100)),
+            )
+        val first: Job =
+            flowScope.launch {
+                channel.subscribe(logsDomain(), REALTIME_MAIN_TOPIC).collect { }
+            }
+        awaitUntil { connections.isNotEmpty() }
+        first.cancel()
+        awaitUntil { connections.first().closed }
+
+        val events: CopyOnWriteArrayList<RealtimeEvent<String>> = CopyOnWriteArrayList()
+        flowScope.launch {
+            channel.subscribe(logsDomain(), REALTIME_MAIN_TOPIC).collect { event -> events += event }
+        }
+        awaitUntil { connections.size >= 2 }
+        connections[1].awaitFrame { text -> text.contains("\"op\":\"subscribe\"") }
+
+        assertTrue(events.none { event -> event is RealtimeEvent.Reconnected })
+    }
+
+    @Test
     fun reconnectsAndRestoresSubscriptions() {
         val channel: RealtimeChannel =
             newChannel(
@@ -386,6 +410,22 @@ class RealtimeChannelTest {
         }
 
     private fun logsDomain(): RealtimeDomain<String> = realtimeDomain("logs") { _, data -> data }
+
+    @Test
+    fun defaultTokenSourceFetchesWsToken() {
+        server.on("GET", "/api/webui/ws-token") {
+            FakeResponse(body = """{"success":true,"token":"fetched-token","expires_in":60}""")
+        }
+        val channel: RealtimeChannel =
+            session.realtime(TestRealtimeDeclaration, defaultTiming()).also { created -> channels += created }
+        flowScope.launch {
+            channel.subscribe(logsDomain(), REALTIME_MAIN_TOPIC).collect { }
+        }
+        awaitUntil { connections.isNotEmpty() }
+
+        val handshake = server.requests().first { request -> request.url.encodedPath == WS_PATH }
+        assertEquals("fetched-token", handshake.url.queryParameter("token"))
+    }
 
     private fun newChannel(timing: RealtimeTiming = defaultTiming()): RealtimeChannel =
         session

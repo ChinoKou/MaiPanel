@@ -386,9 +386,7 @@ private fun ApiKeyInput(
 @Composable
 private fun ModelListStatus(models: ModelsStepUiState) {
     when (val listState: ModelListUiState = models.listState) {
-        ModelListUiState.Idle -> {
-            Unit
-        }
+        ModelListUiState.Idle -> {}
 
         ModelListUiState.Loading -> {
             MaiLoadingState(description = stringResource(R.string.connection_setup_models_loading))

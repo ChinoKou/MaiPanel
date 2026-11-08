@@ -2,9 +2,7 @@ package io.github.chinokou.maipanel.core.contract.memory.import
 
 import io.github.chinokou.maipanel.core.contract.EndpointDisposition
 import io.github.chinokou.maipanel.core.contract.EnvelopeKind
-import io.github.chinokou.maipanel.core.contract.ImageEndpoint
 import io.github.chinokou.maipanel.core.contract.ResponseEnvelope
-import io.github.chinokou.maipanel.core.contract.TransferEndpoint
 import io.github.chinokou.maipanel.core.contract.TransferShape
 import io.github.chinokou.maipanel.core.contract.dispositions.memoryImportDispositions
 import io.github.chinokou.maipanel.core.contract.generated.EndpointDomain

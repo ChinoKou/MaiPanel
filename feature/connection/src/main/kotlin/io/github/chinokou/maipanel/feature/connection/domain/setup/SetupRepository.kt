@@ -40,13 +40,13 @@ internal class SetupRepository(
     suspend fun updateBotSection(
         section: String,
         value: JsonObject,
-    ): ApiResult<Unit> = configApi().updateBotSection(section, value).map { Unit }
+    ): ApiResult<Unit> = configApi().updateBotSection(section, value).map { }
 
     /** 读取模型配置的整棵树。 */
     suspend fun modelConfig(): ApiResult<ModelConfigDocument> = configApi().modelConfig().map { dto -> dto.config }
 
     /** 整份写入模型配置。 */
-    suspend fun updateModelConfig(config: ModelConfigDocument): ApiResult<Unit> = configApi().updateModelConfig(config).map { Unit }
+    suspend fun updateModelConfig(config: ModelConfigDocument): ApiResult<Unit> = configApi().updateModelConfig(config).map { }
 
     /**
      * 按地址与密钥拉取模型列表（`api_key` 为 null 时不带该查询键）。

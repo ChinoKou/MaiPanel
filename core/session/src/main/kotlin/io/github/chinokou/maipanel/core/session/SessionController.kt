@@ -291,9 +291,7 @@ public class SessionController(
                     }
                 }
 
-                else -> {
-                    Unit
-                }
+                else -> {}
             }
             if (connectionToken != null && credentialSaveFailed) {
                 // 握手会按 vault 重置内存凭证；本机保存失败时重新放回用户输入的令牌，供重试保存。

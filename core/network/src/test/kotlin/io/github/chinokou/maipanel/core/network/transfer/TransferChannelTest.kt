@@ -142,7 +142,7 @@ class TransferChannelTest {
     @Test
     fun uploadBusinessFailureInEnvelopeIsReturnedAsApiError() {
         server.on("POST", UPLOADS_PATH) {
-            FakeResponse(body = """{"success":false,"message":"导入被拒绝"}""")
+            FakeResponse(body = """{"success":false,"error":"导入被拒绝"}""")
         }
 
         val completed: TransferEvent.Completed<TransferResponseDto> =

@@ -341,9 +341,7 @@ private fun validate(
             }
         }
 
-        FieldFormat.Plain -> {
-            Unit
-        }
+        FieldFormat.Plain -> {}
     }
     val number: Double? = primitive?.doubleOrNull
     if (field.control is FormControl.Number && field.control.integer && number != null && number % 1.0 != 0.0) {

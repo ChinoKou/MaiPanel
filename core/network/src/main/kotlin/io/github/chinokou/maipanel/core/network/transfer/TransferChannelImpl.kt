@@ -351,7 +351,9 @@ internal class OkHttpTransferChannel(
         if (flag != false) {
             return null
         }
-        val message: String? = (payload["message"] as? JsonPrimitive)?.contentOrNull
+        val message: String? =
+            (payload["message"] ?: payload["error"])
+                ?.let { value -> (value as? JsonPrimitive)?.contentOrNull }
         return ApiResult.Failure(ApiError.Business(summary, message))
     }
 

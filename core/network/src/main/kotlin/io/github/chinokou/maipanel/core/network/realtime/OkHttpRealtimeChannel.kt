@@ -8,6 +8,8 @@ import io.github.chinokou.maipanel.core.common.result.NetworkFailure
 import io.github.chinokou.maipanel.core.common.result.RequestSummary
 import io.github.chinokou.maipanel.core.contract.ContractJson
 import io.github.chinokou.maipanel.core.contract.RealtimeEndpoint
+import io.github.chinokou.maipanel.core.contract.realtime.RealtimeRequest
+import io.github.chinokou.maipanel.core.contract.realtime.encodeRealtimeRequest
 import io.github.chinokou.maipanel.core.network.auth.AuthEvent
 import io.github.chinokou.maipanel.core.network.auth.AuthEvents
 import io.github.chinokou.maipanel.core.network.endpoint.ServerEndpoint
@@ -30,8 +32,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
+import kotlinx.serialization.json.JsonObject
 import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -99,7 +100,6 @@ internal class OkHttpRealtimeChannel(
                         topic = topic,
                         data = dataElement,
                         events = events,
-                        createdGeneration = connectionGeneration,
                     ).also { created -> subscriptions[id] = created }
                 }
             val pump: Job =
@@ -335,7 +335,7 @@ internal class OkHttpRealtimeChannel(
 
         override fun onFailure(
             webSocket: WebSocket,
-            throwable: Throwable,
+            t: Throwable,
             response: Response?,
         ) {
             handleConnectionLost(webSocket = webSocket, generation = generation, closeCode = NO_CLOSE_CODE)
@@ -365,12 +365,13 @@ internal class OkHttpRealtimeChannel(
             connectionWaiters.clear()
         }
         waiters.forEach { waiter -> waiter.complete(true) }
-        if (reconnected) {
-            snapshot
-                .filter { subscription -> subscription.createdGeneration < generation }
-                .forEach { subscription -> subscription.emitReconnected() }
+        snapshot.forEach { subscription ->
+            if (reconnected && subscription.hasConnectedOnce) {
+                subscription.emitReconnected()
+            }
+            subscription.hasConnectedOnce = true
+            sendSubscribeIfNeeded(subscription)
         }
-        snapshot.forEach { subscription -> sendSubscribeIfNeeded(subscription) }
         startHeartbeat(webSocket = webSocket, generation = generation)
         logger.info("实时通道已连接")
     }
@@ -497,7 +498,7 @@ internal class OkHttpRealtimeChannel(
                         webSocket.cancel()
                         return@launch
                     }
-                    webSocket.send(PING_FRAME)
+                    webSocket.send(encodeRealtimeRequest(RealtimeRequest.Ping))
                 }
             }
         synchronized(lock) {
@@ -602,23 +603,25 @@ internal class OkHttpRealtimeChannel(
 
     private fun subscribeFrame(subscription: RealtimeSubscription<*>): String {
         val topic: String = requireNotNull(subscription.topic) { "订阅请求需要 topic" }
-        return buildJsonObject {
-            put("op", "subscribe")
-            put("id", subscription.frameId)
-            put("domain", subscription.domain.name)
-            put("topic", topic)
-            subscription.data?.let { data -> put("data", data) }
-        }.toString()
+        return encodeRealtimeRequest(
+            RealtimeRequest.Subscribe(
+                id = subscription.frameId,
+                domain = subscription.domain.name,
+                topic = topic,
+                data = subscription.data as? JsonObject,
+            ),
+        )
     }
 
     private fun unsubscribeFrame(subscription: RealtimeSubscription<*>): String {
         val topic: String = requireNotNull(subscription.topic) { "退订请求需要 topic" }
-        return buildJsonObject {
-            put("op", "unsubscribe")
-            put("id", subscription.frameId)
-            put("domain", subscription.domain.name)
-            put("topic", topic)
-        }.toString()
+        return encodeRealtimeRequest(
+            RealtimeRequest.Unsubscribe(
+                id = subscription.frameId,
+                domain = subscription.domain.name,
+                topic = topic,
+            ),
+        )
     }
 
     private fun callFrame(
@@ -628,14 +631,15 @@ internal class OkHttpRealtimeChannel(
         session: String?,
         data: JsonElement?,
     ): String =
-        buildJsonObject {
-            put("op", "call")
-            put("id", id)
-            put("domain", domain)
-            put("method", method)
-            session?.let { value -> put("session", value) }
-            data?.let { payload -> put("data", payload) }
-        }.toString()
+        encodeRealtimeRequest(
+            RealtimeRequest.Call(
+                id = id,
+                domain = domain,
+                method = method,
+                session = session,
+                data = data as? JsonObject,
+            ),
+        )
 
     private fun <T : Any> decodeResponse(
         response: RealtimeFrame.Response,
@@ -676,7 +680,6 @@ internal class OkHttpRealtimeChannel(
     }
 
     private companion object {
-        private const val PING_FRAME: String = """{"op":"ping"}"""
         private const val WEBSOCKET_METHOD: String = "WEBSOCKET"
         private const val NORMAL_CLOSE_CODE: Int = 1000
         private const val AUTH_CLOSE_CODE: Int = 4001
@@ -693,9 +696,10 @@ private class RealtimeSubscription<T : Any>(
     val topic: String?,
     val data: JsonElement?,
     val events: Channel<RealtimeEvent<T>>,
-    /** 订阅建立时的连接序号；只有早于当前连接的订阅才收到 `Reconnected`。 */
-    val createdGeneration: Long,
 ) {
+    /** 是否已经在某条连接上建立过；只有这样的订阅在重连后才收到 `Reconnected`。 */
+    var hasConnectedOnce: Boolean = false
+
     /** 已经发送过订阅请求的连接序号；同一连接不重复发送。 */
     var sentGeneration: Long = Long.MIN_VALUE
 

@@ -51,6 +51,16 @@ public interface BackendSession : AutoCloseable {
         timing: RealtimeTiming = RealtimeTiming(),
     ): RealtimeChannel
 
+    /**
+     * 实时通道；握手 token 由会话经 `ws-token` 端点换取（docs/ARCHITECTURE.md §6.5 第 2 条）。
+     *
+     * 与带 [tokenSource] 的重载共用同一个通道；首次建立的参数必须一致。
+     */
+    public fun realtime(
+        endpoint: RealtimeEndpoint,
+        timing: RealtimeTiming = RealtimeTiming(),
+    ): RealtimeChannel
+
     /** 取得 [service] 的 Retrofit 实现。 */
     public fun <T : Any> api(service: KClass<T>): T
 
