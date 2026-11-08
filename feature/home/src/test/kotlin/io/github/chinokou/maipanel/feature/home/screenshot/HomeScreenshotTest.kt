@@ -686,7 +686,7 @@ class HomeScreenshotTest {
 
         private fun sampleCallbacks(): HomeCallbacks =
             HomeCallbacks(
-                onOpenSettings = {},
+                onOpenMenu = {},
                 onOpenSearch = {},
                 onOpenNotifications = {},
                 onOpenModule = {},

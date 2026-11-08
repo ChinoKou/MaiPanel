@@ -86,6 +86,14 @@ public class TopLevelNavigation
 
         override fun isTopLevel(key: Destination): Boolean = topLevels.contains(key)
 
+        /**
+         * [key] 是否是其顶层返回记录的根页面（记录里只有它自己）。
+         *
+         * 外壳用它在顶层根页面与普通二级页面之间选择展示包装：根页面为导航保留空间，二级页面占满区域
+         * （docs/ARCHITECTURE.md §10.2）。
+         */
+        public fun isTopLevelRoot(key: Destination): Boolean = topLevels.contains(key) && backStacks[key]?.size == 1
+
         /** 自动诊断保存当前导航位置；不改变任何目的地。 */
         public fun snapshot(): TopLevelNavigationSnapshot =
             TopLevelNavigationSnapshot(

@@ -46,9 +46,4 @@ class ConnectionEntryTest {
 
         assertTrue(entry.metadata.isNotEmpty(), "实例切换是底部面板浮层，条目应带浮层 metadata")
     }
-
-    @Test
-    fun tokenManagementIsRegistered() {
-        provider(ConnectionDestination.TokenManagement)
-    }
 }

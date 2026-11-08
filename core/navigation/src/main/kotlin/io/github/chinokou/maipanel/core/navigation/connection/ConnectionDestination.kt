@@ -6,8 +6,9 @@ import kotlinx.serialization.Serializable
 /**
  * 实例连接与登录的目的地（docs/ARCHITECTURE.md §10.2、§10.3）。
  *
- * 实例连接不提供模块描述：入口是首页实例行打开的切换器与设置页的实例管理。
- * 登录、状态说明页与首次配置向导由 [ConnectionGate] 按会话状态显示，没有独立的 NavKey。
+ * 实例连接不提供模块描述：入口是首页实例行打开的切换器、首页应用菜单与设置页的实例管理。登录、状态
+ * 说明页与首次配置向导由 [ConnectionGate] 按会话状态显示，没有独立的 NavKey；服务器令牌与配置向导
+ * 维护在实例编辑页完成。
  */
 @Serializable
 public sealed interface ConnectionDestination : Destination {
@@ -28,8 +29,4 @@ public sealed interface ConnectionDestination : Destination {
     /** 实例切换的底部面板。 */
     @Serializable
     public data object ProfileSwitcher : ConnectionDestination
-
-    /** 访问令牌管理与凭证展示。 */
-    @Serializable
-    public data object TokenManagement : ConnectionDestination
 }

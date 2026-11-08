@@ -1,8 +1,8 @@
 package io.github.chinokou.maipanel.core.designsystem.theme
 
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
@@ -163,10 +163,10 @@ public fun originalTokens(
             MaiMotionTokens(
                 shortMillis = 100,
                 mediumMillis = 220,
-                longMillis = 400,
+                longMillis = 320,
                 shortEasing = FastOutLinearInEasing,
-                mediumEasing = FastOutSlowInEasing,
-                longEasing = LinearOutSlowInEasing,
+                mediumEasing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f),
+                longEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f),
             ),
         feedback =
             MaiFeedbackTokens(

@@ -87,7 +87,7 @@ class M3MappingTest {
     fun originalMaterialShapesStayRounded() {
         var shapes: androidx.compose.material3.Shapes? = null
         composeRule.setContent {
-            MaiTheme(dynamicColor = false) {
+            MaiTheme(style = MaiThemeStyle.Original, dynamicColor = false) {
                 shapes = MaterialTheme.shapes
             }
         }

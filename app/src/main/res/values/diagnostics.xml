@@ -21,6 +21,9 @@
     <string name="benchmark_scenario_settings_scroll">设置页滚动</string>
     <string name="benchmark_scenario_top_level">首页、聊天与日志切换</string>
     <string name="benchmark_scenario_instances">实例切换面板</string>
+    <string name="benchmark_scenario_menu_toggle">应用菜单开关</string>
+    <string name="benchmark_scenario_instance_edit">实例管理往返</string>
+    <string name="benchmark_scenario_page_back">普通页面返回</string>
     <string name="benchmark_scenario_system_back">真实系统边缘返回</string>
     <string name="benchmark_scenario_cold_start">进程冷启动</string>
     <string name="benchmark_scenario_components">组件负载 · %1$s</string>

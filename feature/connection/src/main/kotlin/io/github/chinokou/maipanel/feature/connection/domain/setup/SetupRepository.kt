@@ -102,9 +102,6 @@ internal class SetupRepository(
     /** 标记首次配置完成；成功后会话重新握手。 */
     suspend fun completeSetup(): ApiResult<Unit> = sessionController.completeSetup()
 
-    /** 设置自定义访问令牌；成功后会话重新握手。 */
-    suspend fun changeToken(token: Secret): ApiResult<Unit> = sessionController.changeToken(token)
-
     private fun activeSession(): BackendSession =
         sessionController.activeSession.value
             ?: throw IllegalStateException("首次配置向导要求存在活动会话：${sessionController.state.value}")

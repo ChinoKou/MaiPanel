@@ -6,8 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -54,12 +53,13 @@ public fun homeModuleCapacity(columns: Int): Int = columns * 2 - 1
  * （docs/ARCHITECTURE.md §10.2、§11.2）。
  *
  * 页面只有一个 `LazyVerticalGrid`，不存在同方向嵌套的惰性容器；顶部行不参与滚动，其余四项都占整行。
- * 顶部行与网格承担状态栏与导航栏的内边距；外壳在提示条出现时消耗状态栏内边距，页面据此不重复留白。
+ * 模板处理继承外层消费状态后剩余的 `safeDrawing`，顶部、左右与底部各留一次；顶部行与网格因此都不再
+ * 单独为系统栏加留白，滚动区只另外加页面设计间距。
  *
  * @param columns 网格列数，取自 [homeGridColumns]。
  * @param modifier 修饰符。
  * @param gridState 网格的滚动状态。
- * @param topBar 顶部行（设置、搜索与通知），在网格之外。
+ * @param topBar 顶部行（菜单、搜索与通知），在网格之外。
  * @param instanceRow 实例卡，占整行。
  * @param drawerCard 固定抽屉卡，占整行。
  * @param cards 可动小组件，用 [homeCards] 发出。
@@ -90,8 +90,7 @@ public fun MaiHomeTemplate(
                     Modifier
                         .widthIn(max = MaxContentWidth)
                         .fillMaxSize()
-                        .windowInsetsPadding(WindowInsets.statusBars)
-                        .windowInsetsPadding(WindowInsets.navigationBars),
+                        .windowInsetsPadding(WindowInsets.safeDrawing),
             ) {
                 topBar()
                 LazyVerticalGrid(

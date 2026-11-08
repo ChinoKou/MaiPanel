@@ -1,29 +1,34 @@
 package io.github.chinokou.maipanel.feature.connection.domain
 
 import io.github.chinokou.maipanel.core.common.logging.Logger
+import io.github.chinokou.maipanel.core.common.result.ApiResult
 import io.github.chinokou.maipanel.core.data.draft.DraftStore
 import io.github.chinokou.maipanel.core.data.profile.BackendProfile
 import io.github.chinokou.maipanel.core.data.profile.ProfileId
 import io.github.chinokou.maipanel.core.data.profile.ProfileStore
 import io.github.chinokou.maipanel.core.network.endpoint.ServerEndpoint
 import io.github.chinokou.maipanel.core.network.endpoint.TrustPolicy
-import io.github.chinokou.maipanel.core.security.CredentialRef
+import io.github.chinokou.maipanel.core.security.Secret
+import io.github.chinokou.maipanel.core.security.TokenVault
+import io.github.chinokou.maipanel.core.session.ProfileSaveOutcome
 import io.github.chinokou.maipanel.core.session.SessionController
+import io.github.chinokou.maipanel.core.session.SessionState
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import java.io.IOException
-import java.util.UUID
 
 /**
  * 实例档案的领域入口（docs/ARCHITECTURE.md §6.1、§8）。
  *
- * 只读取与写入档案，不持有会话：切换与删除经 [SessionController] 完成。本机数据写入的 `IOException`
- * 原样向上传递，由 ViewModel 显示为"本机数据写入失败"并保留页面上的输入。删除实例时在会话与档案
- * 删除之后清理该实例的编辑器草稿，清理失败只记日志（与凭证条目的删除一致）。
+ * 读取档案；保存经 [SessionController.saveProfile]，本机档案、连接凭证与当前项在会话互斥量中一起写入；
+ * 切换与删除经 [SessionController] 完成。删除实例时在会话与档案删除之后清理该实例的编辑器草稿，清理
+ * 失败只记日志（与凭证条目的删除一致）。
  */
 internal class ProfileRepository(
     private val profileStore: ProfileStore,
     private val sessionController: SessionController,
+    private val tokenVault: TokenVault,
     private val draftStore: DraftStore,
     private val logger: Logger,
 ) {
@@ -33,17 +38,33 @@ internal class ProfileRepository(
     /** 当前实例 id；没有当前实例时为 null。 */
     val currentProfileId: Flow<ProfileId?> = profileStore.currentProfileId
 
+    /** 会话状态；编辑页据此决定维护动作是否可用。 */
+    val sessionState: StateFlow<SessionState> = sessionController.state
+
     /** 当前实例档案。 */
     suspend fun currentProfile(): BackendProfile? = profileStore.currentProfile()
 
     /** 按 id 取得档案。 */
     suspend fun profile(id: ProfileId): BackendProfile? = profileStore.profiles.first().firstOrNull { profile -> profile.id == id }
 
+    /** 该实例是否已有本地保存的访问令牌；令牌原文不回填。 */
+    suspend fun hasStoredCredential(id: ProfileId): Boolean {
+        val profile: BackendProfile = profile(id) ?: return false
+        return tokenVault.read(profile.credential) != null
+    }
+
+    /**
+     * 重试把内存中已生效的凭证写入本机存储。
+     *
+     * 只写本机，不发送服务器令牌变更请求（docs/ARCHITECTURE.md §6.3 第 5 条）。
+     */
+    suspend fun retryCredentialSave(id: ProfileId): ApiResult<Unit> = sessionController.saveCachedCredential(id)
+
     /**
      * 保存实例档案。
      *
-     * [profileId] 为 null 时新建：生成新的 `ProfileId` 与 `CredentialRef`；否则更新已有档案并保留凭证引用。
-     * 新建或编辑当前实例时经 [SessionController.selectProfile] 写入当前项并重新握手。
+     * [profileId] 为 null 时新建：[connectionToken] 非空时一并写入本地连接凭证，新建的实例成为当前实例
+     * 并连接。写入失败分步表达，见 [ProfileSaveOutcome]。
      */
     suspend fun save(
         profileId: ProfileId?,
@@ -51,27 +72,16 @@ internal class ProfileRepository(
         endpoint: ServerEndpoint,
         trustPolicy: TrustPolicy,
         cleartextAcknowledged: Boolean,
-    ): BackendProfile {
-        val existing: BackendProfile? = profileId?.let { id -> profile(id) }
-        require(profileId == null || existing != null) { "编辑的实例不存在：${profileId?.value}" }
-        val id: ProfileId = existing?.id ?: ProfileId(UUID.randomUUID().toString())
-        val credential: CredentialRef = existing?.credential ?: CredentialRef("credential-" + id.value)
-        val profile: BackendProfile =
-            BackendProfile(
-                id = id,
-                displayName = displayName,
-                endpoint = endpoint,
-                trustPolicy = trustPolicy,
-                cleartextAcknowledged = cleartextAcknowledged,
-                credential = credential,
-            )
-        profileStore.upsert(profile)
-        val currentId: ProfileId? = profileStore.currentProfileId.first()
-        if (existing == null || currentId == id) {
-            sessionController.selectProfile(id)
-        }
-        return profile
-    }
+        connectionToken: Secret?,
+    ): ProfileSaveOutcome =
+        sessionController.saveProfile(
+            profileId = profileId,
+            displayName = displayName,
+            endpoint = endpoint,
+            trustPolicy = trustPolicy,
+            cleartextAcknowledged = cleartextAcknowledged,
+            connectionToken = connectionToken,
+        )
 
     /** 删除实例档案；删除当前实例时由 [SessionController] 关闭会话并发布 `NoProfile`，随后清理草稿。 */
     suspend fun delete(id: ProfileId) {

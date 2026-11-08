@@ -82,6 +82,34 @@ public fun MaiDialog(
 }
 
 /**
+ * 自定义内容的对话框：载体与 [MaiDialog] 相同，正文与按钮由调用方给出。
+ *
+ * 用于需要在正文里放可滚动文字、附加说明或自定义操作的确认场景。
+ *
+ * @param title 标题。
+ * @param onDismiss 关闭回调；外部点击、返回键与关闭按钮都走它。
+ * @param modifier 修饰符。
+ * @param body 正文内容。
+ * @param buttons 按钮行内容，右对齐。
+ */
+@Composable
+public fun MaiDialogContent(
+    title: String,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    body: @Composable () -> Unit,
+    buttons: @Composable () -> Unit,
+) {
+    MaiDialogCard(
+        title = title,
+        onDismiss = onDismiss,
+        modifier = modifier,
+        body = body,
+        buttons = buttons,
+    )
+}
+
+/**
  * 确认面板：风险等级、变更摘要与文案资源。
  *
  * 破坏性等级要求输入确认文字后才能确认；输入框与确认按钮的语义标记由组件提供。

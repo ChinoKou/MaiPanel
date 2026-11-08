@@ -6,8 +6,15 @@
     <string name="connection_action_edit_profile">Edit instance</string>
     <string name="connection_action_view_certificate">View certificate</string>
     <string name="connection_action_open_profile_list">Open instance list</string>
-    <string name="connection_action_manage_token">Access token management</string>
+    <string name="connection_action_manage_profiles">Manage instances</string>
     <string name="connection_action_save">Save</string>
+    <string name="connection_action_save_and_connect">Save and connect</string>
+    <string name="connection_action_retry_save">Retry saving</string>
+    <string name="connection_action_dismiss">Dismiss</string>
+    <string name="connection_action_update_server_token">Update server token</string>
+    <string name="connection_action_regenerate_server_token">Regenerate server token</string>
+    <string name="connection_action_rerun_setup">Run setup wizard again</string>
+    <string name="connection_action_continue_setup">Continue setup wizard</string>
     <string name="connection_action_delete">Delete</string>
     <string name="connection_action_edit">Edit</string>
 
@@ -60,12 +67,25 @@
 
     <string name="connection_editor_title_new">Add instance</string>
     <string name="connection_editor_title_edit">Edit instance</string>
+    <string name="connection_editor_section_connection">Connection</string>
+    <string name="connection_editor_section_maintenance">Server maintenance</string>
+    <string name="connection_editor_section_delete">Delete instance</string>
     <string name="connection_editor_address">Instance address</string>
     <string name="connection_editor_address_helper">For example http://192.168.1.2:8001; http:// can be omitted</string>
     <string name="connection_editor_display_name">Display name</string>
     <string name="connection_editor_display_name_helper">Defaults to the host name, at most 40 characters</string>
+    <string name="connection_editor_token">Access token</string>
+    <string name="connection_editor_token_saved">The access token this instance uses to connect. A token is saved already; leave it empty to keep the current one, or enter a new value to replace it.</string>
+    <string name="connection_editor_token_required">The access token this instance uses to connect. No token is saved yet, so the instance cannot connect without one.</string>
     <string name="connection_editor_test">Test connection</string>
     <string name="connection_editor_delete">Delete instance</string>
+    <string name="connection_editor_delete_hint">Removes the locally saved connection record and access token. Data on the server is not affected.</string>
+    <string name="connection_editor_credential_not_saved">The connection details are saved, but the access token was not written to local storage.</string>
+    <string name="connection_editor_maintenance_blocked_unsaved">The connection details have unsaved changes. Save them before running server operations.</string>
+    <string name="connection_editor_maintenance_blocked_connecting">Connecting. Server operations become available when the connection finishes.</string>
+    <string name="connection_editor_maintenance_blocked_needs_login">Complete authentication before running server operations.</string>
+    <string name="connection_editor_maintenance_blocked_setup">Continue and finish the setup wizard.</string>
+    <string name="connection_editor_maintenance_blocked_unreachable">This instance cannot be reached right now. Restore the connection before running server operations.</string>
     <string name="connection_editor_cleartext_title">Confirm the cleartext connection</string>
     <string name="connection_editor_cleartext_body">Cleartext HTTP traffic is not encrypted and may be visible to others on the same network. Use it only on trusted networks.</string>
     <string name="connection_editor_cleartext_confirm">Use cleartext</string>
@@ -95,31 +115,31 @@
 
     <string name="connection_switcher_title">Switch instance</string>
 
-    <string name="connection_token_title">Access token management</string>
-    <string name="connection_token_change_title">Change access token</string>
-    <string name="connection_token_change_body">The old token stops working immediately and other devices must log in again. The new token must satisfy both the server and Cookie rules.</string>
-    <string name="connection_token_new_label">New access token</string>
-    <string name="connection_token_change_action">Change</string>
-    <string name="connection_token_change_success">Access token changed. Other devices must log in again.</string>
-    <string name="connection_token_regenerate_title">Regenerate access token</string>
-    <string name="connection_token_regenerate_body">The old token stops working immediately and other devices are signed out. The new token is shown only once.</string>
-    <string name="connection_token_regenerate_action">Regenerate</string>
-    <string name="connection_token_regenerate_success">Access token regenerated</string>
-    <string name="connection_token_reset_title">Reset first setup</string>
-    <string name="connection_token_reset_body">Resetting returns to the first setup wizard.</string>
-    <string name="connection_token_reset_keep">Keep the current access token</string>
-    <string name="connection_token_reset_with_token">Also issue a new temporary token</string>
-    <string name="connection_token_reset_with_token_note">A new token invalidates existing credentials and signs other devices out.</string>
-    <string name="connection_token_reset_action">Reset setup</string>
-    <string name="connection_token_reset_success">First setup status reset</string>
+    <string name="connection_maintenance_token_label">New access token</string>
+    <string name="connection_maintenance_token_helper">The old token stops working as soon as the request succeeds, so devices using it must log in again.</string>
+    <string name="connection_maintenance_confirm_target">Target instance \"%1$s\", saved address %2$s.</string>
+    <string name="connection_maintenance_confirm_update_title">Update server token</string>
+    <string name="connection_maintenance_confirm_update_body">The server switches to the new token immediately; the old token stops working and other devices must log in again.</string>
+    <string name="connection_maintenance_confirm_regenerate_title">Regenerate server token</string>
+    <string name="connection_maintenance_confirm_regenerate_body">The server issues a new token, the old one stops working immediately and other devices are signed out; the new token is shown only once.</string>
+    <string name="connection_maintenance_confirm_reset_title">Run setup wizard again</string>
+    <string name="connection_maintenance_confirm_reset_body">The instance returns to the setup-required state and enters the setup wizard again; the current access token is kept.</string>
+    <string name="connection_maintenance_succeeded">The server operation is complete.</string>
+    <string name="connection_maintenance_local_save_failed">The server change is in effect, but the new access token was not written to local storage; you can retry saving.</string>
+    <string name="connection_maintenance_reconnect_failed">The server operation is complete, but reconnecting did not succeed; you can reconnect.</string>
+    <string name="connection_maintenance_failed_title">The server operation failed</string>
+    <string name="connection_maintenance_target_changed">The instance changed, so this operation was not sent.</string>
+    <string name="connection_maintenance_reconnect">Reconnect</string>
+
     <string name="connection_token_error_too_short">At least 10 characters</string>
     <string name="connection_token_error_missing_uppercase">Must contain an uppercase letter</string>
     <string name="connection_token_error_missing_lowercase">Must contain a lowercase letter</string>
     <string name="connection_token_error_missing_special">Must contain a special character</string>
-    <string name="connection_token_error_not_cookie_safe">Cannot contain spaces, semicolons, commas, quotes or backslashes</string>
+    <string name="connection_token_error_not_transportable">Cannot contain control characters such as line breaks</string>
 
     <string name="connection_credential_title">New access token</string>
     <string name="connection_credential_body">Save this token now. It cannot be viewed again after closing.</string>
+    <string name="connection_credential_target">New access token for \"%1$s\"</string>
     <string name="connection_credential_copy">Copy</string>
     <string name="connection_credential_saved">Saved</string>
 

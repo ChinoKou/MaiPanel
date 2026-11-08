@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.chinokou.maipanel.core.data.profile.ProfileId
 import io.github.chinokou.maipanel.core.session.SessionController
+import io.github.chinokou.maipanel.core.session.SessionState
 import io.github.chinokou.maipanel.feature.connection.domain.ProfileRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -18,8 +19,8 @@ import javax.inject.Inject
 /**
  * 实例列表页的 ViewModel（docs/ARCHITECTURE.md §6.1）。
  *
- * 列表按显示名的本地化顺序排列；当前实例带状态标签。删除经 `ProfileRepository` 调用
- * `SessionController.deleteProfile`，本机写入失败时显示提示并保留列表。
+ * 列表按显示名的本地化顺序排列；当前实例带会话状态标签，只有会话 `Ready` 的当前实例显示为已连接。
+ * 点击其他实例切换连接；重复点击已经连接的当前实例不改变任何状态。编辑与删除在实例编辑页完成。
  */
 @HiltViewModel
 internal class ProfileListViewModel
@@ -28,7 +29,6 @@ internal class ProfileListViewModel
         private val profileRepository: ProfileRepository,
         private val sessionController: SessionController,
     ) : ViewModel() {
-        private val pendingDeleteId: MutableStateFlow<String?> = MutableStateFlow(null)
         private val localWriteFailed: MutableStateFlow<Boolean> = MutableStateFlow(false)
 
         /** 页面状态。 */
@@ -37,12 +37,10 @@ internal class ProfileListViewModel
                 profileRepository.profiles,
                 profileRepository.currentProfileId,
                 sessionController.state,
-                pendingDeleteId,
                 localWriteFailed,
-            ) { profiles, currentId, session, deleteId, writeFailed ->
+            ) { profiles, currentId, session, writeFailed ->
                 ProfileListUiState(
                     items = profiles.toProfileItems(currentId = currentId, session = session),
-                    pendingDeleteId = deleteId,
                     localWriteFailed = writeFailed,
                 )
             }.stateIn(
@@ -51,28 +49,15 @@ internal class ProfileListViewModel
                 initialValue = ProfileListUiState(),
             )
 
-        /** 切换当前实例。 */
+        /** 切换当前实例；已经连接成功的当前实例不再重新连接，页面保持不变。 */
         fun selectProfile(id: String) {
-            viewModelScope.launch { sessionController.selectProfile(ProfileId(id)) }
-        }
-
-        /** 请求删除实例，等待用户确认。 */
-        fun requestDelete(id: String) {
-            pendingDeleteId.value = id
-        }
-
-        /** 取消删除。 */
-        fun dismissDelete() {
-            pendingDeleteId.value = null
-        }
-
-        /** 确认删除。 */
-        fun confirmDelete() {
-            val id: String = pendingDeleteId.value ?: return
-            pendingDeleteId.value = null
+            val item: ProfileListItem = state.value.items.firstOrNull { candidate -> candidate.id == id } ?: return
+            if (sessionController.state.value is SessionState.Ready && item.isCurrent) {
+                return
+            }
             viewModelScope.launch {
                 try {
-                    profileRepository.delete(ProfileId(id))
+                    sessionController.selectProfile(ProfileId(id))
                 } catch (_: IOException) {
                     localWriteFailed.value = true
                 }

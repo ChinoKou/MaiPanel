@@ -122,13 +122,14 @@ class MainShellTest {
     }
 
     @Test
-    fun bottomBarStaysHighlightedWhenAChildPageIsOpened() {
+    fun childPageHidesTheMainNavigation() {
         render()
         composeRule.onNodeWithText("前进").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("child-page").assertIsDisplayed()
 
-        composeRule.onNode(hasText("首页") and isSelected()).assertIsDisplayed()
+        // 主导航只在顶层根页面出现：二级页面占满区域，选中状态随导航一起隐藏。
+        composeRule.onNode(hasText("首页") and isSelected()).assertDoesNotExist()
     }
 
     @Test

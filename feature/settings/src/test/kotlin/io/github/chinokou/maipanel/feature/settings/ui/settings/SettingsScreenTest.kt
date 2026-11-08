@@ -14,6 +14,7 @@ import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -24,8 +25,6 @@ import io.github.chinokou.maipanel.core.data.preferences.ThemeMode
 import io.github.chinokou.maipanel.core.data.preferences.ThemeStyle
 import io.github.chinokou.maipanel.core.designsystem.theme.MaiTheme
 import io.github.chinokou.maipanel.core.navigation.Destination
-import io.github.chinokou.maipanel.core.navigation.connection.ConnectionDestination
-import io.github.chinokou.maipanel.core.navigation.settings.About
 import io.github.chinokou.maipanel.core.testing.FakeUnlockGate
 import io.github.chinokou.maipanel.core.ui.risk.LocalUnlockGate
 import io.github.chinokou.maipanel.feature.settings.SettingsTestData
@@ -207,21 +206,32 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun instanceManagementOpensProfileList() {
+    fun instanceManagementIsNotOnSettings() {
         setScreen(gate = FakeUnlockGate(result = true))
 
-        composeRule.onNodeWithTag(SettingsTestTags.INSTANCE_ROW).performClick()
-
-        assertEquals(ConnectionDestination.ProfileList, navigated)
+        assertEquals(
+            0,
+            composeRule.onAllNodesWithTag(SettingsTestTags.INSTANCE_ROW).fetchSemanticsNodes().size,
+            "实例管理由应用菜单进入，设置页不再重复入口",
+        )
     }
 
     @Test
-    fun aboutOpensAboutDestination() {
+    fun aboutIsNotOnSettings() {
         setScreen(gate = FakeUnlockGate(result = true))
 
-        composeRule.onNodeWithTag(SettingsTestTags.ABOUT_ROW).performClick()
+        assertEquals(
+            0,
+            composeRule.onAllNodesWithTag(SettingsTestTags.ABOUT_ROW).fetchSemanticsNodes().size,
+            "关于由应用菜单进入，设置页不再重复入口",
+        )
+    }
 
-        assertEquals(About, navigated)
+    @Test
+    fun developerToolsSectionIsShown() {
+        setScreen(gate = FakeUnlockGate(result = true))
+
+        composeRule.onAllNodesWithText("开发者工具").onFirst().assertIsDisplayed()
     }
 
     @Test

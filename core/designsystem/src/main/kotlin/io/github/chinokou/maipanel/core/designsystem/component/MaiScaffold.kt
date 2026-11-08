@@ -5,14 +5,18 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.union
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -35,7 +39,9 @@ import io.github.chinokou.maipanel.core.designsystem.token.MaiTypography
  * 页面框架：机壳底色、顶部栏、底部操作区与内容区。
  *
  * 页面根是机壳承载面，点阵铺满整页；顶部栏与内容区透明，机壳纹理连续（docs/ARCHITECTURE.md
- * §11.4 第 2 条）。内容区内边距由 [Scaffold] 按系统栏的 `WindowInsets` 给出（§11.3 第 3 条）。
+ * §11.4 第 2 条）。顶栏、内容与底部操作区共享同一份剩余 `safeDrawing`：外层已经通过
+ * `consumeWindowInsets` 声明消费过的边缘不再重复留白，下发的 [PaddingValues] 只由内容区应用一次。
+ * 键盘与系统导航栏重叠的底部空间取两者所需的最大值，不相加。
  *
  * @param modifier 修饰符。
  * @param topBar 顶部栏。
@@ -59,21 +65,31 @@ public fun MaiScaffold(
             bottomBar = bottomBar,
             containerColor = Color.Transparent,
             contentColor = MaiColor.content,
-            contentWindowInsets = WindowInsets.safeDrawing,
+            contentWindowInsets = WindowInsets.safeDrawing.union(WindowInsets.ime),
             content = content,
         )
     }
 }
 
 /**
- * 顶部栏：标题、返回与一至两个操作。
+ * 页面顶栏的前导槽（docs/ARCHITECTURE.md §10.2）。
  *
- * 容器色、标题与图标颜色来自 token；底部画一条主题线宽的分隔线，不提供折叠行为。
+ * 连接流程根页面等没有返回按钮的页面用它把应用菜单入口放进同一个顶栏，页面因此只有一个顶栏：
+ * [MaiTopBar] 在没有 [MaiTopBar.onBack] 时取这里的内容。外层没有提供时顶栏不显示前导图标。
+ */
+public val LocalMaiTopBarLeading: ProvidableCompositionLocal<(@Composable () -> Unit)?> = staticCompositionLocalOf { null }
+
+/**
+ * 顶部栏：标题、返回或前导图标与一至两个操作。
+ *
+ * 容器色、标题与图标颜色来自 token；底部画一条主题线宽的分隔线，不提供折叠行为。[onBack] 非空时
+ * 显示返回按钮，否则显示 [leading]；两者只会出现一个，页面只有一个顶栏。
  *
  * @param title 标题，使用 heading 语义。
  * @param modifier 修饰符。
- * @param onBack 返回回调；为空时不显示返回按钮。
+ * @param onBack 返回回调；为空时改看 [leading]。
  * @param backContentDescription 返回按钮的内容描述。
+ * @param leading 没有返回按钮时放在同一位置的内容，默认取 [LocalMaiTopBarLeading]。
  * @param actions 右侧操作槽，放一至两个操作。
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -83,6 +99,7 @@ public fun MaiTopBar(
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
     backContentDescription: String = stringResource(R.string.mai_action_back),
+    leading: (@Composable () -> Unit)? = LocalMaiTopBarLeading.current,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val dividerWidth: Dp = LocalMaiThemeTokens.current.depth.lineWidth
@@ -110,6 +127,8 @@ public fun MaiTopBar(
                     contentDescription = backContentDescription,
                     onClick = onBack,
                 )
+            } else if (leading != null) {
+                leading()
             }
         },
         actions = actions,

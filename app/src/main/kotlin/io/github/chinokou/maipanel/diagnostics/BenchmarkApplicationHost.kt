@@ -52,6 +52,7 @@ import io.github.chinokou.maipanel.core.navigation.journal.JournalDestination.Jo
 import io.github.chinokou.maipanel.core.navigation.module.ModuleDescriptor
 import io.github.chinokou.maipanel.core.navigation.rememberMaiSceneStrategies
 import io.github.chinokou.maipanel.core.navigation.rememberTopLevelNavigation
+import io.github.chinokou.maipanel.core.navigation.settings.License
 import io.github.chinokou.maipanel.core.navigation.settings.Settings
 import io.github.chinokou.maipanel.core.ui.diagnostics.BenchmarkAction
 import io.github.chinokou.maipanel.core.ui.diagnostics.BenchmarkScene
@@ -198,12 +199,15 @@ internal fun BenchmarkWorkloadHost(
             onOpenCatalog = { navigation.navigate(BenchmarkPage("catalog")) },
             modifier = Modifier.fillMaxSize(),
         ) { contentModifier ->
+            val enterTransition = maiScreenTransition<NavKey>(topLevels = topLevels)
+            val popTransition = maiScreenPopTransition<NavKey>(topLevels = topLevels)
             NavDisplay(
                 entries = entries,
                 onBack = { navigation.goBack() },
                 sceneStrategies = strategies,
-                transitionSpec = maiScreenTransition(topLevels.toSet()),
-                popTransitionSpec = maiScreenPopTransition(topLevels.toSet()),
+                transitionSpec = enterTransition,
+                popTransitionSpec = popTransition,
+                predictivePopTransitionSpec = { popTransition.invoke(this) },
                 modifier = contentModifier,
             )
         }
@@ -267,7 +271,9 @@ internal fun BenchmarkNavigationActions(
                 "chat" to Chat,
                 "journal" to Journal,
                 "settings" to Settings,
+                "license" to License,
                 "instances" to ConnectionDestination.ProfileSwitcher,
+                "instance-edit" to ConnectionDestination.ProfileList,
             )
         }
     destinations.forEach { (target, destination) ->

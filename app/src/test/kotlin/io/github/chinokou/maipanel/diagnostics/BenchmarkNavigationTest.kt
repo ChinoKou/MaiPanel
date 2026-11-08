@@ -78,8 +78,8 @@ class BenchmarkNavigationTest {
                     NavDisplay(
                         entries = keys.map(provider),
                         onBack = { keys.removeLast() },
-                        transitionSpec = maiScreenTransition(topLevels = setOf(Home)),
-                        popTransitionSpec = maiScreenPopTransition(topLevels = setOf(Home)),
+                        transitionSpec = maiScreenTransition(topLevels = listOf(Home)),
+                        popTransitionSpec = maiScreenPopTransition(topLevels = listOf(Home)),
                     )
                 }
             }

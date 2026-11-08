@@ -1,12 +1,23 @@
 package io.github.chinokou.maipanel.shell
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
@@ -20,12 +31,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.ViewModelStoreOwner
@@ -37,25 +55,34 @@ import io.github.chinokou.maipanel.core.common.lock.LockState
 import io.github.chinokou.maipanel.core.common.platform.LockAvailability
 import io.github.chinokou.maipanel.core.common.platform.UnlockGate
 import io.github.chinokou.maipanel.core.contract.compat.CoreSupport
+import io.github.chinokou.maipanel.core.data.preferences.AppPreferences
 import io.github.chinokou.maipanel.core.data.preferences.ThemeMode
 import io.github.chinokou.maipanel.core.data.profile.BackendProfile
+import io.github.chinokou.maipanel.core.designsystem.component.LocalMaiTopBarLeading
+import io.github.chinokou.maipanel.core.designsystem.component.MaiButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiIconButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiText
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTextTone
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
+import io.github.chinokou.maipanel.core.designsystem.theme.MaiStartupTheme
 import io.github.chinokou.maipanel.core.designsystem.theme.MaiTheme
 import io.github.chinokou.maipanel.core.designsystem.theme.MaiThemeStyle
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
+import io.github.chinokou.maipanel.core.designsystem.token.MaiMotion
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
+import io.github.chinokou.maipanel.core.navigation.AppMenuController
 import io.github.chinokou.maipanel.core.navigation.Destination
 import io.github.chinokou.maipanel.core.navigation.EntryInstaller
+import io.github.chinokou.maipanel.core.navigation.LocalAppMenu
+import io.github.chinokou.maipanel.core.navigation.LocalAppMenuTriggerFocus
 import io.github.chinokou.maipanel.core.navigation.LocalMaiNavigator
 import io.github.chinokou.maipanel.core.navigation.SimpleNavigation
 import io.github.chinokou.maipanel.core.navigation.connection.ConnectionDestination
 import io.github.chinokou.maipanel.core.navigation.decoratedEntries
 import io.github.chinokou.maipanel.core.navigation.rememberMaiSceneStrategies
 import io.github.chinokou.maipanel.core.navigation.rememberSimpleNavigation
+import io.github.chinokou.maipanel.core.navigation.settings.About
 import io.github.chinokou.maipanel.core.navigation.settings.Settings
 import io.github.chinokou.maipanel.core.session.SessionState
 import io.github.chinokou.maipanel.core.ui.link.LocalLinkOpener
@@ -65,6 +92,7 @@ import io.github.chinokou.maipanel.core.ui.secure.ProvideSecureWindow
 import io.github.chinokou.maipanel.core.ui.secure.SecureWindow
 import io.github.chinokou.maipanel.diagnostics.LocalBenchmarkRunner
 import io.github.chinokou.maipanel.diagnostics.benchmarkEntry
+import io.github.chinokou.maipanel.feature.connection.ui.maintenance.ConnectionMaintenanceHost
 import androidx.lifecycle.viewmodel.ViewModelStoreOwner as viewModelStoreOwnerOf
 
 /**
@@ -87,7 +115,45 @@ internal fun MaiPanelApp(
     unlockGate: UnlockGate,
     modifier: Modifier = Modifier,
 ) {
-    val preferences by shellViewModel.preferences.collectAsStateWithLifecycle()
+    val preferencesState by shellViewModel.preferencesState.collectAsStateWithLifecycle()
+    when (val read: PreferencesReadState = preferencesState) {
+        PreferencesReadState.Loading -> {
+            // 设置尚未读出：只有中性启动外观，不按默认设置构造看似已初始化的界面。
+            MaiStartupTheme {
+                StartupPage(modifier = modifier.fillMaxSize())
+            }
+        }
+
+        PreferencesReadState.Failed -> {
+            MaiStartupTheme {
+                StartupFailurePage(
+                    onRetry = shellViewModel::retryPreferences,
+                    modifier = modifier.fillMaxSize(),
+                )
+            }
+        }
+
+        is PreferencesReadState.Ready -> {
+            LoadedShell(
+                preferences = read.preferences,
+                shellViewModel = shellViewModel,
+                appViewModel = appViewModel,
+                unlockGate = unlockGate,
+                modifier = modifier,
+            )
+        }
+    }
+}
+
+/** 读到设置之后的外壳：内容主题按读到的风格与明暗创建。 */
+@Composable
+private fun LoadedShell(
+    preferences: AppPreferences,
+    shellViewModel: ShellViewModel,
+    appViewModel: AppViewModel,
+    unlockGate: UnlockGate,
+    modifier: Modifier,
+) {
     val navModules by shellViewModel.navModules.collectAsStateWithLifecycle()
     val lockState by shellViewModel.lockState.collectAsStateWithLifecycle()
     val sessionState by shellViewModel.sessionState.collectAsStateWithLifecycle()
@@ -95,6 +161,9 @@ internal fun MaiPanelApp(
     val profileKey by shellViewModel.profileKey.collectAsStateWithLifecycle()
     val sessionId by shellViewModel.sessionId.collectAsStateWithLifecycle()
     val lockStartupFailed by shellViewModel.lockStartupFailed.collectAsStateWithLifecycle()
+    val maintenanceState by shellViewModel.connectionMaintenance.state.collectAsStateWithLifecycle()
+    // 配置向导完成后回到来源实例的编辑页显示结果：结果跨过 session id 的变化仍保留在维护状态里。
+    val wizardReturnProfileId: String? = maintenanceState.targetProfileId.takeIf { maintenanceState.wizardCompleted }
     val darkTheme: Boolean =
         when (preferences.themeMode) {
             ThemeMode.System -> isSystemInDarkTheme()
@@ -121,47 +190,56 @@ internal fun MaiPanelApp(
             LocalLinkOpener provides rememberLinkOpener(),
         ) {
             LockSecureWindow(lockEnabled = preferences.appLockEnabled) {
-                ShellLayout(
-                    overlay = shellOverlayFor(lockState = lockState),
-                    availability = shellViewModel.lockAvailability,
-                    startupFailed = lockStartupFailed,
-                    onRetryStartup = shellViewModel::retryLockStartup,
-                    onDisableLock = shellViewModel::disableLock,
-                    modifier = modifier,
+                ConnectionMaintenanceHost(
+                    controller = shellViewModel.connectionMaintenance,
+                    targetProfileId = profileKey.ifEmpty { null },
                 ) {
-                    ShellContentHost(
-                        page =
-                            shellContentFor(
-                                sessionState = sessionState,
-                                hasSignedInProfile = signedInProfile != null,
-                            ),
-                        profile = signedInProfile,
-                        mainContent = { profile: BackendProfile ->
-                            val currentSessionId: String? = sessionId
-                            if (currentSessionId != null) {
-                                MainShell(
-                                    profile = profile,
-                                    sessionId = currentSessionId,
+                    ShellLayout(
+                        overlay = shellOverlayFor(lockState = lockState),
+                        availability = shellViewModel.lockAvailability,
+                        startupFailed = lockStartupFailed,
+                        onRetryStartup = shellViewModel::retryLockStartup,
+                        onDisableLock = shellViewModel::disableLock,
+                        modifier = modifier,
+                    ) {
+                        ShellContentHost(
+                            page =
+                                shellContentFor(
+                                    sessionState = sessionState,
+                                    hasSignedInProfile = signedInProfile != null,
+                                ),
+                            profile = signedInProfile,
+                            mainContent = { profile: BackendProfile ->
+                                val currentSessionId: String? = sessionId
+                                if (currentSessionId != null) {
+                                    MainShell(
+                                        profile = profile,
+                                        sessionId = currentSessionId,
+                                        installers = shellViewModel.entryInstallers,
+                                        modules = shellViewModel.modules,
+                                        navModules = navModules,
+                                        unverified =
+                                            (sessionState as? SessionState.Ready)?.compatibility == CoreSupport.Unverified,
+                                        appViewModel = appViewModel,
+                                        dispatchers = shellViewModel.dispatchers,
+                                        themeStyle = themeStyle,
+                                        lockState = lockState,
+                                        wizardReturnProfileId = wizardReturnProfileId,
+                                        onWizardReturnHandled = shellViewModel.connectionMaintenance::consumeWizardReturn,
+                                    )
+                                }
+                            },
+                            connectionContent = {
+                                ConnectionContent(
+                                    profileKey = profileKey,
+                                    sessionId = sessionId,
                                     installers = shellViewModel.entryInstallers,
-                                    modules = shellViewModel.modules,
-                                    navModules = navModules,
-                                    unverified =
-                                        (sessionState as? SessionState.Ready)?.compatibility == CoreSupport.Unverified,
                                     appViewModel = appViewModel,
-                                    dispatchers = shellViewModel.dispatchers,
-                                    themeStyle = themeStyle,
+                                    lockState = lockState,
                                 )
-                            }
-                        },
-                        connectionContent = {
-                            ConnectionContent(
-                                profileKey = profileKey,
-                                sessionId = sessionId,
-                                installers = shellViewModel.entryInstallers,
-                                appViewModel = appViewModel,
-                            )
-                        },
-                    )
+                            },
+                        )
+                    }
                 }
             }
         }
@@ -282,27 +360,64 @@ internal fun ShellContentHost(
     connectionContent: @Composable () -> Unit,
 ) {
     val holder = rememberSaveableStateHolder()
-    when (page) {
-        ShellContent.MainShell -> {
-            val currentProfile: BackendProfile = profile ?: error("MainShell 需要已登录的实例档案")
-            holder.SaveableStateProvider(currentProfile.id.value) {
-                key(currentProfile.id) { mainContent(currentProfile) }
+    // 呈现种类改变时整页移动 16dp 并从 0.98 放大；数据刷新与轮询只更新内容，不触发整页运动。
+    val contentTransform: ContentTransform = shellContentTransform()
+    AnimatedContent(
+        targetState = page,
+        transitionSpec = { contentTransform },
+        label = "shellContent",
+    ) { target: ShellContent ->
+        when (target) {
+            ShellContent.MainShell -> {
+                val currentProfile: BackendProfile? = profile
+                if (currentProfile == null) {
+                    // 会话关闭后出场内容不再访问档案，只保留底色直到转场结束。
+                    Box(modifier = Modifier.fillMaxSize().background(MaiColor.background))
+                } else {
+                    holder.SaveableStateProvider(currentProfile.id.value) {
+                        key(currentProfile.id) { mainContent(currentProfile) }
+                    }
+                }
             }
-        }
 
-        ShellContent.ConnectionGate -> {
-            connectionContent()
+            ShellContent.ConnectionGate -> {
+                connectionContent()
+            }
         }
     }
 }
 
-/** 非 `Ready` 状态的导航：以 `ConnectionGate` 为起始 key 的单条 back stack。 */
+/** 连接与主界面之间的转场：移动 16dp、缩放 0.98 到 1，辅以透明度。 */
+@Composable
+private fun shellContentTransform(): ContentTransform {
+    val slideSpec = tween<IntOffset>(durationMillis = MaiMotion.medium, easing = MaiMotion.mediumEasing)
+    val fadeSpec = tween<Float>(durationMillis = MaiMotion.medium, easing = MaiMotion.mediumEasing)
+    val shiftPx: Int = with(LocalDensity.current) { MaiShellMotion.SHIFT_DP.dp.roundToPx() }
+    return fadeIn(animationSpec = fadeSpec) +
+        scaleIn(animationSpec = fadeSpec, initialScale = MaiShellMotion.START_SCALE) +
+        slideInVertically(animationSpec = slideSpec) { shiftPx } togetherWith
+        fadeOut(animationSpec = fadeSpec) + scaleOut(animationSpec = fadeSpec, targetScale = MaiShellMotion.START_SCALE)
+}
+
+/**
+ * 非 `Ready` 状态的导航：以 `ConnectionGate` 为起始 key 的单条 back stack。
+ *
+ * 连接流程的根页面同样提供左侧应用菜单：被删除或暂时连不上的实例需要在这里进入实例管理补充连接信息。
+ * 普通二级页面只提供返回，导航部件只在根页面出现。
+ *
+ * @param profileKey 实例档案 id。
+ * @param sessionId 当前会话 id。
+ * @param installers 各 feature 的条目注册。
+ * @param appViewModel Activity 级的会话存储持有者。
+ * @param lockState 应用锁状态；锁定时关闭应用菜单。
+ */
 @Composable
 private fun ConnectionContent(
     profileKey: String,
     sessionId: String?,
     installers: Set<EntryInstaller>,
     appViewModel: AppViewModel,
+    lockState: LockState,
 ) {
     val navigation: SimpleNavigation =
         rememberSimpleNavigation(profileKey = profileKey, start = ConnectionDestination.ConnectionGate)
@@ -313,7 +428,21 @@ private fun ConnectionContent(
                     installers.forEach { installer -> installer.install(this) }
                 }
             val decorated: (NavKey) -> androidx.navigation3.runtime.NavEntry<NavKey> = { key ->
-                benchmarkEntry(key, production(key)) { navigation.currentEntry }
+                val productionEntry: androidx.navigation3.runtime.NavEntry<NavKey> = production(key)
+                val sceneEntry: androidx.navigation3.runtime.NavEntry<NavKey> =
+                    benchmarkEntry(key, productionEntry) { navigation.currentEntry }
+                val destination: Destination? = key as? Destination
+                val metadata: Map<String, Any> =
+                    if (destination == null) {
+                        sceneEntry.metadata
+                    } else {
+                        sceneEntry.metadata + (SCENE_DESTINATION_KEY to destination)
+                    }
+                androidx.navigation3.runtime.NavEntry(
+                    key = key,
+                    contentKey = sceneEntry.contentKey,
+                    metadata = metadata,
+                ) { sceneEntry.Content() }
             }
             decorated
         }
@@ -327,23 +456,44 @@ private fun ConnectionContent(
             viewModelScopeKey = scopeKey,
         )
     val sceneStrategies = rememberMaiSceneStrategies()
-    val topLevels: Set<Destination> = setOf(ConnectionDestination.ConnectionGate)
+    val topLevels: List<Destination> = listOf(ConnectionDestination.ConnectionGate)
     CompositionLocalProvider(LocalMaiNavigator provides navigation) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            NavDisplay(
-                entries = entries,
-                onBack = { navigation.goBack() },
-                sceneStrategies = sceneStrategies,
-                transitionSpec = maiScreenTransition(topLevels = topLevels),
-                popTransitionSpec = maiScreenPopTransition(topLevels = topLevels),
-                modifier = Modifier.fillMaxSize(),
-            )
-            if (navigation.currentEntry == ConnectionDestination.ConnectionGate) {
-                MaiIconButton(
-                    icon = MaiIcons.Navigation.settings,
-                    contentDescription = stringResource(R.string.benchmark_open_settings),
-                    onClick = { navigation.navigate(Settings) },
-                    modifier = Modifier.align(Alignment.TopEnd).padding(MaiSpacing.page),
+        val appMenu: AppMenuController? = LocalAppMenu.current
+        AppMenuHost(
+            selectedItem = appMenuItemFor(navigation.currentEntry),
+            menuEnabled = lockState == LockState.Unlocked,
+            onOpenSettings = { navigation.navigate(Settings) },
+            onOpenProfiles = { navigation.navigate(ConnectionDestination.ProfileList) },
+            onOpenAbout = { navigation.navigate(About) },
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            // 连接流程的根页面在顶栏放应用菜单入口；普通二级页面只提供返回。
+            val rootPage: Boolean = navigation.currentEntry == ConnectionDestination.ConnectionGate
+            val triggerFocus: FocusRequester? = LocalAppMenuTriggerFocus.current
+            val menuButton: (@Composable () -> Unit)? =
+                if (appMenu != null && rootPage) {
+                    {
+                        MaiIconButton(
+                            icon = MaiIcons.Navigation.menu,
+                            contentDescription = stringResource(R.string.shell_open_app_menu),
+                            onClick = { appMenu.open() },
+                            modifier = triggerFocus?.let { focus -> Modifier.focusRequester(focus) } ?: Modifier,
+                        )
+                    }
+                } else {
+                    null
+                }
+            CompositionLocalProvider(LocalMaiTopBarLeading provides menuButton) {
+                val enterTransition = maiScreenTransition<NavKey>(topLevels = topLevels)
+                val popTransition = maiScreenPopTransition<NavKey>(topLevels = topLevels)
+                NavDisplay(
+                    entries = entries,
+                    onBack = { navigation.goBack() },
+                    sceneStrategies = sceneStrategies,
+                    transitionSpec = enterTransition,
+                    popTransitionSpec = popTransition,
+                    predictivePopTransitionSpec = { popTransition.invoke(this) },
+                    modifier = Modifier.fillMaxSize(),
                 )
             }
         }
@@ -376,3 +526,51 @@ private fun StartupPage(modifier: Modifier = Modifier) {
         }
     }
 }
+
+/**
+ * 读取设置失败时的启动错误页：说明原因并提供重试，应用锁门禁同时生效。
+ *
+ * 读取失败不显示主界面：没有读到的设置就无法确定主题、语言与应用锁，直接进入内容会让用户在一个
+ * 看似已完成初始化的界面上看到错误的外观。
+ */
+@Composable
+private fun StartupFailurePage(
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier,
+        color = MaiColor.background,
+        contentColor = MaiColor.content,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(MaiSpacing.page),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            MaiText(
+                text = stringResource(R.string.shell_startup_failed_title),
+                role = MaiTextRole.Title,
+            )
+            Spacer(modifier = Modifier.height(MaiSpacing.page))
+            MaiText(
+                text = stringResource(R.string.shell_startup_failed_message),
+                role = MaiTextRole.Body,
+                tone = MaiTextTone.Secondary,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .semantics { liveRegion = LiveRegionMode.Polite },
+            )
+            Spacer(modifier = Modifier.height(MaiSpacing.page))
+            MaiButton(
+                text = stringResource(R.string.shell_startup_retry),
+                onClick = onRetry,
+                modifier = Modifier.testTag(STARTUP_RETRY_TAG),
+            )
+        }
+    }
+}
+
+/** 启动失败页重试按钮的稳定标记。 */
+internal const val STARTUP_RETRY_TAG: String = "shell-startup-retry"

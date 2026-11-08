@@ -112,7 +112,7 @@ class TokensTest {
     fun spacingDepthAndElevationMatchTheTable() {
         lateinit var tokens: MaiThemeTokens
         composeRule.setContent {
-            MaiTheme(dynamicColor = false) {
+            MaiTheme(style = MaiThemeStyle.Original, dynamicColor = false) {
                 tokens = LocalMaiThemeTokens.current
             }
         }
@@ -146,7 +146,7 @@ class TokensTest {
     fun typographyFollowsMaterialRoles() {
         lateinit var tokens: MaiThemeTokens
         composeRule.setContent {
-            MaiTheme(dynamicColor = false) {
+            MaiTheme(style = MaiThemeStyle.Original, dynamicColor = false) {
                 tokens = LocalMaiThemeTokens.current
             }
         }
@@ -169,7 +169,7 @@ class TokensTest {
     fun feedbackUsesRipple() {
         lateinit var tokens: MaiThemeTokens
         composeRule.setContent {
-            MaiTheme(dynamicColor = false) {
+            MaiTheme(style = MaiThemeStyle.Original, dynamicColor = false) {
                 tokens = LocalMaiThemeTokens.current
             }
         }
@@ -188,7 +188,7 @@ class TokensTest {
         var card: androidx.compose.ui.unit.Dp? = null
         lateinit var tokens: MaiThemeTokens
         composeRule.setContent {
-            MaiTheme(dynamicColor = false) {
+            MaiTheme(style = MaiThemeStyle.Original, dynamicColor = false) {
                 tokens = LocalMaiThemeTokens.current
                 background = MaiColor.background
                 surfaceVariant = MaiColor.surfaceVariant
@@ -238,7 +238,7 @@ class TokensTest {
         var first: MaiThemeTokens? = null
         var second: MaiThemeTokens? = null
         composeRule.setContent {
-            MaiTheme(dynamicColor = false) {
+            MaiTheme(style = MaiThemeStyle.Original, dynamicColor = false) {
                 first = LocalMaiThemeTokens.current
                 second = LocalMaiThemeTokens.current
             }

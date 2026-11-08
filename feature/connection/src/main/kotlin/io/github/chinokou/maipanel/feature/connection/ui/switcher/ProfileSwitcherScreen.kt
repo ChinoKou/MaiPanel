@@ -21,17 +21,19 @@ import io.github.chinokou.maipanel.feature.connection.R
 import io.github.chinokou.maipanel.feature.connection.ui.ConnectionTestTags
 import io.github.chinokou.maipanel.feature.connection.ui.profiles.ProfileListItem
 import io.github.chinokou.maipanel.feature.connection.ui.profiles.ProfileStatusUi
+import io.github.chinokou.maipanel.feature.connection.ui.profiles.isConnected
+import io.github.chinokou.maipanel.feature.connection.ui.profiles.textResource
 
 /**
  * 实例切换面板（docs/ARCHITECTURE.md §10.2）。
  *
  * 面板由 `MaiOverlays.bottomSheet()` 的浮层条目承载，点击条目切换实例并关闭面板；列表底部提供添加实例与
- * 访问令牌管理的入口。
+ * 管理实例的入口，两个动作都在面板关闭后进入相应页面。
  *
  * @param state 面板状态。
  * @param onSelectProfile 切换实例。
  * @param onAddProfile 添加实例。
- * @param onManageToken 打开访问令牌管理。
+ * @param onManageProfiles 管理实例。
  * @param modifier 修饰符。
  */
 @Composable
@@ -39,7 +41,7 @@ internal fun ProfileSwitcherScreen(
     state: ProfileSwitcherUiState,
     onSelectProfile: (String) -> Unit,
     onAddProfile: () -> Unit,
-    onManageToken: () -> Unit,
+    onManageProfiles: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -60,7 +62,7 @@ internal fun ProfileSwitcherScreen(
                     MaiText(
                         text = stringResource(item.status.textResource()),
                         role = MaiTextRole.Caption,
-                        tone = if (item.isCurrent) MaiTextTone.Content else MaiTextTone.Secondary,
+                        tone = if (item.isConnected) MaiTextTone.Content else MaiTextTone.Secondary,
                     )
                 },
                 modifier = Modifier.testTag(ConnectionTestTags.SWITCHER_ITEM_PREFIX + item.id),
@@ -70,31 +72,16 @@ internal fun ProfileSwitcherScreen(
             text = stringResource(R.string.connection_action_add_profile),
             onClick = onAddProfile,
             style = MaiButtonStyle.Text,
+            modifier = Modifier.testTag(ConnectionTestTags.SWITCHER_ADD),
         )
-        if (state.canManageToken) {
-            MaiButton(
-                text = stringResource(R.string.connection_action_manage_token),
-                onClick = onManageToken,
-                style = MaiButtonStyle.Text,
-                modifier = Modifier.testTag(ConnectionTestTags.SWITCHER_MANAGE_TOKEN),
-            )
-        }
+        MaiButton(
+            text = stringResource(R.string.connection_action_manage_profiles),
+            onClick = onManageProfiles,
+            style = MaiButtonStyle.Text,
+            modifier = Modifier.testTag(ConnectionTestTags.SWITCHER_MANAGE_PROFILES),
+        )
     }
 }
-
-/** 状态标签的文案资源。 */
-internal fun ProfileStatusUi.textResource(): Int =
-    when (this) {
-        ProfileStatusUi.Ready -> R.string.connection_profile_status_ready
-        ProfileStatusUi.NeedsLogin -> R.string.connection_profile_status_needs_login
-        ProfileStatusUi.SetupRequired -> R.string.connection_profile_status_setup_required
-        ProfileStatusUi.Unreachable -> R.string.connection_profile_status_unreachable
-        ProfileStatusUi.NotMaiBot -> R.string.connection_profile_status_not_maibot
-        ProfileStatusUi.Incompatible -> R.string.connection_profile_status_incompatible
-        ProfileStatusUi.Connecting -> R.string.connection_profile_status_connecting
-        ProfileStatusUi.LocalNetworkPermissionRequired -> R.string.connection_profile_status_local_network
-        ProfileStatusUi.NotCurrent -> R.string.connection_profile_status_not_current
-    }
 
 @MaiPreviews
 @Composable
@@ -120,11 +107,10 @@ private fun ProfileSwitcherScreenPreview() {
                                 status = ProfileStatusUi.NeedsLogin,
                             ),
                         ),
-                    canManageToken = true,
                 ),
             onSelectProfile = {},
             onAddProfile = {},
-            onManageToken = {},
+            onManageProfiles = {},
         )
     }
 }

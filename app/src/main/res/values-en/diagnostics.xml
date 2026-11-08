@@ -21,6 +21,9 @@
     <string name="benchmark_scenario_settings_scroll">Settings scroll</string>
     <string name="benchmark_scenario_top_level">Home, chat and journal switching</string>
     <string name="benchmark_scenario_instances">Instance switcher panel</string>
+    <string name="benchmark_scenario_menu_toggle">App menu toggle</string>
+    <string name="benchmark_scenario_instance_edit">Instance management round trip</string>
+    <string name="benchmark_scenario_page_back">Ordinary page back</string>
     <string name="benchmark_scenario_system_back">System edge back</string>
     <string name="benchmark_scenario_cold_start">Cold start</string>
     <string name="benchmark_scenario_components">Component workload · %1$s</string>

@@ -18,9 +18,6 @@ internal fun ProfileListRoute(
         onAddProfile = onAddProfile,
         onEditProfile = onEditProfile,
         onSelectProfile = viewModel::selectProfile,
-        onRequestDelete = viewModel::requestDelete,
-        onConfirmDelete = viewModel::confirmDelete,
-        onDismissDelete = viewModel::dismissDelete,
         onDismissFeedback = viewModel::dismissFeedback,
     )
 }

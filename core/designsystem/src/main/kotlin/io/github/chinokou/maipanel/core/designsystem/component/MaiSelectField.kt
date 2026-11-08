@@ -2,8 +2,8 @@ package io.github.chinokou.maipanel.core.designsystem.component
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -44,6 +44,7 @@ import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
 import io.github.chinokou.maipanel.core.designsystem.material.MaiSurface
 import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceKind
+import io.github.chinokou.maipanel.core.designsystem.material.maiFieldOutline
 import io.github.chinokou.maipanel.core.designsystem.material.maiFocusRing
 import io.github.chinokou.maipanel.core.designsystem.token.LocalMaiThemeTokens
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
@@ -98,7 +99,10 @@ public fun MaiSelectField(
 ) {
     val selectedLabel: String = options.firstOrNull { option -> option.id == selectedId }?.label.orEmpty()
     val description: String? = stateDescription
-    val borderWidth: Dp = LocalMaiThemeTokens.current.depth.lineWidth
+    val tokens = LocalMaiThemeTokens.current
+    val borderWidth: Dp = tokens.depth.lineWidth
+    // 展开菜单：原版沿用 Material 的浮层外观，千禧按 token 画一圈方角描边。
+    val millennium: Boolean = tokens.texture != null
     var expanded: Boolean by remember { mutableStateOf(false) }
     var anchorWidthPx: Int by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
@@ -134,13 +138,8 @@ public fun MaiSelectField(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .then(
-                            if (errorText != null) {
-                                Modifier.border(borderWidth, MaiColor.danger, MaiShape.field)
-                            } else {
-                                Modifier
-                            },
-                        ).onSizeChanged { size -> anchorWidthPx = size.width }
+                        .maiFieldOutline(if (errorText != null) MaiColor.danger else null)
+                        .onSizeChanged { size -> anchorWidthPx = size.width }
                         .minimumInteractiveComponentSize()
                         .heightIn(min = MaiSize.touchTarget)
                         .clip(MaiShape.field)
@@ -194,7 +193,7 @@ public fun MaiSelectField(
                 onDismissRequest = { expanded = false },
                 shape = MaiShape.field,
                 containerColor = MaiColor.surface,
-                border = androidx.compose.foundation.BorderStroke(borderWidth, MaiColor.border),
+                border = if (millennium) BorderStroke(borderWidth, MaiColor.border) else null,
                 modifier =
                     Modifier
                         .width(with(density) { anchorWidthPx.toDp() })

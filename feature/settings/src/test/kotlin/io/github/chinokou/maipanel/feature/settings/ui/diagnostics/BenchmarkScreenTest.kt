@@ -1,11 +1,13 @@
 package io.github.chinokou.maipanel.feature.settings.ui.diagnostics
 
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -231,11 +233,16 @@ class BenchmarkScreenTest {
             MaiTheme(dynamicColor = false) { BenchmarkRoute(onBack = {}, viewModel = viewModel) }
         }
 
-        composeRule.onNodeWithTag(BenchmarkTestTags.ALL_HISTORY).performClick()
+        viewModel.openHistory()
+        composeRule.waitForIdle()
         composeRule.onNodeWithTag(BenchmarkTestTags.historyRow(report.id)).performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000L) {
+            composeRule.onAllNodesWithTag(BenchmarkTestTags.REPORT_STATUS).fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNodeWithTag(BenchmarkTestTags.REPORT_STATUS).assertExists()
 
         composeRule.onNodeWithContentDescription("返回").performClick()
+        composeRule.waitForIdle()
 
         composeRule.onNodeWithTag(BenchmarkTestTags.START).assertExists()
         composeRule.onNodeWithTag(BenchmarkTestTags.REPORT_STATUS).assertDoesNotExist()

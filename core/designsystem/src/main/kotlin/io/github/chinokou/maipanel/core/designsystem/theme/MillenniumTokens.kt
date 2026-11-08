@@ -112,7 +112,7 @@ internal fun millenniumStaticTokens(
                 longMillis = 280,
                 shortEasing = CubicBezierEasing(0f, 0f, 0.2f, 1f),
                 mediumEasing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f),
-                longEasing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f),
+                longEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f),
             ),
         feedback =
             MaiFeedbackTokens(

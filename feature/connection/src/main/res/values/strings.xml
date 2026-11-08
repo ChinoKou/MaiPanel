@@ -6,8 +6,15 @@
     <string name="connection_action_edit_profile">编辑实例</string>
     <string name="connection_action_view_certificate">查看证书</string>
     <string name="connection_action_open_profile_list">打开实例列表</string>
-    <string name="connection_action_manage_token">访问令牌管理</string>
+    <string name="connection_action_manage_profiles">管理实例</string>
     <string name="connection_action_save">保存</string>
+    <string name="connection_action_save_and_connect">保存并连接</string>
+    <string name="connection_action_retry_save">重试保存</string>
+    <string name="connection_action_dismiss">关闭提示</string>
+    <string name="connection_action_update_server_token">更新服务器令牌</string>
+    <string name="connection_action_regenerate_server_token">重置服务器令牌</string>
+    <string name="connection_action_rerun_setup">重新运行配置向导</string>
+    <string name="connection_action_continue_setup">继续配置向导</string>
     <string name="connection_action_delete">删除</string>
     <string name="connection_action_edit">编辑</string>
 
@@ -60,12 +67,25 @@
 
     <string name="connection_editor_title_new">添加实例</string>
     <string name="connection_editor_title_edit">编辑实例</string>
+    <string name="connection_editor_section_connection">连接信息</string>
+    <string name="connection_editor_section_maintenance">服务器维护</string>
+    <string name="connection_editor_section_delete">删除实例</string>
     <string name="connection_editor_address">实例地址</string>
     <string name="connection_editor_address_helper">例如 http://192.168.1.2:8001，可以省略 http://</string>
     <string name="connection_editor_display_name">显示名称</string>
     <string name="connection_editor_display_name_helper">留空时使用主机名，最多 40 个字符</string>
+    <string name="connection_editor_token">访问令牌</string>
+    <string name="connection_editor_token_saved">此实例连接时使用的访问令牌。已保存一个令牌，留空保持当前值，输入新值替换它。</string>
+    <string name="connection_editor_token_required">此实例连接时使用的访问令牌。还没有保存令牌，填写后才能连接。</string>
     <string name="connection_editor_test">测试连接</string>
     <string name="connection_editor_delete">删除实例</string>
+    <string name="connection_editor_delete_hint">删除本机保存的连接记录与访问令牌，服务器上的数据不受影响。</string>
+    <string name="connection_editor_credential_not_saved">连接信息已保存，访问令牌没有写入本机存储。</string>
+    <string name="connection_editor_maintenance_blocked_unsaved">连接信息有未保存的修改，保存后才能执行服务器操作。</string>
+    <string name="connection_editor_maintenance_blocked_connecting">正在连接，连接结束后可以执行服务器操作。</string>
+    <string name="connection_editor_maintenance_blocked_needs_login">完成认证后才能执行服务器操作。</string>
+    <string name="connection_editor_maintenance_blocked_setup">请继续完成配置向导。</string>
+    <string name="connection_editor_maintenance_blocked_unreachable">当前无法连接该实例，恢复连接后才能执行服务器操作。</string>
     <string name="connection_editor_cleartext_title">确认使用明文连接</string>
     <string name="connection_editor_cleartext_body">明文 HTTP 的连接内容不加密，同一网络中的其他人可能看到。仅在可信网络中使用。</string>
     <string name="connection_editor_cleartext_confirm">继续使用明文</string>
@@ -95,31 +115,31 @@
 
     <string name="connection_switcher_title">切换实例</string>
 
-    <string name="connection_token_title">访问令牌管理</string>
-    <string name="connection_token_change_title">修改访问令牌</string>
-    <string name="connection_token_change_body">修改后旧令牌立即失效，其他设备需要重新登录。新令牌需要同时满足服务端与 Cookie 的规则。</string>
-    <string name="connection_token_new_label">新访问令牌</string>
-    <string name="connection_token_change_action">修改</string>
-    <string name="connection_token_change_success">访问令牌已修改，其他设备需要重新登录。</string>
-    <string name="connection_token_regenerate_title">重新生成访问令牌</string>
-    <string name="connection_token_regenerate_body">重新生成后旧令牌立即失效，其他设备立即下线。新令牌只显示一次。</string>
-    <string name="connection_token_regenerate_action">重新生成</string>
-    <string name="connection_token_regenerate_success">访问令牌已重新生成</string>
-    <string name="connection_token_reset_title">重置首次配置</string>
-    <string name="connection_token_reset_body">重置后重新进入首次配置向导。</string>
-    <string name="connection_token_reset_keep">保留当前访问令牌</string>
-    <string name="connection_token_reset_with_token">同时换新临时令牌</string>
-    <string name="connection_token_reset_with_token_note">换新令牌后现有凭证立即失效，其他设备下线。</string>
-    <string name="connection_token_reset_action">重置配置</string>
-    <string name="connection_token_reset_success">首次配置状态已重置</string>
+    <string name="connection_maintenance_token_label">新的访问令牌</string>
+    <string name="connection_maintenance_token_helper">提交后旧令牌立即失效，使用旧令牌的设备需要重新登录。</string>
+    <string name="connection_maintenance_confirm_target">目标实例「%1$s」，已保存地址 %2$s。</string>
+    <string name="connection_maintenance_confirm_update_title">更新服务器令牌</string>
+    <string name="connection_maintenance_confirm_update_body">提交后服务端立即换用新令牌，旧令牌失效，其他设备需要重新登录。</string>
+    <string name="connection_maintenance_confirm_regenerate_title">重置服务器令牌</string>
+    <string name="connection_maintenance_confirm_regenerate_body">服务端生成新令牌，旧令牌立即失效，其他设备立即下线；新令牌只显示一次。</string>
+    <string name="connection_maintenance_confirm_reset_title">重新运行配置向导</string>
+    <string name="connection_maintenance_confirm_reset_body">实例回到配置待完成状态并重新进入配置向导，当前访问令牌保留。</string>
+    <string name="connection_maintenance_succeeded">服务器操作已完成。</string>
+    <string name="connection_maintenance_local_save_failed">服务器已生效，新的访问令牌没有写入本机存储；可以重试保存。</string>
+    <string name="connection_maintenance_reconnect_failed">服务器操作已完成，但重新连接没有成功；可以重新连接。</string>
+    <string name="connection_maintenance_failed_title">服务器操作失败</string>
+    <string name="connection_maintenance_target_changed">实例已切换，本次操作没有发送。</string>
+    <string name="connection_maintenance_reconnect">重新连接</string>
+
     <string name="connection_token_error_too_short">长度至少 10 个字符</string>
     <string name="connection_token_error_missing_uppercase">需要包含大写字母</string>
     <string name="connection_token_error_missing_lowercase">需要包含小写字母</string>
     <string name="connection_token_error_missing_special">需要包含特殊符号</string>
-    <string name="connection_token_error_not_cookie_safe">不能包含空格、分号、逗号、引号或反斜杠</string>
+    <string name="connection_token_error_not_transportable">不能包含换行等控制字符</string>
 
     <string name="connection_credential_title">新的访问令牌</string>
     <string name="connection_credential_body">请立即妥善保存这个令牌。关闭后无法再次查看。</string>
+    <string name="connection_credential_target">目标实例「%1$s」的新访问令牌</string>
     <string name="connection_credential_copy">复制</string>
     <string name="connection_credential_saved">已保存</string>
 

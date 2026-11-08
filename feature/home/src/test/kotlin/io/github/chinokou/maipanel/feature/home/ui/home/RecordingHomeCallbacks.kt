@@ -4,7 +4,7 @@ import io.github.chinokou.maipanel.core.navigation.Destination
 
 /** 记录首页回调的测试替身；只记录调用，不执行任何业务。 */
 internal class RecordingHomeCallbacks {
-    var openSettingsCount: Int = 0
+    var openMenuCount: Int = 0
         private set
 
     var openSearchCount: Int = 0
@@ -27,7 +27,7 @@ internal class RecordingHomeCallbacks {
     /** 生成传给页面的回调集合。 */
     fun callbacks(): HomeCallbacks =
         HomeCallbacks(
-            onOpenSettings = { openSettingsCount += 1 },
+            onOpenMenu = { openMenuCount += 1 },
             onOpenSearch = { openSearchCount += 1 },
             onOpenNotifications = { openNotificationsCount += 1 },
             onOpenModule = { destination -> openedModules += destination },

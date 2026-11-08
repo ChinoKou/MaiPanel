@@ -74,7 +74,7 @@ internal class HomeBenchmarkWorkload(
                 ),
             callbacks =
                 HomeCallbacks(
-                    onOpenSettings = { onNavigate("settings") },
+                    onOpenMenu = {},
                     onOpenSearch = {},
                     onOpenNotifications = {},
                     onOpenModule = { destination -> onNavigate(modules.first { module -> module.entry == destination }.id) },

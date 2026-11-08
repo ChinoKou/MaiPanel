@@ -12,21 +12,25 @@ import io.github.chinokou.maipanel.core.data.profile.ProfileStore
 import io.github.chinokou.maipanel.core.navigation.EntryInstaller
 import io.github.chinokou.maipanel.core.network.endpoint.CertificateProbe
 import io.github.chinokou.maipanel.core.network.session.BackendSessionFactory
+import io.github.chinokou.maipanel.core.security.TokenVault
 import io.github.chinokou.maipanel.core.session.LocalNetworkGate
 import io.github.chinokou.maipanel.core.session.SessionController
 import io.github.chinokou.maipanel.feature.connection.domain.ConnectionTester
 import io.github.chinokou.maipanel.feature.connection.domain.ProfileRepository
-import io.github.chinokou.maipanel.feature.connection.domain.TokenRepository
 import io.github.chinokou.maipanel.feature.connection.domain.setup.SetupRepository
 import io.github.chinokou.maipanel.feature.connection.navigation.connectionEntries
+import io.github.chinokou.maipanel.feature.connection.ui.maintenance.ConnectionMaintenanceController
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 import javax.inject.Singleton
 
 /**
  * 实例连接区域的依赖注入（docs/ARCHITECTURE.md §10.3、§11.5）。
  *
  * 条目以 multibinding 提供；`CertificateProbe` 与 `ConnectionTester` 的绑定只在本模块。其余构造参数
- * （`ProfileStore`、`SessionController`、`BackendSessionFactory`、`Logger`、`AppDispatchers`、
- * `LocalNetworkGate`）由应用级装配提供。
+ * （`ProfileStore`、`TokenVault`、`SessionController`、`BackendSessionFactory`、`Logger`、`AppDispatchers`、
+ * `LocalNetworkGate`）由应用级装配提供。维护控制器与应用同寿命：服务器写入不随页面 ViewModel 清除而
+ * 取消。
  */
 @Module
 @InstallIn(SingletonComponent::class)
@@ -42,12 +46,14 @@ internal object ConnectionModule {
     fun profileRepository(
         profileStore: ProfileStore,
         sessionController: SessionController,
+        tokenVault: TokenVault,
         draftStore: DraftStore,
         logger: Logger,
     ): ProfileRepository =
         ProfileRepository(
             profileStore = profileStore,
             sessionController = sessionController,
+            tokenVault = tokenVault,
             draftStore = draftStore,
             logger = logger,
         )
@@ -82,8 +88,19 @@ internal object ConnectionModule {
         profileStore: ProfileStore,
     ): SetupRepository = SetupRepository(sessionController = sessionController, profileStore = profileStore)
 
-    /** 访问令牌管理的领域入口。 */
+    /** 服务器维护的稳定执行者；作用域与应用同寿命。 */
     @Provides
     @Singleton
-    fun tokenRepository(sessionController: SessionController): TokenRepository = TokenRepository(sessionController = sessionController)
+    fun connectionMaintenance(
+        sessionController: SessionController,
+        profileStore: ProfileStore,
+        dispatchers: AppDispatchers,
+        logger: Logger,
+    ): ConnectionMaintenanceController =
+        ConnectionMaintenanceController(
+            sessionController = sessionController,
+            profileStore = profileStore,
+            scope = CoroutineScope(SupervisorJob() + dispatchers.default),
+            logger = logger,
+        )
 }

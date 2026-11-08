@@ -17,6 +17,7 @@ import io.github.chinokou.maipanel.core.security.Secret
 import io.github.chinokou.maipanel.core.ui.risk.LocalUnlockGate
 import io.github.chinokou.maipanel.core.ui.risk.PreviewUnlockGate
 import io.github.chinokou.maipanel.feature.connection.ui.credential.CredentialReveal
+import io.github.chinokou.maipanel.feature.connection.ui.editor.MaintenanceCallbacks
 import io.github.chinokou.maipanel.feature.connection.ui.editor.ProfileEditorScreen
 import io.github.chinokou.maipanel.feature.connection.ui.editor.ProfileEditorUiState
 import io.github.chinokou.maipanel.feature.connection.ui.gate.ConnectionGateScreen
@@ -24,6 +25,7 @@ import io.github.chinokou.maipanel.feature.connection.ui.gate.ConnectionGateUiSt
 import io.github.chinokou.maipanel.feature.connection.ui.gate.GateState
 import io.github.chinokou.maipanel.feature.connection.ui.login.LoginScreen
 import io.github.chinokou.maipanel.feature.connection.ui.login.LoginUiState
+import io.github.chinokou.maipanel.feature.connection.ui.maintenance.ConnectionMaintenanceState
 import io.github.chinokou.maipanel.feature.connection.ui.model.NetworkFailureUi
 import io.github.chinokou.maipanel.feature.connection.ui.profiles.ProfileListItem
 import io.github.chinokou.maipanel.feature.connection.ui.profiles.ProfileListScreen
@@ -31,8 +33,6 @@ import io.github.chinokou.maipanel.feature.connection.ui.profiles.ProfileListUiS
 import io.github.chinokou.maipanel.feature.connection.ui.profiles.ProfileStatusUi
 import io.github.chinokou.maipanel.feature.connection.ui.switcher.ProfileSwitcherScreen
 import io.github.chinokou.maipanel.feature.connection.ui.switcher.ProfileSwitcherUiState
-import io.github.chinokou.maipanel.feature.connection.ui.token.TokenManagementScreen
-import io.github.chinokou.maipanel.feature.connection.ui.token.TokenManagementUiState
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -70,7 +70,12 @@ class PreviewCompositionTest {
     fun credentialComposesWithoutShell() {
         composeRule.setContent {
             PreviewHost {
-                CredentialReveal(secret = Secret.of("0123456789abcdef"), onSaved = {})
+                CredentialReveal(
+                    secret = Secret.of("0123456789abcdef"),
+                    profileName = "家里的 MaiBot",
+                    onSaved = {},
+                    onDismiss = {},
+                )
             }
         }
 
@@ -83,11 +88,13 @@ class PreviewCompositionTest {
             PreviewHost {
                 ProfileEditorScreen(
                     state = ProfileEditorUiState(isNew = true),
+                    callbacks = maintenanceCallbacks(),
                     onAddressChange = {},
                     onDisplayNameChange = {},
                     onTest = {},
                     onSave = {},
                     onDiscard = {},
+                    onRetryCredentialSave = {},
                     onDelete = {},
                     onConfirmCleartext = {},
                     onDismissCleartext = {},
@@ -103,6 +110,44 @@ class PreviewCompositionTest {
     }
 
     @Test
+    fun editorMaintenanceAreaComposesWithoutShell() {
+        composeRule.setContent {
+            PreviewHost {
+                ProfileEditorScreen(
+                    state =
+                        ProfileEditorUiState(
+                            isNew = false,
+                            address = "https://192.168.1.2:8001",
+                            displayName = "家里的 MaiBot",
+                            hasSavedToken = true,
+                            editingCurrentProfile = true,
+                            maintenance = ConnectionMaintenanceState(),
+                        ),
+                    callbacks = maintenanceCallbacks(),
+                    onAddressChange = {},
+                    onDisplayNameChange = {},
+                    onTest = {},
+                    onSave = {},
+                    onDiscard = {},
+                    onRetryCredentialSave = {},
+                    onDelete = {},
+                    onConfirmCleartext = {},
+                    onDismissCleartext = {},
+                    onConfirmCertificate = {},
+                    onConfirmDelete = {},
+                    onDismissDelete = {},
+                    onDismissFeedback = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag(ConnectionTestTags.MAINTENANCE_UPDATE).assertExists()
+        composeRule.onNodeWithTag(ConnectionTestTags.MAINTENANCE_REGENERATE).assertExists()
+        composeRule.onNodeWithTag(ConnectionTestTags.MAINTENANCE_RESET).assertExists()
+        composeRule.onNodeWithTag(ConnectionTestTags.EDITOR_DELETE).assertExists()
+    }
+
+    @Test
     fun profileListComposesWithoutShell() {
         composeRule.setContent {
             PreviewHost {
@@ -111,9 +156,6 @@ class PreviewCompositionTest {
                     onAddProfile = {},
                     onEditProfile = {},
                     onSelectProfile = {},
-                    onRequestDelete = {},
-                    onConfirmDelete = {},
-                    onDismissDelete = {},
                     onDismissFeedback = {},
                 )
             }
@@ -127,37 +169,15 @@ class PreviewCompositionTest {
         composeRule.setContent {
             PreviewHost {
                 ProfileSwitcherScreen(
-                    state = ProfileSwitcherUiState(items = listOf(item()), canManageToken = true),
+                    state = ProfileSwitcherUiState(items = listOf(item())),
                     onSelectProfile = {},
                     onAddProfile = {},
-                    onManageToken = {},
+                    onManageProfiles = {},
                 )
             }
         }
 
-        composeRule.onNodeWithTag(ConnectionTestTags.SWITCHER_MANAGE_TOKEN).assertExists()
-    }
-
-    @Test
-    fun tokenManagementComposesWithoutShell() {
-        composeRule.setContent {
-            PreviewHost {
-                TokenManagementScreen(
-                    state = TokenManagementUiState(displayName = "家里的 MaiBot"),
-                    issuedCredential = null,
-                    onNewTokenEdited = {},
-                    onChangeToken = {},
-                    onRegenerateToken = {},
-                    onResetTokenChange = {},
-                    onResetSetup = {},
-                    onCredentialSaved = {},
-                    onDismissFeedback = {},
-                    onBack = {},
-                )
-            }
-        }
-
-        composeRule.onNodeWithTag(ConnectionTestTags.TOKEN_REGENERATE).assertExists()
+        composeRule.onNodeWithTag(ConnectionTestTags.SWITCHER_MANAGE_PROFILES).assertExists()
     }
 
     @Test
@@ -197,6 +217,17 @@ class PreviewCompositionTest {
             }
         }
     }
+
+    private fun maintenanceCallbacks(): MaintenanceCallbacks =
+        MaintenanceCallbacks(
+            onUpdateServerToken = {},
+            onRegenerateServerToken = {},
+            onResetSetupWizard = {},
+            onRetryLocalSave = {},
+            onReconnect = {},
+            onDismiss = {},
+            onContinueWizard = {},
+        )
 
     private fun gateStates(): List<GateState> =
         listOf(

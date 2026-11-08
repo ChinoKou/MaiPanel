@@ -3,6 +3,7 @@ package io.github.chinokou.maipanel.core.network.pipeline
 import io.github.chinokou.maipanel.core.network.endpoint.ServerEndpoint
 import io.github.chinokou.maipanel.core.network.endpoint.wireName
 import io.github.chinokou.maipanel.core.network.raw.RawRequestMarker
+import io.github.chinokou.maipanel.core.network.session.CookieToken
 import io.github.chinokou.maipanel.core.network.session.SecretProvider
 import io.github.chinokou.maipanel.core.security.ExposedSecretApi
 import io.github.chinokou.maipanel.core.security.Secret
@@ -10,7 +11,6 @@ import okhttp3.HttpUrl
 import okhttp3.Interceptor
 import okhttp3.Request
 import okhttp3.Response
-import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 
 /**
@@ -51,7 +51,7 @@ internal class SessionHeadersInterceptor(
                 .header(USER_AGENT_HEADER, userAgent)
         val secret: Secret? = secretProvider.currentSecret()
         if (secret != null) {
-            requestBuilder.header(COOKIE_HEADER, "$COOKIE_NAME=${encodeCookieToken(secret.reveal())}")
+            requestBuilder.header(COOKIE_HEADER, "${CookieToken.NAME}=${CookieToken.encoded(secret.reveal())}")
         }
         return chain.proceed(requestBuilder.build())
     }
@@ -59,24 +59,9 @@ internal class SessionHeadersInterceptor(
 
 private const val USER_AGENT_HEADER: String = "User-Agent"
 private const val COOKIE_HEADER: String = "Cookie"
-private const val COOKIE_NAME: String = "maibot_session"
-private const val ASCII_MAX_CODE: Int = 0x7F
 
 /** 文件传输令牌路径；原始请求不允许访问（docs/ARCHITECTURE.md §6.6 第 3 条）。 */
 private const val FILE_TRANSFER_PREFIX: String = "/api/files/transfers/"
-
-/** 服务端只接受 ASCII token 原样写入，含非 ASCII 时按 `urllib.parse.quote(safe="")` 的规则编码。 */
-internal fun encodeCookieToken(token: String): String =
-    if (token.all { character -> character.code <= ASCII_MAX_CODE }) {
-        token
-    } else {
-        // 两参数重载：三参数重载在 Android 上要求 API 33，本模块的字节码也在 Android 上运行。
-        URLEncoder
-            .encode(token, StandardCharsets.UTF_8.name())
-            .replace("+", "%20")
-            .replace("*", "%2A")
-            .replace("%7E", "~")
-    }
 
 /**
  * 原始请求的路径检查：拒绝文件传输令牌路径、编码分隔符与点段、以 `//` 开头的路径。

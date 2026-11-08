@@ -15,17 +15,53 @@ internal object ConnectionTestTags {
     /** 实例编辑页的地址输入。 */
     const val EDITOR_ADDRESS: String = "connection-editor-address"
 
-    /** 访问令牌管理页的修改按钮。 */
-    const val TOKEN_CHANGE: String = "connection-token-change"
+    /** 实例编辑页的连接令牌输入。 */
+    const val EDITOR_TOKEN: String = "connection-editor-token"
 
-    /** 访问令牌管理页的重新生成按钮。 */
-    const val TOKEN_REGENERATE: String = "connection-token-regenerate"
+    /** 实例编辑页的删除实例按钮。 */
+    const val EDITOR_DELETE: String = "connection-editor-delete"
 
-    /** 凭证展示页的复制按钮。 */
+    /** 实例编辑页的凭证未保存提示。 */
+    const val EDITOR_CREDENTIAL_NOT_SAVED: String = "connection-editor-credential-not-saved"
+
+    /** 实例编辑页的重试保存凭证按钮。 */
+    const val EDITOR_RETRY_CREDENTIAL: String = "connection-editor-retry-credential"
+
+    /** 维护区的新令牌输入。 */
+    const val MAINTENANCE_TOKEN: String = "connection-maintenance-token"
+
+    /** 维护区的更新服务器令牌按钮。 */
+    const val MAINTENANCE_UPDATE: String = "connection-maintenance-update"
+
+    /** 维护区的重置服务器令牌按钮。 */
+    const val MAINTENANCE_REGENERATE: String = "connection-maintenance-regenerate"
+
+    /** 维护区的重新运行配置向导按钮。 */
+    const val MAINTENANCE_RESET: String = "connection-maintenance-reset"
+
+    /** 维护区的继续配置向导按钮。 */
+    const val MAINTENANCE_CONTINUE_SETUP: String = "connection-maintenance-continue-setup"
+
+    /** 维护区的不可用原因说明。 */
+    const val MAINTENANCE_BLOCKED: String = "connection-maintenance-blocked"
+
+    /** 维护区的结果提示。 */
+    const val MAINTENANCE_FEEDBACK: String = "connection-maintenance-feedback"
+
+    /** 维护区的重试保存按钮。 */
+    const val MAINTENANCE_RETRY_SAVE: String = "connection-maintenance-retry-save"
+
+    /** 维护区的重新连接按钮。 */
+    const val MAINTENANCE_RECONNECT: String = "connection-maintenance-reconnect"
+
+    /** 凭证展示的复制按钮。 */
     const val CREDENTIAL_COPY: String = "connection-credential-copy"
 
-    /** 凭证展示页的已保存按钮。 */
+    /** 凭证展示的已保存按钮。 */
     const val CREDENTIAL_SAVED: String = "connection-credential-saved"
+
+    /** 凭证展示的令牌文字。 */
+    const val CREDENTIAL_VALUE: String = "connection-credential-value"
 
     /** 实例列表页的添加实例按钮。 */
     const val PROFILE_ADD: String = "connection-profile-add"
@@ -33,14 +69,17 @@ internal object ConnectionTestTags {
     /** 实例列表项的编辑按钮；后接实例 id。 */
     const val PROFILE_EDIT_PREFIX: String = "connection-profile-edit-"
 
-    /** 实例列表项的删除按钮；后接实例 id。 */
-    const val PROFILE_DELETE_PREFIX: String = "connection-profile-delete-"
+    /** 实例列表项的状态标签；后接实例 id。 */
+    const val PROFILE_STATUS_PREFIX: String = "connection-profile-status-"
 
     /** 实例切换面板中的条目；后接实例 id。 */
     const val SWITCHER_ITEM_PREFIX: String = "connection-switcher-item-"
 
-    /** 实例切换面板中的访问令牌管理入口。 */
-    const val SWITCHER_MANAGE_TOKEN: String = "connection-switcher-manage-token"
+    /** 实例切换面板中的添加实例入口。 */
+    const val SWITCHER_ADD: String = "connection-switcher-add"
+
+    /** 实例切换面板中的管理实例入口。 */
+    const val SWITCHER_MANAGE_PROFILES: String = "connection-switcher-manage-profiles"
 
     /** 首次配置向导的令牌输入。 */
     const val SETUP_TOKEN_INPUT: String = "connection-setup-token-input"

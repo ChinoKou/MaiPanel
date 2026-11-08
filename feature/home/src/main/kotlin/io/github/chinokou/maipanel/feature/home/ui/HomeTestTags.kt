@@ -2,8 +2,8 @@ package io.github.chinokou.maipanel.feature.home.ui
 
 /** 首页的测试标记（docs/ARCHITECTURE.md §11.10）。 */
 internal object HomeTestTags {
-    /** 顶部行的设置入口。 */
-    const val SETTINGS: String = "home-settings"
+    /** 顶部行的应用菜单入口。 */
+    const val MENU: String = "home-menu"
 
     /** 顶部行的搜索入口。 */
     const val SEARCH: String = "home-search"

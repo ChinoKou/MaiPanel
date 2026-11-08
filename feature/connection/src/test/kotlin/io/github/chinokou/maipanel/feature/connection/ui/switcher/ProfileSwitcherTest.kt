@@ -1,9 +1,7 @@
 package io.github.chinokou.maipanel.feature.connection.ui.switcher
 
-import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -19,7 +17,11 @@ import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** 实例切换面板的条目与访问令牌入口（docs/ARCHITECTURE.md §10.2）。 */
+/**
+ * 实例切换面板的条目与两个入口（docs/ARCHITECTURE.md §10.2）。
+ *
+ * 面板提供添加实例与管理实例，服务器维护在实例编辑页完成，因此面板不再有访问令牌管理入口。
+ */
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "zh-rCN-w360dp-h800dp")
 class ProfileSwitcherTest {
@@ -35,7 +37,7 @@ class ProfileSwitcherTest {
                     state = ProfileSwitcherUiState(items = listOf(item(id = "profile-1"), item(id = "profile-2"))),
                     onSelectProfile = { id -> selectedId = id },
                     onAddProfile = {},
-                    onManageToken = {},
+                    onManageProfiles = {},
                 )
             }
         }
@@ -56,7 +58,7 @@ class ProfileSwitcherTest {
                         ),
                     onSelectProfile = {},
                     onAddProfile = {},
-                    onManageToken = {},
+                    onManageProfiles = {},
                 )
             }
         }
@@ -65,38 +67,22 @@ class ProfileSwitcherTest {
     }
 
     @Test
-    fun tokenEntryIsHiddenWithoutAuthenticatedSession() {
-        composeRule.setContent {
-            MaiPreviewSurface {
-                ProfileSwitcherScreen(
-                    state = ProfileSwitcherUiState(items = listOf(item(id = "profile-1")), canManageToken = false),
-                    onSelectProfile = {},
-                    onAddProfile = {},
-                    onManageToken = {},
-                )
-            }
-        }
-
-        composeRule.onAllNodesWithTag(ConnectionTestTags.SWITCHER_MANAGE_TOKEN).assertCountEquals(0)
-    }
-
-    @Test
-    fun tokenEntryOpensManagement() {
+    fun manageProfilesEntryOpensInstanceList() {
         var opened: Boolean = false
         composeRule.setContent {
             MaiPreviewSurface {
                 ProfileSwitcherScreen(
-                    state = ProfileSwitcherUiState(items = listOf(item(id = "profile-1")), canManageToken = true),
+                    state = ProfileSwitcherUiState(items = listOf(item(id = "profile-1"))),
                     onSelectProfile = {},
                     onAddProfile = {},
-                    onManageToken = { opened = true },
+                    onManageProfiles = { opened = true },
                 )
             }
         }
 
-        composeRule.onNodeWithTag(ConnectionTestTags.SWITCHER_MANAGE_TOKEN).performClick()
+        composeRule.onNodeWithTag(ConnectionTestTags.SWITCHER_MANAGE_PROFILES).performClick()
 
-        assertTrue(opened, "已鉴权时应能打开访问令牌管理")
+        assertTrue(opened, "面板应能打开管理实例")
     }
 
     @Test
@@ -105,15 +91,15 @@ class ProfileSwitcherTest {
         composeRule.setContent {
             MaiPreviewSurface {
                 ProfileSwitcherScreen(
-                    state = ProfileSwitcherUiState(items = emptyList(), canManageToken = false),
+                    state = ProfileSwitcherUiState(items = emptyList()),
                     onSelectProfile = {},
                     onAddProfile = { added = true },
-                    onManageToken = {},
+                    onManageProfiles = {},
                 )
             }
         }
 
-        composeRule.onNodeWithText("添加实例").performClick()
+        composeRule.onNodeWithTag(ConnectionTestTags.SWITCHER_ADD).performClick()
 
         assertTrue(added, "切换器始终提供添加实例")
     }

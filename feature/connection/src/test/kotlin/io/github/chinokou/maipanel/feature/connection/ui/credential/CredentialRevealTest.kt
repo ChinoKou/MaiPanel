@@ -31,7 +31,7 @@ class CredentialRevealTest {
     fun tokenIsShownOnce() {
         composeRule.setContent {
             MaiPreviewSurface {
-                CredentialReveal(secret = Secret.of(TOKEN), onSaved = {})
+                CredentialReveal(secret = Secret.of(TOKEN), profileName = "家里", onSaved = {}, onDismiss = {})
             }
         }
 
@@ -42,7 +42,7 @@ class CredentialRevealTest {
     fun copyWritesSensitiveClipboardEntry() {
         composeRule.setContent {
             MaiPreviewSurface {
-                CredentialReveal(secret = Secret.of(TOKEN), onSaved = {})
+                CredentialReveal(secret = Secret.of(TOKEN), profileName = "家里", onSaved = {}, onDismiss = {})
             }
         }
 
@@ -64,7 +64,7 @@ class CredentialRevealTest {
         var saved: Boolean = false
         composeRule.setContent {
             MaiPreviewSurface {
-                CredentialReveal(secret = Secret.of(TOKEN), onSaved = { saved = true })
+                CredentialReveal(secret = Secret.of(TOKEN), profileName = "家里", onSaved = { saved = true }, onDismiss = {})
             }
         }
 

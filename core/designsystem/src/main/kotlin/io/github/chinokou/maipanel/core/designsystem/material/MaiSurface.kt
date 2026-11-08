@@ -197,19 +197,26 @@ internal fun MaiSurfaceStyled(
         } else {
             Modifier
         }
+    // 纹理相位只由带纹理的主题写入；无纹理主题不安装这次状态写入。
+    val textured: Boolean = tokens.texture != null
+    val outlineModifier: Modifier =
+        if (!textured && (kind == MaiSurfaceKind.Screen || kind == MaiSurfaceKind.Scope)) {
+            // 外沿描边与底色、裁剪使用同一个 Shape：线宽整体落在形状内部，不被裁剪层削薄。
+            Modifier.maiInsetOutline(width = tokens.depth.lineWidth, color = tokens.color.border, shape = shape)
+        } else {
+            Modifier
+        }
     Box(
         modifier =
             modifier
-                .onGloballyPositioned { coordinates -> windowOrigin = coordinates.positionInWindow() }
-                .then(elevationModifier)
+                .onGloballyPositioned { coordinates ->
+                    if (textured) {
+                        windowOrigin = coordinates.positionInWindow()
+                    }
+                }.then(elevationModifier)
                 .clip(shape)
-                .then(
-                    if (tokens.texture == null && (kind == MaiSurfaceKind.Screen || kind == MaiSurfaceKind.Scope)) {
-                        Modifier.border(tokens.depth.lineWidth, tokens.color.border, shape)
-                    } else {
-                        Modifier
-                    },
-                ).then(clickModifier)
+                .then(clickModifier)
+                .then(outlineModifier)
                 .drawBehind {
                     drawMaiSurface(
                         kind = kind,
@@ -457,11 +464,11 @@ private fun DrawScope.drawSpeckTexture(
     if (periodPx <= 0f) {
         return
     }
-    val tile = MaiTexture.speckTile(density = this, texture = texture)
+    val brush: Brush = MaiTexture.speckBrush(density = this, texture = texture)
     val phase: Offset = texturePhase(windowOrigin = windowOrigin, periodPx = periodPx)
     translate(left = phase.x, top = phase.y) {
         drawRect(
-            brush = repeatedTileBrush(tile),
+            brush = brush,
             topLeft = Offset(-periodPx, -periodPx),
             size = Size(size.width + 2 * periodPx, size.height + 2 * periodPx),
         )
@@ -477,24 +484,16 @@ private fun DrawScope.drawGridTexture(
     if (periodPx <= 0f) {
         return
     }
-    val tile = MaiTexture.gridTile(density = this, texture = texture)
+    val brush: Brush = MaiTexture.gridBrush(density = this, texture = texture)
     val phase: Offset = texturePhase(windowOrigin = windowOrigin, periodPx = periodPx)
     translate(left = phase.x, top = phase.y) {
         drawRect(
-            brush = repeatedTileBrush(tile),
+            brush = brush,
             topLeft = Offset(-periodPx, -periodPx),
             size = Size(size.width + 2 * periodPx, size.height + 2 * periodPx),
         )
     }
 }
-
-/** 把缓存瓦片包成可重复平铺的画刷。 */
-private fun repeatedTileBrush(tile: ImageBitmap): Brush =
-    object : ShaderBrush() {
-        private val shader: Shader = ImageShader(tile, TileMode.Repeated, TileMode.Repeated)
-
-        override fun createShader(size: Size): Shader = shader
-    }
 
 /** 把窗口原点换算成平铺相位，使相邻承载面的点阵连续。 */
 internal fun texturePhase(

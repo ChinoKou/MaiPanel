@@ -83,7 +83,7 @@ class ProfileEditorViewModelTest {
 
                 viewModel.state.test {
                     awaitItem()
-                    viewModel.save()
+                    viewModel.save(connectionToken = null)
                     val pending: ProfileEditorUiState = awaitState { state -> state.pendingCleartext }
                     assertTrue(pending.pendingCleartext, "明文端点保存前应要求确认")
                     assertTrue(
@@ -138,7 +138,7 @@ class ProfileEditorViewModelTest {
 
                     assertIs<ConnectionTestUi.Reachable>(reachable.testResult)
 
-                    viewModel.save()
+                    viewModel.save(connectionToken = null)
                     awaitState { state -> state.finished }
                     val savedProfile: BackendProfile =
                         environment.profileStore.profiles
@@ -194,7 +194,7 @@ class ProfileEditorViewModelTest {
 
                 viewModel.state.test {
                     awaitItem()
-                    viewModel.save()
+                    viewModel.save(connectionToken = null)
                     awaitState { state -> state.pendingCleartext }
                     viewModel.confirmCleartext()
                     awaitState { state -> state.finished }
@@ -225,7 +225,7 @@ class ProfileEditorViewModelTest {
 
                 viewModel.state.test {
                     awaitItem()
-                    viewModel.save()
+                    viewModel.save(connectionToken = null)
                     val invalid: ProfileEditorUiState = awaitState { state -> state.displayNameError != null }
 
                     assertEquals(DisplayNameError.TooLong, invalid.displayNameError)
@@ -259,7 +259,7 @@ class ProfileEditorViewModelTest {
                     assertFalse(loaded.isNew, "编辑已有实例时不是新建")
 
                     viewModel.onDisplayNameChange("新的显示名")
-                    viewModel.save()
+                    viewModel.save(connectionToken = null)
                     awaitState { state -> state.finished }
 
                     assertEquals(
@@ -327,7 +327,7 @@ class ProfileEditorViewModelTest {
 
                 viewModel.state.test {
                     awaitItem()
-                    viewModel.save()
+                    viewModel.save(connectionToken = null)
                     awaitState { state -> state.pendingCleartext }
                     viewModel.confirmCleartext()
                     val failed: ProfileEditorUiState = awaitState { state -> state.localWriteFailed }
@@ -380,6 +380,7 @@ class ProfileEditorViewModelTest {
                 ProfileRepository(
                     profileStore = environment.profileStore,
                     sessionController = environment.controller,
+                    tokenVault = environment.tokenVault,
                     draftStore = InMemoryDraftStore(),
                     logger = environment.logger,
                 ),

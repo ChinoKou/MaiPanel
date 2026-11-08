@@ -15,6 +15,7 @@ import io.github.chinokou.maipanel.core.designsystem.theme.MaiTheme
 import io.github.chinokou.maipanel.core.testing.FakeUnlockGate
 import io.github.chinokou.maipanel.core.ui.risk.LocalUnlockGate
 import io.github.chinokou.maipanel.core.ui.secure.ProvideSecureWindow
+import io.github.chinokou.maipanel.feature.connection.ui.editor.MaintenanceCallbacks
 import io.github.chinokou.maipanel.feature.connection.ui.editor.ProfileEditorScreen
 import io.github.chinokou.maipanel.feature.connection.ui.editor.ProfileEditorUiState
 import io.github.chinokou.maipanel.feature.connection.ui.gate.ConnectionGateScreen
@@ -22,11 +23,12 @@ import io.github.chinokou.maipanel.feature.connection.ui.gate.ConnectionGateUiSt
 import io.github.chinokou.maipanel.feature.connection.ui.gate.GateState
 import io.github.chinokou.maipanel.feature.connection.ui.login.LoginScreen
 import io.github.chinokou.maipanel.feature.connection.ui.login.LoginUiState
+import io.github.chinokou.maipanel.feature.connection.ui.maintenance.ConnectionMaintenanceState
+import io.github.chinokou.maipanel.feature.connection.ui.maintenance.MaintenanceAction
+import io.github.chinokou.maipanel.feature.connection.ui.maintenance.MaintenanceFeedback
 import io.github.chinokou.maipanel.feature.connection.ui.model.CertificateUi
 import io.github.chinokou.maipanel.feature.connection.ui.model.ConnectionTestUi
 import io.github.chinokou.maipanel.feature.connection.ui.model.NetworkFailureUi
-import io.github.chinokou.maipanel.feature.connection.ui.token.TokenManagementScreen
-import io.github.chinokou.maipanel.feature.connection.ui.token.TokenManagementUiState
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -89,7 +91,7 @@ class ConnectionScreenshotTest {
     @Test
     @Config(qualifiers = COMPACT_QUALIFIERS)
     fun compactLightToken() {
-        capture(darkTheme = false, name = "compact-light/token") { TokenSample() }
+        capture(darkTheme = false, name = "compact-light/maintenance") { MaintenanceSample() }
     }
 
     @Test
@@ -135,7 +137,7 @@ class ConnectionScreenshotTest {
     @Test
     @Config(qualifiers = COMPACT_QUALIFIERS)
     fun compactDarkToken() {
-        capture(darkTheme = true, name = "compact-dark/token") { TokenSample() }
+        capture(darkTheme = true, name = "compact-dark/maintenance") { MaintenanceSample() }
     }
 
     @Test
@@ -181,7 +183,7 @@ class ConnectionScreenshotTest {
     @Test
     @Config(qualifiers = EXPANDED_QUALIFIERS)
     fun expandedLightToken() {
-        capture(darkTheme = false, name = "expanded-light/token") { TokenSample() }
+        capture(darkTheme = false, name = "expanded-light/maintenance") { MaintenanceSample() }
     }
 
     @Test
@@ -227,7 +229,7 @@ class ConnectionScreenshotTest {
     @Test
     @Config(qualifiers = EXPANDED_QUALIFIERS)
     fun expandedDarkToken() {
-        capture(darkTheme = true, name = "expanded-dark/token") { TokenSample() }
+        capture(darkTheme = true, name = "expanded-dark/maintenance") { MaintenanceSample() }
     }
 
     private fun capture(
@@ -288,11 +290,13 @@ class ConnectionScreenshotTest {
                             ),
                         ),
                 ),
+            callbacks = sampleMaintenanceCallbacks(),
             onAddressChange = {},
             onDisplayNameChange = {},
             onTest = {},
             onSave = {},
             onDiscard = {},
+            onRetryCredentialSave = {},
             onDelete = {},
             onConfirmCleartext = {},
             onDismissCleartext = {},
@@ -327,21 +331,57 @@ class ConnectionScreenshotTest {
         )
     }
 
+    /** 实例编辑页的服务器维护区：三项动作与结果提示。 */
     @Composable
-    private fun TokenSample() {
-        TokenManagementScreen(
-            state = TokenManagementUiState(displayName = "家里的 MaiBot"),
-            issuedCredential = null,
-            onNewTokenEdited = {},
-            onChangeToken = {},
-            onRegenerateToken = {},
-            onResetTokenChange = {},
-            onResetSetup = {},
-            onCredentialSaved = {},
+    private fun MaintenanceSample() {
+        ProfileEditorScreen(
+            state =
+                ProfileEditorUiState(
+                    isNew = false,
+                    address = "https://192.168.1.2:8001/maibot",
+                    displayName = "家里的 MaiBot",
+                    hasSavedToken = true,
+                    editingCurrentProfile = true,
+                    maintenance =
+                        ConnectionMaintenanceState(
+                            targetProfileId = "profile-1",
+                            targetName = "家里的 MaiBot",
+                            action = MaintenanceAction.RegenerateServerToken,
+                            feedback =
+                                MaintenanceFeedback.Succeeded(
+                                    action = MaintenanceAction.RegenerateServerToken,
+                                    localSaveFailed = false,
+                                    reconnectFailed = false,
+                                ),
+                        ),
+                ),
+            callbacks = sampleMaintenanceCallbacks(),
+            onAddressChange = {},
+            onDisplayNameChange = {},
+            onTest = {},
+            onSave = {},
+            onDiscard = {},
+            onRetryCredentialSave = {},
+            onDelete = {},
+            onConfirmCleartext = {},
+            onDismissCleartext = {},
+            onConfirmCertificate = {},
+            onConfirmDelete = {},
+            onDismissDelete = {},
             onDismissFeedback = {},
-            onBack = {},
         )
     }
+
+    private fun sampleMaintenanceCallbacks(): MaintenanceCallbacks =
+        MaintenanceCallbacks(
+            onUpdateServerToken = {},
+            onRegenerateServerToken = {},
+            onResetSetupWizard = {},
+            onRetryLocalSave = {},
+            onReconnect = {},
+            onDismiss = {},
+            onContinueWizard = {},
+        )
 
     private companion object {
         private const val COMPACT_QUALIFIERS: String = "zh-rCN-w360dp-h900dp-mdpi"

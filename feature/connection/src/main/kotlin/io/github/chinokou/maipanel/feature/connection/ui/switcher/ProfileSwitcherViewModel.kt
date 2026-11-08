@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.chinokou.maipanel.core.data.profile.ProfileId
 import io.github.chinokou.maipanel.core.session.SessionController
-import io.github.chinokou.maipanel.core.session.SessionState
 import io.github.chinokou.maipanel.feature.connection.domain.ProfileRepository
 import io.github.chinokou.maipanel.feature.connection.ui.profiles.toProfileItems
 import kotlinx.coroutines.flow.SharingStarted
@@ -18,7 +17,7 @@ import javax.inject.Inject
 /**
  * 实例切换面板的 ViewModel（docs/ARCHITECTURE.md §10.2）。
  *
- * 点击条目切换实例后由 Route 关闭面板；访问令牌管理入口只在 `Ready` 或 `SetupRequired` 时显示。
+ * 点击条目切换实例后由 Route 关闭面板；面板底部提供添加实例与管理实例两个入口。
  */
 @HiltViewModel
 internal class ProfileSwitcherViewModel
@@ -36,7 +35,6 @@ internal class ProfileSwitcherViewModel
             ) { profiles, currentId, session ->
                 ProfileSwitcherUiState(
                     items = profiles.toProfileItems(currentId = currentId, session = session),
-                    canManageToken = session is SessionState.Ready || session is SessionState.SetupRequired,
                     loaded = true,
                 )
             }.stateIn(

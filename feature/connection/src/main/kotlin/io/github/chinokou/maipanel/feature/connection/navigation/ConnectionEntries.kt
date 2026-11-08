@@ -11,12 +11,12 @@ import io.github.chinokou.maipanel.feature.connection.ui.editor.ProfileEditorRou
 import io.github.chinokou.maipanel.feature.connection.ui.gate.ConnectionGateRoute
 import io.github.chinokou.maipanel.feature.connection.ui.profiles.ProfileListRoute
 import io.github.chinokou.maipanel.feature.connection.ui.switcher.ProfileSwitcherRoute
-import io.github.chinokou.maipanel.feature.connection.ui.token.TokenManagementRoute
 
 /**
  * 实例连接区域的条目注册（docs/ARCHITECTURE.md §10.3 第 2 条）。
  *
  * 导航器只在条目内容中读取，以回调参数交给 Route；实例切换是底部面板浮层，必须压在普通条目之上。
+ * 实例编辑页的 reset 成功后回到连接根页面，由会话状态显示配置向导。
  */
 internal fun EntryProviderScope<NavKey>.connectionEntries() {
     destination<ConnectionDestination.ConnectionGate> {
@@ -40,18 +40,18 @@ internal fun EntryProviderScope<NavKey>.connectionEntries() {
     }
     destination<ConnectionDestination.ProfileEditor> { key: ConnectionDestination.ProfileEditor ->
         val navigator: MaiNavigator = LocalMaiNavigator.current
-        ProfileEditorRoute(destination = key, onDone = { navigator.goBack() })
+        ProfileEditorRoute(
+            destination = key,
+            onDone = { navigator.goBack() },
+            onEnterSetupWizard = { navigator.popToStart() },
+        )
     }
     destination<ConnectionDestination.ProfileSwitcher>(metadata = MaiOverlays.bottomSheet()) {
         val navigator: MaiNavigator = LocalMaiNavigator.current
         ProfileSwitcherRoute(
             onClose = { navigator.goBack() },
             onAddProfile = { navigator.navigate(ConnectionDestination.ProfileEditor(null)) },
-            onManageToken = { navigator.navigate(ConnectionDestination.TokenManagement) },
+            onManageProfiles = { navigator.navigate(ConnectionDestination.ProfileList) },
         )
-    }
-    destination<ConnectionDestination.TokenManagement> {
-        val navigator: MaiNavigator = LocalMaiNavigator.current
-        TokenManagementRoute(onBack = { navigator.goBack() })
     }
 }

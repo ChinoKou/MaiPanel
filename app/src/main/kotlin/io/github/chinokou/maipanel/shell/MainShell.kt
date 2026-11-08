@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -22,6 +21,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
@@ -46,6 +47,7 @@ import androidx.navigation3.ui.NavDisplay
 import io.github.chinokou.maipanel.R
 import io.github.chinokou.maipanel.core.common.coroutines.AppDispatchers
 import io.github.chinokou.maipanel.core.common.icon.MaiIconRef
+import io.github.chinokou.maipanel.core.common.lock.LockState
 import io.github.chinokou.maipanel.core.data.profile.BackendProfile
 import io.github.chinokou.maipanel.core.designsystem.component.MaiNavigationEntry
 import io.github.chinokou.maipanel.core.designsystem.component.MaiNavigationItem
@@ -70,6 +72,7 @@ import io.github.chinokou.maipanel.core.navigation.EntryInstaller
 import io.github.chinokou.maipanel.core.navigation.LocalBottomSheetAppearance
 import io.github.chinokou.maipanel.core.navigation.LocalMaiNavigator
 import io.github.chinokou.maipanel.core.navigation.TopLevelNavigation
+import io.github.chinokou.maipanel.core.navigation.connection.ConnectionDestination
 import io.github.chinokou.maipanel.core.navigation.decoratedEntries
 import io.github.chinokou.maipanel.core.navigation.home.Home
 import io.github.chinokou.maipanel.core.navigation.home.HomeModule
@@ -77,6 +80,12 @@ import io.github.chinokou.maipanel.core.navigation.home.ModuleCatalog
 import io.github.chinokou.maipanel.core.navigation.module.ModuleDescriptor
 import io.github.chinokou.maipanel.core.navigation.rememberMaiSceneStrategies
 import io.github.chinokou.maipanel.core.navigation.rememberTopLevelNavigation
+import io.github.chinokou.maipanel.core.navigation.settings.About
+import io.github.chinokou.maipanel.core.navigation.settings.Benchmarks
+import io.github.chinokou.maipanel.core.navigation.settings.DeveloperTools
+import io.github.chinokou.maipanel.core.navigation.settings.License
+import io.github.chinokou.maipanel.core.navigation.settings.LicenseText
+import io.github.chinokou.maipanel.core.navigation.settings.Settings
 import io.github.chinokou.maipanel.core.navigation.titleRes
 import io.github.chinokou.maipanel.core.ui.home.GlobalSearchController
 import io.github.chinokou.maipanel.core.ui.home.LocalGlobalSearch
@@ -85,16 +94,20 @@ import io.github.chinokou.maipanel.core.ui.template.currentMaiWindowClass
 import io.github.chinokou.maipanel.diagnostics.BenchmarkNavigationActions
 import io.github.chinokou.maipanel.diagnostics.LocalBenchmarkRunner
 import io.github.chinokou.maipanel.diagnostics.benchmarkEntry
+import io.github.chinokou.maipanel.feature.connection.ui.maintenance.ConnectionMaintenanceController
+import io.github.chinokou.maipanel.feature.connection.ui.maintenance.ConnectionMaintenanceState
 import androidx.lifecycle.viewmodel.ViewModelStoreOwner as viewModelStoreOwnerOf
 
 /**
  * 已登录状态的主界面（docs/ARCHITECTURE.md §10.2、§10.3）。
  *
- * 顶层目的地是首页与底栏挂载的模块，首页固定在最前并按 [navModules] 的顺序排列其余顶层；顶层少于
- * 两项时不显示导航套件。compact 宽度是底栏、medium 宽度是侧栏，expanded 宽度是抽屉（先列顶层条目，
- * 再按分组列出全部模块，末尾是"全部应用"入口）。三者都经 [ShellScaffold] 围绕同一个内容组合位置，
- * 每次组合只有一个 `NavDisplay` 实例。未挂载的模块从首页或搜索打开时作为普通页面压进当前顶层的
- * 返回记录。
+ * 顶层目的地是首页与底栏挂载的模块，首页固定在最前并按 [navModules] 的顺序排列其余顶层。外层布局让
+ * 同一个 `NavDisplay` 占据完整内容区域：主导航的测量放在顶层根场景自己的展示包装里，普通二级页面的
+ * 包装没有导航且占满区域，两种页面作为独立场景参与转场。compact 宽度是底栏、medium 宽度是侧栏，
+ * expanded 宽度是模块抽屉；三者都只出现在顶层根页面。
+ *
+ * 左侧应用菜单在外层包裹全部场景，首页顶部行的三横线打开它；菜单条目在抽屉收起后导航一次。未挂载的
+ * 模块从首页、菜单或搜索打开时作为普通页面压进当前顶层的返回记录。
  *
  * @param profile 当前实例档案。
  * @param sessionId 当前会话 id。
@@ -104,8 +117,11 @@ import androidx.lifecycle.viewmodel.ViewModelStoreOwner as viewModelStoreOwnerOf
  * @param unverified 服务端版本未经验证；显示全局提示条。
  * @param appViewModel Activity 级的会话存储持有者。
  * @param dispatchers 协程调度器。
- * @param themeStyle 当前主题风格；导航底部面板的外观按它选择。
+ * @param lockState 应用锁状态；锁定时关闭应用菜单。
+ * @param wizardReturnProfileId 配置向导完成后要恢复到编辑页的实例 id；为空表示没有待恢复的目标。
+ * @param onWizardReturnHandled 编辑页恢复之后清除待恢复目标。
  * @param modifier 修饰符。
+ * @param themeStyle 当前主题风格；导航底部面板的外观按它选择。
  */
 @Composable
 internal fun MainShell(
@@ -117,8 +133,11 @@ internal fun MainShell(
     unverified: Boolean,
     appViewModel: AppViewModel,
     dispatchers: AppDispatchers,
+    lockState: LockState = LockState.Unlocked,
+    wizardReturnProfileId: String? = null,
+    onWizardReturnHandled: () -> Unit = {},
     modifier: Modifier = Modifier,
-    themeStyle: MaiThemeStyle = MaiThemeStyle.Original,
+    themeStyle: MaiThemeStyle = MaiThemeStyle.Millennium,
 ) {
     val topLevels: List<Destination> =
         remember(navModules) {
@@ -130,13 +149,42 @@ internal fun MainShell(
             start = Home,
             topLevels = topLevels,
         )
+    LaunchedEffect(wizardReturnProfileId) {
+        val target: String = wizardReturnProfileId ?: return@LaunchedEffect
+        navigator.navigate(ConnectionDestination.ProfileEditor(target))
+        onWizardReturnHandled()
+    }
+    val navItems: List<ShellNavItem> = remember(navModules) { shellNavItems(navModules = navModules) }
+    val mountedIds: Set<String> = remember(navModules) { navModules.map { module -> module.id }.toSet() }
     val provider =
-        remember(installers) {
+        remember(installers, navItems, modules, mountedIds) {
             val production: (NavKey) -> NavEntry<NavKey> =
                 entryProvider<NavKey> {
                     installers.forEach { installer -> installer.install(this) }
                 }
-            val decorated: (NavKey) -> NavEntry<NavKey> = { key -> benchmarkEntry(key, production(key)) { navigator.currentEntry } }
+            val decorated: (NavKey) -> NavEntry<NavKey> = { key ->
+                val productionEntry: NavEntry<NavKey> = production(key)
+                val sceneEntry: NavEntry<NavKey> = benchmarkEntry(key, productionEntry) { navigator.currentEntry }
+                val destination: Destination? = key as? Destination
+                val metadata: Map<String, Any> =
+                    if (destination == null) {
+                        sceneEntry.metadata
+                    } else {
+                        sceneEntry.metadata + (SCENE_DESTINATION_KEY to destination)
+                    }
+                NavEntry(key = key, contentKey = sceneEntry.contentKey, metadata = metadata) { currentKey ->
+                    ShellPageContainer(
+                        destination = currentKey as Destination,
+                        navigator = navigator,
+                        navItems = navItems,
+                        modules = modules,
+                        mountedIds = mountedIds,
+                        onOpenCatalog = { navigator.navigate(ModuleCatalog) },
+                    ) {
+                        sceneEntry.Content()
+                    }
+                }
+            }
             decorated
         }
     LocalBenchmarkRunner.current?.let { runner -> BenchmarkNavigationActions(runner, navigator) }
@@ -157,7 +205,6 @@ internal fun MainShell(
                 }
             }
         }
-    val navItems: List<ShellNavItem> = remember(navModules) { shellNavItems(navModules = navModules) }
     val sheetAppearance: BottomSheetAppearance? = shellBottomSheetAppearance(themeStyle)
     CompositionLocalProvider(
         LocalMaiNavigator provides navigator,
@@ -167,15 +214,15 @@ internal fun MainShell(
         Box(modifier = modifier.fillMaxSize()) {
             Column(modifier = Modifier.fillMaxSize()) {
                 if (unverified) {
-                    // 提示条在最上面时承担状态栏内边距，下面的页面不再重复留白（§11.3 第 3 条）。
+                    // 提示条在最上面时承担状态栏内边距，下面的全部场景不再重复留白（§11.3 第 3 条）。
                     UnverifiedBanner(modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars))
                 }
-                ShellNavigationLayout(
-                    navItems = navItems,
-                    modules = modules,
-                    mountedIds = navModules.map { module -> module.id }.toSet(),
-                    navigator = navigator,
-                    onOpenCatalog = { navigator.navigate(ModuleCatalog) },
+                AppMenuHost(
+                    selectedItem = appMenuItemFor(navigator.currentEntry),
+                    menuEnabled = lockState == LockState.Unlocked,
+                    onOpenSettings = { navigator.navigate(Settings) },
+                    onOpenProfiles = { navigator.navigate(ConnectionDestination.ProfileList) },
+                    onOpenAbout = { navigator.navigate(About) },
                     modifier =
                         Modifier
                             .fillMaxSize()
@@ -186,13 +233,12 @@ internal fun MainShell(
                                     Modifier
                                 },
                             ),
-                ) { contentModifier ->
-                    // 内容只有一个组合位置：切换窗口类别只改变周围部件与内边距，NavDisplay 保持同一个实例。
+                ) {
                     ShellNavDisplay(
                         entries = entries,
                         navigator = navigator,
                         topLevels = topLevels,
-                        modifier = contentModifier,
+                        modifier = Modifier.fillMaxSize(),
                     )
                 }
             }
@@ -211,6 +257,48 @@ internal fun MainShell(
     }
 }
 
+/** 当前页面对应的菜单条目；普通页面保持没有对应条目。 */
+internal fun appMenuItemFor(destination: Destination?): AppMenuItem? =
+    when (destination) {
+        Settings, DeveloperTools, Benchmarks, License, LicenseText -> AppMenuItem.Settings
+        About -> AppMenuItem.About
+        ConnectionDestination.ProfileList, is ConnectionDestination.ProfileEditor -> AppMenuItem.Profiles
+        else -> null
+    }
+
+/**
+ * 一个导航场景的展示包装（docs/ARCHITECTURE.md §10.2）。
+ *
+ * 顶层根页面在自己的包装里为导航留出空间，普通二级页面的包装没有导航并占满区域；两种页面都是独立
+ * 场景，离开根页面时导航与内容一起被新页覆盖，返回时一起显露。`NavDisplay` 的测量约束因此不随导航
+ * 形态变化。
+ */
+@Composable
+private fun ShellPageContainer(
+    destination: Destination,
+    navigator: TopLevelNavigation,
+    navItems: List<ShellNavItem>,
+    modules: List<ModuleDescriptor>,
+    mountedIds: Set<String>,
+    onOpenCatalog: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    val rootPage: Boolean = navigator.isTopLevelRoot(destination)
+    if (!rootPage) {
+        Box(modifier = Modifier.fillMaxSize()) { content() }
+        return
+    }
+    ShellNavigationLayout(
+        navItems = navItems,
+        modules = modules,
+        mountedIds = mountedIds,
+        navigator = navigator,
+        onOpenCatalog = onOpenCatalog,
+    ) { contentModifier ->
+        Box(modifier = contentModifier) { content() }
+    }
+}
+
 /** 外壳的导航形态（docs/ARCHITECTURE.md §10.2）。 */
 internal enum class ShellChrome {
     /** 没有导航套件：顶层少于两项。 */
@@ -226,7 +314,7 @@ internal enum class ShellChrome {
     Drawer,
 }
 
-/** 生产页面与固定负载共用窗口类别、导航部件与安全区处理。 */
+/** 顶层根页面共用的导航部件与安全区处理。 */
 @Composable
 internal fun ShellNavigationLayout(
     navItems: List<ShellNavItem>,
@@ -267,9 +355,7 @@ internal fun shellChromeFor(
 /**
  * 外壳布局：导航部件按形态出现在内容周围。
  *
- * [content] 在四种形态下都是同一个组合位置，切换形态只改变导航部件与内容的内边距，
- * 交给它的 `NavDisplay` 因此保持同一个实例，转场与保存状态不因窗口宽度变化重置
- * （docs/ARCHITECTURE.md §10.2、§10.3 第 3 条）。
+ * [content] 在四种形态下都是同一个组合位置，切换形态只改变导航部件与内容的内边距。
  *
  * @param chrome 导航形态。
  * @param modifier 修饰符。
@@ -487,7 +573,7 @@ private fun shellNavItems(navModules: List<ModuleDescriptor>): List<ShellNavItem
 /** 导航容器的基础内边距；系统栏安全区由外壳加在它上面。 */
 private val NAV_CONTENT_PADDING: Dp = 10.dp
 
-/** 交给 `NavDisplay` 的条目与转场；导航套件换形态时保持同一个实例。 */
+/** 交给 `NavDisplay` 的条目与转场；外层布局让同一个实例占据完整内容区域。 */
 @Composable
 private fun ShellNavDisplay(
     entries: List<NavEntry<NavKey>>,
@@ -495,14 +581,16 @@ private fun ShellNavDisplay(
     topLevels: List<Destination>,
     modifier: Modifier,
 ) {
-    val topLevelSet: Set<Destination> = remember(topLevels) { topLevels.toSet() }
     val sceneStrategies = rememberMaiSceneStrategies()
+    val enterTransition = maiScreenTransition<NavKey>(topLevels = topLevels)
+    val popTransition = maiScreenPopTransition<NavKey>(topLevels = topLevels)
     NavDisplay(
         entries = entries,
         onBack = { navigator.goBack() },
         sceneStrategies = sceneStrategies,
-        transitionSpec = maiScreenTransition(topLevels = topLevelSet),
-        popTransitionSpec = maiScreenPopTransition(topLevels = topLevelSet),
+        transitionSpec = enterTransition,
+        popTransitionSpec = popTransition,
+        predictivePopTransitionSpec = { popTransition.invoke(this) },
         modifier = modifier,
     )
 }

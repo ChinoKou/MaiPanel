@@ -1,6 +1,5 @@
 package io.github.chinokou.maipanel.core.designsystem.component
 
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -29,6 +28,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
@@ -48,12 +49,11 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.unit.Dp
 import io.github.chinokou.maipanel.core.designsystem.R
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
 import io.github.chinokou.maipanel.core.designsystem.material.MaiSurface
 import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceKind
-import io.github.chinokou.maipanel.core.designsystem.token.LocalMaiThemeTokens
+import io.github.chinokou.maipanel.core.designsystem.material.maiFieldOutline
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
 import io.github.chinokou.maipanel.core.designsystem.token.MaiShape
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSize
@@ -66,7 +66,8 @@ import io.github.chinokou.maipanel.core.designsystem.token.MaiTypography
  *
  * 载体是自绘的下沉屏幕材质（docs/ARCHITECTURE.md §11.4 第 3 条）：去掉 `OutlinedTextField` 的
  * 双层描边，只保留一圈描边。整块区域承载输入框语义（[fieldSemantics]），点击整块区域把焦点交给
- * 输入框，触摸目标不小于 48dp。
+ * 输入框，触摸目标不小于 48dp。错误与聚焦状态共用 [maiFieldOutline] 这一个描边入口，几何与线宽只有
+ * 一份实现。
  *
  * @param label 标签。
  * @param support 辅助文字或错误文字。
@@ -90,21 +91,28 @@ internal fun MaiFieldFrame(
     trailing: (@Composable () -> Unit)? = null,
     input: @Composable () -> Unit,
 ) {
-    Column(modifier = modifier.fillMaxWidth().then(semanticsModifier)) {
-        val borderWidth: Dp = LocalMaiThemeTokens.current.depth.lineWidth
+    var focused: Boolean by remember { mutableStateOf(false) }
+    val outlineColor: Color? =
+        when {
+            isError -> MaiColor.danger
+            focused -> MaiColor.accent
+            else -> null
+        }
+    Column(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .onFocusChanged { state -> focused = state.hasFocus }
+                .then(semanticsModifier),
+    ) {
         MaiSurface(
             kind = MaiSurfaceKind.Screen,
             shape = MaiShape.field,
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .then(
-                        if (isError) {
-                            Modifier.border(borderWidth, MaiColor.danger, MaiShape.field)
-                        } else {
-                            Modifier
-                        },
-                    ).minimumInteractiveComponentSize()
+                    .maiFieldOutline(outlineColor)
+                    .minimumInteractiveComponentSize()
                     .heightIn(min = MaiSize.touchTarget)
                     .pointerInput(enabled) {
                         if (enabled) {

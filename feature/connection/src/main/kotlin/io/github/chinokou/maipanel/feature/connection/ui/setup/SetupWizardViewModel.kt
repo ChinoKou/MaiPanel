@@ -25,6 +25,7 @@ import io.github.chinokou.maipanel.core.form.model.fingerprint
 import io.github.chinokou.maipanel.core.form.model.textValue
 import io.github.chinokou.maipanel.core.form.schema.formFieldsOf
 import io.github.chinokou.maipanel.core.security.Secret
+import io.github.chinokou.maipanel.core.session.MaintenanceOutcome
 import io.github.chinokou.maipanel.core.session.SessionController
 import io.github.chinokou.maipanel.core.session.SessionState
 import io.github.chinokou.maipanel.core.ui.state.ContentState
@@ -37,6 +38,7 @@ import io.github.chinokou.maipanel.feature.connection.domain.setup.authOfProvide
 import io.github.chinokou.maipanel.feature.connection.domain.setup.containsSubmitted
 import io.github.chinokou.maipanel.feature.connection.domain.setup.providerAuthOf
 import io.github.chinokou.maipanel.feature.connection.domain.setup.providerSecret
+import io.github.chinokou.maipanel.feature.connection.ui.maintenance.ConnectionMaintenanceController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -68,6 +70,7 @@ internal class SetupWizardViewModel
     @Inject
     constructor(
         private val repository: SetupRepository,
+        private val maintenance: ConnectionMaintenanceController,
         private val draftStore: DraftStore,
         private val sessionController: SessionController,
         @DraftScope private val draftScope: CoroutineScope,
@@ -108,15 +111,33 @@ internal class SetupWizardViewModel
 
         /** 提交访问令牌；成功后会话重新握手，步骤条件随之更新。 */
         fun submitToken(token: Secret) {
+            val target: ProfileId? = loadedProfileId
+            if (target == null) {
+                updateToken { it.copy(submitState = SubmitState.Failed(contractFailure(TOKEN_UPDATE_SUMMARY, "当前没有正在配置的实例"))) }
+                return
+            }
             viewModelScope.launch {
                 updateToken { it.copy(submitState = SubmitState.Submitting) }
-                when (val result: ApiResult<Unit> = repository.changeToken(token)) {
-                    is ApiResult.Success -> {
-                        updateToken { it.copy(submitState = SubmitState.Idle) }
+                when (val outcome = maintenance.updateServerToken(target, token)) {
+                    is MaintenanceOutcome.Completed -> {
+                        updateToken { current ->
+                            current.copy(
+                                submitState =
+                                    if (outcome.localSaveFailed) {
+                                        SubmitState.Failed(contractFailure(TOKEN_UPDATE_SUMMARY, "令牌已生效，但未能保存到本机，请重试保存"))
+                                    } else {
+                                        SubmitState.Idle
+                                    },
+                            )
+                        }
                     }
 
-                    is ApiResult.Failure -> {
-                        updateToken { it.copy(submitState = SubmitState.Failed(result.error)) }
+                    is MaintenanceOutcome.Failed -> {
+                        updateToken { it.copy(submitState = SubmitState.Failed(outcome.error)) }
+                    }
+
+                    MaintenanceOutcome.TargetChanged -> {
+                        updateToken { it.copy(submitState = SubmitState.Failed(contractFailure(TOKEN_UPDATE_SUMMARY, "实例已切换，令牌没有修改"))) }
                     }
                 }
             }
@@ -734,7 +755,7 @@ internal class SetupWizardViewModel
 
         private suspend fun completeSetup() {
             mutableState.update { state -> state.copy(submitState = SubmitState.Submitting) }
-            when (val result: ApiResult<Unit> = repository.completeSetup()) {
+            when (val result: ApiResult<Unit> = maintenance.completeSetupWizard()) {
                 is ApiResult.Success -> {
                     mutableState.update { state -> state.copy(submitState = SubmitState.Idle) }
                 }
@@ -1182,5 +1203,7 @@ internal class SetupWizardViewModel
                 RequestSummary(method = "GET", pathTemplate = "/api/webui/config/bot")
             private val MODEL_CONFIG_SUMMARY: RequestSummary =
                 RequestSummary(method = "GET", pathTemplate = "/api/webui/config/model")
+            private val TOKEN_UPDATE_SUMMARY: RequestSummary =
+                RequestSummary(method = "POST", pathTemplate = "/api/webui/auth/update")
         }
     }

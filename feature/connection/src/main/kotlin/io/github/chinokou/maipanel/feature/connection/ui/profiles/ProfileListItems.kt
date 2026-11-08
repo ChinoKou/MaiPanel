@@ -3,6 +3,7 @@ package io.github.chinokou.maipanel.feature.connection.ui.profiles
 import io.github.chinokou.maipanel.core.data.profile.BackendProfile
 import io.github.chinokou.maipanel.core.data.profile.ProfileId
 import io.github.chinokou.maipanel.core.session.SessionState
+import io.github.chinokou.maipanel.feature.connection.R
 import io.github.chinokou.maipanel.feature.connection.ui.model.addressText
 import java.text.Collator
 
@@ -37,4 +38,18 @@ internal fun SessionState.toProfileStatus(): ProfileStatusUi =
         is SessionState.NeedsLogin -> ProfileStatusUi.NeedsLogin
         is SessionState.SetupRequired -> ProfileStatusUi.SetupRequired
         is SessionState.Ready -> ProfileStatusUi.Ready
+    }
+
+/** 状态标签的文案资源。 */
+internal fun ProfileStatusUi.textResource(): Int =
+    when (this) {
+        ProfileStatusUi.Ready -> R.string.connection_profile_status_ready
+        ProfileStatusUi.NeedsLogin -> R.string.connection_profile_status_needs_login
+        ProfileStatusUi.SetupRequired -> R.string.connection_profile_status_setup_required
+        ProfileStatusUi.Unreachable -> R.string.connection_profile_status_unreachable
+        ProfileStatusUi.NotMaiBot -> R.string.connection_profile_status_not_maibot
+        ProfileStatusUi.Incompatible -> R.string.connection_profile_status_incompatible
+        ProfileStatusUi.Connecting -> R.string.connection_profile_status_connecting
+        ProfileStatusUi.LocalNetworkPermissionRequired -> R.string.connection_profile_status_local_network
+        ProfileStatusUi.NotCurrent -> R.string.connection_profile_status_not_current
     }

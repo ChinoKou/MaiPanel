@@ -55,7 +55,7 @@ class MaiSurfaceTest {
         content: @androidx.compose.runtime.Composable (MaiThemeTokens) -> Unit,
     ) {
         composeRule.setContent {
-            MaiTheme(dynamicColor = false) {
+            MaiTheme(style = MaiThemeStyle.Original, dynamicColor = false) {
                 val tokens: MaiThemeTokens = LocalMaiThemeTokens.current
                 CompositionLocalProvider(LocalMaiThemeTokens provides configure(tokens)) {
                     content(LocalMaiThemeTokens.current)
@@ -107,7 +107,7 @@ class MaiSurfaceTest {
     @Test
     fun allSurfaceKindsComposeWithoutDepth() {
         composeRule.setContent {
-            MaiTheme(dynamicColor = false) {
+            MaiTheme(style = MaiThemeStyle.Original, dynamicColor = false) {
                 Box {
                     MaiSurfaceKind.entries.forEach { kind ->
                         MaiSurface(kind = kind) {
@@ -254,7 +254,7 @@ class MaiSurfaceTest {
     @Test
     fun shellAndScopeAreFlatWithoutDepth() {
         composeRule.setContent {
-            MaiTheme(dynamicColor = false) {
+            MaiTheme(style = MaiThemeStyle.Original, dynamicColor = false) {
                 Box {
                     MaiSurface(kind = MaiSurfaceKind.Shell, modifier = Modifier.testTag("shell")) {
                         Box(modifier = Modifier.size(contentSize))

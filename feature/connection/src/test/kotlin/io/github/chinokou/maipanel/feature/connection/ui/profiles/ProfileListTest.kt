@@ -16,7 +16,12 @@ import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** 实例列表页的入口与操作（docs/ARCHITECTURE.md §6.1）。 */
+/**
+ * 实例列表页的入口与状态表达（docs/ARCHITECTURE.md §6.1）。
+ *
+ * 删除集中在实例编辑页底部，列表只提供编辑入口与状态标签；已连接高亮要求实例是当前实例且会话
+ * `Ready`，因此这里同时核对"当前但未连接"不出现已连接图标。
+ */
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "zh-rCN-w360dp-h800dp")
 class ProfileListTest {
@@ -33,9 +38,6 @@ class ProfileListTest {
                     onAddProfile = { added = true },
                     onEditProfile = {},
                     onSelectProfile = {},
-                    onRequestDelete = {},
-                    onConfirmDelete = {},
-                    onDismissDelete = {},
                     onDismissFeedback = {},
                 )
             }
@@ -56,9 +58,6 @@ class ProfileListTest {
                     onAddProfile = {},
                     onEditProfile = { id -> editedProfileId = id },
                     onSelectProfile = {},
-                    onRequestDelete = {},
-                    onConfirmDelete = {},
-                    onDismissDelete = {},
                     onDismissFeedback = {},
                 )
             }
@@ -70,8 +69,7 @@ class ProfileListTest {
     }
 
     @Test
-    fun deleteEntryAsksForConfirmation() {
-        var deleteRequestedId: String? = null
+    fun listHasNoDeleteEntry() {
         composeRule.setContent {
             MaiPreviewSurface {
                 ProfileListScreen(
@@ -79,38 +77,12 @@ class ProfileListTest {
                     onAddProfile = {},
                     onEditProfile = {},
                     onSelectProfile = {},
-                    onRequestDelete = { id -> deleteRequestedId = id },
-                    onConfirmDelete = {},
-                    onDismissDelete = {},
                     onDismissFeedback = {},
                 )
             }
         }
 
-        composeRule.onNodeWithTag(ConnectionTestTags.PROFILE_DELETE_PREFIX + "profile-3").performClick()
-
-        assertEquals("profile-3", deleteRequestedId, "删除入口应带上对应实例 id")
-    }
-
-    @Test
-    fun deleteConfirmationIsShown() {
-        composeRule.setContent {
-            MaiPreviewSurface {
-                ProfileListScreen(
-                    state = ProfileListUiState(items = listOf(item(id = "profile-4")), pendingDeleteId = "profile-4"),
-                    onAddProfile = {},
-                    onEditProfile = {},
-                    onSelectProfile = {},
-                    onRequestDelete = {},
-                    onConfirmDelete = {},
-                    onDismissDelete = {},
-                    onDismissFeedback = {},
-                )
-            }
-        }
-
-        composeRule.onNodeWithText("删除实例").assertIsDisplayed()
-        composeRule.onNodeWithText("删除后该实例的凭证与本机记录会被清除，服务端数据不受影响。").assertIsDisplayed()
+        composeRule.onNodeWithText("删除").assertDoesNotExist()
     }
 
     @Test
@@ -122,9 +94,6 @@ class ProfileListTest {
                     onAddProfile = {},
                     onEditProfile = {},
                     onSelectProfile = {},
-                    onRequestDelete = {},
-                    onConfirmDelete = {},
-                    onDismissDelete = {},
                     onDismissFeedback = {},
                 )
             }
@@ -134,7 +103,7 @@ class ProfileListTest {
     }
 
     @Test
-    fun currentProfileIconHasDescription() {
+    fun connectedProfileShowsConnectedIcon() {
         composeRule.setContent {
             MaiPreviewSurface {
                 ProfileListScreen(
@@ -142,15 +111,37 @@ class ProfileListTest {
                     onAddProfile = {},
                     onEditProfile = {},
                     onSelectProfile = {},
-                    onRequestDelete = {},
-                    onConfirmDelete = {},
-                    onDismissDelete = {},
                     onDismissFeedback = {},
                 )
             }
         }
 
         composeRule.onNodeWithContentDescription("当前实例").assertIsDisplayed()
+        composeRule.onNodeWithTag(ConnectionTestTags.PROFILE_STATUS_PREFIX + "profile-6", useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun currentButNotReadyProfileShowsStatusTextOnly() {
+        composeRule.setContent {
+            MaiPreviewSurface {
+                ProfileListScreen(
+                    state =
+                        ProfileListUiState(
+                            items =
+                                listOf(
+                                    item(id = "profile-7", isCurrent = true, status = ProfileStatusUi.NeedsLogin),
+                                ),
+                        ),
+                    onAddProfile = {},
+                    onEditProfile = {},
+                    onSelectProfile = {},
+                    onDismissFeedback = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithContentDescription("当前实例").assertDoesNotExist()
+        composeRule.onNodeWithText("等待登录").assertIsDisplayed()
     }
 
     @Test
@@ -162,9 +153,6 @@ class ProfileListTest {
                     onAddProfile = {},
                     onEditProfile = {},
                     onSelectProfile = {},
-                    onRequestDelete = {},
-                    onConfirmDelete = {},
-                    onDismissDelete = {},
                     onDismissFeedback = {},
                 )
             }
@@ -176,12 +164,13 @@ class ProfileListTest {
     private fun item(
         id: String,
         isCurrent: Boolean = false,
+        status: ProfileStatusUi = if (isCurrent) ProfileStatusUi.Ready else ProfileStatusUi.NotCurrent,
     ): ProfileListItem =
         ProfileListItem(
             id = id,
             displayName = "实例 $id",
             address = "http://127.0.0.1:8001",
             isCurrent = isCurrent,
-            status = if (isCurrent) ProfileStatusUi.Ready else ProfileStatusUi.NotCurrent,
+            status = status,
         )
 }

@@ -105,6 +105,36 @@ internal class BuiltinBenchmarkScenarios
                                 ),
                             ),
                     )
+                    scenario(
+                        id = "menu.toggle",
+                        title = context.getString(R.string.benchmark_scenario_menu_toggle),
+                        prepare = listOf(navigate("prepare-home", "home")),
+                        measured =
+                            listOf(
+                                menu("open-menu", open = true),
+                                menu("close-menu", open = false),
+                            ),
+                    )
+                    scenario(
+                        id = "instance.edit",
+                        title = context.getString(R.string.benchmark_scenario_instance_edit),
+                        prepare = listOf(navigate("prepare-home", "home")),
+                        measured =
+                            listOf(
+                                navigate("open-instances", "instance-edit"),
+                                back("return-home", "home"),
+                            ),
+                    )
+                    scenario(
+                        id = "page.back",
+                        title = context.getString(R.string.benchmark_scenario_page_back),
+                        prepare = listOf(navigate("prepare-settings", "settings")),
+                        measured =
+                            listOf(
+                                navigate("open-license", "license"),
+                                back("back-settings", "settings"),
+                            ),
+                    )
                     listOf(
                         "system-edge-back" to context.getString(R.string.benchmark_scenario_system_back),
                         "cold-start" to context.getString(R.string.benchmark_scenario_cold_start),
@@ -203,6 +233,18 @@ private fun back(
         actionId = "nav.back",
         parameter = BenchmarkActionParameter.Navigate(targetId = target),
         completion = BenchmarkCompletion(targetId = target),
+    )
+
+/** 菜单开关：动作由应用菜单外壳登记，抽屉收束后发出场景就绪信号。 */
+private fun menu(
+    id: String,
+    open: Boolean,
+): BenchmarkStep =
+    BenchmarkStep(
+        id = id,
+        actionId = "menu.toggle",
+        parameter = BenchmarkActionParameter.Window(targetId = "menu", open = open),
+        completion = BenchmarkCompletion(targetId = "menu"),
     )
 
 private fun scroll(

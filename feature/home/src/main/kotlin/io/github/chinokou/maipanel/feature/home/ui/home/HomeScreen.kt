@@ -1,13 +1,11 @@
 package io.github.chinokou.maipanel.feature.home.ui.home
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -16,9 +14,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import io.github.chinokou.maipanel.core.designsystem.component.MaiBadge
 import io.github.chinokou.maipanel.core.designsystem.component.MaiCard
-import io.github.chinokou.maipanel.core.designsystem.component.MaiIconButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiText
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTextTone
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcon
@@ -34,7 +30,7 @@ import io.github.chinokou.maipanel.feature.home.ui.HomeTestTags
 
 /** 首页的回调；由 Route 传给无状态的页面。 */
 internal class HomeCallbacks(
-    val onOpenSettings: () -> Unit,
+    val onOpenMenu: () -> Unit,
     val onOpenSearch: () -> Unit,
     val onOpenNotifications: () -> Unit,
     val onOpenModule: (Destination) -> Unit,
@@ -65,7 +61,14 @@ internal fun HomeScreen(
     Box(modifier = modifier.fillMaxSize()) {
         MaiHomeTemplate(
             columns = columns,
-            topBar = { HomeTopBar(state = state, callbacks = callbacks) },
+            topBar = {
+                HomeTopBar(
+                    state = state,
+                    onOpenMenu = callbacks.onOpenMenu,
+                    onOpenSearch = callbacks.onOpenSearch,
+                    onOpenNotifications = callbacks.onOpenNotifications,
+                )
+            },
             instanceRow = { InstanceCard(state = state, onClick = callbacks.onOpenProfileSwitcher) },
             drawerCard = {
                 HomeDrawerCard(
@@ -78,57 +81,6 @@ internal fun HomeScreen(
             cards = { homeCards(cards = state.cards) },
             cardEntry = { CardEntry(onClick = callbacks.onOpenCards) },
         )
-    }
-}
-
-@Composable
-private fun HomeTopBar(
-    state: HomeUiState,
-    callbacks: HomeCallbacks,
-) {
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = MaiSpacing.page, vertical = MaiSpacing.inline),
-        horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        MaiIconButton(
-            icon = MaiIcons.Navigation.settings,
-            contentDescription = stringResource(R.string.home_open_settings),
-            onClick = callbacks.onOpenSettings,
-            modifier = Modifier.testTag(HomeTestTags.SETTINGS),
-        )
-        MaiText(
-            text = stringResource(R.string.home_title),
-            role = MaiTextRole.Title,
-            modifier = Modifier.weight(1f),
-        )
-        MaiIconButton(
-            icon = MaiIcons.Action.search,
-            contentDescription = stringResource(R.string.home_open_search),
-            onClick = callbacks.onOpenSearch,
-            modifier = Modifier.testTag(HomeTestTags.SEARCH),
-        )
-        Box {
-            MaiIconButton(
-                icon = MaiIcons.Action.notifications,
-                contentDescription =
-                    stringResource(
-                        if (state.hasNoticeBadge) {
-                            R.string.home_open_notifications_unread
-                        } else {
-                            R.string.home_open_notifications
-                        },
-                    ),
-                onClick = callbacks.onOpenNotifications,
-                modifier = Modifier.testTag(HomeTestTags.NOTIFICATIONS),
-            )
-            if (state.hasNoticeBadge) {
-                MaiBadge(modifier = Modifier.align(Alignment.TopEnd))
-            }
-        }
     }
 }
 

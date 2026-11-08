@@ -2,9 +2,14 @@ package io.github.chinokou.maipanel.core.designsystem.material
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.ImageShader
+import androidx.compose.ui.graphics.Shader
+import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.Density
@@ -39,9 +44,34 @@ internal object MaiTexture {
 
     private val cache: MutableMap<TileKey, ImageBitmap> = mutableMapOf()
 
+    private val brushes: MutableMap<ImageBitmap, Brush> = mutableMapOf()
+
     /** 已缓存的瓦片数量，供测试确认按密度与颜色复用。 */
     internal val cacheEntryCount: Int
         get() = cache.size
+
+    /** 点阵画刷：同一张瓦片只构造一次平铺画刷（docs/ARCHITECTURE.md §11.4 第 2 条）。 */
+    internal fun speckBrush(
+        density: Density,
+        texture: MaiTextureTokens,
+    ): Brush = brush(speckTile(density = density, texture = texture))
+
+    /** 网格画刷：同一张瓦片只构造一次平铺画刷。 */
+    internal fun gridBrush(
+        density: Density,
+        texture: MaiTextureTokens,
+    ): Brush = brush(gridTile(density = density, texture = texture))
+
+    private fun brush(tile: ImageBitmap): Brush = brushes.getOrPut(tile) { TileBrush(tile) }
+
+    /** 按瓦片构造的可重复平铺画刷，着色器在构造时创建一次。 */
+    private class TileBrush(
+        tile: ImageBitmap,
+    ) : ShaderBrush() {
+        private val shader: Shader = ImageShader(tile, TileMode.Repeated, TileMode.Repeated)
+
+        override fun createShader(size: Size): Shader = shader
+    }
 
     /** 点阵瓦片：暗色点阵在格心，亮色点阵在格角，两者相差半个周期。 */
     internal fun speckTile(

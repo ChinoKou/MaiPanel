@@ -2,6 +2,8 @@ package io.github.chinokou.maipanel.feature.home.navigation
 
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import io.github.chinokou.maipanel.core.navigation.AppMenuController
+import io.github.chinokou.maipanel.core.navigation.LocalAppMenu
 import io.github.chinokou.maipanel.core.navigation.LocalMaiNavigator
 import io.github.chinokou.maipanel.core.navigation.MaiNavigator
 import io.github.chinokou.maipanel.core.navigation.MaiOverlays
@@ -12,7 +14,6 @@ import io.github.chinokou.maipanel.core.navigation.home.HomeCards
 import io.github.chinokou.maipanel.core.navigation.home.ModuleCatalog
 import io.github.chinokou.maipanel.core.navigation.notifications.NotificationDetail
 import io.github.chinokou.maipanel.core.navigation.notifications.Notifications
-import io.github.chinokou.maipanel.core.navigation.settings.Settings
 import io.github.chinokou.maipanel.core.ui.home.GlobalSearchController
 import io.github.chinokou.maipanel.core.ui.home.LocalGlobalSearch
 import io.github.chinokou.maipanel.feature.home.ui.cards.HomeCardsRoute
@@ -32,8 +33,9 @@ internal fun EntryProviderScope<NavKey>.homeEntries() {
     destination<Home> {
         val navigator: MaiNavigator = LocalMaiNavigator.current
         val search: GlobalSearchController = LocalGlobalSearch.current
+        val appMenu: AppMenuController? = LocalAppMenu.current
         HomeRoute(
-            onOpenSettings = { navigator.navigate(Settings) },
+            onOpenMenu = { appMenu?.open() },
             onOpenNotifications = { navigator.navigate(Notifications) },
             onOpenModule = { entry -> navigator.navigate(entry) },
             onOpenCatalog = { navigator.navigate(ModuleCatalog) },

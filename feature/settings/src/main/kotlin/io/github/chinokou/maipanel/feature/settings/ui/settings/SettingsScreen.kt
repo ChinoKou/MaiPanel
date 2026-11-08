@@ -38,8 +38,6 @@ import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
 import io.github.chinokou.maipanel.core.navigation.Destination
-import io.github.chinokou.maipanel.core.navigation.connection.ConnectionDestination
-import io.github.chinokou.maipanel.core.navigation.settings.About
 import io.github.chinokou.maipanel.core.navigation.settings.DeveloperTools
 import io.github.chinokou.maipanel.core.ui.diagnostics.BenchmarkData
 import io.github.chinokou.maipanel.core.ui.diagnostics.BenchmarkLazyListAction
@@ -66,9 +64,10 @@ internal class SettingsCallbacks(
 /**
  * 设置页（docs/ARCHITECTURE.md §10.2、§11.2 的集合模板）。
  *
- * 页面只保留应用级选项：主题、动态色彩、界面语言、应用锁与超时、实例管理与关于。首页应用区与底栏的
- * 配置在"全部应用"页，小组件的顺序与显示在首页底部的"编辑小组件"面板，本页不提供这两类入口。打开
- * 应用锁先经解锁入口验证，验证失败时开关保持关闭并说明；设备没有可用凭据时开关不可用并说明原因。
+ * 页面只保留应用级选项：外观、语言、应用锁与开发者工具。实例管理与关于由首页左上角的应用菜单直接
+ * 进入，本页不重复这两个入口；首页应用区与底栏的配置在"全部应用"页，小组件的顺序与显示在首页底部的
+ * "编辑小组件"面板。打开应用锁先经解锁入口验证，验证失败时开关保持关闭并说明；设备没有可用凭据时
+ * 开关不可用并说明原因。
  *
  * @param state 页面状态。
  * @param callbacks 页面回调。
@@ -86,7 +85,7 @@ internal fun SettingsScreen(
     val scope = rememberCoroutineScope()
     var unlockFailed: Boolean by rememberSaveable { mutableStateOf(false) }
     val listState = rememberLazyListState()
-    BenchmarkData("settings", "settings", true, mapOf("sectionCount" to "6", "input" to "production-settings"))
+    BenchmarkData("settings", "settings", true, mapOf("sectionCount" to "4", "input" to "production-settings"))
     BenchmarkLazyListAction(actionId = "settings.scroll", targetId = "settings", state = listState)
     MaiCollectionTemplate(
         title = stringResource(R.string.settings_title),
@@ -180,36 +179,6 @@ internal fun SettingsScreen(
                     )
                     Spacer(modifier = Modifier.height(MaiSpacing.field))
                     TimeoutSetting(state = state, onChange = callbacks.onLockTimeoutChange)
-                }
-            }
-            item(key = "instance") {
-                MaiSection(
-                    title = stringResource(R.string.settings_section_instance),
-                    titleModifier = Modifier.padding(horizontal = MaiSpacing.page),
-                ) {
-                    MaiListRow(
-                        title = stringResource(R.string.settings_instance_title),
-                        subtitle = stringResource(R.string.settings_instance_subtitle),
-                        leading = { MaiIcon(ref = MaiIcons.Domain.connection, contentDescription = null) },
-                        trailing = { MaiIcon(ref = MaiIcons.Navigation.expand, contentDescription = null) },
-                        onClick = { callbacks.onNavigate(ConnectionDestination.ProfileList) },
-                        modifier = Modifier.testTag(SettingsTestTags.INSTANCE_ROW),
-                    )
-                }
-            }
-            item(key = "about") {
-                MaiSection(
-                    title = stringResource(R.string.settings_section_about),
-                    titleModifier = Modifier.padding(horizontal = MaiSpacing.page),
-                ) {
-                    MaiListRow(
-                        title = stringResource(R.string.settings_about_title),
-                        subtitle = stringResource(R.string.settings_about_subtitle),
-                        leading = { MaiIcon(ref = MaiIcons.Status.info, contentDescription = null) },
-                        trailing = { MaiIcon(ref = MaiIcons.Navigation.expand, contentDescription = null) },
-                        onClick = { callbacks.onNavigate(About) },
-                        modifier = Modifier.testTag(SettingsTestTags.ABOUT_ROW),
-                    )
                 }
             }
             item(key = "developer-tools") {

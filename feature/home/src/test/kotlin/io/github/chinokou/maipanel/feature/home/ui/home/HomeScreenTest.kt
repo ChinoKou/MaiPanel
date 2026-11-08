@@ -78,12 +78,12 @@ class HomeScreenTest {
     fun topBarEntriesInvokeCallbacks() {
         render(HomeUiState(moduleOrder = HomeTestModules.four))
 
-        composeRule.onNodeWithTag(HomeTestTags.SETTINGS).performClick()
+        composeRule.onNodeWithTag(HomeTestTags.MENU).performClick()
         composeRule.onNodeWithTag(HomeTestTags.SEARCH).performClick()
         composeRule.onNodeWithTag(HomeTestTags.NOTIFICATIONS).performClick()
         composeRule.waitForIdle()
 
-        assertEquals(1, callbacks.openSettingsCount)
+        assertEquals(1, callbacks.openMenuCount)
         assertEquals(1, callbacks.openSearchCount)
         assertEquals(1, callbacks.openNotificationsCount)
     }

@@ -26,6 +26,7 @@ import io.github.chinokou.maipanel.core.designsystem.token.maiMaterialShapes
  *
  * 先按风格构造一份 [MaiThemeTokens]，再向下提供 token、触控反馈与完整的 Material 方案。组件只读
  * token，两套风格因此共用同一批组件。原版按开关解析动态色彩；千禧使用固定色板并忽略动态色彩。
+ * 默认风格是千禧，与 [io.github.chinokou.maipanel.core.data.preferences.AppPreferences] 的默认值一致。
  *
  * @param style 主题风格。
  * @param darkTheme 是否使用深色方案，默认跟随系统。
@@ -34,7 +35,7 @@ import io.github.chinokou.maipanel.core.designsystem.token.maiMaterialShapes
  */
 @Composable
 public fun MaiTheme(
-    style: MaiThemeStyle = MaiThemeStyle.Original,
+    style: MaiThemeStyle = MaiThemeStyle.Millennium,
     darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = true,
     content: @Composable () -> Unit,

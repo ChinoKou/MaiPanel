@@ -21,12 +21,17 @@ import io.github.chinokou.maipanel.core.navigation.module.ModuleDescriptor
 import io.github.chinokou.maipanel.core.navigation.module.resolveNavModules
 import io.github.chinokou.maipanel.core.session.SessionController
 import io.github.chinokou.maipanel.core.session.SessionState
+import io.github.chinokou.maipanel.feature.connection.ui.maintenance.ConnectionMaintenanceController
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -63,6 +68,8 @@ internal class ShellViewModel
         moduleDescriptors: Set<@JvmSuppressWildcards ModuleDescriptor>,
         private val logger: Logger,
         val dispatchers: AppDispatchers,
+        /** 服务器维护的稳定执行者，由应用内容根交给维护宿主（docs/ARCHITECTURE.md §6.3）。 */
+        val connectionMaintenance: ConnectionMaintenanceController,
     ) : ViewModel() {
         /** 各 feature 的条目注册。 */
         val entryInstallers: Set<EntryInstaller> = installers
@@ -79,6 +86,7 @@ internal class ShellViewModel
         val navModules: StateFlow<List<ModuleDescriptor>> =
             preferencesStore.preferences
                 .map { preferences -> resolveNavModules(moduleIds = preferences.navModuleIds, modules = modules) }
+                .catch { error -> handlePreferencesFailure(error) }
                 .stateIn(
                     scope = viewModelScope,
                     started = SharingStarted.Eagerly,
@@ -119,10 +127,12 @@ internal class ShellViewModel
                 if (state is SessionState.Ready) profile else null
             }.stateIn(scope = viewModelScope, started = SharingStarted.Eagerly, initialValue = null)
 
-        private val mutablePreferences: MutableStateFlow<AppPreferences> = MutableStateFlow(AppPreferences())
+        private val mutablePreferencesState: MutableStateFlow<PreferencesReadState> = MutableStateFlow(PreferencesReadState.Loading)
 
-        /** 应用设置；读取失败时保持默认值。 */
-        val preferences: StateFlow<AppPreferences> = mutablePreferences.asStateFlow()
+        /** 应用设置的读取状态：只有 [PreferencesReadState.Ready] 才按读到的设置创建内容主题。 */
+        val preferencesState: StateFlow<PreferencesReadState> = mutablePreferencesState.asStateFlow()
+
+        private var preferencesJob: Job? = null
 
         /** 应用锁状态。 */
         val lockState: StateFlow<LockState> = appLockState.state
@@ -134,14 +144,7 @@ internal class ShellViewModel
         val lockStartupFailed: StateFlow<Boolean> = appLockObserver.startupFailure
 
         init {
-            viewModelScope.launch {
-                try {
-                    preferencesStore.preferences.collect { preferences -> mutablePreferences.value = preferences }
-                } catch (error: IOException) {
-                    // 读取失败时保持默认设置；应用锁观察者负责把界面切换到可重试的锁定状态。
-                    logger.error("读取应用设置失败，使用默认设置", error)
-                }
-            }
+            readPreferences()
             viewModelScope.launch {
                 val currentId: ProfileId? = profileStore.currentProfileId.first()
                 if (currentId != null && sessionController.state.value is SessionState.NoProfile) {
@@ -157,9 +160,43 @@ internal class ShellViewModel
             }
         }
 
-        /** 偏好读取失败后重试。 */
+        /** 偏好读取失败后重试：重新读取设置，同时重试应用锁的启动读取。 */
+        fun retryPreferences() {
+            readPreferences()
+            appLockObserver.retryStartup()
+        }
+
+        /** 偏好读取失败后重试应用锁的启动读取。 */
         fun retryLockStartup() {
             appLockObserver.retryStartup()
+        }
+
+        /**
+         * 设置读取失败时主导航回退到缺省挂载，避免未捕获的读取异常终止应用；启动错误由
+         * [preferencesState] 表达，界面显示可重试的启动错误页。
+         */
+        private fun handlePreferencesFailure(error: Throwable): Flow<List<ModuleDescriptor>> =
+            if (error is IOException) {
+                flowOf(resolveNavModules(moduleIds = AppPreferences().navModuleIds, modules = modules))
+            } else {
+                throw error
+            }
+
+        private fun readPreferences() {
+            preferencesJob?.cancel()
+            mutablePreferencesState.value = PreferencesReadState.Loading
+            preferencesJob =
+                viewModelScope.launch {
+                    try {
+                        preferencesStore.preferences.collect { preferences ->
+                            mutablePreferencesState.value = PreferencesReadState.Ready(preferences)
+                        }
+                    } catch (error: IOException) {
+                        // 读取失败：界面显示可重试的启动错误，不显示看似已完成初始化的主界面。
+                        logger.error("读取应用设置失败", error)
+                        mutablePreferencesState.value = PreferencesReadState.Failed
+                    }
+                }
         }
 
         private companion object {
@@ -167,6 +204,20 @@ internal class ShellViewModel
             private const val NO_PROFILE_KEY: String = ""
         }
     }
+
+/** 应用设置的读取状态（docs/ARCHITECTURE.md §8、§11.4）。 */
+internal sealed interface PreferencesReadState {
+    /** 正在读取；界面只显示中性启动外观。 */
+    data object Loading : PreferencesReadState
+
+    /** 读取完成；界面按读到的设置创建内容主题。 */
+    data class Ready(
+        val preferences: AppPreferences,
+    ) : PreferencesReadState
+
+    /** 读取失败；界面显示可重试的启动错误与应用锁门禁。 */
+    data object Failed : PreferencesReadState
+}
 
 /** 没有活动会话时的条目级 ViewModel 存储键。 */
 internal const val NO_SESSION_SCOPE: String = "no-session"

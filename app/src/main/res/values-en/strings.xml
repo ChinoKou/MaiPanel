@@ -2,6 +2,9 @@
 <resources>
     <string name="app_name">MaiPanel</string>
     <string name="shell_startup_message">Reading local settings…</string>
+    <string name="shell_startup_failed_title">Cannot read app settings</string>
+    <string name="shell_startup_failed_message">Reading the app settings failed, so the appearance and language are not decided yet. Retry; the content stays locked while this fails.</string>
+    <string name="shell_startup_retry">Retry</string>
     <string name="shell_lock_title">MaiPanel is locked</string>
     <string name="shell_lock_message">Verify your identity to continue.</string>
     <string name="shell_lock_unlock">Unlock</string>
@@ -18,6 +21,10 @@
     <string name="shell_search_close">Close search</string>
     <string name="shell_search_empty">No matching results</string>
     <string name="shell_nav_all_apps">All apps</string>
+    <string name="shell_menu_settings">App settings</string>
+    <string name="shell_menu_profiles">Manage instances</string>
+    <string name="shell_menu_about">About MaiPanel</string>
+    <string name="shell_open_app_menu">Open app menu</string>
     <string name="benchmark_report_label">Benchmark report</string>
     <string name="benchmark_report_share">Share benchmark report</string>
 </resources>

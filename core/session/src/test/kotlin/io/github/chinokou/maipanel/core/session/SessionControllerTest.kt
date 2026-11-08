@@ -649,9 +649,14 @@ class SessionControllerTest {
             var cacheAtVaultWrite: Secret? = null
             environment.tokenVault.onWrite = { cacheAtVaultWrite = environment.credentialCache.currentSecret() }
 
-            val result: ApiResult<Unit> = environment.controller.changeToken(Secret.of(NEW_TOKEN))
+            val result: MaintenanceOutcome<Unit> =
+                environment.controller.changeToken(
+                    targetProfileId = profile.id,
+                    newToken = Secret.of(NEW_TOKEN),
+                )
 
-            assertIs<ApiResult.Success<Unit>>(result, "修改成功应返回成功")
+            val completed: MaintenanceOutcome.Completed<Unit> = assertIs<MaintenanceOutcome.Completed<Unit>>(result, "修改成功应返回完成")
+            assertEquals(false, completed.localSaveFailed, "本机保存应成功")
             assertEquals(
                 Secret.of(NEW_TOKEN),
                 cacheAtVaultWrite,
@@ -661,7 +666,7 @@ class SessionControllerTest {
             assertEquals(Secret.of(NEW_TOKEN), environment.credentialCache.currentSecret(), "新令牌应立即生效")
             assertEquals(
                 SessionState.Ready(compatibility = CoreSupport.Supported),
-                environment.controller.state.value,
+                completed.sessionState,
                 "修改后应重新握手就绪",
             )
         }
@@ -678,9 +683,13 @@ class SessionControllerTest {
             environment.tokenVault.write(ref = profile.credential, secret = Secret.of(TOKEN))
             environment.controller.connect()
 
-            val result: ApiResult<Unit> = environment.controller.changeToken(Secret.of("short"))
+            val result: MaintenanceOutcome<Unit> =
+                environment.controller.changeToken(
+                    targetProfileId = profile.id,
+                    newToken = Secret.of("short"),
+                )
 
-            val failure: ApiResult.Failure = assertIs<ApiResult.Failure>(result)
+            val failure: MaintenanceOutcome.Failed = assertIs<MaintenanceOutcome.Failed>(result)
             assertEquals(1, assertIs<ApiError.Validation>(failure.error).fieldErrors.size, "长度不足应为字段错误")
             assertEquals(Secret.of(TOKEN), environment.tokenVault.read(profile.credential), "失败时不应改动 vault")
         }
@@ -694,9 +703,13 @@ class SessionControllerTest {
             environment.tokenVault.write(ref = profile.credential, secret = Secret.of(TOKEN))
             environment.controller.connect()
 
-            val result: ApiResult<Unit> = environment.controller.changeToken(Secret.of(NEW_TOKEN))
+            val result: MaintenanceOutcome<Unit> =
+                environment.controller.changeToken(
+                    targetProfileId = profile.id,
+                    newToken = Secret.of(NEW_TOKEN),
+                )
 
-            val failure: ApiResult.Failure = assertIs<ApiResult.Failure>(result)
+            val failure: MaintenanceOutcome.Failed = assertIs<MaintenanceOutcome.Failed>(result)
             assertEquals("Token 必须包含大写字母", assertIs<ApiError.Business>(failure.error).message)
             assertEquals(Secret.of(TOKEN), environment.tokenVault.read(profile.credential), "失败时不应改动 vault")
         }
@@ -722,13 +735,18 @@ class SessionControllerTest {
             environment.controller.connect()
             assertEquals(Secret.of(TOKEN), environment.credentialCache.currentSecret(), "前置缓存应为旧令牌")
 
-            val result: ApiResult<Unit> = environment.controller.changeToken(Secret.of(NEW_TOKEN))
+            val result: MaintenanceOutcome<Unit> =
+                environment.controller.changeToken(
+                    targetProfileId = profile.id,
+                    newToken = Secret.of(NEW_TOKEN),
+                )
 
-            assertIs<ApiResult.Success<Unit>>(result, "握手失败不改变返回值")
+            val completed: MaintenanceOutcome.Completed<Unit> = assertIs<MaintenanceOutcome.Completed<Unit>>(result, "握手失败不改变服务器结果")
+            assertEquals(false, completed.localSaveFailed, "握手失败时本机保存已成功")
             assertEquals(Secret.of(NEW_TOKEN), environment.tokenVault.read(profile.credential), "握手失败时新令牌已写入 vault")
             assertEquals(
                 SessionState.Unreachable(failure = NetworkFailure.Unreachable),
-                environment.controller.state.value,
+                completed.sessionState,
                 "握手失败只改变状态",
             )
         }
@@ -743,14 +761,14 @@ class SessionControllerTest {
             environment.controller.connect()
             environment.tokenVault.writeFailure = IOException("vault 无法写入")
 
-            val result: ApiResult<Unit> = environment.controller.changeToken(Secret.of(NEW_TOKEN))
+            val result: MaintenanceOutcome<Unit> =
+                environment.controller.changeToken(
+                    targetProfileId = profile.id,
+                    newToken = Secret.of(NEW_TOKEN),
+                )
 
-            val failure: ApiResult.Failure = assertIs<ApiResult.Failure>(result)
-            assertEquals(
-                "令牌已生效，但未能保存到本机，请重试保存",
-                assertIs<ApiError.Business>(failure.error).message,
-                "本地写入失败应按业务失败返回",
-            )
+            val completed: MaintenanceOutcome.Completed<Unit> = assertIs<MaintenanceOutcome.Completed<Unit>>(result)
+            assertEquals(true, completed.localSaveFailed, "本地写入失败按本机保存失败返回")
             assertEquals(Secret.of(NEW_TOKEN), environment.credentialCache.currentSecret(), "缓存应保留新令牌")
             assertEquals(Secret.of(TOKEN), environment.tokenVault.read(profile.credential), "vault 应保留旧值")
         }
@@ -765,16 +783,40 @@ class SessionControllerTest {
             environment.controller.connect()
             environment.tokenVault.writeSecurityFailure = GeneralSecurityException("密钥失效")
 
-            val result: ApiResult<Unit> = environment.controller.changeToken(Secret.of(NEW_TOKEN))
+            val result: MaintenanceOutcome<Unit> =
+                environment.controller.changeToken(
+                    targetProfileId = profile.id,
+                    newToken = Secret.of(NEW_TOKEN),
+                )
 
-            val failure: ApiResult.Failure = assertIs<ApiResult.Failure>(result)
-            assertEquals(
-                "令牌已生效，但未能保存到本机，请重试保存",
-                assertIs<ApiError.Business>(failure.error).message,
-                "密钥失效的本地写入失败应按业务失败返回",
-            )
+            val completed: MaintenanceOutcome.Completed<Unit> = assertIs<MaintenanceOutcome.Completed<Unit>>(result)
+            assertEquals(true, completed.localSaveFailed, "密钥失效的本地写入失败按本机保存失败返回")
             assertEquals(Secret.of(NEW_TOKEN), environment.credentialCache.currentSecret(), "缓存应保留新令牌")
             assertEquals(Secret.of(TOKEN), environment.tokenVault.read(profile.credential), "vault 应保留旧值")
+        }
+
+    @Test
+    fun changeTokenRejectsChangedTarget() =
+        sessionTest { environment ->
+            environment.routeHandshake()
+            environment.routeUpdateToken()
+            val current: BackendProfile = environment.seedProfile(id = "current")
+            val other: BackendProfile = environment.seedProfile(id = "other", current = false)
+            environment.tokenVault.write(ref = current.credential, secret = Secret.of(TOKEN))
+            environment.controller.connect()
+
+            val result: MaintenanceOutcome<Unit> =
+                environment.controller.changeToken(
+                    targetProfileId = other.id,
+                    newToken = Secret.of(NEW_TOKEN),
+                )
+
+            assertIs<MaintenanceOutcome.TargetChanged>(result, "目标不是当前实例时不发送请求")
+            assertEquals(Secret.of(TOKEN), environment.tokenVault.read(current.credential), "目标变化不改动当前凭证")
+            assertTrue(
+                environment.requests().none { request -> request.url.encodedPath == "/api/webui/auth/update" },
+                "目标变化时不应发送 auth/update",
+            )
         }
 
     @Test
@@ -786,10 +828,11 @@ class SessionControllerTest {
             environment.tokenVault.write(ref = profile.credential, secret = Secret.of(TOKEN))
             environment.controller.connect()
 
-            val result: ApiResult<Secret> = environment.controller.regenerateToken()
+            val result: MaintenanceOutcome<Secret> = environment.controller.regenerateToken(targetProfileId = profile.id)
 
-            val success: ApiResult.Success<Secret> = assertIs<ApiResult.Success<Secret>>(result)
-            assertEquals(Secret.of(REGENERATED_TOKEN), success.value, "应返回新令牌")
+            val completed: MaintenanceOutcome.Completed<Secret> = assertIs<MaintenanceOutcome.Completed<Secret>>(result)
+            assertEquals(Secret.of(REGENERATED_TOKEN), completed.value, "应返回新令牌")
+            assertEquals(false, completed.localSaveFailed, "本机保存应成功")
             assertEquals(Secret.of(REGENERATED_TOKEN), environment.tokenVault.read(profile.credential), "新令牌应写入 vault")
             assertEquals(Secret.of(REGENERATED_TOKEN), environment.controller.issuedCredential.value, "凭证展示页应能取得新令牌")
 
@@ -818,11 +861,12 @@ class SessionControllerTest {
             environment.tokenVault.write(ref = profile.credential, secret = Secret.of(TOKEN))
             environment.controller.connect()
 
-            val result: ApiResult<Secret> = environment.controller.regenerateToken()
+            val result: MaintenanceOutcome<Secret> = environment.controller.regenerateToken(targetProfileId = profile.id)
 
-            assertIs<ApiResult.Success<Secret>>(result, "握手失败不改变返回值")
+            val completed: MaintenanceOutcome.Completed<Secret> = assertIs<MaintenanceOutcome.Completed<Secret>>(result, "握手失败不改变服务器结果")
+            assertEquals(Secret.of(REGENERATED_TOKEN), completed.value, "应返回新令牌")
             assertEquals(Secret.of(REGENERATED_TOKEN), environment.tokenVault.read(profile.credential), "新令牌已写入 vault")
-            assertIs<SessionState.Unreachable>(environment.controller.state.value, "握手失败只改变状态")
+            assertIs<SessionState.Unreachable>(completed.sessionState, "握手失败只改变状态")
         }
 
     @Test
@@ -835,14 +879,14 @@ class SessionControllerTest {
             environment.controller.connect()
             environment.tokenVault.writeFailure = IOException("vault 无法写入")
 
-            val result: ApiResult<Secret> = environment.controller.regenerateToken()
+            val result: MaintenanceOutcome<Secret> = environment.controller.regenerateToken(targetProfileId = profile.id)
 
-            val failure: ApiResult.Failure = assertIs<ApiResult.Failure>(result)
-            assertIs<ApiError.Business>(failure.error)
+            val completed: MaintenanceOutcome.Completed<Secret> = assertIs<MaintenanceOutcome.Completed<Secret>>(result)
+            assertEquals(true, completed.localSaveFailed, "本地写入失败按本机保存失败返回")
             assertEquals(
                 Secret.of(REGENERATED_TOKEN),
                 environment.controller.issuedCredential.value,
-                "本地写入失败时凭证展示页照常显示",
+                "本地写入失败时凭证展示照常显示",
             )
         }
 
@@ -856,12 +900,14 @@ class SessionControllerTest {
             environment.controller.connect()
             assertIs<SessionState.SetupRequired>(environment.controller.state.value, "前置状态应为 SetupRequired")
 
-            val result: ApiResult<Unit> = environment.controller.resetSetup(resetToken = true)
+            val result: MaintenanceOutcome<Unit> =
+                environment.controller.resetSetup(targetProfileId = profile.id, resetToken = true)
 
-            assertIs<ApiResult.Success<Unit>>(result, "重置成功且收到新令牌应返回成功")
+            val completed: MaintenanceOutcome.Completed<Unit> = assertIs<MaintenanceOutcome.Completed<Unit>>(result, "重置成功且收到新令牌")
+            assertEquals(false, completed.localSaveFailed, "本机保存应成功")
             assertEquals(Secret.of(ISSUED_TOKEN), environment.tokenVault.read(profile.credential), "签发的令牌应写入 vault")
             assertEquals(Secret.of(ISSUED_TOKEN), environment.credentialCache.currentSecret(), "签发的令牌应立即生效")
-            assertIs<SessionState.SetupRequired>(environment.controller.state.value, "重置后应重新进入首次配置")
+            assertIs<SessionState.SetupRequired>(completed.sessionState, "重置后应重新进入首次配置")
         }
 
     @Test
@@ -873,9 +919,10 @@ class SessionControllerTest {
             environment.tokenVault.write(ref = profile.credential, secret = Secret.of(TOKEN))
             environment.controller.connect()
 
-            val result: ApiResult<Unit> = environment.controller.resetSetup(resetToken = true)
+            val result: MaintenanceOutcome<Unit> =
+                environment.controller.resetSetup(targetProfileId = profile.id, resetToken = true)
 
-            val failure: ApiResult.Failure = assertIs<ApiResult.Failure>(result)
+            val failure: MaintenanceOutcome.Failed = assertIs<MaintenanceOutcome.Failed>(result)
             assertEquals("重置成功但响应没有下发新令牌", assertIs<ApiError.Contract>(failure.error).reason)
             assertEquals(SessionState.NeedsLogin(), environment.controller.state.value, "没有收到新令牌时应回到登录")
             assertEquals(Secret.of(TOKEN), environment.tokenVault.read(profile.credential), "没有收到新令牌时不应改动 vault")
@@ -890,11 +937,13 @@ class SessionControllerTest {
             environment.tokenVault.write(ref = profile.credential, secret = Secret.of(TOKEN))
             environment.controller.connect()
 
-            val result: ApiResult<Unit> = environment.controller.resetSetup(resetToken = false)
+            val result: MaintenanceOutcome<Unit> =
+                environment.controller.resetSetup(targetProfileId = profile.id, resetToken = false)
 
-            assertIs<ApiResult.Success<Unit>>(result, "只重置配置状态应成功")
+            val completed: MaintenanceOutcome.Completed<Unit> = assertIs<MaintenanceOutcome.Completed<Unit>>(result, "只重置配置状态应成功")
+            assertEquals(false, completed.localSaveFailed, "不换令牌时没有本机写入失败")
             assertEquals(Secret.of(TOKEN), environment.tokenVault.read(profile.credential), "不换令牌时凭证不变")
-            assertIs<SessionState.SetupRequired>(environment.controller.state.value, "重置后应重新进入首次配置")
+            assertIs<SessionState.SetupRequired>(completed.sessionState, "重置后应重新进入首次配置")
         }
 
     @Test
@@ -914,9 +963,10 @@ class SessionControllerTest {
             val session: BackendSession = environment.controller.activeSession.value ?: error("SetupRequired 状态应有活动会话")
 
             session.api(AuthApi::class).authCheck()
-            val result: ApiResult<Unit> = environment.controller.resetSetup(resetToken = true)
+            val result: MaintenanceOutcome<Unit> =
+                environment.controller.resetSetup(targetProfileId = profile.id, resetToken = true)
 
-            val failure: ApiResult.Failure = assertIs<ApiResult.Failure>(result, "非重置请求下发的值不应被接收")
+            val failure: MaintenanceOutcome.Failed = assertIs<MaintenanceOutcome.Failed>(result, "非重置请求下发的值不应被接收")
             assertIs<ApiError.Contract>(failure.error)
             assertEquals(Secret.of(TOKEN), environment.tokenVault.read(profile.credential), "非重置请求不应改动 vault")
         }
@@ -1013,13 +1063,17 @@ class SessionControllerTest {
     fun tokenMethodsRequireAuthenticatedSession() =
         sessionTest { environment ->
             environment.routeHandshakeWithAnonymousAuth()
-            environment.seedProfile()
+            val profile: BackendProfile = environment.seedProfile()
             environment.controller.connect()
             assertEquals(SessionState.NeedsLogin(), environment.controller.state.value, "前置状态应为 NeedsLogin")
 
-            assertFailsWith<IllegalStateException> { environment.controller.changeToken(Secret.of(NEW_TOKEN)) }
-            assertFailsWith<IllegalStateException> { environment.controller.regenerateToken() }
-            assertFailsWith<IllegalStateException> { environment.controller.resetSetup(resetToken = false) }
+            assertFailsWith<IllegalStateException> {
+                environment.controller.changeToken(targetProfileId = profile.id, newToken = Secret.of(NEW_TOKEN))
+            }
+            assertFailsWith<IllegalStateException> { environment.controller.regenerateToken(targetProfileId = profile.id) }
+            assertFailsWith<IllegalStateException> {
+                environment.controller.resetSetup(targetProfileId = profile.id, resetToken = false)
+            }
         }
 
     @Test

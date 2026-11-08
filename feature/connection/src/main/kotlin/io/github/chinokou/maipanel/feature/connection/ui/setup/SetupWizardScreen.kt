@@ -1,5 +1,13 @@
 package io.github.chinokou.maipanel.feature.connection.ui.setup
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,9 +19,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonStyle
 import io.github.chinokou.maipanel.core.designsystem.component.MaiLoadingState
@@ -26,6 +38,7 @@ import io.github.chinokou.maipanel.core.designsystem.component.MaiSelectOption
 import io.github.chinokou.maipanel.core.designsystem.component.MaiText
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTextField
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTextTone
+import io.github.chinokou.maipanel.core.designsystem.token.MaiMotion
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
 import io.github.chinokou.maipanel.core.form.model.FieldPath
@@ -103,12 +116,39 @@ internal fun SetupWizardScreen(
         }
         return
     }
-    when (state.step) {
-        SetupStep.Token -> TokenStep(state = state, callbacks = callbacks, modifier = modifier)
-        SetupStep.Bot -> BotStep(state = state, callbacks = callbacks, modifier = modifier)
-        SetupStep.Models -> ModelsStep(state = state, callbacks = callbacks, modifier = modifier)
+    // 步骤切换按前进/返回方向移动 24dp，配合透明度；数据刷新不触发整页运动。
+    val forwardTransform: ContentTransform = wizardStepTransform(forward = true)
+    val backwardTransform: ContentTransform = wizardStepTransform(forward = false)
+    AnimatedContent(
+        targetState = state.step,
+        transitionSpec = {
+            val forward: Boolean = state.steps.indexOf(targetState) > state.steps.indexOf(initialState)
+            if (forward) forwardTransform else backwardTransform
+        },
+        label = "wizardStep",
+    ) { step: SetupStep ->
+        when (step) {
+            SetupStep.Token -> TokenStep(state = state, callbacks = callbacks, modifier = modifier)
+            SetupStep.Bot -> BotStep(state = state, callbacks = callbacks, modifier = modifier)
+            SetupStep.Models -> ModelsStep(state = state, callbacks = callbacks, modifier = modifier)
+        }
     }
 }
+
+/** 向导步骤的移动关系：按方向移动 24dp 并辅以透明度（docs/ARCHITECTURE.md §11.4）。 */
+@Composable
+private fun wizardStepTransform(forward: Boolean): ContentTransform {
+    val slideSpec = tween<IntOffset>(durationMillis = MaiMotion.medium, easing = MaiMotion.mediumEasing)
+    val fadeSpec = tween<Float>(durationMillis = MaiMotion.medium, easing = MaiMotion.mediumEasing)
+    val shiftPx: Int = with(LocalDensity.current) { WIZARD_STEP_SHIFT.roundToPx() }
+    val enterFrom: (Int) -> Int = { if (forward) shiftPx else -shiftPx }
+    val exitTo: (Int) -> Int = { if (forward) -shiftPx else shiftPx }
+    return slideInHorizontally(animationSpec = slideSpec, initialOffsetX = enterFrom) + fadeIn(animationSpec = fadeSpec) togetherWith
+        slideOutHorizontally(animationSpec = slideSpec, targetOffsetX = exitTo) + fadeOut(animationSpec = fadeSpec)
+}
+
+/** 向导步骤切换的位移。 */
+private val WIZARD_STEP_SHIFT: Dp = 24.dp
 
 @Composable
 private fun TokenStep(

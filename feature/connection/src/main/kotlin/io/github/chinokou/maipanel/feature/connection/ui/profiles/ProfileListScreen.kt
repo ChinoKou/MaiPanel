@@ -12,7 +12,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonStyle
-import io.github.chinokou.maipanel.core.designsystem.component.MaiConfirmPanel
 import io.github.chinokou.maipanel.core.designsystem.component.MaiEmptyState
 import io.github.chinokou.maipanel.core.designsystem.component.MaiIconButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiListRow
@@ -22,7 +21,6 @@ import io.github.chinokou.maipanel.core.designsystem.component.MaiText
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTextTone
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
-import io.github.chinokou.maipanel.core.designsystem.safe.MaiRiskLevel
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
 import io.github.chinokou.maipanel.core.ui.template.MaiCollectionTemplate
@@ -32,15 +30,14 @@ import io.github.chinokou.maipanel.feature.connection.ui.ConnectionTestTags
 /**
  * 实例列表页（docs/ARCHITECTURE.md §6.1、§11.2 的集合模板）。
  *
- * 每项显示显示名、地址与状态；点击切换实例，尾随按钮进入编辑与删除。删除按不可撤销写入确认。
+ * 每项显示显示名、地址与状态；点击其他实例切换连接，已经连接成功的当前实例点击后保持页面。尾部按钮进入
+ * 编辑页，删除在编辑页底部完成。已连接高亮要求实例是当前实例且状态为 `Ready`，连接中、需要认证、配置
+ * 待完成与网络失败各用自己的状态标签表达。
  *
  * @param state 页面状态。
  * @param onAddProfile 添加实例。
  * @param onEditProfile 编辑实例。
  * @param onSelectProfile 切换实例。
- * @param onRequestDelete 请求删除实例。
- * @param onConfirmDelete 确认删除。
- * @param onDismissDelete 取消删除。
  * @param onDismissFeedback 关闭本机写入失败的提示。
  * @param modifier 修饰符。
  */
@@ -50,9 +47,6 @@ internal fun ProfileListScreen(
     onAddProfile: () -> Unit,
     onEditProfile: (String) -> Unit,
     onSelectProfile: (String) -> Unit,
-    onRequestDelete: (String) -> Unit,
-    onConfirmDelete: () -> Unit,
-    onDismissDelete: () -> Unit,
     onDismissFeedback: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -108,23 +102,26 @@ internal fun ProfileListScreen(
                         onClick = { onSelectProfile(item.id) },
                         trailing = {
                             Row(horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline)) {
-                                if (item.isCurrent) {
+                                if (item.isConnected) {
                                     MaiIcon(
                                         ref = MaiIcons.Status.success,
                                         contentDescription = stringResource(R.string.connection_profile_list_current),
                                     )
                                 }
+                                MaiText(
+                                    text = stringResource(item.status.textResource()),
+                                    role = MaiTextRole.Caption,
+                                    tone = if (item.isConnected) MaiTextTone.Content else MaiTextTone.Secondary,
+                                    modifier =
+                                        Modifier.testTag(
+                                            ConnectionTestTags.PROFILE_STATUS_PREFIX + item.id,
+                                        ),
+                                )
                                 MaiIconButton(
                                     icon = MaiIcons.Action.edit,
                                     contentDescription = stringResource(R.string.connection_action_edit),
                                     onClick = { onEditProfile(item.id) },
                                     modifier = Modifier.testTag(ConnectionTestTags.PROFILE_EDIT_PREFIX + item.id),
-                                )
-                                MaiIconButton(
-                                    icon = MaiIcons.Action.delete,
-                                    contentDescription = stringResource(R.string.connection_action_delete),
-                                    onClick = { onRequestDelete(item.id) },
-                                    modifier = Modifier.testTag(ConnectionTestTags.PROFILE_DELETE_PREFIX + item.id),
                                 )
                             }
                         },
@@ -133,18 +130,11 @@ internal fun ProfileListScreen(
             }
         },
     )
-    val pendingDeleteId: String? = state.pendingDeleteId
-    if (pendingDeleteId != null) {
-        MaiConfirmPanel(
-            riskLevel = MaiRiskLevel.Irreversible,
-            title = stringResource(R.string.connection_profile_delete_title),
-            summary = stringResource(R.string.connection_profile_delete_summary),
-            confirmLabel = stringResource(R.string.connection_profile_delete_confirm),
-            onConfirm = onConfirmDelete,
-            onDismiss = onDismissDelete,
-        )
-    }
 }
+
+/** 已连接：实例是当前实例且会话为 `Ready`。 */
+internal val ProfileListItem.isConnected: Boolean
+    get() = isCurrent && status == ProfileStatusUi.Ready
 
 @MaiPreviews
 @Composable
@@ -174,9 +164,6 @@ private fun ProfileListScreenPreview() {
             onAddProfile = {},
             onEditProfile = {},
             onSelectProfile = {},
-            onRequestDelete = {},
-            onConfirmDelete = {},
-            onDismissDelete = {},
             onDismissFeedback = {},
         )
     }

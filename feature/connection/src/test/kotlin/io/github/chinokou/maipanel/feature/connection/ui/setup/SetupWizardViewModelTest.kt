@@ -19,6 +19,7 @@ import io.github.chinokou.maipanel.core.testing.TestSessionEnvironment
 import io.github.chinokou.maipanel.core.ui.state.ContentState
 import io.github.chinokou.maipanel.core.ui.state.SubmitState
 import io.github.chinokou.maipanel.feature.connection.domain.setup.SetupRepository
+import io.github.chinokou.maipanel.feature.connection.ui.maintenance.ConnectionMaintenanceController
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
@@ -872,6 +873,13 @@ class SetupWizardViewModelTest {
     ): SetupWizardViewModel =
         SetupWizardViewModel(
             repository = SetupRepository(sessionController = environment.controller, profileStore = environment.profileStore),
+            maintenance =
+                ConnectionMaintenanceController(
+                    sessionController = environment.controller,
+                    profileStore = environment.profileStore,
+                    scope = draftScope,
+                    logger = environment.logger,
+                ),
             draftStore = draftStore,
             sessionController = environment.controller,
             draftScope = draftScope,

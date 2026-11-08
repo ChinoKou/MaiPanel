@@ -47,7 +47,7 @@ internal class InstancesBenchmarkWorkload : BenchmarkWorkload {
                 ),
             onSelectProfile = { onBack() },
             onAddProfile = onBack,
-            onManageToken = {},
+            onManageProfiles = {},
         )
     }
 }

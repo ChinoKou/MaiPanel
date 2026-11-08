@@ -43,8 +43,9 @@ internal data class PreferencesRead(
 /**
  * 把文件内容归一为设置；纯函数。
  *
- * 主题模式、主题风格与超时不在允许取值时只让该字段取默认值，其余字段照常读取。文件内容不改写：
- * 整份重置会同时丢掉主题、应用锁与首页布局。
+ * 主题模式、主题风格与超时不在允许取值时只让该字段取默认值，其余字段照常读取。缺省值与非法取值的
+ * 回退值都取自 [AppPreferences] 的默认值，两处只有一份定义。文件内容不改写：整份重置会同时丢掉主题、
+ * 应用锁与首页布局。
  */
 internal fun PreferencesDocument.toPreferences(): PreferencesRead {
     val invalidFields: MutableList<String> = mutableListOf()
@@ -66,11 +67,11 @@ internal fun PreferencesDocument.toPreferences(): PreferencesRead {
     return PreferencesRead(
         preferences =
             AppPreferences(
-                themeMode = mode ?: ThemeMode.System,
-                themeStyle = style ?: ThemeStyle.Original,
+                themeMode = mode ?: EmptyFileDefaults.themeMode,
+                themeStyle = style ?: EmptyFileDefaults.themeStyle,
                 dynamicColor = dynamicColor,
                 appLockEnabled = appLockEnabled,
-                appLockTimeout = if (timeoutAllowed) timeout else AppLockTimeouts.default,
+                appLockTimeout = if (timeoutAllowed) timeout else EmptyFileDefaults.appLockTimeout,
                 homeModuleIds = homeModuleIds,
                 hiddenModuleIds = hiddenModuleIds,
                 homeCardIds = homeCardIds,

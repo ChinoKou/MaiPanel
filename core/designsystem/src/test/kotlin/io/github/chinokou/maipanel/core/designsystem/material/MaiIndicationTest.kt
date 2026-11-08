@@ -63,7 +63,7 @@ class MaiIndicationTest {
         var rippleConfiguration: Any? = null
         var indication: Any? = null
         composeRule.setContent {
-            MaiTheme(dynamicColor = false) {
+            MaiTheme(style = MaiThemeStyle.Original, dynamicColor = false) {
                 rippleConfiguration = LocalRippleConfiguration.current
                 indication = LocalIndication.current
             }

@@ -11,7 +11,7 @@ import io.github.chinokou.maipanel.core.ui.diagnostics.BenchmarkData
 /**
  * 首页的 Route（docs/ARCHITECTURE.md §11.1）。
  *
- * @param onOpenSettings 打开设置页。
+ * @param onOpenMenu 打开左侧应用菜单。
  * @param onOpenNotifications 打开通知页。
  * @param onOpenModule 打开一个应用的入口页。
  * @param onOpenCatalog 打开"全部应用"页。
@@ -23,7 +23,7 @@ import io.github.chinokou.maipanel.core.ui.diagnostics.BenchmarkData
  */
 @Composable
 internal fun HomeRoute(
-    onOpenSettings: () -> Unit,
+    onOpenMenu: () -> Unit,
     onOpenNotifications: () -> Unit,
     onOpenModule: (Destination) -> Unit,
     onOpenCatalog: () -> Unit,
@@ -45,7 +45,7 @@ internal fun HomeRoute(
         state = state,
         callbacks =
             HomeCallbacks(
-                onOpenSettings = onOpenSettings,
+                onOpenMenu = onOpenMenu,
                 onOpenSearch = onOpenSearch,
                 onOpenNotifications = onOpenNotifications,
                 onOpenModule = onOpenModule,

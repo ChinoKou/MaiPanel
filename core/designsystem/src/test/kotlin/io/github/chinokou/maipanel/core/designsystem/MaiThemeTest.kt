@@ -22,6 +22,7 @@ import io.github.chinokou.maipanel.core.designsystem.theme.MaiLightScheme
 import io.github.chinokou.maipanel.core.designsystem.theme.MaiMediumContrastLightScheme
 import io.github.chinokou.maipanel.core.designsystem.theme.MaiTheme
 import io.github.chinokou.maipanel.core.designsystem.theme.MaiThemeStyle
+import io.github.chinokou.maipanel.core.designsystem.theme.millenniumStaticTokens
 import io.github.chinokou.maipanel.core.designsystem.theme.rememberSystemContrast
 import io.github.chinokou.maipanel.core.designsystem.token.LocalMaiThemeTokens
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
@@ -105,7 +106,7 @@ class MaiThemeTest {
     fun dynamicColorIgnoredBelowApi31() {
         var captured: Color = Color.Unspecified
         composeRule.setContent {
-            MaiTheme(darkTheme = false, dynamicColor = true) {
+            MaiTheme(style = MaiThemeStyle.Original, darkTheme = false, dynamicColor = true) {
                 captured = MaiColor.background
             }
         }
@@ -121,7 +122,7 @@ class MaiThemeTest {
         var capturedContent: Color = Color.Unspecified
         composeRule.setContent {
             capturedContrast = rememberSystemContrast()
-            MaiTheme(darkTheme = false, dynamicColor = false) {
+            MaiTheme(style = MaiThemeStyle.Original, darkTheme = false, dynamicColor = false) {
                 capturedContent = MaiColor.content
             }
         }
@@ -162,32 +163,29 @@ class MaiThemeTest {
         assertEquals(0.2f, capturedContrast, 0.0001f)
     }
 
-    /** 缺省风格是原版，theme 向下提供 token（docs/ARCHITECTURE.md §11.4 第 2 条）。 */
+    /** 缺省风格是千禧，theme 向下提供 token（docs/ARCHITECTURE.md §11.4 第 2 条）。 */
     @Test
-    fun defaultStyleProvidesOriginalTokens() {
+    fun defaultStyleProvidesMillenniumTokens() {
         var captured: MaiThemeTokens? = null
         composeRule.setContent {
-            MaiTheme(dynamicColor = false) {
+            MaiTheme(darkTheme = false, dynamicColor = false) {
                 captured = LocalMaiThemeTokens.current
             }
         }
 
         val tokens: MaiThemeTokens = checkNotNull(captured)
-        assertEquals(MaiLightScheme.background, tokens.color.background)
-        assertEquals(MaiLightScheme.surfaceContainer, tokens.color.surface)
-        assertEquals(MaiIndication.Ripple, tokens.feedback.indication)
-        assertTrue(tokens.feedback.rippleEnabled)
+        assertEquals("缺省风格应取千禧的 token", millenniumStaticTokens(darkTheme = false, contrast = 0f), tokens)
     }
 
-    /** 显式给出原版风格与缺省风格得到同一套取值。 */
+    /** 显式给出千禧风格与缺省风格得到同一套取值。 */
     @Test
-    fun explicitOriginalStyleMatchesDefault() {
+    fun explicitMillenniumStyleMatchesDefault() {
         var defaultTokens: MaiThemeTokens? = null
         var explicitTokens: MaiThemeTokens? = null
         var showExplicit: Boolean by mutableStateOf(false)
         composeRule.setContent {
             if (showExplicit) {
-                MaiTheme(style = MaiThemeStyle.Original, darkTheme = false, dynamicColor = false) {
+                MaiTheme(style = MaiThemeStyle.Millennium, darkTheme = false, dynamicColor = false) {
                     explicitTokens = LocalMaiThemeTokens.current
                 }
             } else {
