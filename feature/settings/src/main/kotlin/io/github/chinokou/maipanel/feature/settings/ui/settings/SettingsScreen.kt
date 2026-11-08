@@ -60,7 +60,12 @@ internal fun SettingsScreen(
             item(key = "appearance") {
                 SettingsEntryRow(
                     title = stringResource(R.string.settings_section_appearance),
-                    subtitle = stringResource(R.string.settings_appearance_subtitle),
+                    subtitle =
+                        stringResource(
+                            R.string.settings_appearance_subtitle,
+                            stringResource(themeModeLabelRes(state.themeMode)),
+                            stringResource(themeStyleLabelRes(state.themeStyle)),
+                        ),
                     icon = MaiIcons.Domain.theme,
                     tag = SettingsTestTags.APPEARANCE_ROW,
                     onClick = { callbacks.onNavigate(AppearanceSettings) },

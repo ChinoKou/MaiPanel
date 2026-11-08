@@ -3,7 +3,7 @@
     <string name="settings_title">设置</string>
 
     <string name="settings_section_appearance">外观</string>
-<string name="settings_appearance_subtitle">主题、主题风格与动态色彩</string>
+<string name="settings_appearance_subtitle">%1$s · %2$s</string>
 <string name="settings_section_theme">主题</string>
     <string name="settings_theme_system">跟随系统</string>
     <string name="settings_theme_light">浅色</string>

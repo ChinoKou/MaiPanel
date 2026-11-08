@@ -158,7 +158,7 @@ private fun ThemeModeRow(
     onClick: () -> Unit,
 ) {
     MaiListRow(
-        title = stringResource(themeLabelRes(mode)),
+        title = stringResource(themeModeLabelRes(mode)),
         trailing =
             if (selected) {
                 {
@@ -173,19 +173,6 @@ private fun ThemeModeRow(
         onClick = onClick,
     )
 }
-
-private fun themeLabelRes(mode: ThemeMode): Int =
-    when (mode) {
-        ThemeMode.System -> R.string.settings_theme_system
-        ThemeMode.Light -> R.string.settings_theme_light
-        ThemeMode.Dark -> R.string.settings_theme_dark
-    }
-
-private fun themeStyleLabelRes(style: ThemeStyle): Int =
-    when (style) {
-        ThemeStyle.Original -> R.string.settings_theme_style_original
-        ThemeStyle.Millennium -> R.string.settings_theme_style_millennium
-    }
 
 @MaiPreviews
 @Composable

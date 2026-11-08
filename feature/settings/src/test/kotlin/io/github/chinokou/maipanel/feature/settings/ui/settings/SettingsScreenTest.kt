@@ -73,6 +73,7 @@ class SettingsScreenTest {
                 ),
         )
 
+        composeRule.onNodeWithText("跟随系统 · 原版").assertIsDisplayed()
         composeRule.onNodeWithText("简体中文").assertIsDisplayed()
         composeRule.onNodeWithText("已开启").assertIsDisplayed()
     }
