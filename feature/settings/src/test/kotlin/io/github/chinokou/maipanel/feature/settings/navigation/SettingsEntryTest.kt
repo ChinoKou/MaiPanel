@@ -5,8 +5,11 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.chinokou.maipanel.core.navigation.settings.About
+import io.github.chinokou.maipanel.core.navigation.settings.AppLockSettings
+import io.github.chinokou.maipanel.core.navigation.settings.AppearanceSettings
 import io.github.chinokou.maipanel.core.navigation.settings.Benchmarks
 import io.github.chinokou.maipanel.core.navigation.settings.DeveloperTools
+import io.github.chinokou.maipanel.core.navigation.settings.LanguageSettings
 import io.github.chinokou.maipanel.core.navigation.settings.License
 import io.github.chinokou.maipanel.core.navigation.settings.LicenseText
 import io.github.chinokou.maipanel.core.navigation.settings.Settings
@@ -35,6 +38,13 @@ class SettingsEntryTest {
         val entry: NavEntry<NavKey> = provider(Settings)
 
         assertTrue(entry.metadata.isEmpty(), "设置是普通条目，不带窗格或浮层 metadata")
+    }
+
+    @Test
+    fun settingsSubPagesAreRegistered() {
+        assertTrue(provider(AppearanceSettings).metadata.isEmpty())
+        assertTrue(provider(LanguageSettings).metadata.isEmpty())
+        assertTrue(provider(AppLockSettings).metadata.isEmpty())
     }
 
     @Test

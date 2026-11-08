@@ -86,7 +86,7 @@ private fun LicenseSection(
             MaiListRow(
                 title = entry.name,
                 subtitle = entry.licenseName,
-                trailing = { MaiIcon(ref = MaiIcons.Navigation.expand, contentDescription = null) },
+                trailing = { MaiIcon(ref = MaiIcons.Navigation.forward, contentDescription = null) },
                 onClick =
                     if (entry.textAsset.isEmpty()) {
                         null

@@ -3,6 +3,8 @@
     <string name="settings_title">设置</string>
 
     <string name="settings_section_appearance">外观</string>
+<string name="settings_appearance_subtitle">主题、主题风格与动态色彩</string>
+<string name="settings_section_theme">主题</string>
     <string name="settings_theme_system">跟随系统</string>
     <string name="settings_theme_light">浅色</string>
     <string name="settings_theme_dark">深色</string>
@@ -15,12 +17,14 @@
     <string name="settings_selected">已选择</string>
 
     <string name="settings_section_language">语言</string>
+<string name="settings_language_subtitle">界面语言</string>
     <string name="settings_language_label">界面语言</string>
     <string name="settings_language_system">跟随系统</string>
     <string name="settings_language_zh_cn">简体中文</string>
     <string name="settings_language_en_us">English</string>
 
     <string name="settings_section_app_lock">应用锁</string>
+<string name="settings_app_lock_subtitle">开关与锁定时长</string>
     <string name="settings_app_lock_switch">应用锁</string>
     <string name="settings_app_lock_state_on">已开启</string>
     <string name="settings_app_lock_state_off">已关闭</string>
@@ -66,6 +70,8 @@
     <string name="settings_license_text_retry">重新读取</string>
     <string name="settings_developer_tools">开发者工具</string>
     <string name="settings_developer_tools_section">诊断与性能</string>
+    <string name="settings_developer_tools_endpoints">端点目录</string>
+    <string name="settings_developer_tools_endpoints_description">查看并调试 MaiBot 的 HTTP 端点</string>
     <string name="settings_developer_tools_hint">运行报告保存在应用私有目录，可以复制或导出。固定内容测试需要 debug 或 diagnostic 构建。</string>
 
     <string name="benchmark_title">性能基准</string>

@@ -16,15 +16,18 @@ import io.github.chinokou.maipanel.feature.settings.R
 /**
  * 开发者工具页（docs/ARCHITECTURE.md §11.2 的集合模板）。
  *
- * 只提供诊断与性能基准入口；报告本身在性能基准页面读取与导出。
+ * 提供诊断、性能基准与端点目录三个入口；报告本身在性能基准页面读取与导出，端点目录与请求编辑器由
+ * `feature:expert` 提供。
  *
  * @param onBack 返回设置页。
  * @param onOpenBenchmarks 打开性能基准。
+ * @param onOpenEndpoints 打开端点目录。
  */
 @Composable
 internal fun DeveloperToolsScreen(
     onBack: () -> Unit,
     onOpenBenchmarks: () -> Unit,
+    onOpenEndpoints: () -> Unit,
 ) {
     MaiCollectionTemplate(
         title = stringResource(R.string.settings_developer_tools),
@@ -39,9 +42,17 @@ internal fun DeveloperToolsScreen(
                         title = stringResource(R.string.benchmark_title),
                         subtitle = stringResource(R.string.benchmark_entry_description),
                         leading = { MaiIcon(ref = MaiIcons.Domain.statistics, contentDescription = null) },
-                        trailing = { MaiIcon(ref = MaiIcons.Navigation.expand, contentDescription = null) },
+                        trailing = { MaiIcon(ref = MaiIcons.Navigation.forward, contentDescription = null) },
                         onClick = onOpenBenchmarks,
                         modifier = Modifier.testTag(DeveloperToolsTestTags.BENCHMARKS),
+                    )
+                    MaiListRow(
+                        title = stringResource(R.string.settings_developer_tools_endpoints),
+                        subtitle = stringResource(R.string.settings_developer_tools_endpoints_description),
+                        leading = { MaiIcon(ref = MaiIcons.Domain.expert, contentDescription = null) },
+                        trailing = { MaiIcon(ref = MaiIcons.Navigation.forward, contentDescription = null) },
+                        onClick = onOpenEndpoints,
+                        modifier = Modifier.testTag(DeveloperToolsTestTags.ENDPOINTS),
                     )
                 }
             }
@@ -56,4 +67,7 @@ internal fun DeveloperToolsScreen(
 internal object DeveloperToolsTestTags {
     /** 性能基准入口。 */
     const val BENCHMARKS: String = "settings-developer-tools-benchmarks"
+
+    /** 端点目录入口。 */
+    const val ENDPOINTS: String = "settings-developer-tools-endpoints"
 }

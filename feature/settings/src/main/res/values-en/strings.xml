@@ -3,6 +3,8 @@
     <string name="settings_title">Settings</string>
 
     <string name="settings_section_appearance">Appearance</string>
+<string name="settings_appearance_subtitle">Theme, style and dynamic color</string>
+<string name="settings_section_theme">Theme</string>
     <string name="settings_theme_system">Follow system</string>
     <string name="settings_theme_light">Light</string>
     <string name="settings_theme_dark">Dark</string>
@@ -15,12 +17,14 @@
     <string name="settings_selected">Selected</string>
 
     <string name="settings_section_language">Language</string>
+<string name="settings_language_subtitle">Interface language</string>
     <string name="settings_language_label">App language</string>
     <string name="settings_language_system">Follow system</string>
     <string name="settings_language_zh_cn">Simplified Chinese</string>
     <string name="settings_language_en_us">English</string>
 
     <string name="settings_section_app_lock">App lock</string>
+<string name="settings_app_lock_subtitle">Switch and timeout</string>
     <string name="settings_app_lock_switch">App lock</string>
     <string name="settings_app_lock_state_on">On</string>
     <string name="settings_app_lock_state_off">Off</string>
@@ -65,6 +69,8 @@
     <string name="settings_license_text_retry">Try again</string>
     <string name="settings_developer_tools">Developer tools</string>
     <string name="settings_developer_tools_section">Diagnostics and performance</string>
+    <string name="settings_developer_tools_endpoints">Endpoint catalog</string>
+    <string name="settings_developer_tools_endpoints_description">Browse and test the MaiBot HTTP endpoints</string>
     <string name="settings_developer_tools_hint">Reports are stored in the app\'s private directory and can be copied or exported. Fixed content requires a debug or diagnostic build.</string>
 
     <string name="benchmark_title">Benchmark</string>

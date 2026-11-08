@@ -224,7 +224,7 @@ private fun BenchmarkReportActions(
                 title = stringResource(R.string.benchmark_choose_comparison),
                 subtitle = stringResource(R.string.benchmark_choose_comparison_hint),
                 leading = { MaiIcon(ref = MaiIcons.Action.filter, contentDescription = null) },
-                trailing = { MaiIcon(ref = MaiIcons.Navigation.expand, contentDescription = null) },
+                trailing = { MaiIcon(ref = MaiIcons.Navigation.forward, contentDescription = null) },
                 onClick = if (state.busy) null else callbacks.onOpenComparisonPicker,
                 modifier = Modifier.testTag(BenchmarkTestTags.CHOOSE_COMPARISON),
             )

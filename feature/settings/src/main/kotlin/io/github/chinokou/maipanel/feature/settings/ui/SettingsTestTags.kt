@@ -12,8 +12,20 @@ internal object SettingsTestTags {
     /** 应用锁超时的选择。 */
     const val LOCK_TIMEOUT: String = "settings-app-lock-timeout"
 
-    /** 界面语言的选择。 */
-    const val LANGUAGE: String = "settings-language"
+    /** 设置页的外观入口。 */
+    const val APPEARANCE_ROW: String = "settings-appearance"
+
+    /** 设置页的语言入口。 */
+    const val LANGUAGE_ROW: String = "settings-language"
+
+    /** 设置页的应用锁入口。 */
+    const val APP_LOCK_ROW: String = "settings-app-lock"
+
+    /** 设置页的开发者工具入口。 */
+    const val DEVELOPER_TOOLS_ROW: String = "settings-developer-tools"
+
+    /** 语言页的一个选项。 */
+    fun languageOption(name: String): String = "settings-language-$name"
 
     /** 主题风格分组的标题。 */
     const val THEME_STYLE_LABEL: String = "settings-theme-style-label"

@@ -479,7 +479,7 @@ private fun BenchmarkRecentHistory(
             MaiListRow(
                 title = stringResource(R.string.benchmark_all_history),
                 leading = { MaiIcon(ref = MaiIcons.Action.sort, contentDescription = null) },
-                trailing = { MaiIcon(ref = MaiIcons.Navigation.expand, contentDescription = null) },
+                trailing = { MaiIcon(ref = MaiIcons.Navigation.forward, contentDescription = null) },
                 onClick = callbacks.onOpenHistory,
                 modifier = Modifier.testTag(BenchmarkTestTags.ALL_HISTORY),
             )
@@ -504,7 +504,7 @@ internal fun BenchmarkHistoryRow(
                 summary.measuredRounds,
             ),
         leading = { MaiIcon(ref = benchmarkScopeIcon(summary.scope), contentDescription = null) },
-        trailing = { MaiIcon(ref = MaiIcons.Navigation.expand, contentDescription = null) },
+        trailing = { MaiIcon(ref = MaiIcons.Navigation.forward, contentDescription = null) },
         onClick = onClick,
         modifier =
             modifier

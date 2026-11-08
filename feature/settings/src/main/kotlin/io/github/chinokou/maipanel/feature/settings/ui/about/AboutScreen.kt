@@ -88,7 +88,7 @@ internal fun AboutScreen(
                         title = stringResource(R.string.settings_about_license_label),
                         subtitle = stringResource(R.string.settings_about_license_subtitle),
                         leading = { MaiIcon(ref = MaiIcons.Action.notifications, contentDescription = null) },
-                        trailing = { MaiIcon(ref = MaiIcons.Navigation.expand, contentDescription = null) },
+                        trailing = { MaiIcon(ref = MaiIcons.Navigation.forward, contentDescription = null) },
                         onClick = onOpenLicense,
                         modifier = Modifier.testTag(SettingsTestTags.LICENSE_ROW),
                     )
@@ -102,7 +102,7 @@ internal fun AboutScreen(
                     MaiListRow(
                         title = stringResource(R.string.settings_about_docs_label),
                         subtitle = stringResource(R.string.settings_about_docs_subtitle),
-                        trailing = { MaiIcon(ref = MaiIcons.Navigation.expand, contentDescription = null) },
+                        trailing = { MaiIcon(ref = MaiIcons.Navigation.forward, contentDescription = null) },
                         onClick = {
                             val result: LinkResult = linkOpener.open(docsUrl)
                             linkFeedback = result.takeIf { opened -> opened != LinkResult.Opened }

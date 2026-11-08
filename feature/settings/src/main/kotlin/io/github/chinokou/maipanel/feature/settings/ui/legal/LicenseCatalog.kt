@@ -37,6 +37,7 @@ public object LicenseCatalog {
             "com.android" to RuntimeLicense.Apache2,
             "com.google" to RuntimeLicense.Apache2,
             "com.mikepenz" to RuntimeLicense.Apache2,
+            "com.patrykandpatrick.vico" to RuntimeLicense.Apache2,
             "com.squareup" to RuntimeLicense.Apache2,
             "io.coil-kt" to RuntimeLicense.Apache2,
             "io.github.huarangmeng" to RuntimeLicense.Mit,

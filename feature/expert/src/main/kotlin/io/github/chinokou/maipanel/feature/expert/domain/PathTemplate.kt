@@ -22,7 +22,7 @@ internal data class ResolvedPath(
  * 只保留 RFC 3986 的非保留字符。
  */
 internal object PathTemplate {
-    private val parameterPattern: Regex = Regex("\\{([A-Za-z0-9_]+)(:path)?}")
+    private val parameterPattern: Regex = Regex("\\{([A-Za-z0-9_]+)(:path)?\\}")
 
     /** 模板中的参数，按出现顺序去重。 */
     fun parameters(template: String): List<PathParameter> =
