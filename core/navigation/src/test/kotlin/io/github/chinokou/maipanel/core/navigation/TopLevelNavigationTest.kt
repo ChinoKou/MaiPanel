@@ -449,4 +449,28 @@ class TopLevelNavigationTest {
             )
         }
     }
+
+    @Test
+    fun clearingAnUnrenderedTopLevelOverlayAllowsReopening() {
+        setContent()
+
+        composeRule.runOnIdle { navigation().select(Catalog) }
+        composeRule.waitForIdle()
+        composeRule.runOnIdle { navigation().navigate(OverlaySheet) }
+        composeRule.waitForIdle()
+        composeRule.runOnIdle { navigation().select(Home) }
+        composeRule.waitForIdle()
+
+        composeRule.runOnIdle { navigation().selectRoot(Catalog) }
+        composeRule.waitForIdle()
+
+        composeRule.runOnIdle {
+            navigation().navigate(OverlaySheet)
+            assertEquals(
+                "未渲染顶层里的浮层没有场景离开组合，清空后仍能立即重新打开",
+                listOf<NavKey>(Catalog, OverlaySheet),
+                navigation().backStacks.getValue(Catalog).toList(),
+            )
+        }
+    }
 }

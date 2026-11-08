@@ -77,6 +77,9 @@ public class TopLevelNavigation
          * 侧导航的每一行是一个位置：点击后先清掉这条返回记录上的其他页面，再切换过去，之前打开的页面
          * 不再挡住入口。未挂载的目的地没有顶层返回记录，按普通页面压入当前顶层。
          *
+         * 只有正在渲染的顶层记录里的底部面板需要登记"收起中"：它的场景会离开组合并清除登记。其他顶层
+         * 记录没有被渲染，条目从未进入组合，登记之后不会有场景离开组合来清除。
+         *
          * @param destination 目标位置。
          */
         public fun selectRoot(destination: Destination) {
@@ -84,9 +87,13 @@ public class TopLevelNavigation
                 navigate(destination)
                 return
             }
+            val rendered: Boolean = destination == current
             val backStack: NavBackStack<NavKey> = backStacks.getValue(destination)
             while (backStack.size > 1) {
-                markClosing(backStack.lastOrNull())
+                val removed: NavKey? = backStack.lastOrNull()
+                if (rendered) {
+                    markClosing(removed)
+                }
                 backStack.removeLastOrNull()
             }
             savedTopLevel.value = destination
