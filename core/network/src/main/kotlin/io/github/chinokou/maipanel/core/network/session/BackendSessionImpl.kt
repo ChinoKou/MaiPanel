@@ -99,7 +99,7 @@ internal class BackendSessionImpl(
                     if (token == null) {
                         ApiResult.Failure(
                             ApiError.Contract(
-                                RequestSummary(method = "POST", pathTemplate = "/api/webui/ws-token"),
+                                RequestSummary(method = "GET", pathTemplate = "/api/webui/ws-token"),
                                 "ws-token 响应缺少 token",
                             ),
                         )

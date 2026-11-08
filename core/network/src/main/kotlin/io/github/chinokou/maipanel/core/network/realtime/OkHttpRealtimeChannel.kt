@@ -85,7 +85,7 @@ internal class OkHttpRealtimeChannel(
         topic: String?,
         data: String?,
     ): Flow<RealtimeEvent<T>> {
-        val dataElement: JsonElement? = data?.let { payload -> parsePayload(domain.name, payload) }
+        val dataElement: JsonObject? = data?.let { payload -> parsePayload(domain.name, payload) }
         check(!synchronized(lock) { closed }) { "实时通道已关闭，不能再订阅" }
         return callbackFlow {
             val subscription: RealtimeSubscription<T> =
@@ -100,7 +100,10 @@ internal class OkHttpRealtimeChannel(
                         topic = topic,
                         data = dataElement,
                         events = events,
-                    ).also { created -> subscriptions[id] = created }
+                    ).also { created ->
+                        created.hasConnectedOnce = connected
+                        subscriptions[id] = created
+                    }
                 }
             val pump: Job =
                 launch {
@@ -126,7 +129,7 @@ internal class OkHttpRealtimeChannel(
         decode: (String) -> T,
     ): ApiResult<T> {
         check(!synchronized(lock) { closed }) { "实时通道已关闭，不能再调用" }
-        val dataElement: JsonElement? = payload?.let { value -> parsePayload(domain, value) }
+        val dataElement: JsonObject? = payload?.let { value -> parsePayload(domain, value) }
         val frameId: String = synchronized(lock) { "c${nextCallId++}" }
         val deferred: CompletableDeferred<RealtimeFrame.Response?> = CompletableDeferred()
         synchronized(lock) { pendingCalls[frameId] = deferred }
@@ -608,7 +611,7 @@ internal class OkHttpRealtimeChannel(
                 id = subscription.frameId,
                 domain = subscription.domain.name,
                 topic = topic,
-                data = subscription.data as? JsonObject,
+                data = subscription.data,
             ),
         )
     }
@@ -629,7 +632,7 @@ internal class OkHttpRealtimeChannel(
         domain: String,
         method: String,
         session: String?,
-        data: JsonElement?,
+        data: JsonObject?,
     ): String =
         encodeRealtimeRequest(
             RealtimeRequest.Call(
@@ -637,7 +640,7 @@ internal class OkHttpRealtimeChannel(
                 domain = domain,
                 method = method,
                 session = session,
-                data = data as? JsonObject,
+                data = data,
             ),
         )
 
@@ -663,9 +666,11 @@ internal class OkHttpRealtimeChannel(
     private fun parsePayload(
         domain: String,
         payload: String,
-    ): JsonElement =
+    ): JsonObject =
         try {
-            ContractJson.parseToJsonElement(payload)
+            val element: JsonElement = ContractJson.parseToJsonElement(payload)
+            element as? JsonObject
+                ?: throw IllegalArgumentException("实时通道的 data 必须是 JSON 对象：$domain")
         } catch (error: SerializationException) {
             throw IllegalArgumentException("实时通道的 data 不是合法 JSON：$domain", error)
         }
@@ -694,7 +699,7 @@ private class RealtimeSubscription<T : Any>(
     val frameId: String,
     val domain: RealtimeDomain<T>,
     val topic: String?,
-    val data: JsonElement?,
+    val data: JsonObject?,
     val events: Channel<RealtimeEvent<T>>,
 ) {
     /** 是否已经在某条连接上建立过；只有这样的订阅在重连后才收到 `Reconnected`。 */

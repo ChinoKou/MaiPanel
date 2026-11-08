@@ -219,6 +219,32 @@ class RealtimeChannelTest {
     }
 
     @Test
+    fun subscriptionAddedAfterConnectGetsReconnected() {
+        val channel: RealtimeChannel =
+            newChannel(
+                timing = defaultTiming().copy(backoffBase = Duration.ofMillis(30), backoffMax = Duration.ofMillis(100)),
+            )
+        flowScope.launch {
+            channel.subscribe(logsDomain(), REALTIME_MAIN_TOPIC).collect { }
+        }
+        awaitUntil { connections.isNotEmpty() }
+        connections.first().awaitFrame { text -> text.contains("\"op\":\"subscribe\"") }
+
+        val lateEvents: CopyOnWriteArrayList<RealtimeEvent<String>> = CopyOnWriteArrayList()
+        flowScope.launch {
+            channel.subscribe(logsDomain(), REALTIME_MAIN_TOPIC).collect { event -> lateEvents += event }
+        }
+        awaitUntil {
+            connections.first().messages.count { text -> text.contains("\"op\":\"subscribe\"") } >= 2
+        }
+
+        connections.first().webSocket.close(CLOSE_RESTART, "restart")
+
+        awaitUntil { connections.size >= 2 }
+        awaitUntil { lateEvents.any { event -> event is RealtimeEvent.Reconnected } }
+    }
+
+    @Test
     fun freshSubscriptionAfterIdleCloseGetsNoReconnected() {
         val channel: RealtimeChannel =
             newChannel(

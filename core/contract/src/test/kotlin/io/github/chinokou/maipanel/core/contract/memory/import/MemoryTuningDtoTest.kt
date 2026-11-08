@@ -245,7 +245,8 @@ class MemoryTuningDtoTest {
         assertNotNull(response.appliedInstant())
         assertNotNull(response.persistResult)
         assertNotNull(response.applied)
-        assertEquals(0.85, response.applied?.threshold?.maxThreshold)
+        val applied = assertNotNull(response.applied)
+        assertEquals(0.85, applied.threshold.maxThreshold)
     }
 
     @Test
