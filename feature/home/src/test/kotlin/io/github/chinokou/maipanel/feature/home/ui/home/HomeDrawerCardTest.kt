@@ -69,7 +69,7 @@ class HomeDrawerCardTest {
 
     @Test
     fun fourColumnsShowSevenAppsAndMore() {
-        render(modules = modules(8), widthDp = 300)
+        render(modules = modules(8), widthDp = 300, columns = 4)
 
         composeRule.onNodeWithTag(HomeTestTags.moduleCell("module-7")).assertIsDisplayed()
         composeRule.onNodeWithTag(HomeTestTags.moduleCell("module-8")).assertDoesNotExist()
@@ -84,6 +84,7 @@ class HomeDrawerCardTest {
                     Host {
                         HomeDrawerCard(
                             modules = modules(8),
+                            columns = 4,
                             onOpenModule = { destination -> recorded.openedModules += destination },
                             onOpenCatalog = { recorded.catalogClicks += 1 },
                         )
@@ -158,6 +159,7 @@ class HomeDrawerCardTest {
                     item {
                         HomeDrawerCard(
                             modules = modules(8),
+                            columns = 5,
                             onOpenModule = { destination -> recorded.openedModules += destination },
                             onOpenCatalog = { recorded.catalogClicks += 1 },
                         )
@@ -179,12 +181,14 @@ class HomeDrawerCardTest {
     private fun render(
         modules: List<ModuleDescriptor>,
         widthDp: Int = 360,
+        columns: Int = 5,
     ) {
         composeRule.setContent {
             MaiTheme(darkTheme = false, dynamicColor = false) {
                 Host(widthDp = widthDp) {
                     HomeDrawerCard(
                         modules = modules,
+                        columns = columns,
                         onOpenModule = { destination -> recorded.openedModules += destination },
                         onOpenCatalog = { recorded.catalogClicks += 1 },
                     )

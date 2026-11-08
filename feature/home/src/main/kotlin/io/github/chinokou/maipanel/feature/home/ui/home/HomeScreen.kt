@@ -31,6 +31,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -53,6 +55,7 @@ import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
 import io.github.chinokou.maipanel.core.navigation.Destination
 import io.github.chinokou.maipanel.core.ui.home.MaiHomeTemplate
+import io.github.chinokou.maipanel.core.ui.home.homeGridColumns
 import io.github.chinokou.maipanel.core.ui.home.rememberPreparedHomeCards
 import io.github.chinokou.maipanel.core.ui.state.ContentState
 import io.github.chinokou.maipanel.feature.home.R
@@ -103,6 +106,11 @@ internal fun HomeScreen(
     val lifecycleState: Lifecycle.State by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val homeActive: Boolean =
         lifecycleState.isAtLeast(Lifecycle.State.RESUMED) && state.connection == HomeConnection.Connected
+    val drawerColumns: Int =
+        homeGridColumns(
+            widthDp = LocalConfiguration.current.screenWidthDp,
+            fontScale = LocalDensity.current.fontScale,
+        )
     val preparedCards =
         rememberPreparedHomeCards(
             cards = state.cards,
@@ -129,6 +137,7 @@ internal fun HomeScreen(
             drawerCard = {
                 HomeDrawerCard(
                     modules = state.moduleOrder,
+                    columns = drawerColumns,
                     onOpenModule = callbacks.onOpenModule,
                     onOpenCatalog = callbacks.onOpenCatalog,
                 )

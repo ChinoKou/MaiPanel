@@ -197,6 +197,17 @@ class HomeScreenTest {
         assertEquals(1, scrollables, "首页只有外层网格可滚动，抽屉卡与小组件不嵌套惰性容器")
     }
 
+    @Test
+    fun drawerCardCapacityFollowsTheWindowWidth() {
+        val modules: List<ModuleDescriptor> =
+            (1..10).map { index -> HomeTestModules.module(id = "module-$index", group = AreaGroup.Run) }
+        render(HomeUiState(moduleOrder = modules))
+
+        // 360dp 窗口下抽屉卡与"全部应用"页同为 5 列，容量 9。
+        composeRule.onNodeWithTag(HomeTestTags.moduleCell("module-9")).assertIsDisplayed()
+        composeRule.onNodeWithTag(HomeTestTags.moduleCell("module-10")).assertDoesNotExist()
+    }
+
     private fun render(state: HomeUiState) {
         composeRule.setContent {
             Host { HomeScreen(state = state, callbacks = callbacks.callbacks()) }
