@@ -44,7 +44,7 @@ flowchart LR
 | `TransferEndpoint` | multipart 上传、原始字节上传、下载、文件传输令牌 | `core:network` 的 `TransferChannel`（§6.6） |
 | `ImageEndpoint` | 返回图片或媒体字节的端点 | `app/platform/image`（§6.6、§12） |
 
-Api 方法以注解给出方法与路径；其余四种声明都是实现 `EndpointDeclaration` 的 Kotlin `object`，各自带方法与路径模板。方法的取值与 `Endpoints.kt` 相同（`RealtimeEndpoint` 为 `WEBSOCKET`），路径与 `Endpoints.kt` 的路径模板逐字相同；契约覆盖测试收集全部声明，按方法与路径模板和 `Endpoints.kt` 比对。
+Api 方法以注解给出方法与路径；其余四种声明都是实现 `EndpointDeclaration` 的 Kotlin `object`，各自带方法与路径模板。方法的取值与 `Endpoints.kt` 相同（`RealtimeEndpoint` 为 `WEBSOCKET`），路径与 `Endpoints.kt` 的路径模板逐字相同；契约覆盖测试收集全部声明，按方法与路径模板和 `Endpoints.kt` 比对。`TransferEndpoint` 另带 `responseEnvelope`，声明上传响应自身的信封形态，默认 `None`。
 
 3. 契约覆盖测试检查六件事：每个登记条目都在端点索引中且只登记一次；每个 `Typed` 端点恰好对应一个类型化声明（方法与路径一致）；每个类型化声明对应的端点登记为 `Typed`；每个 `Alias` 指向登记为 `Typed` 的端点；每个 Api 方法的返回类型属于 `ApiResult` 家族；每个 Api 方法带响应信封注解（§6.4 第 3 条）。测试同时按领域报告 `Pending` 端点的数量与列表。
 4. 快照里没有的领域不能施工契约：为它写的类型化声明找不到索引条目，覆盖测试不通过。先补齐快照，再施工该领域。
@@ -368,7 +368,7 @@ flowchart LR
 2. 鉴权：每次建立连接前向 ws-token 换取一次性 token，以查询参数携带，同时携带 Cookie。关闭码 4001 经 `AuthEvents` 发出，不重连。
 3. 生命周期按订阅计数：第一个订阅或调用时建立连接，最后一个订阅结束后经过宽限期关闭。页面按生命周期收集，应用进入后台时连接随之关闭。
 4. 服务端不主动发心跳。客户端定时发送 ping，超时未收到 pong 即判定断开，按有上限的退避重连；重连后自动恢复全部订阅，并向订阅方发出"已重连"事件。
-5. 对外 API 是 `RealtimeChannel` 的 `subscribe(domain, topic): Flow<Event>` 与 `call(domain, method, payload): ApiResult<Response>`。`Event` 包含 contract 定义的域事件、"已重连"事件与 `Undecodable` 事件；应答是 contract 类型。
+5. 对外 API 是 `RealtimeChannel` 的 `subscribe(domain, topic): Flow<Event>` 与 `call(domain, method, payload, session): ApiResult<Response>`；`session` 是帧顶层字段，`chat` 域必需。`Event` 包含 contract 定义的域事件、"已重连"事件与 `Undecodable` 事件；应答是 contract 类型。
 6. 订阅域先收到快照，再收到增量事件。`maisaka_monitor` 的增量编码由 `core:network` 的域解码器还原为完整快照，feature 只接收完整状态。
 7. 断线后服务端清理该连接下的全部聊天逻辑会话；`feature:chat` 收到"已重连"事件后重新打开会话。语义恢复属于领域，通道只负责连接与订阅。
 8. 单个帧解码失败时，订阅方收到携带原始帧的 `Undecodable` 事件，订阅继续；feature 把它显示为可查看原始内容的条目，原始帧不写入日志。增量编码损坏时服务端主动关闭连接，按断线重连处理。
@@ -376,7 +376,7 @@ flowchart LR
 ### 6.6 流、传输、轮询与原始请求
 
 1. NDJSON 响应（自更新检查流、AI 文档搜索）以 `StreamEndpoint` 声明，声明给出方法、路径模板、请求类型与元素类型。`StreamReader` 执行它：`read(endpoint, request): Flow<ApiResult<T>>`，每行一个 JSON 对象，解码成功发出 `Success`；单行解码失败发出一次 `Failure(Contract)` 后继续读取；连接或 HTTP 错误发出 `Failure` 并结束流。
-2. 上传与下载以 `TransferEndpoint` 声明。上传：multipart（表情包、头像、用户表情、数据导入、插件包、扩展页面上传）与原始字节请求体（文件上传、聊天附件、桌宠皮肤压缩包）。下载：导出包与文件。两类都经 `TransferChannel`：上传从 `Source` 读取，下载向 `Sink` 写入；进度以 `Flow` 发布，结果以 `ApiResult` 返回，可取消。
+2. 上传与下载以 `TransferEndpoint` 声明。上传：multipart（表情包、头像、用户表情、数据导入、插件包、扩展页面上传）与原始字节请求体（文件上传、聊天附件、桌宠皮肤压缩包）。下载：导出包与文件。两类都经 `TransferChannel`：上传从 `Source` 读取，下载向 `Sink` 写入；进度以 `Flow` 发布，结果以 `ApiResult` 返回，可取消。上传响应自身的信封由声明的 `responseEnvelope` 给出，成功应答里的 `success:false`/`valid:false` 转成业务失败；下载不解析响应体。
 3. 文件传输令牌（`/api/files/transfers/{token}`）是短时有效、处于 Cookie 鉴权之外的凭证，只由 `TransferChannel` 使用。下载令牌在有效期内可重复使用，支持单段 Range，过期后重新调用下载准备端点换取新地址；上传令牌只能使用一次。原始请求不允许访问这个路径：检查在请求管线拼接 `basePath` 之后对最终 URL 做，包含编码形式的分隔符与点段（§6.4）。
 4. 续传：下载从本机已写入数据的长度继续，并以开始时记录的 ETag 确认服务端文件未变，不一致时从头下载；不支持 Range 的下载（导出包）与全部上传在中断后从头开始。
 5. 图片与媒体端点以 `ImageEndpoint` 声明。`core:ui` 的 `MediaSource` 有两种形式：会话路径形式（相对当前会话端点的路径与查询）由 feature 从 `ImageEndpoint` 生成，`app/platform/image` 经当前会话加载（§12）；内联形式（字节或 data URI，附内容类型）承载消息内嵌的图片与语音、专家模式的响应字节，直接解码。两种形式都交给媒体组件。
@@ -425,7 +425,7 @@ flowchart LR
 
 | 域 | 形式 | 能力归宿 |
 |---|---|---|
-| `system` | 连接建立时下发 `ready` | `core:network`（连接就绪判定） |
+| `system` | 连接建立时下发 `ready` | `core:network`（诊断事件；连接就绪以 WebSocket 建立为准） |
 | `chat` | `call`：打开与关闭会话、发送消息、修改昵称；事件推送 | `feature:chat` |
 | `logs` | 订阅：快照 + 日志条目 | `feature:journal` |
 | `plugin_progress` | 订阅：安装与更新进度 | `feature:plugins` |
@@ -748,7 +748,7 @@ flowchart LR
 2. 测试替身只来自 `core:testing`；fixtures 按服务端领域分目录放在 `core/testing/fixtures/src/main/resources/fixtures/<领域>/`，各模块的测试经 `core:testing` 重新导出的 `Fixtures` 读取。
 3. `liveTest` 是 `:core:session` 的独立测试套件，实例地址与 Token 从环境变量读取，开始前按 `LIVE_TEST_TARGET` 核对实例版本。它只执行不改变实例状态、也不让服务端调用外部服务的请求，路径参数取自同一实例列表响应中的样本；各声明的判定标准：
    - Api 方法（GET）：响应解析成功。
-   - `RealtimeEndpoint`：连接后收到 `ready`；依次订阅 §7.2 中的订阅类域，订阅应答成功，限定等待时间内收到的快照与事件全部解码成功，然后退订。
+   - `RealtimeEndpoint`：连接建立后完成握手；`ready` 通知由通道忽略，不作为就绪门槛。依次订阅 §7.2 中的订阅类域，订阅应答成功，限定等待时间内收到的快照与事件全部解码成功，然后退订。
    - `ImageEndpoint`：状态码与内容类型符合声明，含"无内容"与"生成中"状态。
    - `StreamEndpoint` 与 `TransferEndpoint`：执行前需要写操作，或会让服务端调用外部服务（代码仓库、模型提供商），不在 `liveTest` 中执行，由单元测试以 `FakeMaiBotServer` 与 fixtures 覆盖。
 
