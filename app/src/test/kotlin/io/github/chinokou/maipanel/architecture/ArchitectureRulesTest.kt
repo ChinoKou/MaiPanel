@@ -19,12 +19,15 @@ class ArchitectureRulesTest {
     private val appSourceRoot: String = SourceFiles.APP_SOURCE_ROOT
 
     /**
-     * 允许凭证出现在界面状态中的页面目录（docs/ARCHITECTURE.md §9.2）。
+     * 允许凭证出现在界面状态中的页面（docs/ARCHITECTURE.md §9.2）。
      *
-     * 目前只有访问令牌管理的凭证展示：重新生成的令牌在整页展示一次，页面读取原值。
+     * 访问令牌管理在凭证展示页读取原值；登录页在 ViewModel 中读取已保存的令牌并回填到令牌框。
      */
     private val credentialPages: List<String> =
-        listOf("feature/connection/src/main/kotlin/io/github/chinokou/maipanel/feature/connection/ui/credential/")
+        listOf(
+            "feature/connection/src/main/kotlin/io/github/chinokou/maipanel/feature/connection/ui/credential/",
+            "feature/connection/src/main/kotlin/io/github/chinokou/maipanel/feature/connection/ui/login/LoginViewModel.kt",
+        )
 
     private val uiStateForbiddenReferences: List<Regex> =
         listOf(

@@ -24,6 +24,7 @@
     <string name="shell_menu_settings">应用设置</string>
     <string name="shell_menu_profiles">实例管理</string>
     <string name="shell_menu_about">关于 MaiPanel</string>
+    <string name="shell_menu_logout">退出登录</string>
     <string name="shell_open_app_menu">打开应用菜单</string>
     <string name="benchmark_report_label">性能基准报告</string>
     <string name="benchmark_report_share">分享性能基准报告</string>

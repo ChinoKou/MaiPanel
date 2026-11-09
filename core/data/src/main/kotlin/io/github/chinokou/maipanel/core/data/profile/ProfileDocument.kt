@@ -33,6 +33,7 @@ internal data class ProfileRecord(
     val pinnedCertificateSha256: String? = null,
     val cleartextAcknowledged: Boolean,
     val credential: String,
+    val autoLogin: Boolean = false,
 )
 
 /**
@@ -67,6 +68,7 @@ internal fun ProfileDocument.toProfiles(): List<BackendProfile> =
             trustPolicy = trustPolicyOf(record.trustPolicy, record.pinnedCertificateSha256),
             cleartextAcknowledged = record.cleartextAcknowledged,
             credential = CredentialRef(record.credential),
+            autoLogin = record.autoLogin,
         )
     }
 
@@ -105,6 +107,7 @@ private fun BackendProfile.toRecord(): ProfileRecord {
         pinnedCertificateSha256 = pinnedSha256,
         cleartextAcknowledged = cleartextAcknowledged,
         credential = credential.value,
+        autoLogin = autoLogin,
     )
 }
 

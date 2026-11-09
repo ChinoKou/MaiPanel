@@ -128,6 +128,21 @@ class ProfileStoreTest {
         }
 
     @Test
+    fun autoLoginRoundTrip() =
+        runTest {
+            val file: File = profileFile("auto-login")
+            val expected: BackendProfile = profile(id = "auto").copy(autoLogin = true)
+            val firstStore: DataStoreProfileStore = newStore(file)
+            firstStore.upsert(expected)
+            firstStore.close()
+            testScheduler.advanceUntilIdle()
+
+            val reopened: DataStoreProfileStore = newStore(file)
+
+            assertEquals(expected, reopened.profiles.first().single(), "自动登录设置应随档案保存")
+        }
+
+    @Test
     fun trustPolicyRoundTrip() =
         runTest {
             val store: DataStoreProfileStore = newStore(profileFile("trust-policy"))

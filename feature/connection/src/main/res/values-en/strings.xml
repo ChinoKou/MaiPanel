@@ -1,14 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="connection_action_add_profile">Add instance</string>
     <string name="connection_action_retry">Retry</string>
-    <string name="connection_action_switch_profile">Switch instance</string>
-    <string name="connection_action_edit_profile">Edit instance</string>
     <string name="connection_action_view_certificate">View certificate</string>
-    <string name="connection_action_open_profile_list">Open instance list</string>
     <string name="connection_action_manage_profiles">Manage instances</string>
+    <string name="connection_action_cancel">Cancel</string>
+    <string name="connection_action_close">Close</string>
     <string name="connection_action_save">Save</string>
-    <string name="connection_action_save_and_connect">Save and connect</string>
     <string name="connection_action_retry_save">Retry saving</string>
     <string name="connection_action_dismiss">Dismiss</string>
     <string name="connection_action_update_server_token">Update server token</string>
@@ -18,12 +15,7 @@
     <string name="connection_action_delete">Delete</string>
     <string name="connection_action_edit">Edit</string>
 
-    <string name="connection_gate_title">Instance connection</string>
     <string name="connection_gate_connecting">Connecting to the instance</string>
-    <string name="connection_gate_no_profile_title">No instances yet</string>
-    <string name="connection_gate_no_profile_body">Add a MaiBot instance to get started.</string>
-    <string name="connection_gate_no_current_title">No current instance</string>
-    <string name="connection_gate_no_current_body">Select an existing instance or add a new one.</string>
     <string name="connection_gate_local_network_title">Local network permission required</string>
     <string name="connection_gate_local_network_body">The target instance is on the local network. The system requires local network access first; without it the connection times out.</string>
     <string name="connection_gate_local_network_action">Grant permission</string>
@@ -38,19 +30,30 @@
     <string name="connection_gate_not_maibot_body">The service at this address is not a MaiBot WebUI. Check the address and port.</string>
     <string name="connection_gate_incompatible_title">Unsupported server version</string>
     <string name="connection_gate_incompatible_body">The server version %1$s is below the minimum supported version %2$s. This client has been verified up to %3$s.</string>
-    <string name="connection_gate_ready_title">Instance connected</string>
-    <string name="connection_gate_ready_body">The server version is within the supported range.</string>
-    <string name="connection_gate_ready_unverified">The server version is not verified</string>
 
-    <string name="connection_login_title">Log in</string>
-    <string name="connection_login_hint">The access token comes from the MaiBot start log. Use the temporary token while first setup is incomplete.</string>
+    <string name="connection_login_headline">Connect to MaiBot</string>
+    <string name="connection_login_name_placeholder">Home MaiBot</string>
+    <string name="connection_login_address_placeholder">http://192.168.1.2:8001</string>
+    <string name="connection_login_token_placeholder">Enter the access token</string>
+    <string name="connection_login_cleartext_warning">Non-local HTTP connections may expose the access token and configuration.</string>
+    <string name="connection_login_connect">Connect</string>
     <string name="connection_login_token_label">Access token</string>
     <string name="connection_login_submit">Log in</string>
+    <string name="connection_login_auto_login">Log in automatically</string>
+    <string name="connection_login_remember_token">Remember token</string>
     <string name="connection_login_rate_limited">Too many attempts. Try again in %1$d s.</string>
+    <string name="connection_login_token_required_error">Enter an access token</string>
+    <string name="connection_login_token_invalid">The access token is invalid. Enter it again.</string>
+    <string name="connection_login_certificate_title">Confirm the server certificate</string>
+    <string name="connection_login_certificate_hint">Verify the fingerprint before trusting this certificate.</string>
+    <string name="connection_login_certificate_confirm">Trust this certificate and connect</string>
+    <string name="connection_login_certificate_loading">Reading the server certificate</string>
+    <string name="connection_login_certificate_failed">The server certificate could not be read.</string>
+    <string name="connection_login_certificate_retry">Read again</string>
 
     <string name="connection_profile_list_title">Instances</string>
     <string name="connection_profile_list_empty_title">No instances yet</string>
-    <string name="connection_profile_list_empty_body">Add a MaiBot instance to get started.</string>
+    <string name="connection_profile_list_empty_body">Saved connections appear here after you fill in the instance details and log in on the connection page.</string>
     <string name="connection_profile_list_current">Current instance</string>
     <string name="connection_profile_status_ready">Connected</string>
     <string name="connection_profile_status_needs_login">Waiting for login</string>
@@ -65,7 +68,6 @@
     <string name="connection_profile_delete_summary">Deleting removes the credential and local records of this instance. Server data is not affected.</string>
     <string name="connection_profile_delete_confirm">Delete</string>
 
-    <string name="connection_editor_title_new">Add instance</string>
     <string name="connection_editor_title_edit">Edit instance</string>
     <string name="connection_editor_section_connection">Connection</string>
     <string name="connection_editor_section_maintenance">Server maintenance</string>
@@ -114,6 +116,11 @@
     <string name="connection_editor_error_name_too_long">The display name allows at most 40 characters</string>
 
     <string name="connection_switcher_title">Switch instance</string>
+
+    <string name="connection_history_title">Connection history</string>
+    <string name="connection_history_current">Current</string>
+    <string name="connection_history_auto_login">Auto login</string>
+    <string name="connection_history_close">Close</string>
 
     <string name="connection_maintenance_token_label">New access token</string>
     <string name="connection_maintenance_token_helper">The old token stops working as soon as the request succeeds, so devices using it must log in again.</string>

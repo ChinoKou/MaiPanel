@@ -54,15 +54,15 @@ class IconGenerationTest {
 
     @Test
     fun allIdentifiersAndBothVariantsArePresent() {
-        assertEquals(42, sources.size)
+        assertEquals(44, sources.size)
         assertEquals("生成物应当包含两套变体的声明", 2, countOccurrences(generatedText, "internal val "))
-        assertEquals("每个图标在两套变体里各出现一次", 84, countOccurrences(generatedText, "\n        MaiIconVector("))
-        assertEquals("圆头变体的线宽", 42, countOccurrences(generatedText, "strokeLineWidth = 1.8f"))
-        assertEquals("方头变体的线宽", 42, countOccurrences(generatedText, "strokeLineWidth = 2.5f"))
-        assertEquals("圆头端点", 42, countOccurrences(generatedText, "strokeLineCap = StrokeCap.Round"))
-        assertEquals("方头端点", 42, countOccurrences(generatedText, "strokeLineCap = StrokeCap.Butt"))
-        assertEquals("圆角连接", 42, countOccurrences(generatedText, "strokeLineJoin = StrokeJoin.Round"))
-        assertEquals("尖角连接", 42, countOccurrences(generatedText, "strokeLineJoin = StrokeJoin.Miter"))
+        assertEquals("每个图标在两套变体里各出现一次", 88, countOccurrences(generatedText, "\n        MaiIconVector("))
+        assertEquals("圆头变体的线宽", 44, countOccurrences(generatedText, "strokeLineWidth = 1.8f"))
+        assertEquals("方头变体的线宽", 44, countOccurrences(generatedText, "strokeLineWidth = 2.5f"))
+        assertEquals("圆头端点", 44, countOccurrences(generatedText, "strokeLineCap = StrokeCap.Round"))
+        assertEquals("方头端点", 44, countOccurrences(generatedText, "strokeLineCap = StrokeCap.Butt"))
+        assertEquals("圆角连接", 44, countOccurrences(generatedText, "strokeLineJoin = StrokeJoin.Round"))
+        assertEquals("尖角连接", 44, countOccurrences(generatedText, "strokeLineJoin = StrokeJoin.Miter"))
     }
 
     @Test

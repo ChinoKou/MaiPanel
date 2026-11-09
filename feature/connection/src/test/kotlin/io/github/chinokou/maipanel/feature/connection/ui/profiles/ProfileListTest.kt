@@ -14,7 +14,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 /**
  * 实例列表页的入口与状态表达（docs/ARCHITECTURE.md §6.1）。
@@ -29,33 +28,12 @@ class ProfileListTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun addProfileOpensNewEditor() {
-        var added: Boolean = false
-        composeRule.setContent {
-            MaiPreviewSurface {
-                ProfileListScreen(
-                    state = ProfileListUiState(items = listOf(item(id = "profile-1", isCurrent = true))),
-                    onAddProfile = { added = true },
-                    onEditProfile = {},
-                    onSelectProfile = {},
-                    onDismissFeedback = {},
-                )
-            }
-        }
-
-        composeRule.onNodeWithTag(ConnectionTestTags.PROFILE_ADD).performClick()
-
-        assertTrue(added, "已有实例时仍能添加第二个实例")
-    }
-
-    @Test
     fun editEntryOpensEditorOfThatProfile() {
         var editedProfileId: String? = null
         composeRule.setContent {
             MaiPreviewSurface {
                 ProfileListScreen(
                     state = ProfileListUiState(items = listOf(item(id = "profile-2"))),
-                    onAddProfile = {},
                     onEditProfile = { id -> editedProfileId = id },
                     onSelectProfile = {},
                     onDismissFeedback = {},
@@ -74,7 +52,6 @@ class ProfileListTest {
             MaiPreviewSurface {
                 ProfileListScreen(
                     state = ProfileListUiState(items = listOf(item(id = "profile-3"))),
-                    onAddProfile = {},
                     onEditProfile = {},
                     onSelectProfile = {},
                     onDismissFeedback = {},
@@ -91,7 +68,6 @@ class ProfileListTest {
             MaiPreviewSurface {
                 ProfileListScreen(
                     state = ProfileListUiState(items = emptyList()),
-                    onAddProfile = {},
                     onEditProfile = {},
                     onSelectProfile = {},
                     onDismissFeedback = {},
@@ -100,6 +76,7 @@ class ProfileListTest {
         }
 
         composeRule.onNodeWithText("还没有实例").assertIsDisplayed()
+        composeRule.onNodeWithText("添加实例").assertDoesNotExist()
     }
 
     @Test
@@ -108,7 +85,6 @@ class ProfileListTest {
             MaiPreviewSurface {
                 ProfileListScreen(
                     state = ProfileListUiState(items = listOf(item(id = "profile-6", isCurrent = true))),
-                    onAddProfile = {},
                     onEditProfile = {},
                     onSelectProfile = {},
                     onDismissFeedback = {},
@@ -132,7 +108,6 @@ class ProfileListTest {
                                     item(id = "profile-7", isCurrent = true, status = ProfileStatusUi.NeedsLogin),
                                 ),
                         ),
-                    onAddProfile = {},
                     onEditProfile = {},
                     onSelectProfile = {},
                     onDismissFeedback = {},
@@ -150,7 +125,6 @@ class ProfileListTest {
             MaiPreviewSurface {
                 ProfileListScreen(
                     state = ProfileListUiState(items = listOf(item(id = "profile-5")), localWriteFailed = true),
-                    onAddProfile = {},
                     onEditProfile = {},
                     onSelectProfile = {},
                     onDismissFeedback = {},

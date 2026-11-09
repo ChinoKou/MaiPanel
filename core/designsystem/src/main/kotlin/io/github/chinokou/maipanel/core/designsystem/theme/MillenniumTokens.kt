@@ -297,6 +297,14 @@ internal fun millenniumStaticTypeTokens(): MaiTypeTokens {
                 fontWeight = FontWeight.Normal,
                 lineHeightStyle = lineHeightStyle,
             ),
+        input =
+            TextStyle(
+                fontFamily = systemSans,
+                fontSize = 18.sp,
+                lineHeight = 24.sp,
+                fontWeight = FontWeight.Normal,
+                lineHeightStyle = lineHeightStyle,
+            ),
         caption =
             TextStyle(
                 fontFamily = systemSans,

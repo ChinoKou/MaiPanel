@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -84,6 +85,7 @@ public enum class MaiSurfaceKind {
  * @param enabled 是否可点击。
  * @param interactionSource 按压与反馈的交互来源。
  * @param contentPadding 内容的额外内边距。
+ * @param contentAlignment 内容在承载面内的对齐方式。
  * @param content 内容。
  */
 @Composable
@@ -95,6 +97,7 @@ public fun MaiSurface(
     enabled: Boolean = true,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     contentPadding: PaddingValues = PaddingValues(0.dp),
+    contentAlignment: Alignment = Alignment.TopStart,
     content: @Composable () -> Unit,
 ) {
     MaiSurfaceStyled(
@@ -106,6 +109,7 @@ public fun MaiSurface(
         interactionSource = interactionSource,
         contentPadding = contentPadding,
         interactive = onClick != null,
+        contentAlignment = contentAlignment,
         content = content,
     )
 }
@@ -119,6 +123,8 @@ public fun MaiSurface(
  * @param sideColor 底座颜色，为空时按种类取 token。
  * @param extraDepth 额外底座厚度，加到 token 厚度上。
  * @param interactive 是否收集按压状态；点击由调用方的修饰符负责时仍能驱动键帽位移。
+ * @param contentAlignment 内容在承载面内的对齐方式。
+ * @param screenContentPaddingOverride 屏幕内容内边距的替换值；输入框等控件用它让内容垂直居中。
  */
 @Composable
 internal fun MaiSurfaceStyled(
@@ -133,6 +139,8 @@ internal fun MaiSurfaceStyled(
     fillColor: Color? = null,
     sideColor: Color? = null,
     extraDepth: Dp = 0.dp,
+    contentAlignment: Alignment = Alignment.TopStart,
+    screenContentPaddingOverride: PaddingValues? = null,
     content: @Composable () -> Unit,
 ) {
     val tokens: MaiThemeTokens = LocalMaiThemeTokens.current
@@ -159,16 +167,17 @@ internal fun MaiSurfaceStyled(
             0.dp
         }
     val screenContentPadding: PaddingValues =
-        if (kind == MaiSurfaceKind.Screen || kind == MaiSurfaceKind.Scope) {
-            PaddingValues(
-                start = tokens.depth.screenPaddingStart,
-                top = tokens.depth.screenPaddingTop,
-                end = tokens.depth.screenPaddingEnd,
-                bottom = tokens.depth.screenPaddingBottom,
-            )
-        } else {
-            PaddingValues(0.dp)
-        }
+        screenContentPaddingOverride
+            ?: if (kind == MaiSurfaceKind.Screen || kind == MaiSurfaceKind.Scope) {
+                PaddingValues(
+                    start = tokens.depth.screenPaddingStart,
+                    top = tokens.depth.screenPaddingTop,
+                    end = tokens.depth.screenPaddingEnd,
+                    bottom = tokens.depth.screenPaddingBottom,
+                )
+            } else {
+                PaddingValues(0.dp)
+            }
     var windowOrigin: Offset by remember { mutableStateOf(Offset.Zero) }
     val pressShift: Dp by
         animateDpAsState(
@@ -231,6 +240,7 @@ internal fun MaiSurfaceStyled(
                 .padding(bottom = depth)
                 .offset { IntOffset(x = 0, y = pressShift.roundToPx()) }
                 .padding(contentPadding),
+        contentAlignment = contentAlignment,
     ) {
         content()
     }

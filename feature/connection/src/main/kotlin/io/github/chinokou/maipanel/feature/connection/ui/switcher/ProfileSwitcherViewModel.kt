@@ -17,7 +17,7 @@ import javax.inject.Inject
 /**
  * 实例切换面板的 ViewModel（docs/ARCHITECTURE.md §10.2）。
  *
- * 点击条目切换实例后由 Route 关闭面板；面板底部提供添加实例与管理实例两个入口。
+ * 点击条目切换实例后由 Route 关闭面板；面板底部提供管理实例入口。
  */
 @HiltViewModel
 internal class ProfileSwitcherViewModel

@@ -27,12 +27,11 @@ import io.github.chinokou.maipanel.feature.connection.ui.profiles.textResource
 /**
  * 实例切换面板（docs/ARCHITECTURE.md §10.2）。
  *
- * 面板由 `MaiOverlays.bottomSheet()` 的浮层条目承载，点击条目切换实例并关闭面板；列表底部提供添加实例与
- * 管理实例的入口，两个动作都在面板关闭后进入相应页面。
+ * 面板由 `MaiOverlays.bottomSheet()` 的浮层条目承载，点击条目切换实例并关闭面板；列表底部提供管理实例
+ * 的入口，关闭面板后进入实例列表。新增连接在登录页完成。
  *
  * @param state 面板状态。
  * @param onSelectProfile 切换实例。
- * @param onAddProfile 添加实例。
  * @param onManageProfiles 管理实例。
  * @param modifier 修饰符。
  */
@@ -40,7 +39,6 @@ import io.github.chinokou.maipanel.feature.connection.ui.profiles.textResource
 internal fun ProfileSwitcherScreen(
     state: ProfileSwitcherUiState,
     onSelectProfile: (String) -> Unit,
-    onAddProfile: () -> Unit,
     onManageProfiles: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -68,12 +66,6 @@ internal fun ProfileSwitcherScreen(
                 modifier = Modifier.testTag(ConnectionTestTags.SWITCHER_ITEM_PREFIX + item.id),
             )
         }
-        MaiButton(
-            text = stringResource(R.string.connection_action_add_profile),
-            onClick = onAddProfile,
-            style = MaiButtonStyle.Text,
-            modifier = Modifier.testTag(ConnectionTestTags.SWITCHER_ADD),
-        )
         MaiButton(
             text = stringResource(R.string.connection_action_manage_profiles),
             onClick = onManageProfiles,
@@ -109,7 +101,6 @@ private fun ProfileSwitcherScreenPreview() {
                         ),
                 ),
             onSelectProfile = {},
-            onAddProfile = {},
             onManageProfiles = {},
         )
     }

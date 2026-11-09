@@ -10,7 +10,7 @@ import org.junit.Test
 /**
  * 图标属性到标识的映射与两套变体的完整性（docs/ARCHITECTURE.md §11.4 第 3 条）。
  *
- * 35 个属性与标识的映射逐项对应；每个标识在圆头与方头两套变体里都能解析出 24dp 的矢量。
+ * 37 个属性与标识的映射逐项对应；每个标识在圆头与方头两套变体里都能解析出 24dp 的矢量。
  */
 class MaiIconsTest {
     private val mapping: List<Pair<MaiIconRef, String>> =
@@ -34,6 +34,8 @@ class MaiIconsTest {
             MaiIcons.Action.sort to "sort",
             MaiIcons.Action.notifications to "bell",
             MaiIcons.Action.more to "more",
+            MaiIcons.Action.show to "eye",
+            MaiIcons.Action.hide to "eye-off",
             MaiIcons.Status.success to "check",
             MaiIcons.Status.warning to "warning",
             MaiIcons.Status.error to "error",
@@ -54,7 +56,7 @@ class MaiIconsTest {
 
     @Test
     fun everyPropertyMapsToTheExpectedIdentifier() {
-        assertEquals(35, mapping.size)
+        assertEquals(37, mapping.size)
         mapping.forEach { (ref, expectedId) -> assertEquals(expectedId, ref.id) }
     }
 

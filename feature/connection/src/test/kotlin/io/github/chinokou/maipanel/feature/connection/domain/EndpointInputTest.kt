@@ -3,7 +3,9 @@ package io.github.chinokou.maipanel.feature.connection.domain
 import io.github.chinokou.maipanel.core.network.endpoint.Scheme
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 
 /** 实例地址的文本解析（docs/ARCHITECTURE.md §6.7）。 */
 class EndpointInputTest {
@@ -117,6 +119,16 @@ class EndpointInputTest {
         val result: EndpointParseResult = EndpointInput.parse("   ")
 
         assertEquals(EndpointFieldError.Empty, assertIs<EndpointParseResult.Invalid>(result).error)
+    }
+
+    @Test
+    fun loopbackHostsAreRecognized() {
+        assertTrue(isLocalLoopbackHost("localhost"))
+        assertTrue(isLocalLoopbackHost("LOCALHOST."))
+        assertTrue(isLocalLoopbackHost("127.0.0.1"))
+        assertTrue(isLocalLoopbackHost("127.1"))
+        assertFalse(isLocalLoopbackHost("192.168.1.2"))
+        assertFalse(isLocalLoopbackHost("127.example.com"))
     }
 
     private companion object {

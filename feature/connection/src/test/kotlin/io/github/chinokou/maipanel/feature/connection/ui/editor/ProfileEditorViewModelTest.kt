@@ -8,6 +8,7 @@ import io.github.chinokou.maipanel.core.contract.compat.CoreSupport
 import io.github.chinokou.maipanel.core.data.profile.BackendProfile
 import io.github.chinokou.maipanel.core.navigation.connection.ConnectionDestination
 import io.github.chinokou.maipanel.core.network.endpoint.CertificateProbe
+import io.github.chinokou.maipanel.core.network.endpoint.Scheme
 import io.github.chinokou.maipanel.core.network.endpoint.ServerEndpoint
 import io.github.chinokou.maipanel.core.network.endpoint.TrustPolicy
 import io.github.chinokou.maipanel.core.security.Secret
@@ -23,6 +24,7 @@ import io.github.chinokou.maipanel.feature.connection.domain.ConnectionTester
 import io.github.chinokou.maipanel.feature.connection.domain.ProfileRepository
 import io.github.chinokou.maipanel.feature.connection.ui.model.CertificateUi
 import io.github.chinokou.maipanel.feature.connection.ui.model.ConnectionTestUi
+import io.github.chinokou.maipanel.feature.connection.ui.model.DisplayNameError
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -50,11 +52,12 @@ class ProfileEditorViewModelTest {
             try {
                 environment.routeHealth()
                 environment.routeVersion()
-                val viewModel: ProfileEditorViewModel = newViewModel(environment, profileId = null)
-                viewModel.onAddressChange(environment.addressTextOf(environment.server))
+                val profile: BackendProfile = environment.seedEditingProfile()
+                val viewModel: ProfileEditorViewModel = newViewModel(environment, profileId = profile.id.value)
 
                 viewModel.state.test {
-                    awaitItem()
+                    awaitState { state -> !state.loading }
+                    viewModel.onAddressChange(environment.addressTextOf(environment.server))
                     viewModel.testConnection()
                     val pending: ProfileEditorUiState = awaitState { state -> state.pendingCleartext }
 
@@ -78,19 +81,21 @@ class ProfileEditorViewModelTest {
             val environment = TestSessionEnvironment(this)
             try {
                 environment.routeHandshake()
-                val viewModel: ProfileEditorViewModel = newViewModel(environment, profileId = null)
-                viewModel.onAddressChange(environment.addressTextOf(environment.server))
+                val profile: BackendProfile = environment.seedEditingProfile()
+                val viewModel: ProfileEditorViewModel = newViewModel(environment, profileId = profile.id.value)
 
                 viewModel.state.test {
-                    awaitItem()
+                    awaitState { state -> !state.loading }
+                    viewModel.onAddressChange(environment.addressTextOf(environment.server))
                     viewModel.save(connectionToken = null)
                     val pending: ProfileEditorUiState = awaitState { state -> state.pendingCleartext }
                     assertTrue(pending.pendingCleartext, "明文端点保存前应要求确认")
-                    assertTrue(
+                    assertFalse(
                         environment.profileStore.profiles
                             .first()
-                            .isEmpty(),
-                        "确认之前不应写入档案",
+                            .first()
+                            .cleartextAcknowledged,
+                        "确认之前不应写入明文确认",
                     )
 
                     viewModel.confirmCleartext()
@@ -102,7 +107,14 @@ class ProfileEditorViewModelTest {
                         environment.profileStore.profiles
                             .first()
                             .size,
-                        "确认后应写入档案",
+                        "确认后更新同一个实例档案",
+                    )
+                    assertTrue(
+                        environment.profileStore.profiles
+                            .first()
+                            .single()
+                            .cleartextAcknowledged,
+                        "确认后应写入明文确认",
                     )
                     cancelAndIgnoreRemainingEvents()
                 }
@@ -122,11 +134,12 @@ class ProfileEditorViewModelTest {
                 tlsServer.on("GET", "/api/webui/version-compatibility") {
                     FakeResponse(body = """{"main_program_version": "${CoreCompatibility.MIN_SUPPORTED}"}""")
                 }
-                val viewModel = newViewModel(environment, profileId = null)
+                val profile: BackendProfile = environment.seedEditingProfile()
+                val viewModel = newViewModel(environment, profileId = profile.id.value)
                 viewModel.onAddressChange("https://127.0.0.1:${tlsServer.url("/").port}")
 
                 viewModel.state.test {
-                    awaitItem()
+                    awaitState { state -> !state.loading }
                     viewModel.testConnection()
                     val untrusted: ProfileEditorUiState = awaitState { state -> state.testResult is ConnectionTestUi.UntrustedCertificate }
                     val certificateUi: CertificateUi =
@@ -160,11 +173,12 @@ class ProfileEditorViewModelTest {
             val certificate: HeldCertificate = heldCertificate(includeIpAddress = false)
             val tlsServer: FakeMaiBotServer = httpsServer(certificate)
             try {
-                val viewModel = newViewModel(environment, profileId = null)
+                val profile: BackendProfile = environment.seedEditingProfile()
+                val viewModel = newViewModel(environment, profileId = profile.id.value)
                 viewModel.onAddressChange("https://127.0.0.1:${tlsServer.url("/").port}")
 
                 viewModel.state.test {
-                    awaitItem()
+                    awaitState { state -> !state.loading }
                     viewModel.testConnection()
                     val untrusted: ProfileEditorUiState = awaitState { state -> state.testResult is ConnectionTestUi.UntrustedCertificate }
 
@@ -189,11 +203,13 @@ class ProfileEditorViewModelTest {
             val environment = TestSessionEnvironment(this)
             try {
                 environment.routeHandshake()
-                val viewModel = newViewModel(environment, profileId = null)
-                viewModel.onAddressChange(environment.addressTextOf(environment.server))
+                val profile: BackendProfile = environment.seedEditingProfile()
+                val viewModel = newViewModel(environment, profileId = profile.id.value)
 
                 viewModel.state.test {
-                    awaitItem()
+                    awaitState { state -> !state.loading }
+                    viewModel.onAddressChange(environment.addressTextOf(environment.server))
+                    viewModel.onDisplayNameChange("")
                     viewModel.save(connectionToken = null)
                     awaitState { state -> state.pendingCleartext }
                     viewModel.confirmCleartext()
@@ -219,21 +235,24 @@ class ProfileEditorViewModelTest {
         runTest {
             val environment = TestSessionEnvironment(this)
             try {
-                val viewModel = newViewModel(environment, profileId = null)
+                val profile: BackendProfile = environment.seedEditingProfile()
+                val viewModel = newViewModel(environment, profileId = profile.id.value)
                 viewModel.onAddressChange(environment.addressTextOf(environment.server))
                 viewModel.onDisplayNameChange("名".repeat(41))
 
                 viewModel.state.test {
-                    awaitItem()
+                    awaitState { state -> !state.loading }
                     viewModel.save(connectionToken = null)
                     val invalid: ProfileEditorUiState = awaitState { state -> state.displayNameError != null }
 
                     assertEquals(DisplayNameError.TooLong, invalid.displayNameError)
-                    assertTrue(
+                    assertEquals(
+                        profile.displayName,
                         environment.profileStore.profiles
                             .first()
-                            .isEmpty(),
-                        "校验失败时不应写入档案",
+                            .single()
+                            .displayName,
+                        "校验失败时不应更新档案",
                     )
                     cancelAndIgnoreRemainingEvents()
                 }
@@ -256,7 +275,6 @@ class ProfileEditorViewModelTest {
                     val loaded: ProfileEditorUiState = awaitState { state -> !state.loading }
                     assertEquals(environment.addressTextOf(environment.server), loaded.address, "编辑页应载入已有地址")
                     assertEquals(profile.displayName, loaded.displayName, "编辑页应载入已有显示名")
-                    assertFalse(loaded.isNew, "编辑已有实例时不是新建")
 
                     viewModel.onDisplayNameChange("新的显示名")
                     viewModel.save(connectionToken = null)
@@ -321,12 +339,13 @@ class ProfileEditorViewModelTest {
             val environment = TestSessionEnvironment(this)
             try {
                 environment.routeHandshake()
-                val viewModel = newViewModel(environment, profileId = null)
-                viewModel.onAddressChange(environment.addressTextOf(environment.server))
-                environment.profileStore.upsertFailure = IOException("档案文件无法写入")
+                val profile: BackendProfile = environment.seedEditingProfile()
+                val viewModel = newViewModel(environment, profileId = profile.id.value)
 
                 viewModel.state.test {
-                    awaitItem()
+                    awaitState { state -> !state.loading }
+                    viewModel.onAddressChange(environment.addressTextOf(environment.server))
+                    environment.profileStore.upsertFailure = IOException("档案文件无法写入")
                     viewModel.save(connectionToken = null)
                     awaitState { state -> state.pendingCleartext }
                     viewModel.confirmCleartext()
@@ -352,11 +371,12 @@ class ProfileEditorViewModelTest {
             val environment = TestSessionEnvironment(this)
             try {
                 environment.server.on("GET", "/api/webui/health") { FakeResponse(status = 500, body = """{"detail": "内部错误"}""") }
-                val viewModel = newViewModel(environment, profileId = null)
-                viewModel.onAddressChange(environment.addressTextOf(environment.server))
+                val profile: BackendProfile = environment.seedEditingProfile()
+                val viewModel = newViewModel(environment, profileId = profile.id.value)
 
                 viewModel.state.test {
-                    awaitItem()
+                    awaitState { state -> !state.loading }
+                    viewModel.onAddressChange(environment.addressTextOf(environment.server))
                     viewModel.testConnection()
                     awaitState { state -> state.pendingCleartext }
                     viewModel.confirmCleartext()
@@ -373,7 +393,7 @@ class ProfileEditorViewModelTest {
 
     private fun newViewModel(
         environment: TestSessionEnvironment,
-        profileId: String?,
+        profileId: String,
     ): ProfileEditorViewModel =
         ProfileEditorViewModel(
             profileRepository =
@@ -393,6 +413,16 @@ class ProfileEditorViewModelTest {
             destination = ConnectionDestination.ProfileEditor(profileId),
         )
 
+    /** 写入一个带令牌、未确认明文连接的已有实例，编辑页从它载入地址与名称。 */
+    private suspend fun TestSessionEnvironment.seedEditingProfile(): BackendProfile {
+        val seeded: BackendProfile = seedProfile(id = "existing", current = false)
+        val profile: BackendProfile = seeded.copy(cleartextAcknowledged = false)
+        profileStore.upsert(profile)
+        profileStore.setCurrent(profile.id)
+        tokenVault.write(ref = profile.credential, secret = Secret.of("token-1"))
+        return profile
+    }
+
     private suspend fun ReceiveTurbine<ProfileEditorUiState>.awaitState(
         predicate: (ProfileEditorUiState) -> Boolean,
     ): ProfileEditorUiState {
@@ -406,6 +436,11 @@ class ProfileEditorViewModelTest {
     private fun TestSessionEnvironment.addressTextOf(target: FakeMaiBotServer): String {
         val endpoint: ServerEndpoint = endpointOf(target)
         return "http://${endpoint.host}:${endpoint.port}"
+    }
+
+    private fun endpointOf(target: FakeMaiBotServer): ServerEndpoint {
+        val url = target.url("/")
+        return ServerEndpoint(Scheme.Http, url.host, url.port, "")
     }
 
     private fun heldCertificate(includeIpAddress: Boolean): HeldCertificate {

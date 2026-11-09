@@ -165,7 +165,8 @@ public data class MaiFeedbackTokens(
  * 文字样式与字体族（docs/ARCHITECTURE.md §11.4 第 1 条）。
  *
  * `latin` 是展示用拉丁字体族，为 null 时沿用系统字体；中文一律由系统字体回退。
- * `number` 是正文尺寸的等宽数字，`numeric` 是大号展示数字，`code` 是等宽字体。
+ * `input` 是输入控件的文字样式，比正文略大；`number` 是正文尺寸的等宽数字，`numeric` 是大号
+ * 展示数字，`code` 是等宽字体。
  */
 public data class MaiTypeTokens(
     public val latin: FontFamily?,
@@ -174,6 +175,8 @@ public data class MaiTypeTokens(
     public val title: TextStyle,
     public val subtitle: TextStyle,
     public val body: TextStyle,
+    /** 输入控件的文字：比正文略大，填满输入框的内容区。 */
+    public val input: TextStyle,
     public val caption: TextStyle,
     public val label: TextStyle,
     public val number: TextStyle,

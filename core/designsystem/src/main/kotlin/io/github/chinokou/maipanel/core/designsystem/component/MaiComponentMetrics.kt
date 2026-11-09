@@ -65,6 +65,12 @@ internal object MaiComponentMetrics {
     /** 开关滑块的边距。 */
     val switchThumbInset = 8.dp
 
+    /** 复选框方框的边长。 */
+    val checkboxBoxSize = 24.dp
+
+    /** 复选框内对勾图标的边长。 */
+    val checkboxIconSize = 16.dp
+
     /** 进度条的高度。 */
     val progressHeight = 8.dp
 

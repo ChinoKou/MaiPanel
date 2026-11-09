@@ -22,6 +22,8 @@ import io.github.chinokou.maipanel.core.common.diagnostics.BenchmarkActionParame
 import io.github.chinokou.maipanel.core.common.diagnostics.BenchmarkSignalKind
 import io.github.chinokou.maipanel.core.designsystem.component.MaiAppDrawer
 import io.github.chinokou.maipanel.core.designsystem.component.MaiAppMenuEntry
+import io.github.chinokou.maipanel.core.designsystem.component.MaiListRow
+import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
 import io.github.chinokou.maipanel.core.navigation.AppMenuController
 import io.github.chinokou.maipanel.core.navigation.LocalAppMenu
@@ -56,6 +58,7 @@ internal enum class AppMenuItem {
  * @param onOpenSettings 打开应用设置。
  * @param onOpenProfiles 打开实例管理。
  * @param onOpenAbout 打开关于页。
+ * @param onLogout 退出当前实例的登录；为空时不显示底部操作。
  * @param modifier 修饰符。
  * @param content 各导航场景的内容。
  */
@@ -66,6 +69,7 @@ internal fun AppMenuHost(
     onOpenSettings: () -> Unit,
     onOpenProfiles: () -> Unit,
     onOpenAbout: () -> Unit,
+    onLogout: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
@@ -123,11 +127,21 @@ internal fun AppMenuHost(
                 onClick = { closeThen(scope = scope, drawerState = drawerState, action = onOpenAbout) },
             ),
         )
+    val footer: (@Composable () -> Unit)? =
+        onLogout?.let { logout ->
+            {
+                MaiListRow(
+                    title = stringResource(R.string.shell_menu_logout),
+                    leading = { MaiIcon(ref = MaiIcons.Navigation.back, contentDescription = null) },
+                    onClick = { closeThen(scope = scope, drawerState = drawerState, action = logout) },
+                )
+            }
+        }
     CompositionLocalProvider(
         LocalAppMenu provides controller,
         LocalAppMenuTriggerFocus provides triggerFocus,
     ) {
-        MaiAppDrawer(drawerState = drawerState, entries = entries, modifier = modifier) { content() }
+        MaiAppDrawer(drawerState = drawerState, entries = entries, footer = footer, modifier = modifier) { content() }
     }
     BackHandler(enabled = drawerState.isOpen) {
         scope.launch { drawerState.close() }

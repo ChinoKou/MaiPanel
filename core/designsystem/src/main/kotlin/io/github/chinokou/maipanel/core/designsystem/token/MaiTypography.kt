@@ -6,9 +6,9 @@ import androidx.compose.ui.text.TextStyle
 /**
  * 文字样式令牌（docs/ARCHITECTURE.md §11.4 第 1 条）。
  *
- * 九个样式取 [MaiTypeTokens]：`display` 用于大标题，`title` 用于页面与卡片标题，`subtitle`
- * 用于分组标题，`body` 是正文，`caption` 是辅助说明，`label` 用于按钮与标签，`number` 是
- * 正文尺寸的等宽数字，`numeric` 是大号展示数字，`code` 使用等宽字体。
+ * 十个样式取 [MaiTypeTokens]：`display` 用于大标题，`title` 用于页面与卡片标题，`subtitle`
+ * 用于分组标题，`body` 是正文，`input` 用于输入控件、比正文略大，`caption` 是辅助说明，`label`
+ * 用于按钮与标签，`number` 是正文尺寸的等宽数字，`numeric` 是大号展示数字，`code` 使用等宽字体。
  */
 public object MaiTypography {
     /** 页面大标题。 */
@@ -26,6 +26,10 @@ public object MaiTypography {
     /** 正文。 */
     public val body: TextStyle
         @Composable get() = LocalMaiThemeTokens.current.type.body
+
+    /** 输入控件的文字。 */
+    public val input: TextStyle
+        @Composable get() = LocalMaiThemeTokens.current.type.input
 
     /** 辅助说明。 */
     public val caption: TextStyle

@@ -73,6 +73,25 @@ class MaiSecretFieldTest {
         assertNoPlaintextInTree("newsecret", useUnmergedTree = true)
     }
 
+    @Test
+    fun notRevealableSecretFieldHasNoVisibilityToggle() {
+        val state = TextFieldState(plaintext)
+        composeRule.setContent {
+            MaiTheme {
+                MaiSecretField(
+                    state = state,
+                    label = "访问令牌",
+                    modifier = Modifier.testTag("mai-secret-field"),
+                    revealable = false,
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag(MaiTestTags.SECRET_TOGGLE, useUnmergedTree = true).assertDoesNotExist()
+        assertNoPlaintextInTree(plaintext, useUnmergedTree = false)
+        assertNoPlaintextInTree(plaintext, useUnmergedTree = true)
+    }
+
     private fun maskedEditableText(value: String): SemanticsMatcher =
         SemanticsMatcher("可编辑文本为等长遮挡文字") { node ->
             node.config.getOrNull(SemanticsProperties.EditableText)?.text == "•".repeat(value.length)

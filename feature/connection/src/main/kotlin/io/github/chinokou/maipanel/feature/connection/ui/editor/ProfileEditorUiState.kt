@@ -4,12 +4,7 @@ import io.github.chinokou.maipanel.core.ui.state.SubmitState
 import io.github.chinokou.maipanel.feature.connection.domain.EndpointFieldError
 import io.github.chinokou.maipanel.feature.connection.ui.maintenance.ConnectionMaintenanceState
 import io.github.chinokou.maipanel.feature.connection.ui.model.ConnectionTestUi
-
-/** 显示名称的校验结果。 */
-internal enum class DisplayNameError {
-    /** 超过 40 个字符。 */
-    TooLong,
-}
+import io.github.chinokou.maipanel.feature.connection.ui.model.DisplayNameError
 
 /**
  * 实例编辑页的状态（docs/ARCHITECTURE.md §6.1、§6.3、§6.7）。
@@ -21,7 +16,6 @@ internal enum class DisplayNameError {
  * [MaintenanceBlockedReason] 说明原因。
  */
 internal data class ProfileEditorUiState(
-    val isNew: Boolean = true,
     val loading: Boolean = false,
     val address: String = "",
     val displayName: String = "",

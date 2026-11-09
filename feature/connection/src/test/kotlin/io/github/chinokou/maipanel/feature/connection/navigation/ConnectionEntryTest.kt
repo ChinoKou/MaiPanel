@@ -36,7 +36,6 @@ class ConnectionEntryTest {
 
     @Test
     fun profileEditorIsRegistered() {
-        provider(ConnectionDestination.ProfileEditor(null))
         provider(ConnectionDestination.ProfileEditor("profile-1"))
     }
 
@@ -45,5 +44,12 @@ class ConnectionEntryTest {
         val entry: NavEntry<NavKey> = provider(ConnectionDestination.ProfileSwitcher)
 
         assertTrue(entry.metadata.isNotEmpty(), "实例切换是底部面板浮层，条目应带浮层 metadata")
+    }
+
+    @Test
+    fun connectionHistoryIsRegisteredAsOverlay() {
+        val entry: NavEntry<NavKey> = provider(ConnectionDestination.ConnectionHistory)
+
+        assertTrue(entry.metadata.isNotEmpty(), "历史连接是底部面板浮层，条目应带浮层 metadata")
     }
 }

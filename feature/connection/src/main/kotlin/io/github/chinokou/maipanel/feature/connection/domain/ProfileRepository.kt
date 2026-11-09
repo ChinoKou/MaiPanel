@@ -47,11 +47,14 @@ internal class ProfileRepository(
     /** 按 id 取得档案。 */
     suspend fun profile(id: ProfileId): BackendProfile? = profileStore.profiles.first().firstOrNull { profile -> profile.id == id }
 
-    /** 该实例是否已有本地保存的访问令牌；令牌原文不回填。 */
-    suspend fun hasStoredCredential(id: ProfileId): Boolean {
-        val profile: BackendProfile = profile(id) ?: return false
-        return tokenVault.read(profile.credential) != null
+    /** 该实例保存的访问令牌；没有保存时返回 null。登录页据此回填令牌框。 */
+    suspend fun storedCredential(id: ProfileId): Secret? {
+        val profile: BackendProfile = profile(id) ?: return null
+        return tokenVault.read(profile.credential)
     }
+
+    /** 该实例是否已有本地保存的访问令牌。 */
+    suspend fun hasStoredCredential(id: ProfileId): Boolean = storedCredential(id) != null
 
     /**
      * 重试把内存中已生效的凭证写入本机存储。
@@ -73,6 +76,8 @@ internal class ProfileRepository(
         trustPolicy: TrustPolicy,
         cleartextAcknowledged: Boolean,
         connectionToken: Secret?,
+        autoLogin: Boolean = false,
+        rememberToken: Boolean = true,
     ): ProfileSaveOutcome =
         sessionController.saveProfile(
             profileId = profileId,
@@ -81,6 +86,8 @@ internal class ProfileRepository(
             trustPolicy = trustPolicy,
             cleartextAcknowledged = cleartextAcknowledged,
             connectionToken = connectionToken,
+            autoLogin = autoLogin,
+            rememberToken = rememberToken,
         )
 
     /** 删除实例档案；删除当前实例时由 [SessionController] 关闭会话并发布 `NoProfile`，随后清理草稿。 */

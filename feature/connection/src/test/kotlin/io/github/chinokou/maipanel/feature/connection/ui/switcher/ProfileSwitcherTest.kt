@@ -18,9 +18,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * 实例切换面板的条目与两个入口（docs/ARCHITECTURE.md §10.2）。
+ * 实例切换面板的条目与管理入口（docs/ARCHITECTURE.md §10.2）。
  *
- * 面板提供添加实例与管理实例，服务器维护在实例编辑页完成，因此面板不再有访问令牌管理入口。
+ * 面板提供实例切换与管理实例，服务器维护在实例编辑页完成，新增连接在登录页完成。
  */
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "zh-rCN-w360dp-h800dp")
@@ -36,7 +36,6 @@ class ProfileSwitcherTest {
                 ProfileSwitcherScreen(
                     state = ProfileSwitcherUiState(items = listOf(item(id = "profile-1"), item(id = "profile-2"))),
                     onSelectProfile = { id -> selectedId = id },
-                    onAddProfile = {},
                     onManageProfiles = {},
                 )
             }
@@ -57,7 +56,6 @@ class ProfileSwitcherTest {
                             items = listOf(item(id = "profile-1", isCurrent = true, status = ProfileStatusUi.Ready)),
                         ),
                     onSelectProfile = {},
-                    onAddProfile = {},
                     onManageProfiles = {},
                 )
             }
@@ -74,7 +72,6 @@ class ProfileSwitcherTest {
                 ProfileSwitcherScreen(
                     state = ProfileSwitcherUiState(items = listOf(item(id = "profile-1"))),
                     onSelectProfile = {},
-                    onAddProfile = {},
                     onManageProfiles = { opened = true },
                 )
             }
@@ -83,25 +80,6 @@ class ProfileSwitcherTest {
         composeRule.onNodeWithTag(ConnectionTestTags.SWITCHER_MANAGE_PROFILES).performClick()
 
         assertTrue(opened, "面板应能打开管理实例")
-    }
-
-    @Test
-    fun addProfileIsAlwaysAvailable() {
-        var added: Boolean = false
-        composeRule.setContent {
-            MaiPreviewSurface {
-                ProfileSwitcherScreen(
-                    state = ProfileSwitcherUiState(items = emptyList()),
-                    onSelectProfile = {},
-                    onAddProfile = { added = true },
-                    onManageProfiles = {},
-                )
-            }
-        }
-
-        composeRule.onNodeWithTag(ConnectionTestTags.SWITCHER_ADD).performClick()
-
-        assertTrue(added, "切换器始终提供添加实例")
     }
 
     private fun item(

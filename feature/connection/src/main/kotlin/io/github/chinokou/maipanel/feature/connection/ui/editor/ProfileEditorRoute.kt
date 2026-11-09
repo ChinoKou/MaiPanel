@@ -49,7 +49,7 @@ internal fun ProfileEditorRoute(
         }
     val maintenanceState: ConnectionMaintenanceState? by maintenanceFlow.collectAsStateWithLifecycle(initialValue = null)
     val scope = rememberCoroutineScope()
-    val target: ProfileId? = destination.profileId?.let { value -> ProfileId(value) }
+    val target: ProfileId = ProfileId(destination.profileId)
     LaunchedEffect(state.finished) {
         if (state.finished) {
             viewModel.consumeFinished()
@@ -67,17 +67,17 @@ internal fun ProfileEditorRoute(
         callbacks =
             MaintenanceCallbacks(
                 onUpdateServerToken = { secret ->
-                    if (maintenance != null && target != null) {
+                    if (maintenance != null) {
                         scope.launch { maintenance.updateServerToken(target, secret) }
                     }
                 },
                 onRegenerateServerToken = {
-                    if (maintenance != null && target != null) {
+                    if (maintenance != null) {
                         scope.launch { maintenance.regenerateServerToken(target) }
                     }
                 },
                 onResetSetupWizard = {
-                    if (maintenance != null && target != null) {
+                    if (maintenance != null) {
                         scope.launch { maintenance.resetSetupWizard(target) }
                     }
                 },

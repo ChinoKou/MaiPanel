@@ -153,6 +153,7 @@ public fun originalTokens(
                 title = typography.titleLarge,
                 subtitle = typography.titleMedium,
                 body = typography.bodyMedium,
+                input = typography.bodyLarge,
                 caption = typography.labelSmall,
                 label = typography.labelLarge,
                 number = typography.bodyMedium.copy(fontFeatureSettings = "tnum"),

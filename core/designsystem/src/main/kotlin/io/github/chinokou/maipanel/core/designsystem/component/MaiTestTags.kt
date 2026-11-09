@@ -16,6 +16,7 @@ internal object MaiTestTags {
     const val CONFIRM_ACTION: String = "mai-confirm-panel-confirm"
     const val BOTTOM_SHEET_HANDLE: String = "mai-bottom-sheet-handle"
     const val SWITCH_TRACK: String = "mai-switch-track"
+    const val CHECKBOX_BOX: String = "mai-checkbox-box"
     const val SIMPLE_PROGRESS: String = "mai-progress"
     const val NAVIGATION_SUITE: String = "mai-navigation-suite"
     const val APP_DRAWER_SCRIM: String = "mai-app-drawer-scrim"

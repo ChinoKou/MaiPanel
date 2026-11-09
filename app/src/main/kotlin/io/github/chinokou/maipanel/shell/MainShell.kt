@@ -119,6 +119,7 @@ import androidx.lifecycle.viewmodel.ViewModelStoreOwner as viewModelStoreOwnerOf
  * @param lockState 应用锁状态；锁定时关闭应用菜单。
  * @param wizardReturnProfileId 配置向导完成后要恢复到编辑页的实例 id；为空表示没有待恢复的目标。
  * @param onWizardReturnHandled 编辑页恢复之后清除待恢复目标。
+ * @param onLogout 退出当前实例的登录。
  * @param modifier 修饰符。
  * @param themeStyle 当前主题风格；导航底部面板的外观按它选择。
  */
@@ -135,6 +136,7 @@ internal fun MainShell(
     lockState: LockState = LockState.Unlocked,
     wizardReturnProfileId: String? = null,
     onWizardReturnHandled: () -> Unit = {},
+    onLogout: () -> Unit = {},
     modifier: Modifier = Modifier,
     themeStyle: MaiThemeStyle = MaiThemeStyle.Millennium,
 ) {
@@ -213,6 +215,7 @@ internal fun MainShell(
                     onOpenSettings = { navigator.navigate(Settings) },
                     onOpenProfiles = { navigator.navigate(ConnectionDestination.ProfileList) },
                     onOpenAbout = { navigator.navigate(About) },
+                    onLogout = onLogout,
                     modifier =
                         Modifier
                             .fillMaxSize()

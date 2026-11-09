@@ -121,6 +121,7 @@ public fun MaiButton(
         fillColor = if (active) fill else fill.copy(alpha = DISABLED_ALPHA),
         sideColor = if (active) side else side.copy(alpha = DISABLED_ALPHA),
         contentPadding = PaddingValues(horizontal = MaiSpacing.card, vertical = MaiSpacing.inline),
+        contentAlignment = Alignment.Center,
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -159,6 +160,7 @@ public fun MaiIconButton(
         enabled = enabled,
         interactive = true,
         contentPadding = PaddingValues(MaiSpacing.field),
+        contentAlignment = Alignment.Center,
     ) {
         MaiIcon(
             ref = icon,

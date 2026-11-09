@@ -24,7 +24,6 @@ import io.github.chinokou.maipanel.core.common.result.ApiError
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonStyle
 import io.github.chinokou.maipanel.core.designsystem.component.MaiConfirmPanel
-import io.github.chinokou.maipanel.core.designsystem.component.MaiListRow
 import io.github.chinokou.maipanel.core.designsystem.component.MaiLoadingState
 import io.github.chinokou.maipanel.core.designsystem.component.MaiPreviewSurface
 import io.github.chinokou.maipanel.core.designsystem.component.MaiPreviews
@@ -42,16 +41,17 @@ import io.github.chinokou.maipanel.core.ui.state.MaiSubmitFeedback
 import io.github.chinokou.maipanel.core.ui.state.SubmitState
 import io.github.chinokou.maipanel.core.ui.template.MaiEditorTemplate
 import io.github.chinokou.maipanel.feature.connection.R
-import io.github.chinokou.maipanel.feature.connection.domain.EndpointFieldError
 import io.github.chinokou.maipanel.feature.connection.domain.TokenRejection
 import io.github.chinokou.maipanel.feature.connection.domain.TokenRules
 import io.github.chinokou.maipanel.feature.connection.ui.ConnectionTestTags
+import io.github.chinokou.maipanel.feature.connection.ui.component.CertificateDetails
 import io.github.chinokou.maipanel.feature.connection.ui.maintenance.ConnectionMaintenanceState
 import io.github.chinokou.maipanel.feature.connection.ui.maintenance.MaintenanceAction
 import io.github.chinokou.maipanel.feature.connection.ui.maintenance.MaintenanceFeedback
 import io.github.chinokou.maipanel.feature.connection.ui.model.CertificateUi
 import io.github.chinokou.maipanel.feature.connection.ui.model.ConnectionTestUi
 import io.github.chinokou.maipanel.feature.connection.ui.model.CoreSupportUi
+import io.github.chinokou.maipanel.feature.connection.ui.model.textResource
 
 /** 实例编辑页的维护动作回调；由 Route 接到稳定维护控制器。 */
 internal class MaintenanceCallbacks(
@@ -119,10 +119,10 @@ internal fun ProfileEditorScreen(
     val certificate: CertificateUi? = (state.testResult as? ConnectionTestUi.UntrustedCertificate)?.certificate
     SecureWindow {
         MaiEditorTemplate(
-            title = stringResource(if (state.isNew) R.string.connection_editor_title_new else R.string.connection_editor_title_edit),
+            title = stringResource(R.string.connection_editor_title_edit),
             saveState = state.submitState,
             dirty = state.dirty,
-            saveLabel = stringResource(if (state.isNew) R.string.connection_action_save_and_connect else R.string.connection_action_save),
+            saveLabel = stringResource(R.string.connection_action_save),
             onSave = {
                 val text: String = connectionToken.text.toString()
                 val rejection: TokenRejection? = if (text.isEmpty()) null else TokenRules.validateConnectionToken(text)
@@ -163,7 +163,7 @@ internal fun ProfileEditorScreen(
                     },
                     callbacks = callbacks,
                 )
-                DeleteSection(state = state, onDelete = onDelete)
+                DeleteSection(onDelete = onDelete)
             },
         )
     }
@@ -447,13 +447,7 @@ private fun ServerFailureFeedback(
 
 /** 删除实例：集中在编辑页底部。 */
 @Composable
-private fun DeleteSection(
-    state: ProfileEditorUiState,
-    onDelete: () -> Unit,
-) {
-    if (state.isNew) {
-        return
-    }
+private fun DeleteSection(onDelete: () -> Unit) {
     MaiSection(title = stringResource(R.string.connection_editor_section_delete)) {
         MaiText(
             text = stringResource(R.string.connection_editor_delete_hint),
@@ -528,48 +522,18 @@ internal fun MaintenanceBlockedReason.textResource(): Int =
         MaintenanceBlockedReason.UnsavedChanges -> R.string.connection_editor_maintenance_blocked_unsaved
     }
 
-/** 令牌校验原因的文案资源。 */
-internal fun TokenRejection.textResource(): Int =
-    when (this) {
-        TokenRejection.TooShort -> R.string.connection_token_error_too_short
-        TokenRejection.MissingUppercase -> R.string.connection_token_error_missing_uppercase
-        TokenRejection.MissingLowercase -> R.string.connection_token_error_missing_lowercase
-        TokenRejection.MissingSpecial -> R.string.connection_token_error_missing_special
-        TokenRejection.NotTransportable -> R.string.connection_token_error_not_transportable
-    }
-
 /** 证书要点与确认操作。 */
 @Composable
 private fun CertificatePanel(
     certificate: CertificateUi,
     onConfirm: () -> Unit,
 ) {
-    val separator: String = stringResource(R.string.connection_list_separator)
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(MaiSpacing.field),
     ) {
         MaiText(text = stringResource(R.string.connection_editor_certificate_title), role = MaiTextRole.Subtitle)
-        MaiListRow(
-            title = stringResource(R.string.connection_editor_certificate_fingerprint),
-            subtitle = certificate.fingerprint,
-        )
-        MaiListRow(
-            title = stringResource(R.string.connection_editor_certificate_subject),
-            subtitle = certificate.subject,
-        )
-        MaiListRow(
-            title = stringResource(R.string.connection_editor_certificate_issuer),
-            subtitle = certificate.issuer,
-        )
-        MaiListRow(
-            title = stringResource(R.string.connection_editor_certificate_expires),
-            subtitle = certificate.notAfterText,
-        )
-        MaiListRow(
-            title = stringResource(R.string.connection_editor_certificate_names),
-            subtitle = certificate.subjectAltNames.joinToString(separator = separator),
-        )
+        CertificateDetails(certificate = certificate)
         if (certificate.hostMatches) {
             MaiButton(
                 text = stringResource(R.string.connection_editor_certificate_confirm),
@@ -631,16 +595,6 @@ private fun TestResultText(result: ConnectionTestUi?) {
 }
 
 /** 地址字段错误对应的文案资源。 */
-internal fun EndpointFieldError.textResource(): Int =
-    when (this) {
-        EndpointFieldError.Empty -> R.string.connection_editor_error_empty
-        EndpointFieldError.InvalidFormat -> R.string.connection_editor_error_invalid
-        EndpointFieldError.UnsupportedScheme -> R.string.connection_editor_error_scheme
-        EndpointFieldError.HasQueryOrFragment -> R.string.connection_editor_error_query
-        EndpointFieldError.HasUserInfo -> R.string.connection_editor_error_user_info
-        EndpointFieldError.InvalidPort -> R.string.connection_editor_error_port
-        EndpointFieldError.Ipv6Unsupported -> R.string.connection_editor_error_ipv6
-    }
 
 @MaiPreviews
 @Composable
@@ -649,7 +603,6 @@ private fun ProfileEditorScreenPreview() {
         ProfileEditorScreen(
             state =
                 ProfileEditorUiState(
-                    isNew = false,
                     address = "https://192.168.1.2:8001/maibot",
                     displayName = "家里的 MaiBot",
                     hasSavedToken = true,
@@ -703,7 +656,6 @@ private fun ProfileEditorScreenSetupRequiredPreview() {
         ProfileEditorScreen(
             state =
                 ProfileEditorUiState(
-                    isNew = false,
                     address = "http://192.168.1.2:8001",
                     displayName = "家里的 MaiBot",
                     hasSavedToken = true,

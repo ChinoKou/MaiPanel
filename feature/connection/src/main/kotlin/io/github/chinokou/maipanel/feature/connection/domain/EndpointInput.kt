@@ -5,6 +5,7 @@ import io.github.chinokou.maipanel.core.network.endpoint.ServerEndpoint
 import java.net.IDN
 import java.net.URI
 import java.net.URISyntaxException
+import java.util.Locale
 
 /** 实例地址输入的字段错误。 */
 internal enum class EndpointFieldError {
@@ -131,3 +132,17 @@ internal object EndpointInput {
     private const val DEFAULT_HTTPS_PORT: Int = 443
     private val PORT_RANGE: IntRange = 1..65535
 }
+
+/** 该主机是否为本机回环地址：`localhost` 或 `127.0.0.0/8`。 */
+internal fun isLocalLoopbackHost(host: String): Boolean {
+    val normalized: String = host.lowercase(Locale.ROOT).trimEnd('.')
+    if (normalized == "localhost") return true
+    val parts: List<String> = normalized.split('.')
+    if (parts.isEmpty() || parts.size > 4 || parts.first() != "127") return false
+    return parts.all { part ->
+        val value: Int? = part.toIntOrNull()
+        value != null && value in IPV4_OCTET_RANGE
+    }
+}
+
+private val IPV4_OCTET_RANGE: IntRange = 0..255

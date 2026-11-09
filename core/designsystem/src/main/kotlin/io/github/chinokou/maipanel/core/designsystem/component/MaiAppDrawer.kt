@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
@@ -70,6 +71,7 @@ public data class MaiAppMenuEntry(
  * @param drawerState 抽屉状态，由调用方持有并在选择条目后关闭。
  * @param entries 菜单条目。
  * @param modifier 修饰符，应用在整个抽屉与背景内容上。
+ * @param footer 固定在抽屉底部的操作槽；为空时只显示条目。
  * @param content 背景内容。
  */
 @Composable
@@ -77,6 +79,7 @@ public fun MaiAppDrawer(
     drawerState: DrawerState,
     entries: List<MaiAppMenuEntry>,
     modifier: Modifier = Modifier,
+    footer: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     ModalNavigationDrawer(
@@ -85,7 +88,7 @@ public fun MaiAppDrawer(
         scrimColor = MaiColor.floatShadow,
         modifier = modifier,
         drawerContent = {
-            DrawerContent(drawerState = drawerState, entries = entries)
+            DrawerContent(drawerState = drawerState, entries = entries, footer = footer)
         },
         content = content,
     )
@@ -99,11 +102,13 @@ public fun MaiAppDrawer(
  *
  * @param drawerState 抽屉状态。
  * @param entries 菜单条目。
+ * @param footer 固定在底部的操作槽。
  */
 @Composable
 private fun DrawerContent(
     drawerState: DrawerState,
     entries: List<MaiAppMenuEntry>,
+    footer: (@Composable () -> Unit)?,
 ) {
     val scope = rememberCoroutineScope()
     val closeLabel: String = stringResource(R.string.mai_app_drawer_close)
@@ -137,27 +142,38 @@ private fun DrawerContent(
                     modifier =
                         Modifier
                             .fillMaxSize()
-                            .windowInsetsPadding(WindowInsets.safeDrawing)
-                            .verticalScroll(rememberScrollState()),
+                            .windowInsetsPadding(WindowInsets.safeDrawing),
                 ) {
-                    Spacer(modifier = Modifier.height(MaiSpacing.page))
-                    entries.forEach { entry: MaiAppMenuEntry ->
-                        MaiListRow(
-                            title = entry.label,
-                            leading = { MaiIcon(ref = entry.icon, contentDescription = null) },
-                            trailing =
-                                if (entry.selected) {
-                                    {
-                                        MaiIcon(ref = MaiIcons.Status.success, contentDescription = null)
-                                    }
-                                } else {
-                                    null
-                                },
-                            onClick = entry.onClick,
-                            modifier = Modifier.testTag(MaiTestTags.appDrawerItem(entry.id)),
-                        )
+                    Column(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .weight(1f)
+                                .verticalScroll(rememberScrollState()),
+                    ) {
+                        Spacer(modifier = Modifier.height(MaiSpacing.page))
+                        entries.forEach { entry: MaiAppMenuEntry ->
+                            MaiListRow(
+                                title = entry.label,
+                                leading = { MaiIcon(ref = entry.icon, contentDescription = null) },
+                                trailing =
+                                    if (entry.selected) {
+                                        {
+                                            MaiIcon(ref = MaiIcons.Status.success, contentDescription = null)
+                                        }
+                                    } else {
+                                        null
+                                    },
+                                onClick = entry.onClick,
+                                modifier = Modifier.testTag(MaiTestTags.appDrawerItem(entry.id)),
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(MaiSpacing.page))
                     }
-                    Spacer(modifier = Modifier.height(MaiSpacing.page))
+                    if (footer != null) {
+                        Spacer(modifier = Modifier.height(MaiSpacing.page))
+                        footer()
+                    }
                 }
             }
         }

@@ -35,7 +35,6 @@ import io.github.chinokou.maipanel.feature.connection.ui.ConnectionTestTags
  * 待完成与网络失败各用自己的状态标签表达。
  *
  * @param state 页面状态。
- * @param onAddProfile 添加实例。
  * @param onEditProfile 编辑实例。
  * @param onSelectProfile 切换实例。
  * @param onDismissFeedback 关闭本机写入失败的提示。
@@ -44,7 +43,6 @@ import io.github.chinokou.maipanel.feature.connection.ui.ConnectionTestTags
 @Composable
 internal fun ProfileListScreen(
     state: ProfileListUiState,
-    onAddProfile: () -> Unit,
     onEditProfile: (String) -> Unit,
     onSelectProfile: (String) -> Unit,
     onDismissFeedback: () -> Unit,
@@ -53,13 +51,6 @@ internal fun ProfileListScreen(
     MaiCollectionTemplate(
         title = stringResource(R.string.connection_profile_list_title),
         modifier = modifier,
-        primaryAction = {
-            MaiButton(
-                text = stringResource(R.string.connection_action_add_profile),
-                onClick = onAddProfile,
-                modifier = Modifier.testTag(ConnectionTestTags.PROFILE_ADD),
-            )
-        },
         items = {
             if (state.localWriteFailed) {
                 item(key = "local-write-failed") {
@@ -89,8 +80,6 @@ internal fun ProfileListScreen(
                     MaiEmptyState(
                         title = stringResource(R.string.connection_profile_list_empty_title),
                         description = stringResource(R.string.connection_profile_list_empty_body),
-                        actionLabel = stringResource(R.string.connection_action_add_profile),
-                        onAction = onAddProfile,
                     )
                 }
             } else {
@@ -161,7 +150,6 @@ private fun ProfileListScreenPreview() {
                             ),
                         ),
                 ),
-            onAddProfile = {},
             onEditProfile = {},
             onSelectProfile = {},
             onDismissFeedback = {},

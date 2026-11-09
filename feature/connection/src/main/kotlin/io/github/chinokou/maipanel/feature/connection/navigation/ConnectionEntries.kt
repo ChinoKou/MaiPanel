@@ -9,6 +9,7 @@ import io.github.chinokou.maipanel.core.navigation.connection.ConnectionDestinat
 import io.github.chinokou.maipanel.core.navigation.destination
 import io.github.chinokou.maipanel.feature.connection.ui.editor.ProfileEditorRoute
 import io.github.chinokou.maipanel.feature.connection.ui.gate.ConnectionGateRoute
+import io.github.chinokou.maipanel.feature.connection.ui.history.ConnectionHistoryRoute
 import io.github.chinokou.maipanel.feature.connection.ui.profiles.ProfileListRoute
 import io.github.chinokou.maipanel.feature.connection.ui.switcher.ProfileSwitcherRoute
 
@@ -22,17 +23,16 @@ internal fun EntryProviderScope<NavKey>.connectionEntries() {
     destination<ConnectionDestination.ConnectionGate> {
         val navigator: MaiNavigator = LocalMaiNavigator.current
         ConnectionGateRoute(
-            onOpenProfileEditor = { profileId: String? ->
-                navigator.navigate(ConnectionDestination.ProfileEditor(profileId))
-            },
-            onOpenProfileList = { navigator.navigate(ConnectionDestination.ProfileList) },
-            onOpenProfileSwitcher = { navigator.navigate(ConnectionDestination.ProfileSwitcher) },
+            onOpenHistory = { navigator.navigate(ConnectionDestination.ConnectionHistory) },
         )
+    }
+    destination<ConnectionDestination.ConnectionHistory>(metadata = MaiOverlays.bottomSheet()) {
+        val navigator: MaiNavigator = LocalMaiNavigator.current
+        ConnectionHistoryRoute(onDismiss = { navigator.goBack() })
     }
     destination<ConnectionDestination.ProfileList> {
         val navigator: MaiNavigator = LocalMaiNavigator.current
         ProfileListRoute(
-            onAddProfile = { navigator.navigate(ConnectionDestination.ProfileEditor(null)) },
             onEditProfile = { profileId: String ->
                 navigator.navigate(ConnectionDestination.ProfileEditor(profileId))
             },
@@ -50,7 +50,6 @@ internal fun EntryProviderScope<NavKey>.connectionEntries() {
         val navigator: MaiNavigator = LocalMaiNavigator.current
         ProfileSwitcherRoute(
             onClose = { navigator.goBack() },
-            onAddProfile = { navigator.navigate(ConnectionDestination.ProfileEditor(null)) },
             onManageProfiles = { navigator.navigate(ConnectionDestination.ProfileList) },
         )
     }

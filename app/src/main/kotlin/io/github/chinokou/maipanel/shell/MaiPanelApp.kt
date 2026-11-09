@@ -75,6 +75,7 @@ import io.github.chinokou.maipanel.core.navigation.AppMenuController
 import io.github.chinokou.maipanel.core.navigation.EntryInstaller
 import io.github.chinokou.maipanel.core.navigation.LocalAppMenu
 import io.github.chinokou.maipanel.core.navigation.LocalAppMenuTriggerFocus
+import io.github.chinokou.maipanel.core.navigation.LocalBottomSheetAppearance
 import io.github.chinokou.maipanel.core.navigation.LocalMaiNavigator
 import io.github.chinokou.maipanel.core.navigation.LocalSidePanelAppearance
 import io.github.chinokou.maipanel.core.navigation.SimpleNavigation
@@ -189,6 +190,7 @@ private fun LoadedShell(
             LocalUnlockGate provides unlockGate,
             LocalLinkOpener provides rememberLinkOpener(),
             LocalSidePanelAppearance provides shellSidePanelAppearance(),
+            LocalBottomSheetAppearance provides shellBottomSheetAppearance(themeStyle),
         ) {
             LockSecureWindow(lockEnabled = preferences.appLockEnabled) {
                 ConnectionMaintenanceHost(
@@ -227,13 +229,12 @@ private fun LoadedShell(
                                         lockState = lockState,
                                         wizardReturnProfileId = wizardReturnProfileId,
                                         onWizardReturnHandled = shellViewModel.connectionMaintenance::consumeWizardReturn,
+                                        onLogout = shellViewModel::logout,
                                     )
                                 }
                             },
                             connectionContent = {
                                 ConnectionContent(
-                                    profileKey = profileKey,
-                                    sessionId = sessionId,
                                     installers = shellViewModel.entryInstallers,
                                     appViewModel = appViewModel,
                                     lockState = lockState,
@@ -406,22 +407,20 @@ private fun shellContentTransform(): ContentTransform {
  * 连接流程的根页面同样提供左侧应用菜单：被删除或暂时连不上的实例需要在这里进入实例管理补充连接信息。
  * 普通二级页面只提供返回，导航部件只在根页面出现。
  *
- * @param profileKey 实例档案 id。
- * @param sessionId 当前会话 id。
  * @param installers 各 feature 的条目注册。
  * @param appViewModel Activity 级的会话存储持有者。
  * @param lockState 应用锁状态；锁定时关闭应用菜单。
  */
 @Composable
 private fun ConnectionContent(
-    profileKey: String,
-    sessionId: String?,
     installers: Set<EntryInstaller>,
     appViewModel: AppViewModel,
     lockState: LockState,
 ) {
+    // 连接流程的导航与 ViewModel 只随连接流程本身存在。登录会创建实例并切换当前实例，
+    // 若这里跟随实例 id，新建实例时登录页会重建，正在进行的握手会被取消。
     val navigation: SimpleNavigation =
-        rememberSimpleNavigation(profileKey = profileKey, start = ConnectionDestination.ConnectionGate)
+        rememberSimpleNavigation(profileKey = CONNECTION_SCOPE_KEY, start = ConnectionDestination.ConnectionGate)
     val provider =
         remember(installers) {
             val production =
@@ -440,7 +439,9 @@ private fun ConnectionContent(
             }
             decorated
         }
-    val scopeKey: String = sessionId ?: NO_SESSION_SCOPE
+    // 连接流程的 ViewModel 只随连接流程本身存在。登录成功会在握手期间创建会话、切换会话 id；
+    // 若这里跟随会话 id，登录页的 ViewModel 会在握手进行中被清除，连接停在 Connecting。
+    val scopeKey: String = CONNECTION_SCOPE_KEY
     val storeOwner: ViewModelStoreOwner =
         remember(scopeKey) { viewModelStoreOwnerOf(appViewModel.storeFor(scopeKey)) }
     val entries =
@@ -565,3 +566,6 @@ private fun StartupFailurePage(
 
 /** 启动失败页重试按钮的稳定标记。 */
 internal const val STARTUP_RETRY_TAG: String = "shell-startup-retry"
+
+/** 连接流程的 ViewModel 作用域，不随登录过程中创建的会话 id 变化。 */
+private const val CONNECTION_SCOPE_KEY: String = "connection"

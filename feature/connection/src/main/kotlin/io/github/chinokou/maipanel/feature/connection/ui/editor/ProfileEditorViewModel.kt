@@ -23,8 +23,10 @@ import io.github.chinokou.maipanel.feature.connection.domain.ConnectionTester
 import io.github.chinokou.maipanel.feature.connection.domain.EndpointInput
 import io.github.chinokou.maipanel.feature.connection.domain.EndpointParseResult
 import io.github.chinokou.maipanel.feature.connection.domain.ProfileRepository
+import io.github.chinokou.maipanel.feature.connection.ui.model.DisplayNameError
 import io.github.chinokou.maipanel.feature.connection.ui.model.addressText
 import io.github.chinokou.maipanel.feature.connection.ui.model.toUi
+import io.github.chinokou.maipanel.feature.connection.ui.model.validateDisplayName
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -52,16 +54,10 @@ internal class ProfileEditorViewModel
         private val connectionTester: ConnectionTester,
         @Assisted private val destination: ConnectionDestination.ProfileEditor,
     ) : ViewModel() {
-        private val mutableLocal: MutableStateFlow<ProfileEditorUiState> =
-            MutableStateFlow(
-                ProfileEditorUiState(
-                    isNew = destination.profileId == null,
-                    loading = destination.profileId != null,
-                ),
-            )
+        private val editingProfileId: String = destination.profileId
 
-        /** 实例 id：新建实例写入成功后固定下来，重试沿用同一个实例与凭证引用。 */
-        private val savedProfileId: MutableStateFlow<String?> = MutableStateFlow(destination.profileId)
+        private val mutableLocal: MutableStateFlow<ProfileEditorUiState> =
+            MutableStateFlow(ProfileEditorUiState(loading = true))
 
         /** 页面状态；维护区的可用条件随会话状态与保存进度变化。 */
         val state: StateFlow<ProfileEditorUiState> =
@@ -69,10 +65,9 @@ internal class ProfileEditorViewModel
                 mutableLocal,
                 profileRepository.currentProfileId,
                 profileRepository.sessionState,
-                savedProfileId,
-            ) { local, currentId, session, profileId ->
+            ) { local, currentId, session ->
                 local.copy(
-                    editingCurrentProfile = profileId != null && profileId == currentId?.value,
+                    editingCurrentProfile = editingProfileId == currentId?.value,
                     sessionBlockedReason = session.maintenanceBlockedReason(),
                 )
             }.stateIn(
@@ -84,6 +79,9 @@ internal class ProfileEditorViewModel
         private var trustPolicy: TrustPolicy = TrustPolicy.System
 
         private var cleartextAcknowledged: Boolean = false
+
+        /** 编辑前的自动登录设置；保存连接信息时原样保留。 */
+        private var autoLogin: Boolean = false
 
         private var pendingCertificate: PresentedCertificate? = null
 
@@ -97,28 +95,26 @@ internal class ProfileEditorViewModel
         private var loadedDisplayName: String = ""
 
         init {
-            val profileId: String? = destination.profileId
-            if (profileId != null) {
-                viewModelScope.launch {
-                    val profile: BackendProfile? = profileRepository.profile(ProfileId(profileId))
-                    if (profile != null) {
-                        trustPolicy = profile.trustPolicy
-                        cleartextAcknowledged = profile.cleartextAcknowledged
-                        loadedAddress = profile.endpoint.addressText()
-                        loadedDisplayName = profile.displayName
-                        val hasToken: Boolean = profileRepository.hasStoredCredential(profile.id)
-                        mutableLocal.update { current ->
-                            current.copy(
-                                loading = false,
-                                address = loadedAddress,
-                                displayName = loadedDisplayName,
-                                hasSavedToken = hasToken,
-                                dirty = false,
-                            )
-                        }
-                    } else {
-                        mutableLocal.update { current -> current.copy(loading = false) }
+            viewModelScope.launch {
+                val profile: BackendProfile? = profileRepository.profile(ProfileId(editingProfileId))
+                if (profile != null) {
+                    trustPolicy = profile.trustPolicy
+                    cleartextAcknowledged = profile.cleartextAcknowledged
+                    autoLogin = profile.autoLogin
+                    loadedAddress = profile.endpoint.addressText()
+                    loadedDisplayName = profile.displayName
+                    val hasToken: Boolean = profileRepository.hasStoredCredential(profile.id)
+                    mutableLocal.update { current ->
+                        current.copy(
+                            loading = false,
+                            address = loadedAddress,
+                            displayName = loadedDisplayName,
+                            hasSavedToken = hasToken,
+                            dirty = false,
+                        )
                     }
+                } else {
+                    mutableLocal.update { current -> current.copy(loading = false) }
                 }
             }
         }
@@ -201,10 +197,9 @@ internal class ProfileEditorViewModel
 
         /** 重试把已经生效的连接令牌写入本机存储；不发送服务器请求。 */
         fun retryCredentialSave() {
-            val id: String = savedProfileId.value ?: return
             viewModelScope.launch {
                 mutableLocal.update { current -> current.copy(submitState = SubmitState.Submitting) }
-                when (val result: ApiResult<Unit> = profileRepository.retryCredentialSave(ProfileId(id))) {
+                when (val result: ApiResult<Unit> = profileRepository.retryCredentialSave(ProfileId(editingProfileId))) {
                     is ApiResult.Success -> {
                         pendingToken = null
                         mutableLocal.update { current ->
@@ -227,9 +222,6 @@ internal class ProfileEditorViewModel
 
         /** 请求删除实例，等待确认。 */
         fun requestDelete() {
-            if (savedProfileId.value == null) {
-                return
-            }
             mutableLocal.update { current -> current.copy(showDeleteConfirmation = true) }
         }
 
@@ -240,11 +232,10 @@ internal class ProfileEditorViewModel
 
         /** 确认删除实例；删除集中在编辑页底部（docs/ARCHITECTURE.md §8 第 4 条）。 */
         fun confirmDelete() {
-            val profileId: String = savedProfileId.value ?: return
             mutableLocal.update { current -> current.copy(showDeleteConfirmation = false) }
             viewModelScope.launch {
                 try {
-                    profileRepository.delete(ProfileId(profileId))
+                    profileRepository.delete(ProfileId(editingProfileId))
                     mutableLocal.update { current -> current.copy(finished = true) }
                 } catch (_: IOException) {
                     mutableLocal.update { current -> current.copy(localWriteFailed = true) }
@@ -265,8 +256,9 @@ internal class ProfileEditorViewModel
         private fun submit() {
             val endpoint: ServerEndpoint = parseEndpoint() ?: return
             val name: String = mutableLocal.value.displayName.trim()
-            if (name.length > MAX_DISPLAY_NAME_LENGTH) {
-                mutableLocal.update { current -> current.copy(displayNameError = DisplayNameError.TooLong) }
+            val nameError: DisplayNameError? = validateDisplayName(name)
+            if (nameError != null) {
+                mutableLocal.update { current -> current.copy(displayNameError = nameError) }
                 return
             }
             if (endpoint.scheme == Scheme.Http && !cleartextAcknowledged) {
@@ -317,14 +309,15 @@ internal class ProfileEditorViewModel
                 try {
                     val outcome: ProfileSaveOutcome =
                         profileRepository.save(
-                            profileId = savedProfileId.value?.let { value -> ProfileId(value) },
+                            profileId = ProfileId(editingProfileId),
                             displayName = displayName,
                             endpoint = endpoint,
                             trustPolicy = trustPolicy,
                             cleartextAcknowledged = cleartextAcknowledged,
                             connectionToken = connectionToken,
+                            autoLogin = autoLogin,
+                            rememberToken = true,
                         )
-                    savedProfileId.value = outcome.profile.id.value
                     pendingToken = null
                     mutableLocal.update { current ->
                         current.copy(
@@ -358,23 +351,13 @@ internal class ProfileEditorViewModel
         private fun isDirty(
             address: String,
             displayName: String,
-        ): Boolean =
-            if (savedProfileId.value == null) {
-                address.isNotBlank() || displayName.isNotBlank()
-            } else {
-                address != loadedAddress || displayName != loadedDisplayName
-            }
+        ): Boolean = address != loadedAddress || displayName != loadedDisplayName
 
         /** 页面之外创建本 ViewModel 的工厂（docs/ARCHITECTURE.md §10.3 第 4 条）。 */
         @AssistedFactory
         internal interface Factory {
             /** 按目的地创建实例编辑的 ViewModel。 */
             fun create(destination: ConnectionDestination.ProfileEditor): ProfileEditorViewModel
-        }
-
-        private companion object {
-            /** 显示名称的本地长度限制（§11.9 第 3 条之外的本地限制）。 */
-            private const val MAX_DISPLAY_NAME_LENGTH: Int = 40
         }
     }
 

@@ -70,6 +70,12 @@ public object MaiIcons {
 
         /** 更多内容。 */
         public val more: MaiIconRef = MaiIconRef("more")
+
+        /** 显示被遮挡的内容。 */
+        public val show: MaiIconRef = MaiIconRef("eye")
+
+        /** 隐藏正在显示的内容。 */
+        public val hide: MaiIconRef = MaiIconRef("eye-off")
     }
 
     /** 状态：与文字一起表达结果，颜色之外另有图标。 */

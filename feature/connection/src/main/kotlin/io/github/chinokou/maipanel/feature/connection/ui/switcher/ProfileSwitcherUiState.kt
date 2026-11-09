@@ -5,8 +5,7 @@ import io.github.chinokou.maipanel.feature.connection.ui.profiles.ProfileListIte
 /**
  * 实例切换面板的状态（docs/ARCHITECTURE.md §10.2）。
  *
- * 面板提供"添加实例"与"管理实例"两个入口，关闭面板后分别进入实例编辑页与实例列表；服务器维护在实例
- * 编辑页完成，面板不再提供独立的令牌管理入口。
+ * 面板提供"管理实例"入口，关闭面板后进入实例列表；新增连接在登录页完成，服务器维护在实例编辑页完成。
  */
 internal data class ProfileSwitcherUiState(
     val items: List<ProfileListItem> = emptyList(),

@@ -8,6 +8,7 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
@@ -127,12 +128,28 @@ class AppMenuHostTest {
         composeRule.onNodeWithTag(DRAWER_TAG).assertIsNotDisplayed()
     }
 
+    @Test
+    fun logoutEntryIsShownAtTheBottomAndLogsOut() {
+        var loggedOut: Boolean = false
+        render(onLogout = { loggedOut = true })
+
+        openMenu()
+        composeRule.onNodeWithText("退出登录").assertIsDisplayed().performClick()
+        composeRule.waitForIdle()
+
+        assertTrue("底部操作应退出登录", loggedOut)
+        composeRule.onNodeWithTag(DRAWER_TAG).assertIsNotDisplayed()
+    }
+
     private fun openMenu() {
         composeRule.runOnUiThread { menu?.open() }
         composeRule.waitForIdle()
     }
 
-    private fun render(menuEnabled: Boolean = true) {
+    private fun render(
+        menuEnabled: Boolean = true,
+        onLogout: (() -> Unit)? = null,
+    ) {
         composeRule.setContent {
             MaiTheme(style = MaiThemeStyle.Millennium, darkTheme = false, dynamicColor = false) {
                 AppMenuHost(
@@ -141,6 +158,7 @@ class AppMenuHostTest {
                     onOpenSettings = { opened = "app-settings" },
                     onOpenProfiles = { opened = "instances" },
                     onOpenAbout = { opened = "about" },
+                    onLogout = onLogout,
                 ) {
                     MenuContent(onController = { controller -> menu = controller })
                 }

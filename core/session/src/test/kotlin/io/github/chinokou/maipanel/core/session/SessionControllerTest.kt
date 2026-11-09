@@ -307,7 +307,7 @@ class SessionControllerTest {
         }
 
     @Test
-    fun logoutClears() =
+    fun logoutKeepsStoredCredential() =
         sessionTest { environment ->
             environment.routeHandshake()
             environment.routeLogout()
@@ -318,7 +318,7 @@ class SessionControllerTest {
 
             environment.controller.logout()
 
-            assertTrue(environment.tokenVault.entries().isEmpty(), "登出后 vault 不应有条目")
+            assertEquals(Secret.of(TOKEN), environment.tokenVault.read(profile.credential), "登出后应保留本地凭证")
             assertEquals(SessionState.NeedsLogin(), environment.controller.state.value, "登出后应发布 NeedsLogin")
             assertNotNull(environment.controller.activeSession.value, "登出后应保留会话供登录页使用")
             assertTrue(
@@ -342,52 +342,6 @@ class SessionControllerTest {
             environment.controller.logout()
 
             assertNull(environment.credentialCache.currentSecret(), "登出后缓存应为空")
-        }
-
-    @Test
-    fun logoutPublishesNeedsLoginWhenVaultDeleteFails() =
-        sessionTest { environment ->
-            environment.routeHandshake()
-            environment.routeLogout()
-            val profile: BackendProfile = environment.seedProfile()
-            environment.tokenVault.write(ref = profile.credential, secret = Secret.of(TOKEN))
-            environment.controller.connect()
-            environment.tokenVault.deleteFailure = IOException("vault 无法写入")
-
-            environment.controller.logout()
-
-            assertEquals(SessionState.NeedsLogin(), environment.controller.state.value, "凭证删除失败不应中止状态转移")
-            assertNotNull(environment.controller.activeSession.value, "登出后应保留会话")
-            assertNull(environment.credentialCache.currentSecret(), "登出后缓存应为空")
-            assertTrue(
-                environment.logger.entries.any { entry ->
-                    entry.level == RecordingLogger.Level.Error && entry.message == "删除本地凭证失败"
-                },
-                "凭证删除失败应记一条错误日志",
-            )
-        }
-
-    @Test
-    fun logoutPublishesNeedsLoginWhenVaultDeleteFailsWithSecurityException() =
-        sessionTest { environment ->
-            environment.routeHandshake()
-            environment.routeLogout()
-            val profile: BackendProfile = environment.seedProfile()
-            environment.tokenVault.write(ref = profile.credential, secret = Secret.of(TOKEN))
-            environment.controller.connect()
-            environment.tokenVault.deleteSecurityFailure = GeneralSecurityException("密钥失效")
-
-            environment.controller.logout()
-
-            assertEquals(SessionState.NeedsLogin(), environment.controller.state.value, "密钥失效不应中止状态转移")
-            assertNotNull(environment.controller.activeSession.value, "登出后应保留会话")
-            assertNull(environment.credentialCache.currentSecret(), "登出后缓存应为空")
-            assertTrue(
-                environment.logger.entries.any { entry ->
-                    entry.level == RecordingLogger.Level.Error && entry.message == "删除本地凭证失败"
-                },
-                "凭证删除的密钥失效应记一条错误日志",
-            )
         }
 
     @Test
@@ -507,6 +461,27 @@ class SessionControllerTest {
 
             assertEquals(SessionState.NeedsLogin(), environment.controller.state.value, "握手中 401 应发布 NeedsLogin")
             assertNotNull(environment.controller.activeSession.value, "握手中 401 应保留会话")
+        }
+
+    @Test
+    fun authCheckRejectionDuringHandshake() =
+        sessionTest { environment ->
+            environment.routeHealth()
+            environment.routeVersion()
+            environment.server.on("GET", "/api/webui/auth/check") {
+                FakeResponse(status = 403, body = """{"detail": "登录失败次数过多"}""")
+            }
+            environment.seedProfile()
+
+            environment.controller.connect()
+            testScheduler.advanceUntilIdle()
+
+            assertEquals(
+                SessionState.NeedsLogin(message = "登录失败次数过多"),
+                environment.controller.state.value,
+                "auth/check 拒绝凭证时应保留会话并等待登录验证",
+            )
+            assertNotNull(environment.controller.activeSession.value, "凭证被拒绝时应保留会话供登录页提交")
         }
 
     @Test

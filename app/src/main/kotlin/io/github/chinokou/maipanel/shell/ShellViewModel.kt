@@ -151,8 +151,8 @@ internal class ShellViewModel
         init {
             readPreferences()
             viewModelScope.launch {
-                val currentId: ProfileId? = profileStore.currentProfileId.first()
-                if (currentId != null && sessionController.state.value is SessionState.NoProfile) {
+                val profile: BackendProfile? = profileStore.currentProfile()
+                if (profile?.autoLogin == true && sessionController.state.value is SessionState.NoProfile) {
                     sessionController.connect()
                 }
             }
@@ -174,6 +174,13 @@ internal class ShellViewModel
         /** 偏好读取失败后重试应用锁的启动读取。 */
         fun retryLockStartup() {
             appLockObserver.retryStartup()
+        }
+
+        /** 退出当前实例的登录：删除本机凭证，会话回到 `NeedsLogin`，外壳显示登录页。 */
+        fun logout() {
+            viewModelScope.launch {
+                sessionController.logout()
+            }
         }
 
         /**

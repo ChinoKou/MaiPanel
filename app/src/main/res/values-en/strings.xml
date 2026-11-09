@@ -24,6 +24,7 @@
     <string name="shell_menu_settings">App settings</string>
     <string name="shell_menu_profiles">Manage instances</string>
     <string name="shell_menu_about">About MaiPanel</string>
+    <string name="shell_menu_logout">Log out</string>
     <string name="shell_open_app_menu">Open app menu</string>
     <string name="benchmark_report_label">Benchmark report</string>
     <string name="benchmark_report_share">Share benchmark report</string>
