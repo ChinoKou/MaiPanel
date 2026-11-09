@@ -12,8 +12,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
-import java.io.IOException
 import javax.inject.Inject
 
 /**
@@ -55,13 +53,7 @@ internal class ProfileListViewModel
             if (sessionController.state.value is SessionState.Ready && item.isCurrent) {
                 return
             }
-            viewModelScope.launch {
-                try {
-                    sessionController.selectProfile(ProfileId(id))
-                } catch (_: IOException) {
-                    localWriteFailed.value = true
-                }
-            }
+            sessionController.selectProfileInBackground(ProfileId(id)) { localWriteFailed.value = true }
         }
 
         /** 关闭本机写入失败的提示。 */

@@ -65,7 +65,7 @@ public fun ApiError.isCredentialRejection(): Boolean =
         this is ApiError.Business ||
         (this is ApiError.Http && status in CREDENTIAL_REJECTION_STATUSES)
 
-private val CREDENTIAL_REJECTION_STATUSES: Set<Int> = setOf(400, 403, 422)
+private val CREDENTIAL_REJECTION_STATUSES: Set<Int> = setOf(400, 403)
 
 /** FastAPI `loc` 的各段，数字段按十进制文字保存。 */
 public data class FieldError(

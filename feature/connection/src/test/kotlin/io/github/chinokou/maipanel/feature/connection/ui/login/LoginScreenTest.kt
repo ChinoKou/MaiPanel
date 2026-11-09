@@ -418,6 +418,32 @@ class LoginScreenTest {
     }
 
     @Test
+    fun rateLimitedWithoutWaitShowsFeedback() {
+        val tokenState = TextFieldState()
+        composeRule.setContent {
+            Host {
+                StatefulLogin(
+                    initial =
+                        LoginUiState(
+                            address = "http://192.168.1.2:8001",
+                            submitState =
+                                SubmitState.Failed(
+                                    ApiError.RateLimited(
+                                        RequestSummary("POST", "/api/webui/auth/verify"),
+                                        retryAfter = null,
+                                    ),
+                                ),
+                        ),
+                    tokenState = tokenState,
+                    callbacks = callbacks(),
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("请求过于频繁").assertIsDisplayed()
+    }
+
+    @Test
     fun localNetworkNoticeRequestsPermission() {
         var requested: Boolean = false
         val tokenState = TextFieldState()

@@ -244,6 +244,25 @@ public class SessionController(
     }
 
     /**
+     * 在会话作用域内切换当前实例，握手不会随发起切换的页面或面板关闭而取消。
+     *
+     * [onFailure] 收到档案写入失败；其他编程错误照常抛出。
+     */
+    public fun selectProfileInBackground(
+        id: ProfileId,
+        onFailure: (IOException) -> Unit = {},
+    ) {
+        scope.launch {
+            try {
+                selectProfile(id)
+            } catch (error: IOException) {
+                logger.error("切换实例失败", error)
+                onFailure(error)
+            }
+        }
+    }
+
+    /**
      * 保存实例档案，并在同一个互斥量中协调本地凭证与当前项（docs/ARCHITECTURE.md §6.1、§6.2、§6.3）。
      *
      * [profileId] 为 null 时新建：生成实例 id 与凭证引用，写入当前项并连接，即"保存并连接"。[connectionToken]
@@ -753,7 +772,12 @@ public class SessionController(
     ): ApiResult<Unit> {
         val profile: BackendProfile = profileStore.currentProfile() ?: error("没有当前实例档案，不能保存凭证")
         if (rememberToken) {
-            tokenVault.write(ref = profile.credential, secret = token)
+            val stored: Boolean = writeStoredCredential(ref = profile.credential, secret = token)
+            if (!stored) {
+                ephemeralCredentialProfile = profile.id
+                credentialCache.replace(token)
+                return ApiResult.Failure(ApiError.Business(CREDENTIAL_STORE_SUMMARY, "凭证写入本机存储失败"))
+            }
             ephemeralCredentialProfile = null
         } else {
             deleteStoredCredential(profile.credential)

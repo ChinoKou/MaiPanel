@@ -133,7 +133,7 @@ internal fun LoginScreen(
                                 if (
                                     state.submitState is SubmitState.Failed &&
                                     !state.submitState.isTokenFailure() &&
-                                    !state.submitState.isRateLimited()
+                                    !(state.submitState.isRateLimited() && state.retryAfter != null)
                                 ) {
                                     MaiSubmitFeedback(state = state.submitState, onDismiss = callbacks.onDismissFeedback)
                                 }

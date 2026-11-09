@@ -247,6 +247,54 @@ class SessionControllerTest {
         }
 
     @Test
+    fun loginWithoutRememberTokenKeepsCache() =
+        sessionTest { environment ->
+            environment.routeHealth()
+            environment.routeVersion()
+            environment.routeAuthCheckSequence(
+                bodies =
+                    listOf(
+                        Fixtures.read("auth", "auth-check-anonymous"),
+                        Fixtures.read("auth", "auth-check-authenticated"),
+                    ),
+            )
+            environment.routeSetupStatus(body = Fixtures.read("auth", "setup-status-first"))
+            environment.routeVerify(body = Fixtures.read("auth", "auth-verify-success"))
+            environment.seedProfile()
+            environment.controller.connect()
+            assertEquals(SessionState.NeedsLogin(), environment.controller.state.value, "前置状态应为 NeedsLogin")
+
+            val result: ApiResult<Unit> = environment.controller.login(Secret.of(TOKEN), rememberToken = false)
+
+            assertIs<ApiResult.Success<Unit>>(result)
+            assertTrue(environment.tokenVault.entries().isEmpty(), "关闭记住令牌时不应写入 vault")
+            assertEquals(Secret.of(TOKEN), environment.credentialCache.currentSecret(), "内存缓存应保留令牌")
+            assertTrue(
+                environment.controller.state.value is SessionState.SetupRequired ||
+                    environment.controller.state.value is SessionState.Ready,
+                "登录成功并重新握手后应发布 SetupRequired 或 Ready",
+            )
+        }
+
+    @Test
+    fun loginCredentialWriteFailureKeepsCacheAndReturnsFailure() =
+        sessionTest { environment ->
+            environment.routeHandshakeWithAnonymousAuth()
+            environment.routeVerify(body = Fixtures.read("auth", "auth-verify-success"))
+            environment.seedProfile()
+            environment.controller.connect()
+            assertEquals(SessionState.NeedsLogin(), environment.controller.state.value, "前置状态应为 NeedsLogin")
+            environment.tokenVault.writeFailure = IOException("vault 无法写入")
+
+            val result: ApiResult<Unit> = environment.controller.login(Secret.of(TOKEN))
+
+            val failure: ApiResult.Failure = assertIs<ApiResult.Failure>(result)
+            assertEquals("凭证写入本机存储失败", assertIs<ApiError.Business>(failure.error).message)
+            assertEquals(Secret.of(TOKEN), environment.credentialCache.currentSecret(), "写入失败时缓存保留令牌")
+            assertEquals(SessionState.NeedsLogin(), environment.controller.state.value, "写入失败不应进入主界面")
+        }
+
+    @Test
     fun loginInvalid() =
         sessionTest { environment ->
             environment.routeHandshakeWithAnonymousAuth()

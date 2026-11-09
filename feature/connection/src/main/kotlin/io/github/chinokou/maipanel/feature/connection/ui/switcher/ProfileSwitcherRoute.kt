@@ -33,7 +33,8 @@ internal fun ProfileSwitcherRoute(
     ProfileSwitcherScreen(
         state = state,
         onSelectProfile = { id: String ->
-            viewModel.selectProfile(id) { onClose() }
+            viewModel.selectProfile(id)
+            onClose()
         },
         onManageProfiles = {
             onClose()

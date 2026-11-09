@@ -11,7 +11,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
@@ -43,17 +42,8 @@ internal class ProfileSwitcherViewModel
                 initialValue = ProfileSwitcherUiState(),
             )
 
-        /** 切换到指定实例；握手结束后再关闭面板，避免面板 ViewModel 被清除时取消握手。 */
-        fun selectProfile(
-            id: String,
-            onSelected: () -> Unit,
-        ) {
-            viewModelScope.launch {
-                try {
-                    sessionController.selectProfile(ProfileId(id))
-                } finally {
-                    onSelected()
-                }
-            }
+        /** 切换到指定实例；握手由会话作用域持有，不随面板关闭而取消。 */
+        fun selectProfile(id: String) {
+            sessionController.selectProfileInBackground(ProfileId(id))
         }
     }
