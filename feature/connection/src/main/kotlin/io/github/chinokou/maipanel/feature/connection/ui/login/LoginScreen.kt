@@ -216,7 +216,7 @@ private fun LoginFormCard(
             val tokenFailure: String? =
                 (state.submitState as? SubmitState.Failed)?.error?.let { error ->
                     when {
-                        error.isCredentialRejection() -> {
+                        error.isCredentialRejection() && error.request.method != "LOCAL" -> {
                             (error as? ApiError.Business)?.message
                                 ?: (error as? ApiError.Http)?.message
                                 ?: stringResource(R.string.connection_login_token_invalid)

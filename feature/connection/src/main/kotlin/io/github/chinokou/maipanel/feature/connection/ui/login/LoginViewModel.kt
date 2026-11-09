@@ -5,6 +5,7 @@ import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.chinokou.maipanel.core.common.result.ApiError
 import io.github.chinokou.maipanel.core.common.result.ApiResult
 import io.github.chinokou.maipanel.core.data.profile.BackendProfile
 import io.github.chinokou.maipanel.core.data.profile.ProfileId
@@ -501,6 +502,9 @@ internal class LoginViewModel
                     feedback.update {
                         it.copy(
                             submitState = loginFailure?.let { error -> SubmitState.Failed(error) } ?: SubmitState.Idle,
+                            localWriteFailed =
+                                it.localWriteFailed ||
+                                    (loginFailure is ApiError.Business && loginFailure.request.method == "LOCAL"),
                         )
                     }
                     val afterLogin: SessionState = sessionController.state.value

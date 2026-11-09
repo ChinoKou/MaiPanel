@@ -201,7 +201,8 @@ public class SessionController(
      *
      * 前置条件：状态为 [SessionState.NeedsLogin] 且存在活动会话；不满足时抛出 [IllegalStateException]。
      * 成功后把凭证写入 `TokenVault` 并重新握手：`setup/status` 需要 Cookie，只有新会话才带上凭证。
-     * [rememberToken] 为 false 时令牌只留在内存缓存，不写入本机存储。
+     * [rememberToken] 为 false 时令牌只留在内存缓存，不写入本机存储。记住令牌时本机写入失败返回
+     * 业务失败并保留内存缓存，会话停在 [SessionState.NeedsLogin]，登录页提示重试。
      */
     public suspend fun login(
         token: Secret,
@@ -246,7 +247,7 @@ public class SessionController(
     /**
      * 在会话作用域内切换当前实例，握手不会随发起切换的页面或面板关闭而取消。
      *
-     * [onFailure] 收到档案写入失败；其他编程错误照常抛出。
+     * [onFailure] 收到切换过程中的本机读写失败，在 [dispatchers] 的默认调度器上调用；其他编程错误照常抛出。
      */
     public fun selectProfileInBackground(
         id: ProfileId,
@@ -587,7 +588,16 @@ public class SessionController(
             return
         }
         if (!preserveCachedCredential && ephemeralCredentialProfile != profile.id) {
-            val storedCredential: Secret? = tokenVault.read(profile.credential)
+            val storedCredential: Secret? =
+                try {
+                    tokenVault.read(profile.credential)
+                } catch (error: IOException) {
+                    logger.error("读取本机凭证失败，按无凭证继续", error)
+                    null
+                } catch (error: GeneralSecurityException) {
+                    logger.error("读取本机凭证失败，按无凭证继续", error)
+                    null
+                }
             // 读取期间可能已关闭：关闭会清空缓存，读取结果不能再写回。
             if (closed) {
                 return
