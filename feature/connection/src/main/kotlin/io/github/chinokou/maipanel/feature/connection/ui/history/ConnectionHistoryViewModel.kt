@@ -53,8 +53,8 @@ internal class ConnectionHistoryViewModel
                 initialValue = ConnectionHistoryUiState(),
             )
 
-        /** 选中实例；登录页的 ViewModel 收到事件后替换表单内容。 */
-        fun select(profileId: String) {
+        /** 选中实例；登录页的 ViewModel 收到事件后替换表单内容；null 表示新建连接。 */
+        fun select(profileId: String?) {
             selection.select(profileId)
         }
     }

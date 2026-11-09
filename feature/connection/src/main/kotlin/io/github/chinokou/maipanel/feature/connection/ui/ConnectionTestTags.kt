@@ -36,6 +36,9 @@ internal object ConnectionTestTags {
     /** 登录页的历史连接入口。 */
     const val LOGIN_HISTORY: String = "connection-login-history"
 
+    /** 历史连接面板的新建连接入口。 */
+    const val HISTORY_NEW: String = "connection-history-new"
+
     /** 历史连接面板中的条目；后接实例 id。 */
     const val HISTORY_ITEM_PREFIX: String = "connection-history-item-"
 

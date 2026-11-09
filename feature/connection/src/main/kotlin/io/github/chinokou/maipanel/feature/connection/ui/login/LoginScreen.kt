@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.chinokou.maipanel.core.common.icon.MaiIconRef
 import io.github.chinokou.maipanel.core.common.result.ApiError
+import io.github.chinokou.maipanel.core.common.result.isCredentialRejection
 import io.github.chinokou.maipanel.core.designsystem.component.LocalMaiTopBarLeading
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonStyle
@@ -129,7 +130,11 @@ internal fun LoginScreen(
                                     canSubmit = canSubmit,
                                     callbacks = callbacks,
                                 )
-                                if (state.submitState is SubmitState.Failed && !state.submitState.isTokenFailure()) {
+                                if (
+                                    state.submitState is SubmitState.Failed &&
+                                    !state.submitState.isTokenFailure() &&
+                                    !state.submitState.isRateLimited()
+                                ) {
                                     MaiSubmitFeedback(state = state.submitState, onDismiss = callbacks.onDismissFeedback)
                                 }
                                 if (state.savedInstances.isNotEmpty()) {
@@ -210,13 +215,11 @@ private fun LoginFormCard(
             )
             val tokenFailure: String? =
                 (state.submitState as? SubmitState.Failed)?.error?.let { error ->
-                    when (error) {
-                        is ApiError.Business -> {
-                            error.message ?: stringResource(R.string.connection_login_token_invalid)
-                        }
-
-                        is ApiError.Unauthorized -> {
-                            stringResource(R.string.connection_login_token_invalid)
+                    when {
+                        error.isCredentialRejection() -> {
+                            (error as? ApiError.Business)?.message
+                                ?: (error as? ApiError.Http)?.message
+                                ?: stringResource(R.string.connection_login_token_invalid)
                         }
 
                         else -> {
@@ -500,13 +503,9 @@ private fun HistoryLink(onOpen: () -> Unit) {
 }
 
 /** 页面内的提示行：图标加文字，向读屏发布 live region。 */
-private fun SubmitState.isTokenFailure(): Boolean =
-    this is SubmitState.Failed &&
-        when (val failure = error) {
-            is ApiError.Business, is ApiError.Unauthorized -> true
-            is ApiError.Http -> failure.status in 400..499
-            else -> false
-        }
+private fun SubmitState.isTokenFailure(): Boolean = this is SubmitState.Failed && error.isCredentialRejection()
+
+private fun SubmitState.isRateLimited(): Boolean = this is SubmitState.Failed && error is ApiError.RateLimited
 
 @Composable
 private fun LoginMessage(

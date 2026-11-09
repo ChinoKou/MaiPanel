@@ -43,8 +43,17 @@ internal class ProfileSwitcherViewModel
                 initialValue = ProfileSwitcherUiState(),
             )
 
-        /** 切换到指定实例。 */
-        fun selectProfile(id: String) {
-            viewModelScope.launch { sessionController.selectProfile(ProfileId(id)) }
+        /** 切换到指定实例；握手结束后再关闭面板，避免面板 ViewModel 被清除时取消握手。 */
+        fun selectProfile(
+            id: String,
+            onSelected: () -> Unit,
+        ) {
+            viewModelScope.launch {
+                try {
+                    sessionController.selectProfile(ProfileId(id))
+                } finally {
+                    onSelected()
+                }
+            }
         }
     }

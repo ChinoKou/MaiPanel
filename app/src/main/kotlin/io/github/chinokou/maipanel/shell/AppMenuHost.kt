@@ -35,7 +35,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-/** 应用菜单的三个条目（docs/ARCHITECTURE.md §10.2）。 */
+/** 应用菜单的三个主条目（docs/ARCHITECTURE.md §10.2）。 */
 internal enum class AppMenuItem {
     /** 应用设置：外观、语言、应用锁与开发者工具。 */
     Settings,
@@ -51,7 +51,8 @@ internal enum class AppMenuItem {
  * 应用菜单的外壳（docs/ARCHITECTURE.md §10.2）。
  *
  * 菜单状态由外壳持有：选择条目时先等抽屉收起，再导航一次；遮罩点击与水平拖动由 Material 3 的抽屉
- * 语义处理，系统返回在菜单打开时只关闭菜单。菜单条目固定为应用设置、实例管理、关于 MaiPanel。
+ * 语义处理，系统返回在菜单打开时只关闭菜单。三个主条目固定为应用设置、实例管理、关于 MaiPanel；
+ * 主界面在抽屉底部另有退出登录。
  *
  * @param selectedItem 当前页面对应的条目；没有对应页面时为 null。
  * @param menuEnabled 菜单是否可以打开；应用锁定时为 false。

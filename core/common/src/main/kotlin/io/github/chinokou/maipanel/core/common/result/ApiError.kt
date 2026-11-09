@@ -55,6 +55,18 @@ public sealed interface ApiError {
     ) : ApiError
 }
 
+/**
+ * 鉴权请求明确拒绝凭证的失败：401、业务失败或 400/403/422。
+ *
+ * 只供 auth/check 与 auth/verify 这类凭证校验路径使用；其他 4xx（例如 404）表示接口或服务形态不匹配。
+ */
+public fun ApiError.isCredentialRejection(): Boolean =
+    this is ApiError.Unauthorized ||
+        this is ApiError.Business ||
+        (this is ApiError.Http && status in CREDENTIAL_REJECTION_STATUSES)
+
+private val CREDENTIAL_REJECTION_STATUSES: Set<Int> = setOf(400, 403, 422)
+
 /** FastAPI `loc` 的各段，数字段按十进制文字保存。 */
 public data class FieldError(
     val location: List<String>,

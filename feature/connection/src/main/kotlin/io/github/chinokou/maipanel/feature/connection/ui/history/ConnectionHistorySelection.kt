@@ -17,18 +17,18 @@ import javax.inject.Singleton
 internal class ConnectionHistorySelection
     @Inject
     constructor() {
-        private val mutableEvents: MutableSharedFlow<String> =
+        private val mutableEvents: MutableSharedFlow<String?> =
             MutableSharedFlow(
                 replay = 0,
                 extraBufferCapacity = 1,
                 onBufferOverflow = BufferOverflow.DROP_OLDEST,
             )
 
-        /** 选中实例 id 的事件。 */
-        val events: SharedFlow<String> = mutableEvents.asSharedFlow()
+        /** 选中实例 id 或新建连接的 null 事件。 */
+        val events: SharedFlow<String?> = mutableEvents.asSharedFlow()
 
-        /** 发出一次选择；登录页的 ViewModel 收到后替换表单内容。 */
-        fun select(profileId: String) {
+        /** 发出一次选择；登录页的 ViewModel 收到后替换表单内容；null 表示新建连接。 */
+        fun select(profileId: String?) {
             mutableEvents.tryEmit(profileId)
         }
     }

@@ -331,6 +331,28 @@ class LoginViewModelTest {
             }
         }
 
+    @Test
+    fun currentProfileSwitchReloadsForm() =
+        runTest {
+            val environment: TestSessionEnvironment = TestSessionEnvironment(this)
+            try {
+                val first: BackendProfile = environment.seedProfile(id = "first")
+                environment.seedProfile(id = "second")
+                val viewModel: LoginViewModel = createViewModel(environment)
+
+                viewModel.state.test {
+                    awaitItem()
+                    environment.profileStore.setCurrent(first.id)
+                    val followed: LoginUiState = awaitState { state -> state.selectedProfileId == first.id.value }
+
+                    assertEquals(first.displayName, followed.displayName, "当前实例变化后登录表单应跟随")
+                    cancelAndIgnoreRemainingEvents()
+                }
+            } finally {
+                environment.close()
+            }
+        }
+
     private fun createViewModel(
         environment: TestSessionEnvironment,
         historySelection: ConnectionHistorySelection = ConnectionHistorySelection(),

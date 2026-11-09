@@ -176,7 +176,7 @@ internal class ShellViewModel
             appLockObserver.retryStartup()
         }
 
-        /** 退出当前实例的登录：删除本机凭证，会话回到 `NeedsLogin`，外壳显示登录页。 */
+        /** 退出当前实例的登录：清空内存凭证，TokenVault 条目保留，会话回到 `NeedsLogin`，外壳显示登录页。 */
         fun logout() {
             viewModelScope.launch {
                 sessionController.logout()

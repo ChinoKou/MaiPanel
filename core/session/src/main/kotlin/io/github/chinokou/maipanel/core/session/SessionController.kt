@@ -5,6 +5,7 @@ import io.github.chinokou.maipanel.core.common.logging.Logger
 import io.github.chinokou.maipanel.core.common.result.ApiError
 import io.github.chinokou.maipanel.core.common.result.ApiResult
 import io.github.chinokou.maipanel.core.common.result.RequestSummary
+import io.github.chinokou.maipanel.core.common.result.isCredentialRejection
 import io.github.chinokou.maipanel.core.common.time.Clock
 import io.github.chinokou.maipanel.core.contract.auth.AuthApi
 import io.github.chinokou.maipanel.core.contract.auth.AuthCheckDto
@@ -659,8 +660,7 @@ public class SessionController(
             when (val authCheck: ApiResult<AuthCheckDto> = api.authCheck()) {
                 is ApiResult.Failure -> {
                     val error: ApiError = authCheck.error
-                    val rejected: Boolean =
-                        error is ApiError.Business || (error is ApiError.Http && error.status in 400..499)
+                    val rejected: Boolean = error.isCredentialRejection()
                     if (rejected) {
                         // auth/check 明确拒绝凭证时保留会话，让登录页用 /auth/verify 的结果展示访问令牌错误。
                         val message: String? =

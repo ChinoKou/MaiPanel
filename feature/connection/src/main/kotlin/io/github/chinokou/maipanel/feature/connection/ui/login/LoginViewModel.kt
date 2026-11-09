@@ -75,8 +75,8 @@ internal class LoginViewModel
         /**
          * 页面状态。
          *
-         * `hasSavedToken` 在"选中当前实例且会话要求登录"时为 false：此时的已保存令牌已经失效，留空只会
-         * 重复失败。
+         * `hasSavedToken` 表示表单背后存在可用的已保存令牌；当前实例需要登录时仍保留该值，
+         * 令牌框为空时提交会使用它。
          */
         val state: StateFlow<LoginUiState> =
             combine(
@@ -160,7 +160,7 @@ internal class LoginViewModel
                             displayName = profile.displayName,
                             address = profile.endpoint.addressText(),
                             hasSavedToken = storedToken != null,
-                            autoLogin = profile.autoLogin,
+                            autoLogin = profile.autoLogin && storedToken != null,
                             rememberToken = storedToken != null,
                             tokenPrefilled = storedToken != null,
                         )
@@ -178,6 +178,16 @@ internal class LoginViewModel
                         tokenState.setTextAndPlaceCursorAtEnd("")
                         form.update { current -> current.copy(selectedProfileId = null, hasSavedToken = false, tokenError = null) }
                         clearFeedback()
+                    }
+                }
+            }
+            // 其他页面切换当前实例后，登录页表单跟随新的当前实例，避免提交时又切回旧实例。
+            viewModelScope.launch {
+                profileRepository.currentProfileId.collect { currentId ->
+                    val selectedId: String = form.value.selectedProfileId ?: return@collect
+                    val newId: String = currentId?.value ?: return@collect
+                    if (selectedId != newId) {
+                        selectInstance(newId)
                     }
                 }
             }
@@ -218,7 +228,7 @@ internal class LoginViewModel
                         displayName = profile.displayName,
                         address = profile.endpoint.addressText(),
                         hasSavedToken = storedToken != null,
-                        autoLogin = profile.autoLogin,
+                        autoLogin = profile.autoLogin && storedToken != null,
                         rememberToken = storedToken != null,
                         tokenPrefilled = storedToken != null,
                         addressError = null,
@@ -374,7 +384,7 @@ internal class LoginViewModel
             feedback.update { it.copy(certificate = null, certificateFailed = false) }
         }
 
-        /** 本地网络授权返回后重新握手；其他连接失败的重试也走这里。 */
+        /** 本地网络授权返回后重新握手；其他连接失败由登录按钮重新提交。 */
         fun retryHandshake() {
             feedback.update { it.copy(noticeDismissed = false) }
             viewModelScope.launch {
@@ -428,11 +438,14 @@ internal class LoginViewModel
                         )
                     }
                     form.update { it.copy(tokenError = null) }
+                    val profileIdBeforeSave: ProfileId? = form.value.selectedProfileId?.let(::ProfileId)
+                    val saveToken: Secret? =
+                        connectionToken ?: profileIdBeforeSave?.let { id -> profileRepository.storedCredential(id) }
                     val saved: Boolean =
                         try {
                             val outcome =
                                 profileRepository.save(
-                                    profileId = form.value.selectedProfileId?.let(::ProfileId),
+                                    profileId = profileIdBeforeSave,
                                     displayName =
                                         form.value.displayName
                                             .trim()
@@ -440,7 +453,7 @@ internal class LoginViewModel
                                     endpoint = endpoint,
                                     trustPolicy = trustPolicy,
                                     cleartextAcknowledged = cleartextAcknowledged,
-                                    connectionToken = connectionToken,
+                                    connectionToken = saveToken,
                                     autoLogin = autoLogin,
                                     rememberToken = rememberToken,
                                 )
@@ -449,10 +462,16 @@ internal class LoginViewModel
                                     selectedProfileId = outcome.profile.id.value,
                                     displayName = outcome.profile.displayName,
                                     address = outcome.profile.endpoint.addressText(),
-                                    hasSavedToken = rememberToken && (current.hasSavedToken || connectionToken != null),
+                                    hasSavedToken =
+                                        rememberToken &&
+                                            !outcome.credentialSaveFailed &&
+                                            (current.hasSavedToken || saveToken != null),
                                     autoLogin = current.autoLogin && rememberToken,
                                     rememberToken = current.rememberToken,
                                 )
+                            }
+                            if (outcome.credentialSaveFailed) {
+                                feedback.update { it.copy(localWriteFailed = true) }
                             }
                             val currentId: ProfileId? = profileRepository.currentProfileId.first()
                             if (currentId != outcome.profile.id) {
@@ -468,7 +487,7 @@ internal class LoginViewModel
                     }
                     val profileId: ProfileId? = form.value.selectedProfileId?.let(::ProfileId)
                     val submitToken: Secret? =
-                        connectionToken ?: profileId?.let { id -> profileRepository.storedCredential(id) }
+                        saveToken ?: profileId?.let { id -> profileRepository.storedCredential(id) }
                     val session: SessionState = sessionController.state.value
                     val loginFailure =
                         if (session is SessionState.NeedsLogin && submitToken != null) {
@@ -484,7 +503,10 @@ internal class LoginViewModel
                             submitState = loginFailure?.let { error -> SubmitState.Failed(error) } ?: SubmitState.Idle,
                         )
                     }
-                    if (loginFailure == null && submitToken != null) {
+                    val afterLogin: SessionState = sessionController.state.value
+                    val loginReachedHome: Boolean =
+                        afterLogin is SessionState.Ready || afterLogin is SessionState.SetupRequired
+                    if (loginFailure == null && submitToken != null && loginReachedHome) {
                         tokenState.setTextAndPlaceCursorAtEnd("")
                     }
                 } finally {

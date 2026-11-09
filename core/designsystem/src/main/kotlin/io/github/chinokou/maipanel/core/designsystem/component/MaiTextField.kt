@@ -350,6 +350,14 @@ public fun MaiTextField(
         focusRequester = focusRequester,
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
+            if (field.text.isEmpty() && placeholder != null) {
+                BasicText(
+                    text = placeholder,
+                    modifier = Modifier.clearAndSetSemantics {},
+                    style = MaiTypography.input.copy(color = MaiColor.contentDisabled),
+                    maxLines = 1,
+                )
+            }
             BasicTextField(
                 value = field,
                 onValueChange = { updated ->
@@ -362,14 +370,6 @@ public fun MaiTextField(
                 keyboardOptions = keyboardOptions,
                 cursorBrush = SolidColor(MaiColor.accent),
             )
-            if (field.text.isEmpty() && placeholder != null) {
-                BasicText(
-                    text = placeholder,
-                    modifier = Modifier.clearAndSetSemantics {},
-                    style = MaiTypography.input.copy(color = MaiColor.contentDisabled),
-                    maxLines = 1,
-                )
-            }
         }
     }
 }
@@ -421,14 +421,6 @@ public fun MaiTextField(
         focusRequester = focusRequester,
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
-            BasicTextField(
-                state = state,
-                modifier = Modifier.fillMaxWidth().focusRequester(focusRequester).clearAndSetSemantics {},
-                enabled = enabled,
-                textStyle = MaiTypography.input.copy(color = if (enabled) MaiColor.screenText else MaiColor.contentDisabled),
-                keyboardOptions = KeyboardOptions.Default,
-                cursorBrush = SolidColor(MaiColor.accent),
-            )
             if (state.text.isEmpty() && placeholder != null) {
                 BasicText(
                     text = placeholder,
@@ -437,6 +429,14 @@ public fun MaiTextField(
                     maxLines = 1,
                 )
             }
+            BasicTextField(
+                state = state,
+                modifier = Modifier.fillMaxWidth().focusRequester(focusRequester).clearAndSetSemantics {},
+                enabled = enabled,
+                textStyle = MaiTypography.input.copy(color = if (enabled) MaiColor.screenText else MaiColor.contentDisabled),
+                keyboardOptions = KeyboardOptions.Default,
+                cursorBrush = SolidColor(MaiColor.accent),
+            )
         }
     }
 }
@@ -581,6 +581,14 @@ internal fun MaiSecretFieldContent(
             },
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
+            if (state.text.isEmpty() && placeholder != null) {
+                BasicText(
+                    text = placeholder,
+                    modifier = Modifier.clearAndSetSemantics {},
+                    style = MaiTypography.input.copy(color = MaiColor.contentDisabled),
+                    maxLines = 1,
+                )
+            }
             BasicSecureTextField(
                 state = state,
                 modifier = Modifier.fillMaxWidth().focusRequester(focusRequester).clearAndSetSemantics {},
@@ -595,14 +603,6 @@ internal fun MaiSecretFieldContent(
                     },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
             )
-            if (state.text.isEmpty() && placeholder != null) {
-                BasicText(
-                    text = placeholder,
-                    modifier = Modifier.clearAndSetSemantics {},
-                    style = MaiTypography.input.copy(color = MaiColor.contentDisabled),
-                    maxLines = 1,
-                )
-            }
         }
     }
 }

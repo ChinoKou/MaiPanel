@@ -29,14 +29,14 @@ import io.github.chinokou.maipanel.feature.connection.ui.ConnectionTestTags
  * 选中实例只交给登录页替换表单内容，不切换会话。
  *
  * @param state 面板状态。
- * @param onSelect 选中实例。
+ * @param onSelect 选中实例；null 表示新建连接。
  * @param onDismiss 关闭面板。
  * @param modifier 修饰符。
  */
 @Composable
 internal fun ConnectionHistorySheet(
     state: ConnectionHistoryUiState,
-    onSelect: (String) -> Unit,
+    onSelect: (String?) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -58,6 +58,16 @@ internal fun ConnectionHistorySheet(
                 style = MaiButtonStyle.Text,
             )
         }
+        MaiButton(
+            text = stringResource(R.string.connection_history_new),
+            onClick = { onSelect(null) },
+            style = MaiButtonStyle.Secondary,
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = MaiSpacing.page)
+                    .testTag(ConnectionTestTags.HISTORY_NEW),
+        )
         Column(
             modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(MaiSpacing.inline),

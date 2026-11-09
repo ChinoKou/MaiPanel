@@ -388,6 +388,36 @@ class LoginScreenTest {
     }
 
     @Test
+    fun httpRejectionIsShownUnderTokenField() {
+        val tokenState = TextFieldState()
+        composeRule.setContent {
+            Host {
+                StatefulLogin(
+                    initial =
+                        LoginUiState(
+                            address = "http://192.168.1.2:8001",
+                            needsLogin = true,
+                            submitState =
+                                SubmitState.Failed(
+                                    ApiError.Http(
+                                        RequestSummary("POST", "/api/webui/auth/verify"),
+                                        status = 403,
+                                        message = "登录失败次数过多",
+                                    ),
+                                ),
+                        ),
+                    tokenState = tokenState,
+                    callbacks = callbacks(),
+                )
+            }
+        }
+
+        scrollToText("登录失败次数过多")
+        composeRule.onNodeWithText("登录失败次数过多").assertIsDisplayed()
+        composeRule.onNodeWithText("操作未完成").assertDoesNotExist()
+    }
+
+    @Test
     fun localNetworkNoticeRequestsPermission() {
         var requested: Boolean = false
         val tokenState = TextFieldState()

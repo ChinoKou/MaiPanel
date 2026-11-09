@@ -118,6 +118,7 @@
     <string name="connection_switcher_title">切换实例</string>
 
     <string name="connection_history_title">历史连接</string>
+    <string name="connection_history_new">新建连接</string>
     <string name="connection_history_current">当前</string>
     <string name="connection_history_auto_login">自动登录</string>
     <string name="connection_history_close">关闭</string>

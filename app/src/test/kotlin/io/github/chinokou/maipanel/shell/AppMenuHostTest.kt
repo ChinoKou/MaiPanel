@@ -28,7 +28,7 @@ import org.robolectric.annotation.Config
 /**
  * 应用菜单的外壳行为（docs/ARCHITECTURE.md §10.2）。
  *
- * 菜单条目固定为应用设置、实例管理、关于 MaiPanel；条目点击先收起抽屉再导航一次。宽度取
+ * 菜单三个主条目固定为应用设置、实例管理、关于 MaiPanel，主界面底部另有退出登录；条目点击先收起抽屉再导航一次。宽度取
  * `min(320dp, 窗口宽度 - 56dp)`，外部始终保留可点击区域；字号 2.0 时按同一公式变窄并保持条目可点击。
  */
 @RunWith(AndroidJUnit4::class)

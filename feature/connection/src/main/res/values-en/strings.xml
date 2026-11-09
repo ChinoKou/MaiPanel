@@ -118,6 +118,7 @@
     <string name="connection_switcher_title">Switch instance</string>
 
     <string name="connection_history_title">Connection history</string>
+    <string name="connection_history_new">New connection</string>
     <string name="connection_history_current">Current</string>
     <string name="connection_history_auto_login">Auto login</string>
     <string name="connection_history_close">Close</string>
