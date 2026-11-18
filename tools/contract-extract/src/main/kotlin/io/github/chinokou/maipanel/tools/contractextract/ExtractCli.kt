@@ -128,4 +128,4 @@ private const val COMMAND_COMPARE: String = "compare"
 private const val EXPECTED_ARGUMENTS: Int = 2
 private const val USAGE_EXIT_CODE: Int = 2
 private const val FAILURE_EXIT_CODE: Int = 1
-private const val OUTPUT_DIRECTORY: String = "docs/dev/contract-extract"
+internal const val OUTPUT_DIRECTORY: String = ".local/contract-extract"

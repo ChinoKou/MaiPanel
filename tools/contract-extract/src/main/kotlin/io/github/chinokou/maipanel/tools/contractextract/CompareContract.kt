@@ -35,7 +35,6 @@ import java.nio.file.Path
  */
 internal object CompareContract {
     private const val SCHEMA_PATH: String = "/api/webui/config/schema/bot"
-    private const val OUTPUT_DIRECTORY: String = "docs/dev/contract-extract"
     private const val FIXTURE_PATH: String = "core/testing/fixtures/src/main/resources/fixtures/config/bot-schema-real.json"
     private const val HEALTH_STATUS_OK: Int = 200
 

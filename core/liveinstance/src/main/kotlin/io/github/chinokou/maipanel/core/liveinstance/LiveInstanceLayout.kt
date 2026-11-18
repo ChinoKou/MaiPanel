@@ -59,7 +59,7 @@ internal object LiveInstanceLayout {
     fun pythonExecutable(sourceRoot: Path): Path = sourceRoot.resolve(".venv").resolve("Scripts").resolve("python.exe")
 
     /**
-     * 校验实例目录：存在、位于工作区的 `docs/dev` 下、不等于仓库根与源码根、不在源码根内部。
+     * 校验实例目录仅指向工作区的专用实例目录，与源码根互不包含。
      *
      * 后两条保证清理 `data/` 与 `config/` 时不可能碰到源码。
      */
@@ -69,11 +69,19 @@ internal object LiveInstanceLayout {
         repositoryRoot: Path,
     ) {
         check(Files.isDirectory(instanceDirectory)) { "实例目录不存在，请先创建空目录：$instanceDirectory" }
-        val workspace: Path = repositoryRoot.resolve("docs").resolve("dev")
-        check(instanceDirectory.startsWith(workspace)) { "实例目录必须位于 MaiPanel 工作区的 docs/dev 下：$instanceDirectory" }
-        check(instanceDirectory != repositoryRoot) { "实例目录不能等于仓库根：$instanceDirectory" }
-        check(instanceDirectory != sourceRoot) { "实例目录不能等于源码根：$instanceDirectory" }
-        check(!instanceDirectory.startsWith(sourceRoot)) { "实例目录不能位于源码根内部：$instanceDirectory" }
+        val actual = checkedInstanceDirectory(repositoryRoot, instanceDirectory)
+        val source = sourceRoot.toRealPath()
+        check(!actual.startsWith(source) && !source.startsWith(actual)) { "源码与实例目录不能相互包含" }
+    }
+
+    fun checkedInstanceDirectory(
+        repositoryRoot: Path,
+        directory: Path,
+    ): Path {
+        val allowed = repositoryRoot.toRealPath().resolve(".local/maibot-instance")
+        val actual = directory.toRealPath()
+        check(actual == allowed) { "实例目录必须指向 $allowed：$actual" }
+        return actual
     }
 
     /** 删除实例目录的 `data/` 与 `config/`，重建空的 `data/`；其他目录保持原样。 */

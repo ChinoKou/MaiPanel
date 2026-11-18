@@ -43,4 +43,4 @@ google-services.json
 .zcode/
 
 # Local dev
-/docs/dev/
+/.local/
