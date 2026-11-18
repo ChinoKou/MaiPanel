@@ -1,4 +1,4 @@
-package io.github.chinokou.maipanel.feature.config.ui.component
+package io.github.chinokou.maipanel.core.ui.editor
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -31,9 +31,9 @@ import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
 
 /** 分区总控标题卡片的滚动折叠与吸顶状态。 */
 @Stable
-internal data class HubScrollProgress(
-    val collapseProgress: Float,
-    val sticky: Boolean,
+public data class HubScrollProgress(
+    public val collapseProgress: Float,
+    public val sticky: Boolean,
 )
 
 /** 计算分区标题区块朝左上角缩小的折叠进度（0 为初始居中展示，1 为完全收进顶栏）。 */
@@ -85,7 +85,7 @@ internal fun isHubHeaderSticky(
 
 /** 追踪列表内居中标题卡片相对于列表顶部的折叠进度与吸顶状态。 */
 @Composable
-internal fun rememberHubScrollProgress(
+public fun rememberHubScrollProgress(
     listState: LazyListState,
     hubKey: String,
     hubItemIndex: Int,
@@ -136,7 +136,7 @@ internal fun rememberHubScrollProgress(
 }
 
 /** 为标题容器或标题卡片附加朝左上角缩小、平移与渐隐的滚动变形效果。 */
-internal fun Modifier.hubTitleCollapseGraphicsLayer(collapseProgress: Float): Modifier {
+public fun Modifier.hubTitleCollapseGraphicsLayer(collapseProgress: Float): Modifier {
     val clampedCollapse: Float = collapseProgress.coerceIn(0f, 1f)
     return graphicsLayer {
         val shiftXPx: Float = HUB_TITLE_SHIFT_X_DP.dp.toPx()
@@ -153,7 +153,7 @@ internal fun Modifier.hubTitleCollapseGraphicsLayer(collapseProgress: Float): Mo
 
 /** 居中分区标题内容：图标、居中标题与居中说明文字。 */
 @Composable
-internal fun ConfigSectionHubHeaderContent(
+public fun ConfigSectionHubHeaderContent(
     title: String,
     subtitle: String,
     icon: MaiIconRef,
