@@ -28,8 +28,8 @@ class BotSchemaAdapterTest {
         )
         assertEquals("机器人昵称", fields.single { field -> field.path.segments.last() == "nickname" }.label)
         assertEquals(
-            "数组字段按原始 JSON 编辑",
-            FormControl.RawJson,
+            "字符串数组按标签控件编辑",
+            FormControl.Tags,
             fields.single { field -> field.path.segments.last() == "platforms" }.control,
         )
         assertTrue(fields.single { field -> field.path.segments.last() == "alias_names" }.advanced)
@@ -43,7 +43,7 @@ class BotSchemaAdapterTest {
 
         val profiles: FormField = fields.single { field -> field.path.segments.last() == "profiles" }
         assertEquals("profiles", profiles.path.segments.last())
-        assertEquals("对象数组按原始 JSON 编辑", FormControl.RawJson, profiles.control)
+        assertTrue("对象数组使用结构化编辑器", profiles.control is FormControl.ObjectList)
         assertEquals(
             FormControl.TextArea(rows = 1),
             fields.single { field -> field.path.segments.last() == "personality" }.control,
@@ -80,7 +80,7 @@ class BotSchemaAdapterTest {
     }
 
     @Test
-    fun arrayWithNestedSchemaStaysRawJson() {
+    fun arrayWithNestedSchemaUsesObjectList() {
         val element: ConfigSchemaDto = ConfigSchemaDto(fields = listOf(FieldSchemaDto(name = "name", type = "string")))
         val rootSchema: ConfigSchemaDto =
             ConfigSchemaDto(
@@ -91,8 +91,48 @@ class BotSchemaAdapterTest {
         val fields: List<FormField> = formFieldsOf(schema = rootSchema, root = FieldPath(listOf("personality")), language = "zh_CN")
 
         val profiles: FormField = fields.single()
-        assertEquals(FormControl.RawJson, profiles.control)
+        assertTrue("对象数组使用结构化编辑器", profiles.control is FormControl.ObjectList)
         assertEquals("数组字段不生成单实例分组", null, profiles.section)
+    }
+
+    @Test
+    fun parentUiAdvancedDoesNotForceChildFieldsToBeAdvanced() {
+        val httpSchema =
+            ConfigSchemaDto(
+                uiAdvanced = true,
+                fields =
+                    listOf(
+                        FieldSchemaDto(name = "host", type = "array"),
+                        FieldSchemaDto(name = "port", type = "integer"),
+                        FieldSchemaDto(name = "secret", type = "string", advanced = true),
+                    ),
+            )
+        val fields = formFieldsOf(schema = httpSchema, root = FieldPath(listOf("http")), language = "zh_CN")
+        val hostField = fields.single { field -> field.path.segments.last() == "host" }
+        val portField = fields.single { field -> field.path.segments.last() == "port" }
+        val secretField = fields.single { field -> field.path.segments.last() == "secret" }
+        org.junit.Assert.assertFalse("父级 uiAdvanced 不应强加给基础字段", hostField.advanced)
+        org.junit.Assert.assertFalse("父级 uiAdvanced 不应强加给基础字段", portField.advanced)
+        assertTrue("显式标记 advanced 的字段依然为高级", secretField.advanced)
+    }
+
+    @Test
+    fun nestedObjectPrefersUiLabelOverRawFieldNameForSection() {
+        val nested =
+            ConfigSchemaDto(
+                uiLabel = "如何发言",
+                fields = listOf(FieldSchemaDto(name = "quote", type = "string")),
+            )
+        val rootSchema =
+            ConfigSchemaDto(
+                fields =
+                    listOf(
+                        FieldSchemaDto(name = "reply_style", type = "object", label = JsonPrimitive("reply_style")),
+                    ),
+                nested = mapOf("reply_style" to nested),
+            )
+        val fields = formFieldsOf(schema = rootSchema, root = FieldPath(listOf("chat")), language = "zh_CN")
+        assertEquals("如何发言", fields.first().section)
     }
 
     private fun botSchema(): ConfigSchemaDto = schema.nested.getValue("bot")

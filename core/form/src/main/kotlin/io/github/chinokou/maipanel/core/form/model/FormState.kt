@@ -62,8 +62,16 @@ public class FormState private constructor(
     /** 字段相对基线是否修改；密码控件按是否收到输入判断。 */
     public fun isModified(path: FieldPath): Boolean = passwordEdits.containsKey(path) || states[path]?.modified == true
 
-    /** 是否有本地校验错误。 */
-    public fun hasLocalErrors(): Boolean = states.values.any { state -> state.localError != null }
+    /**
+     * 是否有本地校验错误。
+     *
+     * [includeAdvanced] 为 false 时忽略高级字段的错误：高级设置关闭时这些字段不在页面上，
+     * 隐藏字段的错误不应阻塞保存。
+     */
+    public fun hasLocalErrors(includeAdvanced: Boolean = true): Boolean =
+        states.entries.any { (path, state) ->
+            state.localError != null && (includeAdvanced || fieldsByPath[path]?.advanced != true)
+        }
 
     /** 修改一个字段；未知路径按编程错误抛出。 */
     public fun update(
@@ -83,16 +91,33 @@ public class FormState private constructor(
         return applyValue(field = field, value = value, nextStates = states, nextRawTexts = rawTexts)
     }
 
-    /** 把服务端 422 的字段错误定位到字段；定位不到的放进 [topErrors]。 */
-    public fun applyServerErrors(errors: List<FieldError>): FormState {
+    /**
+     * 把服务端 422 的字段错误定位到字段；定位不到的放进 [topErrors]。
+     *
+     * [sectionRoot] 是提交体所在的分区根键：服务端错误位置相对请求体，而表单路径从分区根开始，
+     * 因此先补上根键再匹配。补根键后仍匹配不到的条目在 [topErrors] 中带上分区名，明确标注无法定位。
+     */
+    public fun applyServerErrors(
+        errors: List<FieldError>,
+        sectionRoot: String? = null,
+    ): FormState {
         var nextStates: Map<FieldPath, FieldState> = states
         val unmatched: MutableList<String> = mutableListOf()
         errors.forEach { error ->
-            val segments: List<String> = error.location.dropWhile { segment -> segment == BODY_SEGMENT }
+            val segments: List<String> =
+                error.location
+                    .dropWhile { segment -> segment == BODY_SEGMENT }
+                    .let { location ->
+                        if (sectionRoot != null && location.firstOrNull() != sectionRoot) {
+                            listOf(sectionRoot) + location
+                        } else {
+                            location
+                        }
+                    }
             val path: FieldPath? = segments.takeIf { it.isNotEmpty() }?.let { FieldPath(it) }
             val field: FormField? = path?.let { fieldsByPath[it] }
             if (field == null) {
-                unmatched += error.message
+                unmatched += if (sectionRoot == null) error.message else "$sectionRoot：${error.message}"
             } else {
                 nextStates = nextStates + (path to nextStates.getValue(path).copy(serverError = error.message))
             }
@@ -209,10 +234,21 @@ public class FormState private constructor(
                     try {
                         ContractJson.parseToJsonElement(text)
                     } catch (error: SerializationException) {
+                        val reason: String = jsonReason(error)
                         return copy(
                             states =
                                 nextStates +
-                                    (path to current.copy(localError = FormError.InvalidJson(jsonReason(error)), serverError = null)),
+                                    (
+                                        path to
+                                            current.copy(
+                                                localError =
+                                                    FormError.InvalidJson(
+                                                        reason = reason,
+                                                        offset = jsonErrorOffset(text, error.message),
+                                                    ),
+                                                serverError = null,
+                                            )
+                                    ),
                             rawTexts = nextRawTexts + (path to text),
                         )
                     }
@@ -249,7 +285,23 @@ public class FormState private constructor(
             }
 
             FormControl.CommaList -> {
-                val normalized: JsonElement = JsonArray(commaListOf(value.textValue()).map { item -> JsonPrimitive(item) })
+                // 提交形状由 schema 类型决定：`str` 字段提交逗号分隔的字符串，数组字段提交字符串数组。
+                val normalized: JsonElement =
+                    if (field.schemaType == STRING_SCHEMA_TYPE) {
+                        JsonPrimitive(value.textValue().trim())
+                    } else {
+                        JsonArray(commaListOf(value.textValue()).map { item -> JsonPrimitive(item) })
+                    }
+                copy(
+                    states = nextStates + (path to current.copy(current = normalized, localError = null, serverError = null)),
+                ).validated()
+            }
+
+            FormControl.Select,
+            FormControl.DiscreteSlider,
+            -> {
+                // 选项的值类型同样由 schema 类型决定：布尔枚举提交布尔值，数字枚举提交数字。
+                val normalized: JsonElement = typedOptionValue(field = field, text = value.textValue())
                 copy(
                     states = nextStates + (path to current.copy(current = normalized, localError = null, serverError = null)),
                 ).validated()
@@ -383,6 +435,23 @@ private val TALK_TIME_PATTERN: Regex = Regex(TALK_TIME_PATTERN_TEXT)
 
 private fun commaListOf(text: String): List<String> = text.split(',').map { item -> item.trim() }.filter { item -> item.isNotEmpty() }
 
+/** 选择类控件的取值按 schema 类型转换：布尔枚举、整数枚举与数字枚举提交对应的 JSON 类型。 */
+private fun typedOptionValue(
+    field: FormField,
+    text: String,
+): JsonElement =
+    when (field.schemaType) {
+        BOOLEAN_SCHEMA_TYPE -> JsonPrimitive(text.trim().lowercase() == "true")
+        INTEGER_SCHEMA_TYPE -> text.trim().toIntOrNull()?.let { number -> JsonPrimitive(number) } ?: JsonPrimitive(text)
+        NUMBER_SCHEMA_TYPE -> text.trim().toDoubleOrNull()?.let { number -> JsonPrimitive(number) } ?: JsonPrimitive(text)
+        else -> JsonPrimitive(text)
+    }
+
+private const val STRING_SCHEMA_TYPE: String = "string"
+private const val BOOLEAN_SCHEMA_TYPE: String = "boolean"
+private const val INTEGER_SCHEMA_TYPE: String = "integer"
+private const val NUMBER_SCHEMA_TYPE: String = "number"
+
 /** 保留位置信息，去掉 kotlinx.serialization 消息末尾附带的原文。 */
 private fun jsonReason(error: SerializationException): String =
     error.message
@@ -390,6 +459,40 @@ private fun jsonReason(error: SerializationException): String =
         .substringBefore("JSON input:")
         .trim()
         .ifEmpty { "JSON 格式错误" }
+
+/**
+ * 从解析失败的消息推出字符下标，供代码编辑器标出位置。
+ *
+ * 消息里没有位置信息或推算结果越界时返回 -1。
+ */
+internal fun jsonErrorOffset(
+    text: String,
+    message: String?,
+): Int {
+    val raw: String = message.orEmpty()
+    OFFSET_PATTERN.find(raw)?.let { match ->
+        val offset: Int = match.groupValues[1].toIntOrNull() ?: return@let
+        return offset.coerceIn(0, maxOf(text.length - 1, 0))
+    }
+    LINE_COLUMN_PATTERN.find(raw)?.let { match ->
+        val line: Int = match.groupValues[1].toIntOrNull() ?: return@let
+        val column: Int = match.groupValues[2].toIntOrNull() ?: return@let
+        var index: Int = 0
+        var remaining: Int = line - 1
+        while (remaining > 0 && index < text.length) {
+            if (text[index] == '\n') {
+                remaining -= 1
+            }
+            index += 1
+        }
+        return (index + (column - 1).coerceAtLeast(0)).coerceIn(0, maxOf(text.length - 1, 0))
+    }
+    return -1
+}
+
+private val OFFSET_PATTERN: Regex = Regex("""offset (\d+)""")
+
+private val LINE_COLUMN_PATTERN: Regex = Regex("""line (\d+), column (\d+)""")
 
 /** 按路径取嵌套值；路径不存在时为 null。 */
 internal fun valueAt(

@@ -1,7 +1,10 @@
 package io.github.chinokou.maipanel.core.form.schema
 
 import io.github.chinokou.maipanel.core.contract.config.ConfigSchemaDto
+import io.github.chinokou.maipanel.core.contract.config.FieldPresentation
 import io.github.chinokou.maipanel.core.contract.config.FieldSchemaDto
+import io.github.chinokou.maipanel.core.contract.config.LabelSource
+import io.github.chinokou.maipanel.core.contract.config.fieldKind
 import io.github.chinokou.maipanel.core.contract.config.localizedLabel
 import io.github.chinokou.maipanel.core.contract.config.widgetHint
 import io.github.chinokou.maipanel.core.designsystem.component.MaiSelectOption
@@ -16,17 +19,21 @@ import java.util.Locale
  * 把服务端配置 schema 转成表单字段（docs/ARCHITECTURE.md §11.8 第 2 条）。
  *
  * 服务端的 `fields` 同时列出对象字段与它在 `nested` 中的 schema：`type` 为对象的字段在 `nested`
- * 中有同名项时不生成自身控件，只生成分组；`type` 为数组的字段即使有 `nested` 也不分组
- * （元素数量可变，单实例分组无法绑定），按原始 JSON 编辑。
+ * 中有同名项时不生成自身控件，只生成分组；`type` 为数组的字段在 `nested` 存在时生成对象列表控件，
+ * 无 `nested` 且元素为字符串时生成标签控件，未标注结构的复杂对象数组退回原始 JSON。
+ *
+ * 标签按“真实本地化标签 → 覆盖表 → 字段说明 → 字段名”的顺序取值，最后的字段名是占位标签。
  *
  * @param schema 当前层的 schema。
  * @param root 当前层相对表单根的路径。
  * @param language 标签取值优先使用的语言键（如 `zh_CN`）。
+ * @param overrides 客户端覆盖表；默认使用 [ConfigOverrides]。
  */
 public fun formFieldsOf(
     schema: ConfigSchemaDto,
     root: FieldPath,
-    language: String = currentLanguageKey(),
+    language: String = schemaLanguageKey(),
+    overrides: SchemaOverrides = ConfigOverrides,
 ): List<FormField> {
     if (schema.fields.isEmpty()) {
         return listOf(
@@ -36,7 +43,7 @@ public fun formFieldsOf(
                 description = schema.classDoc,
                 control = FormControl.RawJson,
                 section = null,
-                advanced = schema.uiAdvanced,
+                advanced = false,
             ),
         )
     }
@@ -45,7 +52,7 @@ public fun formFieldsOf(
         root = root,
         language = language,
         section = null,
-        sectionAdvanced = schema.uiAdvanced,
+        overrides = overrides,
     )
 }
 
@@ -54,7 +61,7 @@ private fun fieldsOf(
     root: FieldPath,
     language: String,
     section: String?,
-    sectionAdvanced: Boolean,
+    overrides: SchemaOverrides,
 ): List<FormField> =
     schema.fields.flatMap { field ->
         if (field.hidden == true) {
@@ -63,12 +70,20 @@ private fun fieldsOf(
         val path: FieldPath = root.child(field.name)
         val nested: ConfigSchemaDto? = schema.nested[field.name]
         if (field.type == OBJECT_TYPE && nested != null) {
+            val sectionLabel: String =
+                resolveSectionLabel(
+                    field = field,
+                    path = path,
+                    nested = nested,
+                    language = language,
+                    overrides = overrides,
+                )
             fieldsOf(
                 schema = nested,
                 root = path,
                 language = language,
-                section = labelOf(field, language),
-                sectionAdvanced = sectionAdvanced || field.advanced == true || nested.uiAdvanced,
+                section = sectionLabel,
+                overrides = overrides,
             )
         } else {
             listOf(
@@ -77,11 +92,23 @@ private fun fieldsOf(
                     path = path,
                     language = language,
                     section = section,
-                    advanced = sectionAdvanced || field.advanced == true,
+                    advanced = field.advanced == true,
+                    nested = nested,
+                    overrides = overrides,
                 ),
             )
         }
     }
+
+/** 当前界面语言对应的 schema 语言键（如 `zh_CN`）。 */
+public fun schemaLanguageKey(): String {
+    val locale: Locale = Locale.getDefault()
+    return when (locale.language) {
+        "zh" -> ZH_CN
+        "en" -> EN_US
+        else -> locale.toLanguageTag().replace('-', '_')
+    }
+}
 
 private fun fieldOf(
     field: FieldSchemaDto,
@@ -89,24 +116,37 @@ private fun fieldOf(
     language: String,
     section: String?,
     advanced: Boolean,
+    nested: ConfigSchemaDto?,
+    overrides: SchemaOverrides,
 ): FormField {
     val options: List<MaiSelectOption> = optionList(field)
-    val control: FormControl = controlOf(field = field, options = options)
+    val control: FormControl = overrides.control(path) ?: controlOf(field = field, options = options, nested = nested)
+    val resolvedLabel: ResolvedLabel = labelOf(field = field, path = path, language = language, overrides = overrides)
     return FormField(
         path = path,
-        label = labelOf(field, language),
+        label = resolvedLabel.label,
         description = field.description,
         control = control,
         required = field.required,
         readOnly = field.readOnly == true,
         advanced = advanced,
         options = options,
+        schemaType = field.type,
+        itemsType = field.items?.type,
         range = sliderRange(field = field, control = control),
         minValue = field.minValue,
         maxValue = field.maxValue,
         step = field.step,
         format = if (field.widgetHint() == TALK_TIME_WIDGET) FieldFormat.TalkTime else FieldFormat.Plain,
         section = section,
+        presentation =
+            FieldPresentation(
+                label = resolvedLabel.label,
+                labelSource = resolvedLabel.source,
+                kind = field.fieldKind(),
+                advanced = advanced,
+                hidden = field.hidden == true,
+            ),
     )
 }
 
@@ -114,6 +154,7 @@ private fun fieldOf(
 private fun controlOf(
     field: FieldSchemaDto,
     options: List<MaiSelectOption>,
+    nested: ConfigSchemaDto?,
 ): FormControl =
     when (field.widgetHint()) {
         "password" -> {
@@ -137,7 +178,8 @@ private fun controlOf(
         }
 
         "select" -> {
-            FormControl.Select
+            // 后端声明 select 却没有选项时退回文本控件，避免出现空下拉。
+            if (options.isEmpty()) defaultControl(field = field, options = options, nested = nested) else FormControl.Select
         }
 
         "slider" -> {
@@ -161,11 +203,11 @@ private fun controlOf(
         }
 
         "custom", null -> {
-            defaultControl(field = field, options = options)
+            defaultControl(field = field, options = options, nested = nested)
         }
 
         else -> {
-            defaultControl(field = field, options = options)
+            defaultControl(field = field, options = options, nested = nested)
         }
     }
 
@@ -179,13 +221,17 @@ private fun inputControl(field: FieldSchemaDto): FormControl =
 private fun defaultControl(
     field: FieldSchemaDto,
     options: List<MaiSelectOption>,
+    nested: ConfigSchemaDto?,
 ): FormControl =
-    when (field.type) {
-        ARRAY_TYPE, OBJECT_TYPE -> FormControl.RawJson
-        BOOLEAN_TYPE -> FormControl.Switch
-        SELECT_TYPE -> if (options.isEmpty()) FormControl.Text else FormControl.Select
-        INTEGER_TYPE -> FormControl.Number(integer = true)
-        NUMBER_TYPE -> FormControl.Number(integer = false)
+    when {
+        field.type == ARRAY_TYPE && nested != null -> FormControl.ObjectList(nested)
+        field.type == ARRAY_TYPE && field.items?.type == STRING_TYPE -> FormControl.Tags
+        field.type == ARRAY_TYPE -> FormControl.RawJson
+        field.type == OBJECT_TYPE -> FormControl.KeyValuePairs
+        field.type == BOOLEAN_TYPE -> FormControl.Switch
+        field.type == SELECT_TYPE && options.isNotEmpty() -> FormControl.Select
+        field.type == INTEGER_TYPE -> FormControl.Number(integer = true)
+        field.type == NUMBER_TYPE -> FormControl.Number(integer = false)
         else -> FormControl.Text
     }
 
@@ -208,27 +254,67 @@ private fun optionList(field: FieldSchemaDto): List<MaiSelectOption> =
         )
     }
 
-/** 标签按当前语言、`zh_CN`、`en_US`、无语言标记的字符串、字段键的顺序取值。 */
+private data class ResolvedLabel(
+    val label: String,
+    val source: LabelSource,
+)
+
+/**
+ * 标签按“纠正标签 → 真实本地化标签 → 覆盖表 → 字段说明 → 字段名”的顺序取值。
+ *
+ * 本地化标签等于字段名时视为占位，继续向后取；最终只剩字段名时标记为 [LabelSource.Placeholder]。
+ */
 private fun labelOf(
     field: FieldSchemaDto,
+    path: FieldPath,
     language: String,
-): String {
+    overrides: SchemaOverrides,
+): ResolvedLabel {
+    overrides.correctedLabel(path = path, language = language)?.let { corrected ->
+        return ResolvedLabel(label = corrected, source = LabelSource.Override)
+    }
     val labels: Map<String, String> = field.localizedLabel()
-    return labels[language]
-        ?: labels[ZH_CN]
-        ?: labels[EN_US]
-        ?: labels[""]
-        ?: field.name
+    val localized: String? = labels[language] ?: labels[ZH_CN] ?: labels[EN_US] ?: labels[""]
+    if (localized != null && localized != field.name) {
+        return ResolvedLabel(label = localized, source = LabelSource.Localized)
+    }
+    overrides.label(path = path, language = language)?.let { override ->
+        return ResolvedLabel(label = override, source = LabelSource.Override)
+    }
+    val docstring: String? = field.description?.trim()?.ifBlank { null }
+    if (docstring != null) {
+        return ResolvedLabel(label = docstring, source = LabelSource.Docstring)
+    }
+    return ResolvedLabel(label = localized ?: field.name, source = LabelSource.Placeholder)
 }
 
-/** 当前界面语言对应的 schema 语言键。 */
-private fun currentLanguageKey(): String {
-    val locale: Locale = Locale.getDefault()
-    return when (locale.language) {
-        "zh" -> ZH_CN
-        "en" -> EN_US
-        else -> locale.toLanguageTag().replace('-', '_')
+private fun resolveSectionLabel(
+    field: FieldSchemaDto,
+    path: FieldPath,
+    nested: ConfigSchemaDto,
+    language: String,
+    overrides: SchemaOverrides,
+): String {
+    val uiLabel: String? = nested.uiLabel?.ifBlank { null }
+    if (uiLabel != null) {
+        return uiLabel
     }
+    overrides.sectionLabel(path = path, language = language)?.let { override ->
+        return override
+    }
+    val fieldLabel: ResolvedLabel = labelOf(field = field, path = path, language = language, overrides = overrides)
+    if (fieldLabel.source != LabelSource.Placeholder) {
+        return fieldLabel.label
+    }
+    val classDoc: String? =
+        nested.classDoc
+            ?.trim()
+            ?.trimEnd('。', '.', '；', ';')
+            ?.ifBlank { null }
+    if (classDoc != null) {
+        return classDoc
+    }
+    return fieldLabel.label
 }
 
 private const val OBJECT_TYPE: String = "object"
@@ -236,6 +322,7 @@ private const val ARRAY_TYPE: String = "array"
 private const val BOOLEAN_TYPE: String = "boolean"
 private const val INTEGER_TYPE: String = "integer"
 private const val NUMBER_TYPE: String = "number"
+private const val STRING_TYPE: String = "string"
 private const val SELECT_TYPE: String = "select"
 private const val TALK_TIME_WIDGET: String = "talk-time"
 private const val ZH_CN: String = "zh_CN"

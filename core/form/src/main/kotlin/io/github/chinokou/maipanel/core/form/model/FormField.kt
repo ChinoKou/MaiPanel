@@ -1,5 +1,6 @@
 package io.github.chinokou.maipanel.core.form.model
 
+import io.github.chinokou.maipanel.core.contract.config.FieldPresentation
 import io.github.chinokou.maipanel.core.designsystem.component.MaiSelectOption
 import kotlin.math.roundToInt
 
@@ -14,12 +15,16 @@ import kotlin.math.roundToInt
  * @param readOnly 是否只读。
  * @param advanced 是否属于“更多”分组。
  * @param options 选择类控件的选项。
+ * @param schemaType schema 声明的字段类型（`string`、`boolean`、`integer`、`number`、`array` 等），
+ *   提交形状按它判定；没有 schema 时为空。
+ * @param itemsType 数组元素的 schema 类型；不是数组时为空。
  * @param range 滑块的取值区间。
  * @param minValue 数值下限；为空表示没有下限。
  * @param maxValue 数值上限；为空表示没有上限。
  * @param step 数值步长；滑块按它换算停顿数。
  * @param format 文本的格式校验。
  * @param section 所属分组；为空表示表单顶层。
+ * @param presentation 契约层的呈现描述；没有 schema 时为空。
  */
 public data class FormField(
     public val path: FieldPath,
@@ -30,12 +35,15 @@ public data class FormField(
     public val readOnly: Boolean = false,
     public val advanced: Boolean = false,
     public val options: List<MaiSelectOption> = emptyList(),
+    public val schemaType: String? = null,
+    public val itemsType: String? = null,
     public val range: ClosedFloatingPointRange<Double>? = null,
     public val minValue: Double? = null,
     public val maxValue: Double? = null,
     public val step: Double? = null,
     public val format: FieldFormat = FieldFormat.Plain,
     public val section: String? = null,
+    public val presentation: FieldPresentation? = null,
 )
 
 /**

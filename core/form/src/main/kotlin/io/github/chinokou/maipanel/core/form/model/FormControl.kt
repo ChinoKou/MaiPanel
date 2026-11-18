@@ -40,6 +40,14 @@ public sealed interface FormControl {
     /** 以逗号分隔的字符串列表。 */
     public data object CommaList : FormControl
 
+    /** 对象列表：按元素 schema 生成子表单，支持增删与排序。 */
+    public data class ObjectList(
+        public val elementSchema: io.github.chinokou.maipanel.core.contract.config.ConfigSchemaDto,
+    ) : FormControl
+
+    /** 字符串键值对：按行编辑键与值。 */
+    public data object KeyValuePairs : FormControl
+
     /** 原始 JSON 文本。 */
     public data object RawJson : FormControl
 }
