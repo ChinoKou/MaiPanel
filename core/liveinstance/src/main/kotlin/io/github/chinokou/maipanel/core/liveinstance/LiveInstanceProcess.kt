@@ -48,10 +48,14 @@ internal object LiveInstanceProcess {
     private const val BOT_ENTRY_POINT: String = "bot.py"
 
     /** 启动实例并等待健康检查通过，返回实例进程的 PID。 */
-    fun start(settings: LiveInstanceSettings): Long {
+    fun start(
+        settings: LiveInstanceSettings,
+        observer: Path? = null,
+    ): Long {
         val instanceDirectory: Path = settings.instanceDirectory
         LiveInstanceLayout.validateSourceRoot(settings.sourceRoot, settings.repositoryRoot)
-        LiveInstanceLayout.validateInstanceDirectory(instanceDirectory, settings.sourceRoot, settings.repositoryRoot)
+        val instanceRoot = if (observer == null) instanceDirectory else instanceDirectory.toRealPath().parent
+        LiveInstanceLayout.validateInstanceDirectory(instanceRoot, settings.sourceRoot, settings.repositoryRoot)
         val pidFile: Path = instanceDirectory.resolve(LiveInstanceLayout.PID_FILE_NAME)
         runningInstancePid(pidFile)?.let { pid ->
             throw IllegalStateException("已有实例在运行（pid=$pid），先执行 stopLiveInstance：$instanceDirectory")
@@ -62,10 +66,10 @@ internal object LiveInstanceProcess {
         LiveInstanceLayout.prepareInstanceDirectory(instanceDirectory)
         LiveInstanceLayout.writeCredentials(instanceDirectory)
         val logFile: Path = instanceDirectory.resolve(LiveInstanceLayout.LOG_FILE_NAME)
-        val process: Process = launch(settings, logFile)
+        val process: Process = launch(settings, logFile, observer)
         Files.writeString(pidFile, process.pid().toString())
         println("实例进程已启动：pid=${process.pid()}，日志：$logFile")
-        if (!awaitHealthy(process)) {
+        if (!awaitHealthy(process, observer?.let { instanceDirectory.resolve("registered.json") })) {
             val exitedEarly: Boolean = !process.isAlive
             val exitCode: Int = if (exitedEarly) process.exitValue() else -1
             val tail: String = logTail(logFile)
@@ -77,6 +81,7 @@ internal object LiveInstanceProcess {
                     } else {
                         append("健康检查 ${HEALTH_TIMEOUT.seconds} 秒内没有通过，实例已终止。")
                     }
+                    append("日志：$logFile\n")
                     append("进程最近输出：\n")
                     append(tail)
                 },
@@ -109,6 +114,7 @@ internal object LiveInstanceProcess {
     private fun launch(
         settings: LiveInstanceSettings,
         logFile: Path,
+        observer: Path?,
     ): Process {
         val builder: ProcessBuilder =
             ProcessBuilder(
@@ -122,6 +128,14 @@ internal object LiveInstanceProcess {
                 .redirectOutput(ProcessBuilder.Redirect.to(logFile.toFile()))
         val environment: MutableMap<String, String> = builder.environment()
         environment["MAIBOT_INSTANCE_DIR"] = settings.instanceDirectory.toString()
+        if (observer != null) {
+            environment["PYTHONPATH"] =
+                listOfNotNull(observer.toString(), environment["PYTHONPATH"]).joinToString(java.io.File.pathSeparator)
+            environment["MAIPANEL_ROUTE_EXPORT"] = settings.instanceDirectory.resolve("registered.json").toString()
+            environment["PYTHONDONTWRITEBYTECODE"] = "1"
+            environment["HOST"] = LiveInstanceLayout.HOST
+            environment["PORT"] = java.net.ServerSocket(0, 1, java.net.InetAddress.getLoopbackAddress()).use { it.localPort.toString() }
+        }
         // 让进程输出即时写入日志文件，健康检查失败时能拿到最近输出。
         environment["PYTHONUNBUFFERED"] = "1"
         return try {
@@ -149,7 +163,10 @@ internal object LiveInstanceProcess {
             ?: throw IllegalStateException("PID 文件内容不是整数：$pidFile")
 
     /** 轮询健康检查，进程提前退出或超过上限时返回 false。 */
-    private fun awaitHealthy(process: Process): Boolean {
+    private fun awaitHealthy(
+        process: Process,
+        registry: Path?,
+    ): Boolean {
         val client: HttpClient =
             HttpClient
                 .newBuilder()
@@ -170,7 +187,9 @@ internal object LiveInstanceProcess {
             if (!process.isAlive) return false
             try {
                 val response: HttpResponse<String> = client.send(request, HttpResponse.BodyHandlers.ofString())
-                if (response.statusCode() == HEALTH_STATUS_OK) return true
+                if (response.statusCode() == HEALTH_STATUS_OK && (registry == null || Files.isRegularFile(registry))) {
+                    return true
+                }
             } catch (error: IOException) {
                 // 实例仍在初始化，继续轮询。
             } catch (error: InterruptedException) {

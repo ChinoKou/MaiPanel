@@ -17,9 +17,7 @@ internal data class LiveInstanceSettings(
 ) {
     internal companion object {
         /**
-         * 实例目录在 `local.properties` 中的键，也是 `liveTest` 传给测试 JVM 的系统属性名。
-         *
-         * 两处使用同一个名字，测试与任务因此读取同一份本机配置。
+         * 实例目录在 `local.properties` 中的键。
          */
         const val INSTANCE_DIRECTORY_KEY: String = "maipanel.liveTest.instance"
 
@@ -81,3 +79,6 @@ public fun liveInstanceSourceRoot(repositoryRoot: Path): Path = LiveInstanceSett
 
 /** 读取仓库根 `local.properties` 指定的实例目录。 */
 public fun liveInstanceDirectory(repositoryRoot: Path): Path = LiveInstanceSettings.loadInstanceDirectory(repositoryRoot)
+
+/** 返回源码根下 `.venv` 对应的 Python 解释器路径。 */
+public fun liveInstancePythonExecutable(sourceRoot: Path): Path = LiveInstanceLayout.pythonExecutable(sourceRoot)

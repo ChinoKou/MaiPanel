@@ -1,0 +1,32 @@
+{
+    "fixtureSource": {
+        "commit": "c6429547af711555e3d4d1b8d04b413572cb616c",
+        "version": "1.3.19",
+        "capturedBy": "GET /api/webui/config/model/versions"
+    },
+    "success": true,
+    "active_version": {
+        "id": "active",
+        "label": "默认配置",
+        "created_at": 1.7950013816359203E9,
+        "modified_at": 1.7950013816359203E9,
+        "size": 16646,
+        "active": true,
+        "inner_config_version": "1.17.25",
+        "valid": true,
+        "error": null
+    },
+    "versions": [
+        {
+            "id": "v20261118192949",
+            "label": "MaiPanel renamed",
+            "created_at": 1.795001389873249E9,
+            "modified_at": 1.7950013816359203E9,
+            "size": 16646,
+            "active": false,
+            "inner_config_version": "1.17.25",
+            "valid": true,
+            "error": null
+        }
+    ]
+}

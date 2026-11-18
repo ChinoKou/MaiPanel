@@ -133,7 +133,7 @@ public class CoreVersion private constructor(
 /**
  * Core 版本兼容配置（docs/ARCHITECTURE.md §3）。
  *
- * 三个常量是 Core 具体版本号的唯一出现位置（R9）；支持范围变化时只修改这三个常量，
+ * 两个边界用于产品握手（R9）；支持范围变化时修改对应边界，
  * 并在同一次改动里更新受影响的 fixtures。
  */
 public object CoreCompatibility {
@@ -142,9 +142,6 @@ public object CoreCompatibility {
 
     /** 已验证的最高 Core 版本（含），用于会话握手。 */
     public val MAX_SUPPORTED: CoreVersion = constant("MAX_SUPPORTED", "1.3.19")
-
-    /** 实机测试针对的 Core 版本，liveTest 套件开始前核对实例版本。 */
-    public val LIVE_TEST_TARGET: CoreVersion = constant("LIVE_TEST_TARGET", "1.3.19")
 
     private fun constant(
         name: String,

@@ -40,8 +40,8 @@ public interface LiveMaiBot : AutoCloseable {
 /**
  * 打开由 `startLiveInstance` 启动的实例。
  *
- * 实例目录经系统属性 [LiveInstanceSettings.INSTANCE_DIRECTORY_KEY] 取得；`liveTest` 任务在执行期把
- * `local.properties` 中的同一键解析为绝对路径后写入该属性，属性缺失时抛错，不回退到其他位置。
+ * 实例目录经系统属性 [LiveInstanceSettings.INSTANCE_DIRECTORY_KEY] 取得；属性缺失时抛出错误，
+ * 不回退到其他位置。
  */
 public fun openLiveMaiBot(): LiveMaiBot = createLiveMaiBot(instanceDirectoryFromSystemProperty())
 
@@ -49,6 +49,35 @@ public fun openLiveMaiBot(): LiveMaiBot = createLiveMaiBot(instanceDirectoryFrom
  * 打开仓库根 `local.properties` 指定实例目录的实例；供工具在同一份本机配置上工作。
  */
 public fun openLiveMaiBot(repositoryRoot: Path): LiveMaiBot = createLiveMaiBot(liveInstanceDirectory(repositoryRoot))
+
+/**
+ * 在 `.local/maibot-instance` 下创建临时实例目录并启动带观察器的实例，正常结束后清理临时目录。
+ */
+public fun <T> withLiveInstance(
+    repositoryRoot: Path,
+    sourceRoot: Path,
+    observer: Path,
+    operation: (LiveMaiBot, Path) -> T,
+): T {
+    val parent = liveInstanceDirectory(repositoryRoot)
+    LiveInstanceLayout.validateInstanceDirectory(parent, sourceRoot, repositoryRoot)
+    val directory =
+        java.nio.file.Files
+            .createTempDirectory(parent, "verify-")
+    val settings = LiveInstanceSettings(repositoryRoot, sourceRoot, directory)
+    LiveInstanceProcess.start(settings, observer)
+    var completed = false
+    try {
+        val result = createLiveMaiBot(directory).use { operation(it, directory) }
+        completed = true
+        return result
+    } finally {
+        LiveInstanceProcess.stop(settings.instanceDirectory)
+        if (completed) {
+            LiveInstanceLayout.deleteRecursively(directory)
+        }
+    }
+}
 
 private fun createLiveMaiBot(instanceDirectory: Path): LiveMaiBot {
     val token: Secret = LiveInstanceLayout.readToken(instanceDirectory)
@@ -71,7 +100,7 @@ private fun createLiveMaiBot(instanceDirectory: Path): LiveMaiBot {
 private fun instanceDirectoryFromSystemProperty(): Path {
     val key: String = LiveInstanceSettings.INSTANCE_DIRECTORY_KEY
     val value: String? = System.getProperty(key)
-    check(!value.isNullOrBlank()) { "缺少系统属性 $key；该属性由 liveTest 任务从 local.properties 写入" }
+    check(!value.isNullOrBlank()) { "缺少系统属性 $key" }
     val path: Path = Paths.get(value)
     check(path.isAbsolute) { "系统属性 $key 必须是绝对路径：$value" }
     return path.normalize()

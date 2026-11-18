@@ -56,7 +56,18 @@ internal object LiveInstanceLayout {
     }
 
     /** 实例使用的 Python 解释器位置。 */
-    fun pythonExecutable(sourceRoot: Path): Path = sourceRoot.resolve(".venv").resolve("Scripts").resolve("python.exe")
+    fun pythonExecutable(sourceRoot: Path): Path =
+        if (isWindowsHost()) {
+            sourceRoot.resolve(".venv").resolve("Scripts").resolve("python.exe")
+        } else {
+            sourceRoot.resolve(".venv").resolve("bin").resolve("python")
+        }
+
+    private fun isWindowsHost(): Boolean =
+        System
+            .getProperty("os.name")
+            .orEmpty()
+            .startsWith("Windows", ignoreCase = true)
 
     /**
      * 校验实例目录仅指向工作区的专用实例目录，与源码根互不包含。
@@ -131,7 +142,7 @@ internal object LiveInstanceLayout {
         return bytes.joinToString(separator = "") { byte -> (byte.toInt() and BYTE_MASK).toString(16).padStart(2, '0') }
     }
 
-    private fun deleteRecursively(directory: Path) {
+    internal fun deleteRecursively(directory: Path) {
         if (!Files.exists(directory, java.nio.file.LinkOption.NOFOLLOW_LINKS)) return
         try {
             Files.walk(directory).use { paths ->
