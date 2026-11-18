@@ -125,7 +125,7 @@ internal object PersonalityProfilesEditor : FormFieldEditor {
                             if (profiles.isEmpty()) {
                                 stringResource(R.string.config_bot_profile_unknown_keys)
                             } else {
-                                stringResource(R.string.config_model_provider_count, profiles.size)
+                                stringResource(io.github.chinokou.maipanel.core.ui.R.string.mai_editor_item_count, profiles.size)
                             },
                         role = MaiTextRole.Caption,
                         tone = MaiTextTone.Secondary,

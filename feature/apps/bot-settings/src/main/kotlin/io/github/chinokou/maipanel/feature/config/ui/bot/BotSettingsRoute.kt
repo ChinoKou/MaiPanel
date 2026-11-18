@@ -4,26 +4,45 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.chinokou.maipanel.core.navigation.LocalNavigationLeaveHost
+import io.github.chinokou.maipanel.core.navigation.NavigationLeaveEffect
+import io.github.chinokou.maipanel.core.navigation.NavigationLeaveHost
+import io.github.chinokou.maipanel.feature.config.ui.bot.scope.CapsuleState
 
 /**
  * 麦麦设置的 Route（docs/ARCHITECTURE.md §11.1）。
  *
- * 从 ViewModel 取得状态；未保存修改只在内存中，离开页面由页面确认是否放弃。
+ * 从 ViewModel 取得状态；未保存修改只在内存中，离开或切换页面由离场守卫确认是否放弃。
  *
- * @param onBack 返回首页。
+ * @param onBack 顶部返回按钮回调；作为顶层页面挂载时为空。
  * @param viewModel 页面 ViewModel。
  */
 @Composable
 internal fun BotSettingsRoute(
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     viewModel: BotSettingsViewModel = hiltViewModel(),
 ) {
     val state: BotSettingsUiState by viewModel.state.collectAsStateWithLifecycle()
+    val leaveHost: NavigationLeaveHost? = LocalNavigationLeaveHost.current
+    val hasPendingWork: Boolean =
+        state.scope?.hasDraft == true || state.scope?.capsule == CapsuleState.Submitting
+    val backgroundExitAction: () -> Unit = onBack ?: { leaveHost?.leaveBack() }
+
+    NavigationLeaveEffect(
+        enabled = hasPendingWork,
+        onRequestLeave = viewModel::requestExit,
+    )
+
     BotSettingsScreen(
         state = state,
         callbacks =
             BotSettingsCallbacks(
-                onBack = { viewModel.requestExit(onBack) },
+                onBack =
+                    if (leaveHost != null) {
+                        onBack
+                    } else {
+                        onBack?.let { back -> { viewModel.requestExit(back) } }
+                    },
                 onOpenDrawer = viewModel::openDrawer,
                 onCloseDrawer = viewModel::closeDrawer,
                 onToggleGroup = viewModel::toggleGroup,
@@ -37,7 +56,7 @@ internal fun BotSettingsRoute(
                 onToggleAdvanced = viewModel::toggleAdvanced,
                 onConfirmLoss = viewModel::confirmLoss,
                 onCancelLoss = viewModel::cancelLoss,
-                onBackground = { viewModel.requestBackgroundLossCheck(onBack) },
+                onBackground = { viewModel.requestBackgroundLossCheck(backgroundExitAction) },
                 onRetryLoad = viewModel::retryLoad,
                 onSave = viewModel::save,
                 onStatusClick = viewModel::handleStatusClick,

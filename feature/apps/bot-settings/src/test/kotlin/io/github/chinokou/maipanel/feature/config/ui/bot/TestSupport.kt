@@ -53,20 +53,6 @@ internal fun testScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Disp
 /** 字段路径解析。 */
 internal fun field(path: String): FieldPath = FieldPath.parse(path)
 
-/** 等待条件成立；超时按测试失败处理。 */
-internal fun <T : Any> await(
-    description: String,
-    timeoutMillis: Long = 5_000,
-    condition: () -> T?,
-): T {
-    val deadline: Long = System.currentTimeMillis() + timeoutMillis
-    while (System.currentTimeMillis() < deadline) {
-        condition()?.let { value -> return value }
-        Thread.sleep(10)
-    }
-    error("等待超时：$description")
-}
-
 /** 建立带基础路由的测试环境：握手、档案、schema、主配置与原文读取。 */
 internal fun withConfigEnvironment(
     configBodies: List<String>? = null,

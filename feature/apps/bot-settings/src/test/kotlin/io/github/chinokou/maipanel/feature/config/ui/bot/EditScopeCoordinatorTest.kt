@@ -3,6 +3,7 @@ package io.github.chinokou.maipanel.feature.config.ui.bot
 import io.github.chinokou.maipanel.core.testing.FakeResponse
 import io.github.chinokou.maipanel.core.testing.Fixtures
 import io.github.chinokou.maipanel.core.testing.TestSessionEnvironment
+import io.github.chinokou.maipanel.core.testing.await
 import io.github.chinokou.maipanel.core.ui.state.ContentState
 import io.github.chinokou.maipanel.feature.config.domain.SharedGroupKind
 import io.github.chinokou.maipanel.feature.config.ui.bot.presentation.ADVANCED_GROUP_ID
