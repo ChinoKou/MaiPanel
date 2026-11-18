@@ -46,7 +46,7 @@ internal fun EntryProviderScope<NavKey>.homeEntries() {
     }
     destination<ModuleCatalog> {
         val navigator: MaiNavigator = LocalMaiNavigator.current
-        ModuleCatalogRoute(onBack = navigator::goBack)
+        ModuleCatalogRoute(onBack = navigator::goBack, onOpen = navigator::navigate)
     }
     destination<HomeCards>(metadata = MaiOverlays.bottomSheet()) {
         val navigator: MaiNavigator = LocalMaiNavigator.current

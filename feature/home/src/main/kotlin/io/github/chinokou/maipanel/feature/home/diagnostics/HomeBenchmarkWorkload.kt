@@ -34,7 +34,7 @@ internal class HomeBenchmarkWorkload(
     private val source: BenchmarkWorkloadSource,
     modules: Set<ModuleDescriptor>,
 ) : BenchmarkWorkload {
-    private val modules: List<ModuleDescriptor> = modules.filter { module -> module.id in setOf("chat", "journal") }.sortedBy { it.id }
+    private val modules: List<ModuleDescriptor> = modules.sortedBy { it.id }
     private val status by lazy { ContractJson.decodeFromString<SystemStatusDto>(source.read("system/system-status")).toDomain() }
     private val news by lazy { ContractJson.decodeFromString<NewsDto>(source.read("system/news")).items.map { it.toDomain() } }
     override val id: String = "home"

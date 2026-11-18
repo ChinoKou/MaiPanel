@@ -5,7 +5,7 @@
     <string name="home_open_search">Search</string>
     <string name="home_open_notifications">Notifications</string>
     <string name="home_open_notifications_unread">Notifications, unread update</string>
-    <string name="home_module_more">More</string>
+    <string name="home_module_more">@string/home_catalog_title</string>
     <string name="home_action_open_module">Open app</string>
     <string name="home_action_move_up">Move up</string>
     <string name="home_action_move_down">Move down</string>
@@ -84,25 +84,33 @@
     <string name="home_notifications_unread">Unread</string>
 
     <string name="home_catalog_title">All apps</string>
+    <string name="home_catalog_tab_all">All</string>
+    <string name="home_catalog_tab_drawer">Home order</string>
+    <string name="home_catalog_tab_nav">Nav order</string>
     <string name="home_catalog_section_apps">Home apps</string>
-    <string name="home_catalog_section_bottom_bar">Home bottom bar</string>
-    <string name="home_catalog_section_all">App list</string>
-    <string name="home_catalog_save_order">Save order</string>
-    <string name="home_catalog_cancel_order">Discard order</string>
-    <string name="home_catalog_capacity">%2$d columns, up to %1$d apps.</string>
     <string name="home_catalog_overflow">Not shown on Home</string>
     <string name="home_catalog_switch_hint">The switch controls whether the app shows in the Home app area; turning it off does not uninstall the app.</string>
 
     <string name="home_catalog_nav_fixed">Fixed</string>
     <string name="home_catalog_nav_capacity">Up to %1$d apps in the bottom bar, %2$d with Home.</string>
-    <string name="home_catalog_nav_remove">Remove</string>
-    <string name="home_catalog_nav_add">Add to bottom bar</string>
-    <string name="home_catalog_nav_available">Apps available for the bottom bar</string>
-    <string name="home_catalog_nav_none">Every mountable app is already in the bottom bar.</string>
     <string name="home_catalog_nav_limit">The bottom bar is full. Remove one app first.</string>
     <string name="home_catalog_nav_duplicate">This app is already in the bottom bar.</string>
     <string name="home_catalog_nav_not_mountable">This app cannot join the bottom bar.</string>
     <string name="home_catalog_nav_dismiss">Got it</string>
-    <string name="home_action_nav_move_up">Move bottom bar entry up</string>
-    <string name="home_action_nav_move_down">Move bottom bar entry down</string>
+
+    <string name="home_catalog_badge_home_slot">Home #%1$d</string>
+    <string name="home_catalog_badge_hidden">Hidden from Home</string>
+    <string name="home_catalog_badge_nav_slot">Nav #%1$d</string>
+    <string name="home_catalog_badge_unmountable">Not pinnable</string>
+    <string name="home_catalog_switch_home_short">Home</string>
+    <string name="home_catalog_switch_nav_short">Pin nav</string>
+    <string name="home_catalog_order_home_cutoff">Top %1$d shown on Home · %2$d below exceed capacity</string>
+    <string name="home_catalog_order_home_empty">No apps set to display on Home</string>
+    <string name="home_catalog_order_nav_empty">No apps pinned to navigation yet; toggle Pin nav in All</string>
+    <string name="home_catalog_order_drag_desc">Drag to reorder</string>
+    <string name="home_catalog_empty_all">No registered apps</string>
+    <string name="home_catalog_discard_title">Discard unsaved changes?</string>
+    <string name="home_catalog_discard_message">Your visibility toggles or reordered items have not been saved yet. Leaving will discard these changes.</string>
+    <string name="home_catalog_discard_confirm">Discard</string>
+    <string name="home_catalog_discard_cancel">Keep editing</string>
 </resources>

@@ -5,7 +5,7 @@
     <string name="home_open_search">搜索</string>
     <string name="home_open_notifications">通知</string>
     <string name="home_open_notifications_unread">通知，有未读更新</string>
-    <string name="home_module_more">更多</string>
+    <string name="home_module_more">@string/home_catalog_title</string>
     <string name="home_action_open_module">打开应用</string>
     <string name="home_action_move_up">上移</string>
     <string name="home_action_move_down">下移</string>
@@ -84,25 +84,33 @@
     <string name="home_notifications_unread">未读</string>
 
     <string name="home_catalog_title">全部应用</string>
+    <string name="home_catalog_tab_all">全部</string>
+    <string name="home_catalog_tab_drawer">首页排序</string>
+    <string name="home_catalog_tab_nav">导航排序</string>
     <string name="home_catalog_section_apps">首页应用</string>
-    <string name="home_catalog_section_bottom_bar">首页底部栏</string>
-    <string name="home_catalog_section_all">应用列表</string>
-    <string name="home_catalog_save_order">保存顺序</string>
-    <string name="home_catalog_cancel_order">取消排序</string>
-    <string name="home_catalog_capacity">当前 %2$d 列，最多显示 %1$d 个应用。</string>
     <string name="home_catalog_overflow">未显示在首页</string>
     <string name="home_catalog_switch_hint">开关表示应用是否显示在首页应用区；关闭不会卸载应用。</string>
 
     <string name="home_catalog_nav_fixed">固定</string>
     <string name="home_catalog_nav_capacity">底栏最多挂载 %1$d 个应用，含首页共 %2$d 个。</string>
-    <string name="home_catalog_nav_remove">移出</string>
-    <string name="home_catalog_nav_add">加入底栏</string>
-    <string name="home_catalog_nav_available">可加入底栏的应用</string>
-    <string name="home_catalog_nav_none">所有可挂载的应用都在底栏中。</string>
     <string name="home_catalog_nav_limit">底栏已满，先移出一个应用。</string>
     <string name="home_catalog_nav_duplicate">这个应用已经在底栏中。</string>
     <string name="home_catalog_nav_not_mountable">这个应用不能加入底栏。</string>
     <string name="home_catalog_nav_dismiss">知道了</string>
-    <string name="home_action_nav_move_up">底栏上移</string>
-    <string name="home_action_nav_move_down">底栏下移</string>
+
+    <string name="home_catalog_badge_home_slot">首页 #%1$d</string>
+    <string name="home_catalog_badge_hidden">未在首页显示</string>
+    <string name="home_catalog_badge_nav_slot">导航 #%1$d</string>
+    <string name="home_catalog_badge_unmountable">不可固定</string>
+    <string name="home_catalog_switch_home_short">首页显示</string>
+    <string name="home_catalog_switch_nav_short">固定导航</string>
+    <string name="home_catalog_order_home_cutoff">以上 %1$d 项直接显示于首页 · 以下 %2$d 项超出当前容量</string>
+    <string name="home_catalog_order_home_empty">当前没有设为首页显示的应用</string>
+    <string name="home_catalog_order_nav_empty">还没有固定到导航栏的应用，可在「全部」页开启固定导航</string>
+    <string name="home_catalog_order_drag_desc">拖动调整顺序</string>
+    <string name="home_catalog_empty_all">暂无已注册应用</string>
+    <string name="home_catalog_discard_title">放弃未保存的改动？</string>
+    <string name="home_catalog_discard_message">当前开关状态或排列顺序尚未保存，离开页面将丢失本次变更。</string>
+    <string name="home_catalog_discard_confirm">放弃</string>
+    <string name="home_catalog_discard_cancel">继续编辑</string>
 </resources>

@@ -5,235 +5,222 @@ import io.github.chinokou.maipanel.core.data.preferences.AppPreferences
 import io.github.chinokou.maipanel.core.navigation.AreaGroup
 import io.github.chinokou.maipanel.core.navigation.module.ModuleDescriptor
 import io.github.chinokou.maipanel.core.testing.InMemoryPreferencesStore
-import io.github.chinokou.maipanel.core.testing.MainDispatcherRule
 import io.github.chinokou.maipanel.feature.home.HomeTestModules
 import io.github.chinokou.maipanel.feature.home.R
 import io.github.chinokou.maipanel.feature.home.domain.HomeLayoutController
 import io.github.chinokou.maipanel.feature.home.domain.HomeLayoutRepository
-import io.github.chinokou.maipanel.feature.home.domain.NavMountController
 import io.github.chinokou.maipanel.feature.home.testCards
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import org.junit.Rule
 import org.junit.Test
 import java.util.Locale
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
-/** "全部应用"页的写入时机（docs/ARCHITECTURE.md §11.2、§10.2）。 */
+/** "全部应用"共享草稿与统一保存的 ViewModel 测试。 */
 class ModuleCatalogViewModelTest {
-    @get:Rule
-    val mainDispatcherRule: MainDispatcherRule = MainDispatcherRule()
+    private val store: InMemoryPreferencesStore =
+        InMemoryPreferencesStore(AppPreferences(navModulesCustomized = true))
 
     private val optional: ModuleDescriptor =
-        HomeTestModules.module(id = "optional", group = AreaGroup.Run, defaultHomeVisible = false)
+        HomeTestModules.module(id = "optional", group = AreaGroup.Configure, defaultHomeVisible = false, mountable = false)
 
     private val agent: ModuleDescriptor = HomeTestModules.module(id = "agent", group = AreaGroup.Interact)
 
     private val modules: List<ModuleDescriptor> = HomeTestModules.four + optional
 
-    private val store: InMemoryPreferencesStore = InMemoryPreferencesStore(AppPreferences(navModulesCustomized = true))
-
     private val repository: HomeLayoutRepository = newRepository(store)
 
-    private val viewModel: ModuleCatalogViewModel =
-        ModuleCatalogViewModel(
-            layoutRepository = repository,
-            navMountController = NavMountController(layoutRepository = repository, moduleDescriptors = modules.toSet()),
-        )
+    private val viewModel: ModuleCatalogViewModel = ModuleCatalogViewModel(layoutRepository = repository)
 
     @Test
-    fun moduleVisibilityIsWrittenImmediately() =
+    fun visibilityChangesStayInSharedDraftUntilSaved() =
         runBlocking {
             viewModel.awaitDrawer()
             val optionalHidden: List<String> =
                 viewModel.state.value.hiddenModules
-                    .map { module -> module.id }
-            assertEquals(listOf("optional"), optionalHidden, "默认不显示在首页的模块进入隐藏列表")
+                    .map { it.id }
+            assertEquals(listOf("optional"), optionalHidden)
 
             viewModel.setModuleVisible("system", visible = false)
-            val hiddenPreferences: AppPreferences =
-                withTimeout(WAIT_TIMEOUT_MILLIS) {
-                    store.preferences.first { preferences -> "system" in preferences.hiddenModuleIds }
-                }
-            assertEquals(
-                setOf("optional", "system"),
-                hiddenPreferences.hiddenModuleIds,
-                "写入的是隐藏集合，默认隐藏的模块也在其中",
+            assertTrue(viewModel.state.value.hasUnsavedChanges)
+            assertFalse(
+                viewModel.state.value.effectiveDrawerModules
+                    .any { it.id == "system" },
             )
+            assertTrue(
+                viewModel.state.value.effectiveHiddenModules
+                    .any { it.id == "system" },
+            )
+            assertEquals(emptySet(), store.preferences.first().hiddenModuleIds, "未保存前不写入存储")
+
+            viewModel.saveChanges()
+            val preferences: AppPreferences =
+                withTimeout(WAIT_TIMEOUT_MILLIS) {
+                    store.preferences.first { current -> "system" in current.hiddenModuleIds }
+                }
+            assertEquals(setOf("optional", "system"), preferences.hiddenModuleIds)
+            assertFalse(viewModel.state.value.hasUnsavedChanges)
+            assertEquals(CatalogSaveState.Saved, viewModel.state.value.saveState)
         }
 
     @Test
-    fun showingADefaultHiddenModuleAddsItToTheHomeOrder() =
+    fun showingHiddenModuleAndReorderingAndNavPinShareSingleDraftAndSaveAtomically() =
         runBlocking {
             viewModel.awaitDrawer()
 
             viewModel.setModuleVisible("optional", visible = true)
-            val preferences: AppPreferences =
-                withTimeout(WAIT_TIMEOUT_MILLIS) {
-                    store.preferences.first { current -> "optional" in current.homeModuleIds }
-                }
+            viewModel.moveDrawerModuleUp("optional")
+            viewModel.mountNavModule("system")
+            viewModel.mountNavModule("monitor")
+            viewModel.moveNavModuleUp("monitor")
 
+            val state: ModuleCatalogUiState = viewModel.state.value
+            assertTrue(state.hasUnsavedChanges)
             assertEquals(
-                listOf("monitor", "system", "config", "plugins", "optional"),
-                preferences.homeModuleIds,
-                "写入的是显示后的抽屉顺序",
+                listOf("monitor", "system", "config", "optional", "plugins"),
+                state.effectiveDrawerModules.map { it.id },
             )
-            assertEquals(emptySet(), preferences.hiddenModuleIds)
-            val drawer: List<String> =
+            assertEquals(listOf("monitor", "system"), state.effectiveNavModules.map { it.id })
+            assertEquals(AppPreferences(navModulesCustomized = true), store.preferences.first(), "统一保存前不写入任何一项")
+
+            viewModel.saveChanges()
+            val saved: AppPreferences =
                 withTimeout(WAIT_TIMEOUT_MILLIS) {
-                    repository.layout.first { layout -> layout.drawerModules.any { it.id == "optional" } }
-                }.drawerModules.map { module -> module.id }
-            assertEquals("optional", drawer.last())
+                    store.preferences.first { current -> current.navModuleIds == listOf("monitor", "system") }
+                }
+            assertEquals(listOf("monitor", "system", "config", "optional", "plugins"), saved.homeModuleIds)
+            assertEquals(emptySet(), saved.hiddenModuleIds)
+            assertEquals(listOf("monitor", "system"), saved.navModuleIds)
+            assertFalse(viewModel.state.value.hasUnsavedChanges)
         }
 
     @Test
-    fun cancelingDrawerDraftKeepsSavedOrder() =
+    fun discardingDraftDropsAllUncommittedChangesAcrossTabs() =
         runBlocking {
             viewModel.awaitDrawer()
+            viewModel.setModuleVisible("system", visible = false)
             viewModel.moveDrawerModuleUp("plugins")
+            viewModel.mountNavModule("config")
 
-            assertNotNull(viewModel.state.value.draftOrder, "移动后建立草稿")
-            viewModel.cancelDrawerOrder()
+            assertNotNull(viewModel.state.value.draft)
+            viewModel.discardChanges()
 
-            assertNull(viewModel.state.value.draftOrder, "取消只丢弃草稿")
-            assertEquals(
-                AppPreferences(navModulesCustomized = true),
-                store.preferences.first(),
-                "取消不写入设置",
-            )
+            assertNull(viewModel.state.value.draft)
+            assertFalse(viewModel.state.value.hasUnsavedChanges)
             assertEquals(
                 listOf("monitor", "system", "config", "plugins"),
-                viewModel.state.value.drawerModules
-                    .map { module -> module.id },
-                "取消后抽屉顺序保持保存值",
+                viewModel.state.value.effectiveDrawerModules
+                    .map { it.id },
             )
+            assertEquals(
+                emptyList(),
+                viewModel.state.value.effectiveNavModules
+                    .map { it.id },
+            )
+            assertEquals(AppPreferences(navModulesCustomized = true), store.preferences.first())
         }
 
     @Test
-    fun savingDrawerDraftWritesTheNewOrder() =
-        runBlocking {
-            viewModel.awaitDrawer()
-            viewModel.moveDrawerModuleUp("plugins")
-            viewModel.saveDrawerOrder()
-
-            val preferences: AppPreferences =
-                withTimeout(WAIT_TIMEOUT_MILLIS) {
-                    store.preferences.first { current -> current.homeModuleIds.isNotEmpty() }
-                }
-
-            assertEquals(listOf("monitor", "system", "plugins", "config"), preferences.homeModuleIds)
-            assertNull(viewModel.state.value.draftOrder)
-        }
-
-    @Test
-    fun mountingANavModuleIsWrittenImmediately() =
-        runBlocking {
-            viewModel.awaitDrawer()
-
-            viewModel.mountNavModule("system")
-            val preferences: AppPreferences =
-                withTimeout(WAIT_TIMEOUT_MILLIS) {
-                    store.preferences.first { current -> "system" in current.navModuleIds }
-                }
-
-            assertEquals(listOf("system"), preferences.navModuleIds)
-            assertNull(viewModel.state.value.navMessage, "挂载成功不显示提示")
-        }
-
-    @Test
-    fun unmountingANavModuleIsWrittenImmediately() =
-        runBlocking {
-            viewModel.awaitDrawer()
-            viewModel.mountNavModule("system")
-            withTimeout(WAIT_TIMEOUT_MILLIS) {
-                store.preferences.first { current -> "system" in current.navModuleIds }
-            }
-
-            viewModel.unmountNavModule("system")
-            val preferences: AppPreferences =
-                withTimeout(WAIT_TIMEOUT_MILLIS) {
-                    store.preferences.first { current -> "system" !in current.navModuleIds }
-                }
-
-            assertEquals(emptyList(), preferences.navModuleIds)
-        }
-
-    @Test
-    fun mountingBeyondTheLimitShowsAMessage() =
+    fun mountingBeyondLimitShowsDismissibleMessageWithoutDirtyingDraft() =
         runBlocking {
             val full: List<String> = listOf("system", "monitor", "config", "plugins")
             val fullModules: List<ModuleDescriptor> = modules + agent
-            val fullStore: InMemoryPreferencesStore =
-                InMemoryPreferencesStore(AppPreferences(navModuleIds = full, navModulesCustomized = true))
-            val fullRepository: HomeLayoutRepository = newRepository(store = fullStore, moduleList = fullModules)
-            val fullViewModel: ModuleCatalogViewModel =
-                ModuleCatalogViewModel(
-                    layoutRepository = fullRepository,
-                    navMountController =
-                        NavMountController(layoutRepository = fullRepository, moduleDescriptors = fullModules.toSet()),
-                )
+            val fullStore = InMemoryPreferencesStore(AppPreferences(navModuleIds = full, navModulesCustomized = true))
+            val fullRepository = newRepository(store = fullStore, moduleList = fullModules)
+            val fullViewModel = ModuleCatalogViewModel(layoutRepository = fullRepository)
             fullViewModel.awaitDrawer()
 
             fullViewModel.mountNavModule("agent")
-
-            withTimeout(WAIT_TIMEOUT_MILLIS) {
-                fullViewModel.state.first { current -> current.navMessage != null }
-            }
             assertEquals(R.string.home_catalog_nav_limit, fullViewModel.state.value.navMessage)
-            assertEquals(full, fullStore.preferences.first().navModuleIds, "超限挂载不写入")
+            assertFalse(fullViewModel.state.value.hasUnsavedChanges)
+            assertEquals(full, fullStore.preferences.first().navModuleIds)
 
             fullViewModel.dismissNavMessage()
-            assertNull(fullViewModel.state.value.navMessage, "提示可以关闭")
+            assertNull(fullViewModel.state.value.navMessage)
         }
 
     @Test
-    fun cancelingNavDraftKeepsSavedOrder() =
+    fun mountingUnmountableModuleShowsMessageWithoutDirtyingDraft() =
         runBlocking {
-            val navStore: InMemoryPreferencesStore =
-                InMemoryPreferencesStore(AppPreferences(navModuleIds = listOf("system", "monitor"), navModulesCustomized = true))
-            val navRepository: HomeLayoutRepository = newRepository(navStore)
-            val navViewModel: ModuleCatalogViewModel =
-                ModuleCatalogViewModel(
-                    layoutRepository = navRepository,
-                    navMountController = NavMountController(layoutRepository = navRepository, moduleDescriptors = modules.toSet()),
-                )
-            navViewModel.awaitDrawer()
-            navViewModel.awaitNav(listOf("system", "monitor"))
-
-            navViewModel.moveNavModuleUp("monitor")
-            assertNotNull(navViewModel.state.value.draftNavOrder, "移动后建立底栏草稿")
-            navViewModel.cancelNavOrder()
-
-            assertNull(navViewModel.state.value.draftNavOrder, "取消只丢弃草稿")
-            assertEquals(listOf("system", "monitor"), navStore.preferences.first().navModuleIds, "取消不写入设置")
+            viewModel.awaitDrawer()
+            viewModel.mountNavModule("optional")
+            assertEquals(R.string.home_catalog_nav_not_mountable, viewModel.state.value.navMessage)
+            assertFalse(viewModel.state.value.hasUnsavedChanges)
         }
 
     @Test
-    fun savingNavDraftWritesTheNewOrder() =
+    fun unmountingInDraftRemovesFromEffectiveNavUntilSaved() =
         runBlocking {
-            val navStore: InMemoryPreferencesStore =
-                InMemoryPreferencesStore(AppPreferences(navModuleIds = listOf("system", "monitor"), navModulesCustomized = true))
-            val navRepository: HomeLayoutRepository = newRepository(navStore)
-            val navViewModel: ModuleCatalogViewModel =
-                ModuleCatalogViewModel(
-                    layoutRepository = navRepository,
-                    navMountController = NavMountController(layoutRepository = navRepository, moduleDescriptors = modules.toSet()),
+            val navStore =
+                InMemoryPreferencesStore(
+                    AppPreferences(navModuleIds = listOf("system", "monitor"), navModulesCustomized = true),
                 )
+            val navViewModel = ModuleCatalogViewModel(layoutRepository = newRepository(navStore))
             navViewModel.awaitDrawer()
             navViewModel.awaitNav(listOf("system", "monitor"))
 
-            navViewModel.moveNavModuleUp("monitor")
-            navViewModel.saveNavOrder()
+            navViewModel.unmountNavModule("system")
+            assertTrue(navViewModel.state.value.hasUnsavedChanges)
+            assertEquals(
+                listOf("monitor"),
+                navViewModel.state.value.effectiveNavModules
+                    .map { it.id },
+            )
+            assertEquals(listOf("system", "monitor"), navStore.preferences.first().navModuleIds)
 
-            val preferences: AppPreferences =
+            navViewModel.saveChanges()
+            val saved: AppPreferences =
                 withTimeout(WAIT_TIMEOUT_MILLIS) {
-                    navStore.preferences.first { current -> current.navModuleIds == listOf("monitor", "system") }
+                    navStore.preferences.first { current -> current.navModuleIds == listOf("monitor") }
                 }
-            assertEquals(listOf("monitor", "system"), preferences.navModuleIds)
-            assertNull(navViewModel.state.value.draftNavOrder)
+            assertEquals(listOf("monitor"), saved.navModuleIds)
+        }
+
+    @Test
+    fun reorderingDrawerAndNavModulesRestoresSyncedStateWhenReverted() =
+        runBlocking {
+            val navStore =
+                InMemoryPreferencesStore(
+                    AppPreferences(navModuleIds = listOf("system", "monitor", "config"), navModulesCustomized = true),
+                )
+            val customViewModel = ModuleCatalogViewModel(layoutRepository = newRepository(navStore))
+            customViewModel.awaitDrawer()
+            customViewModel.awaitNav(listOf("system", "monitor", "config"))
+
+            val originalDrawer = listOf("monitor", "system", "config", "plugins")
+            val targetDrawer = listOf("plugins", "config", "system", "monitor")
+            customViewModel.reorderDrawerModules(targetDrawer)
+            assertTrue(customViewModel.state.value.hasUnsavedChanges)
+
+            customViewModel.reorderNavModules(listOf("config", "system", "monitor"))
+            assertEquals(
+                listOf("config", "system", "monitor"),
+                customViewModel.state.value.effectiveNavModules
+                    .map { it.id },
+            )
+
+            customViewModel.reorderDrawerModules(originalDrawer)
+            assertTrue(customViewModel.state.value.hasUnsavedChanges, "导航仍有未还原改动")
+
+            customViewModel.reorderNavModules(listOf("system", "monitor", "config"))
+            assertFalse(customViewModel.state.value.hasUnsavedChanges, "全部还原后自动清除脏状态")
+            assertNull(customViewModel.state.value.draft)
+        }
+
+    @Test
+    fun invalidReorderIdsDoNotMutateDraft() =
+        runBlocking {
+            viewModel.awaitDrawer()
+            viewModel.reorderDrawerModules(listOf("monitor", "system", "unknown"))
+            assertFalse(viewModel.state.value.hasUnsavedChanges)
+
+            viewModel.reorderDrawerModules(listOf("monitor", "monitor", "config", "plugins"))
+            assertFalse(viewModel.state.value.hasUnsavedChanges)
         }
 
     private fun newRepository(
