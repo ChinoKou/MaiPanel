@@ -37,9 +37,13 @@ public class TopLevelNavigation
         public val topLevels: List<Destination>,
         internal val backStacks: Map<Destination, NavBackStack<NavKey>>,
         private val savedTopLevel: MutableState<Destination>,
-    ) : MaiNavigator {
+    ) : MaiNavigator,
+        NavigationLeaveHost {
         /** 正在收起动画中的底部面板；同一面板在收起完成前忽略新的打开请求。 */
         private val closingOverlays: MutableSet<Destination> = mutableSetOf()
+
+        /** 离场守卫注册表：切换顶层、返回或打开非浮层页面前询问当前活跃条目。 */
+        private val leaveGuards: LeaveGuardRegistry = LeaveGuardRegistry()
 
         /** 当前顶层目的地；保存值不在 [topLevels] 中时是 [start]。 */
         public val current: Destination
@@ -49,9 +53,27 @@ public class TopLevelNavigation
         public val currentEntry: Destination?
             get() = backStacks.getValue(current).lastOrNull() as Destination?
 
+        private fun activeContentEntry(): Destination? =
+            backStacks[current]?.lastOrNull { entry -> entry !is OverlayDestination } as? Destination ?: currentEntry
+
+        override fun registerLeaveGuard(
+            key: Destination,
+            onRequestLeave: (proceed: () -> Unit) -> Unit,
+        ): AutoCloseable = leaveGuards.register(key = key, onRequestLeave = onRequestLeave)
+
+        override fun leaveBack(): Boolean = goBack()
+
+        override fun requestLeave(action: () -> Unit) {
+            leaveGuards.runOrIntercept(activeKey = activeContentEntry(), action = action)
+        }
+
         override fun navigate(key: Destination) {
             if (topLevels.contains(key)) {
-                select(key)
+                if (key == current) {
+                    popToStart()
+                } else {
+                    select(key)
+                }
                 return
             }
             val backStack: NavBackStack<NavKey> = backStacks.getValue(current)
@@ -61,12 +83,23 @@ public class TopLevelNavigation
             if (key is BottomSheetDestination && (key in backStack || key in closingOverlays)) {
                 return
             }
+            if (key !is OverlayDestination &&
+                leaveGuards.interceptIfNeeded(activeKey = activeContentEntry()) { navigate(key) }
+            ) {
+                return
+            }
             backStack.add(key)
         }
 
         override fun select(topLevel: Destination) {
             require(topLevels.contains(topLevel)) {
                 "顶层目的地列表中没有 $topLevel（docs/ARCHITECTURE.md §10.3）"
+            }
+            if (topLevel == current) {
+                return
+            }
+            if (leaveGuards.interceptIfNeeded(activeKey = activeContentEntry()) { select(topLevel) }) {
+                return
             }
             savedTopLevel.value = topLevel
         }
@@ -87,8 +120,14 @@ public class TopLevelNavigation
                 navigate(destination)
                 return
             }
-            val rendered: Boolean = destination == current
             val backStack: NavBackStack<NavKey> = backStacks.getValue(destination)
+            if (destination == current && backStack.size <= 1) {
+                return
+            }
+            if (leaveGuards.interceptIfNeeded(activeKey = activeContentEntry()) { selectRoot(destination) }) {
+                return
+            }
+            val rendered: Boolean = destination == current
             while (backStack.size > 1) {
                 val removed: NavKey? = backStack.lastOrNull()
                 if (rendered) {
@@ -102,13 +141,21 @@ public class TopLevelNavigation
         override fun goBack(): Boolean {
             val backStack: NavBackStack<NavKey> = backStacks.getValue(current)
             if (backStack.size > 1) {
+                val top: Destination? = backStack.lastOrNull() as? Destination
+                if (leaveGuards.interceptIfNeeded(activeKey = top) { goBack() }) {
+                    return true
+                }
                 markClosing(backStack.lastOrNull())
                 backStack.removeLastOrNull()
                 return true
             }
             // 跨顶层返回不交给系统：非起始顶层只剩起始 key 时切回起始顶层。
             if (current != start) {
-                select(start)
+                val top: Destination? = currentEntry
+                if (leaveGuards.interceptIfNeeded(activeKey = top) { goBack() }) {
+                    return true
+                }
+                savedTopLevel.value = start
                 return true
             }
             return false
@@ -118,6 +165,12 @@ public class TopLevelNavigation
 
         override fun popToStart() {
             val backStack: NavBackStack<NavKey> = backStacks.getValue(current)
+            if (backStack.size <= 1) {
+                return
+            }
+            if (leaveGuards.interceptIfNeeded(activeKey = activeContentEntry()) { popToStart() }) {
+                return
+            }
             while (backStack.size > 1) {
                 markClosing(backStack.lastOrNull())
                 backStack.removeLastOrNull()
@@ -282,6 +335,8 @@ public fun TopLevelNavigation.decoratedEntries(
     viewModelStoreOwner: ViewModelStoreOwner,
     viewModelScopeKey: String,
 ): List<NavEntry<NavKey>> {
+    val wrappedProvider: (NavKey) -> NavEntry<NavKey> =
+        rememberWrappedEntryProvider(leaveHost = this, entryProvider = entryProvider)
     val decoratedByTopLevel: Map<Destination, List<NavEntry<NavKey>>> =
         backStacks.mapValues { (topLevel, backStack) ->
             key(profileKey, topLevel) {
@@ -293,7 +348,7 @@ public fun TopLevelNavigation.decoratedEntries(
                 rememberDecoratedNavEntries(
                     backStack = backStack,
                     entryDecorators = listOf(saveableStateDecorator, viewModelDecorator),
-                    entryProvider = entryProvider,
+                    entryProvider = wrappedProvider,
                 )
             }
         }
