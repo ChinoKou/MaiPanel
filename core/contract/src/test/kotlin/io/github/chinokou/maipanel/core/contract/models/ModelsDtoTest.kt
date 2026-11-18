@@ -6,6 +6,7 @@ import kotlinx.serialization.encodeToString
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -130,6 +131,16 @@ class ModelsDtoTest {
     }
 
     @Test
+    fun testModelFailureDecodesDiagnostics() {
+        val dto: ModelTestDto = decode("test-model-failed")
+
+        assertFalse(dto.success)
+        assertFalse(dto.toolCallOk)
+        assertEquals(0L, dto.totalTokens)
+        assertTrue(dto.error.orEmpty().contains("Timeout"))
+    }
+
+    @Test
     fun testModelEmbedding() {
         val dto: ModelTestDto = decode("test-model-embedding")
 
@@ -166,6 +177,26 @@ class ModelsDtoTest {
         val json: String = ContractJson.encodeToString(TestModelRequestDto(modelName = "deepseek-chat"))
 
         assertEquals("""{"model_name":"deepseek-chat"}""", json)
+    }
+
+    @Test
+    fun providerTemplateMatchesNormalizedUrlAndAllowedClientTypes() {
+        val deepSeekOpenAi = ProviderTemplates.match("https://API.DEEPSEEK.COM/", "openai")
+        assertNotNull(deepSeekOpenAi)
+        assertEquals("deepseek", deepSeekOpenAi.id)
+        assertFalse(deepSeekOpenAi.isClientTypeLocked)
+        assertEquals(listOf("openai", "openai_responses"), deepSeekOpenAi.allowedClientTypes)
+
+        val deepSeekResponses = ProviderTemplates.match("https://api.deepseek.com", "openai_responses")
+        assertNotNull(deepSeekResponses)
+        assertEquals("deepseek", deepSeekResponses.id)
+
+        assertNull(ProviderTemplates.match("https://api.deepseek.com", "gemini"))
+
+        val gemini = ProviderTemplates.byId("gemini")
+        assertNotNull(gemini)
+        assertTrue(gemini.isClientTypeLocked)
+        assertEquals(listOf("gemini"), gemini.allowedClientTypes)
     }
 
     private inline fun <reified T> decode(name: String): T = ContractJson.decodeFromString(Fixtures.read("models", name))

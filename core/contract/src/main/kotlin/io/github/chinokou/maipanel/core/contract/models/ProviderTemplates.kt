@@ -1,17 +1,20 @@
 package io.github.chinokou.maipanel.core.contract.models
 
+import java.util.Locale
+
 /**
  * 一个模型提供商的客户端预设（docs/ARCHITECTURE.md §5.1）。
  *
  * 条目与取值取自 MaiBot Dashboard 的提供商模板，只保留 API 使用相关的字段：名称、基础地址、
- * 客户端类型、鉴权方式与模型列表的端点与解析器。预设不含任何密钥；鉴权字段取服务端默认值，
- * 保存过的提供商可以带自己的鉴权配置。
+ * 客户端类型、允许切换的客户端类型、鉴权方式与模型列表的端点与解析器。预设不含任何密钥；
+ * 鉴权字段取服务端默认值，保存过的提供商可以带自己的鉴权配置。
  *
  * @param id 模板标识。
  * @param displayName 界面显示名。
  * @param providerName 写入提供商配置的名称。
  * @param baseUrl 默认基础地址。
  * @param clientType 默认客户端类型。
+ * @param allowedClientTypes 模板允许选择的客户端类型；仅有一项时界面锁定客户端类型选择。
  * @param modelListParser 模型列表的解析器；为空时按客户端类型推导。
  * @param modelListEndpoint 模型列表的端点；为空时按客户端类型推导。
  * @param authType 拉取模型列表时的鉴权方式（`bearer`、`header`、`query`、`none`）。
@@ -25,13 +28,21 @@ public data class ProviderTemplate(
     public val providerName: String,
     public val baseUrl: String,
     public val clientType: String,
-    public val modelListParser: String?,
-    public val modelListEndpoint: String?,
-    public val authType: String,
-    public val authHeaderName: String?,
-    public val authHeaderPrefix: String?,
-    public val authQueryName: String?,
-)
+    public val allowedClientTypes: List<String> = listOf(clientType),
+    public val modelListParser: String? = null,
+    public val modelListEndpoint: String? = null,
+    public val authType: String = ProviderTemplates.DEFAULT_AUTH_TYPE,
+    public val authHeaderName: String? = null,
+    public val authHeaderPrefix: String? = null,
+    public val authQueryName: String? = null,
+) {
+    /** 模板是否锁定客户端类型（仅支持单一协议时锁定）。 */
+    public val isClientTypeLocked: Boolean
+        get() = allowedClientTypes.distinct().size <= 1
+
+    /** 判断模板是否支持指定的 [type]。 */
+    public fun supportsClientType(type: String): Boolean = type.trim() in allowedClientTypes
+}
 
 /** 提供商模板表（docs/ARCHITECTURE.md §5.1 的客户端预设）。 */
 public object ProviderTemplates {
@@ -47,10 +58,23 @@ public object ProviderTemplates {
     /** OpenAI 兼容接口的客户端类型。 */
     public const val CLIENT_TYPE_OPENAI: String = "openai"
 
+    /** OpenAI Responses 原生接口的客户端类型。 */
+    public const val CLIENT_TYPE_OPENAI_RESPONSES: String = "openai_responses"
+
+    private val ALIBABA_MAAS_URL_REGEX: Regex =
+        Regex("^https?://[a-z0-9-]+\\.[a-z0-9-]+\\.maas\\.aliyuncs\\.com/compatible-mode/v1$")
+
     /** 全部模板；顺序即向导的默认顺序，`custom` 与 `mai_replier` 不在其中。 */
     public val all: List<ProviderTemplate> =
         listOf(
-            template("deepseek", "DeepSeek", "DeepSeek", "https://api.deepseek.com", modelList = openAiModels()),
+            template(
+                id = "deepseek",
+                displayName = "DeepSeek",
+                providerName = "DeepSeek",
+                baseUrl = "https://api.deepseek.com",
+                allowedClientTypes = listOf(CLIENT_TYPE_OPENAI, CLIENT_TYPE_OPENAI_RESPONSES),
+                modelList = openAiModels(),
+            ),
             template("zhipu", "ZhipuAI", "ZhipuAI", "https://open.bigmodel.cn/api/paas/v4", modelList = openAiModels()),
             template(
                 "zhipu_coding",
@@ -130,12 +154,37 @@ public object ProviderTemplates {
     /** 按 id 取得模板；不存在时为 null。 */
     public fun byId(id: String): ProviderTemplate? = all.firstOrNull { template -> template.id == id }
 
+    /** 按基础地址与客户端类型匹配模板（忽略地址末尾斜杠与大小写）。 */
+    public fun match(
+        baseUrl: String,
+        clientType: String,
+    ): ProviderTemplate? = all.firstOrNull { template -> matches(template, baseUrl, clientType) }
+
+    /** 判断 [template] 是否匹配指定的 [baseUrl] 与 [clientType]。 */
+    public fun matches(
+        template: ProviderTemplate,
+        baseUrl: String,
+        clientType: String,
+    ): Boolean {
+        val normalizedInputUrl: String = normalizeUrl(baseUrl)
+        if (normalizedInputUrl.isEmpty()) {
+            return false
+        }
+        val urlMatches: Boolean =
+            normalizeUrl(template.baseUrl) == normalizedInputUrl ||
+                (template.id == "alibaba" && ALIBABA_MAAS_URL_REGEX.matches(normalizedInputUrl))
+        return urlMatches && template.supportsClientType(clientType)
+    }
+
+    private fun normalizeUrl(url: String): String = url.trim().trimEnd('/').lowercase(Locale.ROOT)
+
     private fun template(
         id: String,
         displayName: String,
         providerName: String,
         baseUrl: String,
         clientType: String = CLIENT_TYPE_OPENAI,
+        allowedClientTypes: List<String> = listOf(clientType),
         modelList: ModelList? = null,
     ): ProviderTemplate =
         ProviderTemplate(
@@ -144,6 +193,7 @@ public object ProviderTemplates {
             providerName = providerName,
             baseUrl = baseUrl,
             clientType = clientType,
+            allowedClientTypes = allowedClientTypes,
             modelListParser = modelList?.parser,
             modelListEndpoint = modelList?.endpoint,
             authType = DEFAULT_AUTH_TYPE,

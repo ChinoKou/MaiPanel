@@ -30,6 +30,7 @@ import retrofit2.http.PUT
 import java.io.IOException
 import java.lang.reflect.ParameterizedType
 import java.lang.reflect.Type
+import java.util.concurrent.TimeUnit
 
 /**
  * 把 Api 方法的返回值归一为 [ApiResult]（docs/ARCHITECTURE.md §6.4）。
@@ -71,6 +72,7 @@ internal class ApiResultCallAdapterFactory(
             valueType = valueType,
             envelopeKind = envelope.kind,
             summary = requestSummary(annotations),
+            timeoutSeconds = requestTimeoutSeconds(annotations),
             logger = logger,
             clock = clock,
             diagnostics = diagnostics,
@@ -83,6 +85,7 @@ private class ApiResultCallAdapter<T : Any>(
     private val valueType: Type,
     private val envelopeKind: EnvelopeKind,
     private val summary: RequestSummary,
+    private val timeoutSeconds: Long,
     private val logger: Logger,
     private val clock: Clock,
     private val diagnostics: RequestDiagnostics,
@@ -90,8 +93,12 @@ private class ApiResultCallAdapter<T : Any>(
 ) : CallAdapter<T, Call<ApiResult<T>>> {
     override fun responseType(): Type = valueType
 
-    override fun adapt(call: Call<T>): Call<ApiResult<T>> =
-        ApiResultCall(call, valueType, envelopeKind, summary, logger, clock, diagnostics, instanceCode)
+    override fun adapt(call: Call<T>): Call<ApiResult<T>> {
+        // 整体时限交给 OkHttp Call：读取超时取端点上限，单次调用由这里按注解或默认值收紧
+        // （docs/ARCHITECTURE.md §6.4 第 5 条）。
+        call.timeout().timeout(timeoutSeconds, TimeUnit.SECONDS)
+        return ApiResultCall(call, valueType, envelopeKind, summary, logger, clock, diagnostics, instanceCode)
+    }
 }
 
 private class ApiResultCall<T : Any>(

@@ -2,6 +2,7 @@ package io.github.chinokou.maipanel.core.contract.config
 
 import io.github.chinokou.maipanel.core.common.result.ApiResult
 import io.github.chinokou.maipanel.core.contract.EnvelopeKind
+import io.github.chinokou.maipanel.core.contract.RequestTimeout
 import io.github.chinokou.maipanel.core.contract.ResponseEnvelope
 import io.github.chinokou.maipanel.core.contract.envelope.MessageResponseDto
 import kotlinx.serialization.json.JsonElement
@@ -26,7 +27,12 @@ import retrofit2.http.Query
  * 写盘成功不代表已生效；模型配置写入口保存后显式热重载，热重载失败返回 500 但文件已写入。
  */
 public interface ConfigApi {
-    /** 读取主配置（`GET /api/webui/config/bot`）；只保留 `bot` 与 `personality` 两段。 */
+    /**
+     * 读取主配置（`GET /api/webui/config/bot`）。
+     *
+     * 响应保留整棵树（含 `[inner]` 与全部顶层节），配置编辑页按 schema 读取分区；首页与首次配置
+     * 向导只读取需要的分区与 [BotConfigDto.featureStatus]。
+     */
     @ResponseEnvelope(EnvelopeKind.Success)
     @GET("/api/webui/config/bot")
     public suspend fun botConfig(): ApiResult<BotConfigDto>
@@ -341,6 +347,7 @@ public interface ConfigApi {
      * 超时被钳制在 5–30 秒；连接失败与超时都是 200 且 `success` 为 false，原因在 `error`。
      */
     @ResponseEnvelope(EnvelopeKind.Success)
+    @RequestTimeout(seconds = 40)
     @POST("/api/webui/mcp/test")
     public suspend fun testMcpServer(
         @Body draft: McpServerDraftDto,

@@ -3,6 +3,7 @@ package io.github.chinokou.maipanel.core.contract.memory
 import io.github.chinokou.maipanel.core.common.result.ApiResult
 import io.github.chinokou.maipanel.core.contract.EnvelopeKind
 import io.github.chinokou.maipanel.core.contract.ImageEndpoint
+import io.github.chinokou.maipanel.core.contract.RequestTimeout
 import io.github.chinokou.maipanel.core.contract.ResponseEnvelope
 import io.github.chinokou.maipanel.core.contract.generated.EndpointMethod
 import retrofit2.http.Body
@@ -137,6 +138,7 @@ public interface MemoryImageApi {
      * `success` 字段，判可用性看 `status`、判产出看 `processed`。服务端超时放宽到 600 秒。
      */
     @ResponseEnvelope(EnvelopeKind.Success)
+    @RequestTimeout(seconds = 620)
     @POST("/api/webui/memory/images/reindex")
     public suspend fun reindexImages(): ApiResult<MemoryImageReindexResponseDto>
 

@@ -13,8 +13,8 @@ import io.github.chinokou.maipanel.core.network.endpoint.TrustPolicy
 import io.github.chinokou.maipanel.core.network.pipeline.ApiResultCallAdapterFactory
 import io.github.chinokou.maipanel.core.network.pipeline.AuthEventInterceptor
 import io.github.chinokou.maipanel.core.network.pipeline.CONNECT_TIMEOUT
+import io.github.chinokou.maipanel.core.network.pipeline.ENDPOINT_TIMEOUT_MAX
 import io.github.chinokou.maipanel.core.network.pipeline.IssuedCookieInterceptor
-import io.github.chinokou.maipanel.core.network.pipeline.READ_TIMEOUT
 import io.github.chinokou.maipanel.core.network.pipeline.SecretQueryConverterFactory
 import io.github.chinokou.maipanel.core.network.pipeline.SessionHeadersInterceptor
 import io.github.chinokou.maipanel.core.network.pipeline.WRITE_TIMEOUT
@@ -79,7 +79,9 @@ public class BackendSessionFactory(
                 .followSslRedirects(false)
                 .cookieJar(CookieJar.NO_COOKIES)
                 .connectTimeout(CONNECT_TIMEOUT)
-                .readTimeout(READ_TIMEOUT)
+                // 单次调用的时限由 ApiResultCallAdapter 按端点注解或默认值设置；读取超时取端点上限，
+                // 留出服务端调用供应商的时间（docs/ARCHITECTURE.md §6.4 第 5 条）。
+                .readTimeout(ENDPOINT_TIMEOUT_MAX)
                 .writeTimeout(WRITE_TIMEOUT)
                 .addInterceptor(SessionHeadersInterceptor(endpoint, userAgent, secretProvider))
                 .addInterceptor(AuthEventInterceptor(clock, authEvents))

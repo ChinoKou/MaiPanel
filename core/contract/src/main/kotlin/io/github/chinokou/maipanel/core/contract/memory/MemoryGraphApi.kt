@@ -2,6 +2,7 @@ package io.github.chinokou.maipanel.core.contract.memory
 
 import io.github.chinokou.maipanel.core.common.result.ApiResult
 import io.github.chinokou.maipanel.core.contract.EnvelopeKind
+import io.github.chinokou.maipanel.core.contract.RequestTimeout
 import io.github.chinokou.maipanel.core.contract.ResponseEnvelope
 import retrofit2.http.Body
 import retrofit2.http.DELETE
@@ -193,6 +194,7 @@ public interface MemoryGraphApi {
      * 进度要看 `failures` 与 `unfinished`。
      */
     @ResponseEnvelope(EnvelopeKind.Success)
+    @RequestTimeout(seconds = 150)
     @POST("/api/webui/memory/episodes/process-pending")
     public suspend fun processPendingEpisodes(
         @Body request: MemoryEpisodeProcessPendingRequestDto,
@@ -205,6 +207,7 @@ public interface MemoryGraphApi {
      * 一个来源都没给且 `all` 为 false 时返回业务失败。
      */
     @ResponseEnvelope(EnvelopeKind.Success)
+    @RequestTimeout(seconds = 150)
     @POST("/api/webui/memory/episodes/rebuild")
     public suspend fun rebuildEpisodes(
         @Body request: MemoryEpisodeRebuildRequestDto,

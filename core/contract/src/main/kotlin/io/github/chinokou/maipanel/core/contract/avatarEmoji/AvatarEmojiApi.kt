@@ -2,6 +2,7 @@ package io.github.chinokou.maipanel.core.contract.avatarEmoji
 
 import io.github.chinokou.maipanel.core.common.result.ApiResult
 import io.github.chinokou.maipanel.core.contract.EnvelopeKind
+import io.github.chinokou.maipanel.core.contract.RequestTimeout
 import io.github.chinokou.maipanel.core.contract.ResponseEnvelope
 import io.github.chinokou.maipanel.core.contract.envelope.MessageResponseDto
 import retrofit2.http.Body
@@ -94,6 +95,7 @@ public interface AvatarEmojiApi {
      * 计数不受 `limit` 限制。
      */
     @ResponseEnvelope(EnvelopeKind.Success)
+    @RequestTimeout(seconds = 300)
     @POST("/api/webui/emoji/thumbnail-cache/preheat")
     public suspend fun preheatThumbnailCache(
         @Query("limit") limit: Int?,

@@ -2,6 +2,7 @@ package io.github.chinokou.maipanel.core.contract.models
 
 import io.github.chinokou.maipanel.core.common.result.ApiResult
 import io.github.chinokou.maipanel.core.contract.EnvelopeKind
+import io.github.chinokou.maipanel.core.contract.RequestTimeout
 import io.github.chinokou.maipanel.core.contract.ResponseEnvelope
 import io.github.chinokou.maipanel.core.security.Secret
 import retrofit2.http.Body
@@ -26,6 +27,7 @@ public interface ModelsApi {
      * 服务端的 `api_key` 查询键是必填项；`auth_type = "none"` 的提供商由调用方传入 null，
      * 服务端会以请求校验失败结束，向导据此允许手动填写模型标识符。
      */
+    @RequestTimeout(seconds = 60)
     @ResponseEnvelope(EnvelopeKind.Success)
     @GET("/api/webui/models/list-by-url")
     public suspend fun listModelsByUrl(
@@ -51,6 +53,7 @@ public interface ModelsApi {
      * [parser] 取 `openai` 或 `gemini`，不支持的值在供应商请求发出后才报错；[endpoint] 取默认值
      * `/models` 时由供应商配置的 `model_list_endpoint` 覆盖。允许配置指向私网。
      */
+    @RequestTimeout(seconds = 60)
     @ResponseEnvelope(EnvelopeKind.Success)
     @GET("/api/webui/models/list")
     public suspend fun listModels(
@@ -79,6 +82,7 @@ public interface ModelsApi {
      * 参数走查询，没有请求体；凭据由服务端从配置文件读取，允许配置指向私网。目标等于
      * `https://openzako.ai/v1` 时服务端改走一次真实生成调用，耗时会明显更长。
      */
+    @RequestTimeout(seconds = 120)
     @ResponseEnvelope(EnvelopeKind.None)
     @POST("/api/webui/models/test-connection-by-name")
     public suspend fun testConnectionByName(
@@ -88,9 +92,11 @@ public interface ModelsApi {
     /**
      * 对已配置的单个模型做真实能力测试（`POST /api/webui/models/test-model`）。
      *
-     * 失败绝大多数是 200 加 `success=false`，诊断文本在 `error` 里；最坏等待 90 秒硬超时。
+     * 响应没有 `success` 信封：业务结果由 [ModelTestDto.success] 判定，失败绝大多数是 200 加
+     * `success=false`，诊断文本在 `error` 里；最坏等待 90 秒硬超时，请求时限因此单独放宽。
      */
-    @ResponseEnvelope(EnvelopeKind.Success)
+    @RequestTimeout(seconds = 120)
+    @ResponseEnvelope(EnvelopeKind.None)
     @POST("/api/webui/models/test-model")
     public suspend fun testModel(
         @Body request: TestModelRequestDto,

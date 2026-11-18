@@ -14,12 +14,12 @@ import kotlin.test.assertTrue
 /** 配置域响应 DTO 的 fixtures 解码（docs/ARCHITECTURE.md §11.8）。 */
 class ConfigDtoTest {
     @Test
-    fun botConfigKeepsOnlyBotAndPersonality() {
+    fun botConfigKeepsWholeTree() {
         val text: String = Fixtures.read("config", "bot-config")
         val dto: BotConfigDto = ContractJson.decodeFromString(BotConfigDto.serializer(), text)
 
         assertTrue(dto.success)
-        assertEquals(setOf("bot", "personality"), dto.config.keys, "其余主配置节应在解码时丢弃")
+        assertEquals(setOf("inner", "bot", "personality", "chat", "mcp"), dto.config.keys, "整棵树应原样保留")
         val bot: JsonObject = dto.config["bot"]?.jsonObject ?: error("缺少 bot 节")
         assertEquals("麦麦", bot["nickname"]?.jsonPrimitive?.content)
         val personality: JsonObject = dto.config["personality"]?.jsonObject ?: error("缺少 personality 节")
@@ -40,7 +40,7 @@ class ConfigDtoTest {
         val enabled: BotConfigDto =
             decodeBot("""{"success": true, "config": {"a_memorix": {"plugin": {"enabled": true}}, "bot": {}}}""")
         assertEquals(FeatureSwitchState.Enabled, enabled.featureStatus.memoryEnabled)
-        assertEquals(setOf("bot"), enabled.config.keys, "功能结论提取后仍只保留表单的两段")
+        assertEquals(setOf("a_memorix", "bot"), enabled.config.keys, "功能结论不改变配置树")
 
         val disabled: BotConfigDto =
             decodeBot("""{"success": true, "config": {"a_memorix": {"plugin": {"enabled": false}}, "bot": {}}}""")

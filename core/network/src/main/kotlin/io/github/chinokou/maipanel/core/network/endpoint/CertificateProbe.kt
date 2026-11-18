@@ -5,8 +5,8 @@ import io.github.chinokou.maipanel.core.common.logging.Logger
 import io.github.chinokou.maipanel.core.common.result.ApiError
 import io.github.chinokou.maipanel.core.common.result.ApiResult
 import io.github.chinokou.maipanel.core.common.result.RequestSummary
+import io.github.chinokou.maipanel.core.network.pipeline.CERTIFICATE_PROBE_TIMEOUT
 import io.github.chinokou.maipanel.core.network.pipeline.CONNECT_TIMEOUT
-import io.github.chinokou.maipanel.core.network.pipeline.READ_TIMEOUT
 import io.github.chinokou.maipanel.core.network.pipeline.mapNetworkFailure
 import kotlinx.coroutines.withContext
 import okhttp3.internal.tls.OkHostnameVerifier
@@ -139,7 +139,7 @@ public class CertificateProbe(
         val socket: SSLSocket =
             sslContext.socketFactory.createSocket() as? SSLSocket
                 ?: throw IllegalStateException("TLS 套接字工厂没有返回 SSLSocket")
-        socket.soTimeout = READ_TIMEOUT.inWholeMilliseconds.toInt()
+        socket.soTimeout = CERTIFICATE_PROBE_TIMEOUT.inWholeMilliseconds.toInt()
         socket.connect(
             InetSocketAddress(endpoint.host, endpoint.port),
             CONNECT_TIMEOUT.inWholeMilliseconds.toInt(),

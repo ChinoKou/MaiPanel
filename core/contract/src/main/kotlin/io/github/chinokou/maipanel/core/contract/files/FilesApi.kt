@@ -2,6 +2,7 @@ package io.github.chinokou.maipanel.core.contract.files
 
 import io.github.chinokou.maipanel.core.common.result.ApiResult
 import io.github.chinokou.maipanel.core.contract.EnvelopeKind
+import io.github.chinokou.maipanel.core.contract.RequestTimeout
 import io.github.chinokou.maipanel.core.contract.ResponseEnvelope
 import io.github.chinokou.maipanel.core.contract.envelope.MessageResponseDto
 import retrofit2.http.Body
@@ -64,6 +65,7 @@ public interface FilesApi {
      * 可能先下载整个文件，耗时上限为服务端的 `transfer_timeout`。
      */
     @ResponseEnvelope(EnvelopeKind.None)
+    @RequestTimeout(seconds = 150)
     @POST("/api/webui/files/{file_ref}/download")
     public suspend fun prepareDownload(
         @Path("file_ref") fileRef: String,
@@ -90,6 +92,7 @@ public interface FilesApi {
      * TXT、Markdown、CSV 与 JSON 文本；`state=remote` 的附件首次调用会先下载，受 `transfer_timeout` 限制。
      */
     @ResponseEnvelope(EnvelopeKind.None)
+    @RequestTimeout(seconds = 150)
     @GET("/api/webui/files/{file_ref}/text")
     public suspend fun text(
         @Path("file_ref") fileRef: String,

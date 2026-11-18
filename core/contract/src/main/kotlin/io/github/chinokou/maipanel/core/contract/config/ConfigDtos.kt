@@ -2,14 +2,9 @@ package io.github.chinokou.maipanel.core.contract.config
 
 import io.github.chinokou.maipanel.core.contract.envelope.SuccessEnvelope
 import io.github.chinokou.maipanel.core.security.Secret
-import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
-import kotlinx.serialization.descriptors.SerialDescriptor
-import kotlinx.serialization.encoding.Decoder
-import kotlinx.serialization.encoding.Encoder
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -38,18 +33,24 @@ public data class BotFeatureStatus(
 )
 
 /**
- * `GET /api/webui/config/bot` 的响应（docs/ARCHITECTURE.md §11.8）。
+ * `GET /api/webui/config/bot` 的响应（docs/ARCHITECTURE.md §11.8、§9.2）。
  *
- * [config] 只保留 `bot` 与 `personality` 两段：其余段（含 MCP 的凭证）在解码时丢弃，不进入内存中的表单。
- * [featureStatus] 是从原始响应提取的只读结论，不参与写回。
+ * [config] 保留服务端返回的整棵树；配置编辑页按 schema 读取需要的分区，首页与首次配置向导只读取
+ * 结论与少量分区。[featureStatus] 是从整棵树实时提取的只读结论，不参与写回。
+ *
+ * 整棵树包含 MCP 等分区的凭证字段：这些值只随响应进入内存，不进入日志、不写入本地存储；
+ * 界面按 schema 以密码控件呈现，保存时按用户输入替换。
  */
-@Serializable(with = BotConfigDtoSerializer::class)
-public class BotConfigDto(
-    override val success: Boolean,
-    override val message: String? = null,
-    public val config: JsonObject,
-    public val featureStatus: BotFeatureStatus = BotFeatureStatus(),
-) : SuccessEnvelope
+@Serializable
+public data class BotConfigDto(
+    @SerialName("success") override val success: Boolean,
+    @SerialName("message") override val message: String? = null,
+    @SerialName("config") public val config: JsonObject = JsonObject(emptyMap()),
+) : SuccessEnvelope {
+    /** 首页需要的只读功能结论；每次读取都从 [config] 重新提取。 */
+    public val featureStatus: BotFeatureStatus
+        get() = parseFeatureStatus(config)
+}
 
 /** `GET /api/webui/config/model` 的响应。 */
 @Serializable
@@ -405,47 +406,11 @@ public const val DEFAULT_MCP_HTTP_TIMEOUT_SECONDS: Double = 30.0
 /** MCP 草稿的默认读取超时秒数。 */
 public const val DEFAULT_MCP_READ_TIMEOUT_SECONDS: Double = 300.0
 
-private const val BOT_SECTION: String = "bot"
-private const val PERSONALITY_SECTION: String = "personality"
 private const val MEMORY_SECTION: String = "a_memorix"
 private const val MEMORY_PLUGIN_SECTION: String = "plugin"
 private const val ENABLED_KEY: String = "enabled"
 
-@Serializable
-private data class BotConfigEnvelope(
-    val success: Boolean,
-    val message: String? = null,
-    val config: JsonObject,
-)
-
-/** [BotConfigDto] 的序列化器：只保留 `bot` 与 `personality` 两段，并提取只读功能结论。 */
-internal object BotConfigDtoSerializer : KSerializer<BotConfigDto> {
-    override val descriptor: SerialDescriptor = BotConfigEnvelope.serializer().descriptor
-
-    override fun deserialize(decoder: Decoder): BotConfigDto {
-        val envelope: BotConfigEnvelope = BotConfigEnvelope.serializer().deserialize(decoder)
-        val kept: Map<String, JsonElement> =
-            envelope.config.filterKeys { key -> key == BOT_SECTION || key == PERSONALITY_SECTION }
-        return BotConfigDto(
-            success = envelope.success,
-            message = envelope.message,
-            config = JsonObject(kept),
-            featureStatus = parseFeatureStatus(envelope.config),
-        )
-    }
-
-    override fun serialize(
-        encoder: Encoder,
-        value: BotConfigDto,
-    ) {
-        BotConfigEnvelope.serializer().serialize(
-            encoder,
-            BotConfigEnvelope(success = value.success, message = value.message, config = value.config),
-        )
-    }
-}
-
-/** 从原始配置树提取功能结论；字段缺失或不是布尔值时保持未知。 */
+/** 从整棵配置树提取功能结论；字段缺失或不是布尔值时保持未知。 */
 private fun parseFeatureStatus(config: JsonObject): BotFeatureStatus {
     val memory: JsonObject = config[MEMORY_SECTION] as? JsonObject ?: return BotFeatureStatus()
     val plugin: JsonObject = memory[MEMORY_PLUGIN_SECTION] as? JsonObject ?: return BotFeatureStatus()

@@ -51,6 +51,7 @@ import androidx.navigation3.scene.OverlayScene
 import androidx.navigation3.scene.Scene
 import androidx.navigation3.scene.SceneStrategy
 import androidx.navigation3.scene.SceneStrategyScope
+import io.github.chinokou.maipanel.core.common.layout.SIDE_PANEL_MIN_WIDTH_DP
 
 /**
  * 底部面板场景：内容在 compact 宽度渲染在 [ModalBottomSheet] 的独立窗口里，在宽窗口改由右侧面板承载
@@ -231,9 +232,6 @@ private fun SidePanel(
         }
     }
 }
-
-/** 宽窗口下改用右侧面板的宽度断点。 */
-private const val SIDE_PANEL_MIN_WIDTH_DP: Int = 600
 
 /** 右侧面板的宽度。 */
 private val SIDE_PANEL_WIDTH: Dp = 400.dp

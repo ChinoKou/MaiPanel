@@ -2,6 +2,7 @@ package io.github.chinokou.maipanel.core.contract.system
 
 import io.github.chinokou.maipanel.core.common.result.ApiResult
 import io.github.chinokou.maipanel.core.contract.EnvelopeKind
+import io.github.chinokou.maipanel.core.contract.RequestTimeout
 import io.github.chinokou.maipanel.core.contract.ResponseEnvelope
 import io.github.chinokou.maipanel.core.contract.envelope.MessageResponseDto
 import retrofit2.http.Body
@@ -164,6 +165,7 @@ public interface SystemApi {
      * 请求体是 JSON。文件多时整个请求耗时长，调用方放宽超时。
      */
     @ResponseEnvelope(EnvelopeKind.Success)
+    @RequestTimeout(seconds = 300)
     @HTTP(method = "DELETE", path = "/api/webui/system/local-cache/images/bulk", hasBody = true)
     public suspend fun deleteCacheImagesBulk(
         @Body request: BulkDeleteCacheImagesRequestDto,

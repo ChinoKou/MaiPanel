@@ -111,7 +111,7 @@ class ModelConfigDocumentTest {
     fun botConfigDecodesAtContractBoundary() {
         val dto: BotConfigDto = ContractJson.decodeFromString(BotConfigDto.serializer(), Fixtures.read("config", "bot-config"))
 
-        assertEquals(setOf("bot", "personality"), dto.config.keys)
+        assertEquals(setOf("inner", "bot", "personality", "chat", "mcp"), dto.config.keys, "主配置保留整棵树")
         assertTrue(dto.config["bot"]?.jsonObject?.get("nickname") is JsonPrimitive)
     }
 

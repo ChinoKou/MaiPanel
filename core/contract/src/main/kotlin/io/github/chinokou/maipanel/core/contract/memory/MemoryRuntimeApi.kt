@@ -2,6 +2,7 @@ package io.github.chinokou.maipanel.core.contract.memory
 
 import io.github.chinokou.maipanel.core.common.result.ApiResult
 import io.github.chinokou.maipanel.core.contract.EnvelopeKind
+import io.github.chinokou.maipanel.core.contract.RequestTimeout
 import io.github.chinokou.maipanel.core.contract.ResponseEnvelope
 import retrofit2.http.Body
 import retrofit2.http.DELETE
@@ -132,6 +133,7 @@ public interface MemoryRuntimeApi {
      * 需要单独的超时与加载状态，不要用普通 30 秒超时轮询。
      */
     @ResponseEnvelope(EnvelopeKind.Success)
+    @RequestTimeout(seconds = 620)
     @POST("/api/webui/memory/runtime/vectors/rebuild")
     public suspend fun rebuildVectors(
         @Body request: MemoryVectorRebuildRequestDto,
