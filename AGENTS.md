@@ -44,38 +44,20 @@ MaiPanel 是 Android 原生应用（Kotlin + Jetpack Compose，minSdk 29，包�
 
 1. `gradlew` 是唯一构建入口（Git Bash 用 `./gradlew`，cmd 用 `gradlew.bat`）。不安装、不调用独立 Gradle。
 2. 版本号的存放位置以 `docs/ARCHITECTURE.md` R9 为准：依赖、插件、SDK 级别、Java 版本与应用版本只写在 `gradle/libs.versions.toml`，build 脚本与约定插件一律从版本目录读取，禁止写裸版本字符串；`settings.gradle.kts` 的 plugins 块与 Gradle 启动配置无法读取版本目录，按 R9 的规定存放。AGP、Kotlin、Compose BOM 的大版本升级必须经用户明确指示。
-3. 质量门全部通过才算完成，跑哪一档由本轮改动决定，不是每轮都跑全树。
-
-   交付前执行一次：
+3. 质量门按照测试、平台检查、格式化、格式检查的顺序执行。修改和补充测试期间只检查受影响的模块。
 
    ```bash
-   ./gradlew spotlessApply                 # 主动修复格式
-   ./gradlew spotlessCheck                 # 格式门禁，单独调用
-   ./gradlew lintDebug                     # 全树平台检查
-   ./gradlew :<改动模块>:testDebugUnitTest  # 改动模块的纯 JVM 测试
+   ./gradlew :<改动模块>:pureJvmTest
+   ./gradlew lintDebug
+   ./gradlew spotlessApply
+   ./gradlew spotlessCheck
    ```
 
-   跑之前的判断依据是覆盖范围：
-
-   - spotless 全树扫描要遍历仓库全部 Kotlin 与 Gradle 脚本，比单模块扫描重得多。
-   - 全树 lint 会编译全部模块；测试只跑本轮改动模块的纯 JVM 测试。
-   - 范围越大，一次运行越接近把本轮改动之外的内容也验证一遍，收益越低。
-
-   选命令的顺序：
-
-   1. 跑之前先确定这条命令能证明本轮改动的什么；证明不了就不跑。
-   2. 迭代时只跑改动模块的命令，例如：
-
-      ```bash
-      ./gradlew :feature:settings:spotlessApply
-      ./gradlew :feature:settings:spotlessCheck
-      ./gradlew :feature:settings:lintDebug :feature:settings:testDebugUnitTest
-      ```
-
-      改的是单个实现时，可以先用 `--tests` 只跑受影响的测试类，再跑该模块的纯 JVM 测试。
-   3. 改动触及被其他模块依赖的公开类型时，判断受影响范围再扩大：能列出依赖方就逐个跑，列不出来才按全树跑 lint。
-   4. 交付前执行 `spotlessApply`、`spotlessCheck`、全树 `lintDebug` 与改动模块的纯 JVM 测试；不执行全树 `testDebugUnitTest`。
-   5. 同一份代码不再修改时，已通过的命令不重跑；命令失败才重跑，并且只重跑失败的模块。
+   1. 迭代时使用模块的 `pureJvmTest`；Android 模块支持 `--tests`，纯 JVM 模块可用 `test --tests` 定向执行。
+   2. 公开类型变动时同时运行受影响依赖方的测试；交付前运行全树 `lintDebug`。
+   3. 全部行为验证完成后执行格式化与格式检查，分别调用。仅有格式变化时无需重复通过的测试。
+   4. 单模块格式化可用 `:<模块>:spotlessApply`、`:<模块>:spotlessCheck`；根任务覆盖全部模块和构建逻辑。
+   5. 检查失败并修复后，重新执行受影响的检查。
    6. spotless 与构建任务必须分开调用：全树文件扫描与 build 目录的并行写入存在竞态。
    7. task 不存在说明构建接线未完成，这属于构建缺陷，先修复接线再继续；不允许跳过或替换检查。
    8. 禁止仅为通过检查删除测试、注释断言或放宽 ktlint 配置。被测行为已删除、测试重复、或测试只核对常量与配置时，允许删除对应测试。
@@ -115,7 +97,11 @@ MaiPanel 是 Android 原生应用（Kotlin + Jetpack Compose，minSdk 29，包�
 ## 8. Git 约定
 
 1. 提交与推送仅在用户明确要求时执行。
-2. commit message 用 Conventional Commits：`type(scope): 中文描述`，scope 用模块名（app、core-network、feature-auth……）；只写变更主体，不写顺带效果。
+2. commit message 使用 Conventional Commits：`type(scope): 中文描述`；只写变更主体，不写顺带效果。
+3. scope 遵循以下约定：
+   1. 每条 commit 只填写一个短词，禁止用逗号拼接多个模块；功能集中在主模块并顺带调整接线时，只标注核心归属域。
+   2. 去掉 `core-`、`feature-`、`tools-` 目录前缀，直接使用模块短名或领域短名（例如 `build`、`network`、`nav`、`ui`、`shell`、`home`、`bot-settings`、`model-manager`、`contract-extract`）。
+   3. 文档变更独立提交：同时修订多份文档时省略 scope（`docs: 中文描述`），仅修订单一文档时填写单 scope（`docs(arch): 中文描述`、`docs(agents): 中文描述`）。
 
 ## 9. 行为规则
 
@@ -123,7 +109,7 @@ MaiPanel 是 Android 原生应用（Kotlin + Jetpack Compose，minSdk 29，包�
 
 1. 禁止擅自进入 plan mode。
 2. 禁止用 Git 回滚任何代码。用户所说的"回滚"指用文件编辑工具把代码手动恢复到上一个状态。
-3. 禁止读写 /tmp 目录。计划、审阅清单与中间结果写入 `docs/dev/`（已 gitignore）。
+3. 禁止读写 /tmp 目录。计划、审阅清单与中间结果写入 `.local/`（已 gitignore）。
 4. 视觉功能只提供参考，不据此判定真实情况；界面是否可读、可用以用户体验结果为准。
 5. 提供网页链接时，必须先了解网页链接内的完整内容再执行任务；发现库的用法错误时，先重新查看所提供链接的完整内容。
 6. 不要求最小化依赖，不允许用各种乱七八糟的方式（包括造轮子）绕过依赖。
