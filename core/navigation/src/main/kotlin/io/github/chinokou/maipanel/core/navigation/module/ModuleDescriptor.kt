@@ -17,8 +17,7 @@ import io.github.chinokou.maipanel.core.navigation.Destination
  * @param keywords 搜索关键词的字符串数组资源。
  * @param entry 模块入口的 NavKey。
  * @param defaultHomeVisible 默认是否出现在首页抽屉。
- * @param mountable 是否可以加入底栏；默认 false，只有拥有独立顶层页面的模块显式写 true。
- *   普通页面即使被声明为模块，也不能默认进入底栏。
+ * @param mountable 是否可以加入导航栏。
  */
 public data class ModuleDescriptor(
     public val id: String,
@@ -29,5 +28,5 @@ public data class ModuleDescriptor(
     @param:ArrayRes public val keywords: Int,
     public val entry: Destination,
     public val defaultHomeVisible: Boolean = true,
-    public val mountable: Boolean = false,
+    public val mountable: Boolean = true,
 )

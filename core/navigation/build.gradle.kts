@@ -12,7 +12,9 @@ dependencies {
     api(libs.androidx.navigation3.ui)
     api(libs.kotlinx.serialization.core)
     api(libs.androidx.lifecycle.viewmodel)
+    implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.lifecycle.runtime.compose)
     // 自适应导航库只在模块内部使用，feature 的编译类路径看不到它（docs/ARCHITECTURE.md R10）。
     implementation(libs.androidx.compose.material3.adaptive.navigation3)
     implementation(libs.androidx.lifecycle.viewmodel.navigation3)

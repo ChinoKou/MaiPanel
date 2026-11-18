@@ -31,6 +31,11 @@ public interface MaiNavigator {
      * 页面用它在"顶层"与"普通页面"两种形态之间选择返回按钮：顶层的根页面没有返回。
      */
     public fun isTopLevel(key: Destination): Boolean
+
+    /**
+     * 尝试执行离开当前界面的宿主动作（例如退出登录）；若当前活跃页面开启了离场守卫，则先触发确认再执行 [action]。
+     */
+    public fun requestLeave(action: () -> Unit)
 }
 
 /**

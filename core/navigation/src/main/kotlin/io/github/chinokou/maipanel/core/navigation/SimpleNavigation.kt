@@ -24,12 +24,34 @@ public class SimpleNavigation
         internal val profileKey: String,
         private val start: Destination,
         internal val backStack: NavBackStack<NavKey>,
-    ) : MaiNavigator {
+    ) : MaiNavigator,
+        NavigationLeaveHost {
+        private val leaveGuards: LeaveGuardRegistry = LeaveGuardRegistry()
+
         /** 当前目的地，供外壳确认活动场景。 */
         public val currentEntry: Destination?
             get() = backStack.lastOrNull() as Destination?
 
+        private fun activeContentEntry(): Destination? =
+            backStack.lastOrNull { entry -> entry !is OverlayDestination } as? Destination ?: currentEntry
+
+        override fun registerLeaveGuard(
+            key: Destination,
+            onRequestLeave: (proceed: () -> Unit) -> Unit,
+        ): AutoCloseable = leaveGuards.register(key = key, onRequestLeave = onRequestLeave)
+
+        override fun leaveBack(): Boolean = goBack()
+
+        override fun requestLeave(action: () -> Unit) {
+            leaveGuards.runOrIntercept(activeKey = activeContentEntry(), action = action)
+        }
+
         override fun navigate(key: Destination) {
+            if (key !is OverlayDestination &&
+                leaveGuards.interceptIfNeeded(activeKey = activeContentEntry()) { navigate(key) }
+            ) {
+                return
+            }
             backStack.add(key)
         }
 
@@ -41,6 +63,9 @@ public class SimpleNavigation
             if (backStack.size <= 1) {
                 return false
             }
+            if (leaveGuards.interceptIfNeeded(activeKey = currentEntry) { goBack() }) {
+                return true
+            }
             backStack.removeLastOrNull()
             return true
         }
@@ -48,6 +73,12 @@ public class SimpleNavigation
         override fun canGoBack(): Boolean = backStack.size > 1
 
         override fun popToStart() {
+            if (backStack.size <= 1) {
+                return
+            }
+            if (leaveGuards.interceptIfNeeded(activeKey = activeContentEntry()) { popToStart() }) {
+                return
+            }
             while (backStack.size > 1) {
                 backStack.removeLastOrNull()
             }
@@ -82,14 +113,17 @@ public fun rememberSimpleNavigation(
  * @param entryProvider 条目构建函数。
  */
 @Composable
-public fun SimpleNavigation.navEntries(entryProvider: (NavKey) -> NavEntry<NavKey>): List<NavEntry<NavKey>> =
-    key(profileKey) {
+public fun SimpleNavigation.navEntries(entryProvider: (NavKey) -> NavEntry<NavKey>): List<NavEntry<NavKey>> {
+    val wrappedProvider: (NavKey) -> NavEntry<NavKey> =
+        rememberWrappedEntryProvider(leaveHost = this, entryProvider = entryProvider)
+    return key(profileKey) {
         rememberDecoratedNavEntries(
             backStack = backStack,
             entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator<NavKey>()),
-            entryProvider = entryProvider,
+            entryProvider = wrappedProvider,
         )
     }
+}
 
 /**
  * 交给 `NavDisplay(entries = ...)` 的条目，另加会话作用域的 ViewModelStore 装饰器。
@@ -103,8 +137,10 @@ public fun SimpleNavigation.decoratedEntries(
     entryProvider: (NavKey) -> NavEntry<NavKey>,
     viewModelStoreOwner: ViewModelStoreOwner,
     viewModelScopeKey: String,
-): List<NavEntry<NavKey>> =
-    key(profileKey) {
+): List<NavEntry<NavKey>> {
+    val wrappedProvider: (NavKey) -> NavEntry<NavKey> =
+        rememberWrappedEntryProvider(leaveHost = this, entryProvider = entryProvider)
+    return key(profileKey) {
         val saveableStateDecorator = rememberSaveableStateHolderNavEntryDecorator<NavKey>()
         val viewModelDecorator: ViewModelStoreNavEntryDecorator<NavKey> =
             key(viewModelScopeKey) {
@@ -113,6 +149,7 @@ public fun SimpleNavigation.decoratedEntries(
         rememberDecoratedNavEntries(
             backStack = backStack,
             entryDecorators = listOf(saveableStateDecorator, viewModelDecorator),
-            entryProvider = entryProvider,
+            entryProvider = wrappedProvider,
         )
     }
+}

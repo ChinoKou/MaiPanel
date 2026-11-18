@@ -73,6 +73,18 @@ class NavModulesTest {
         assertTrue(resolved.isEmpty())
     }
 
+    @Test
+    fun uncustomizedOrderFollowsAppDefaultOrderBeforeGroupAndTitle() {
+        val model = module(id = "model-config")
+        val bot = module(id = "maibot-settings")
+        val reversed: List<ModuleDescriptor> = listOf(chat, model, bot, journal)
+
+        val resolved: List<String> =
+            resolveNavModules(moduleIds = emptyList(), modules = reversed, customized = false).map { it.id }
+
+        assertEquals(listOf("maibot-settings", "model-config", "chat", "journal"), resolved)
+    }
+
     private fun module(
         id: String,
         mountable: Boolean = true,
