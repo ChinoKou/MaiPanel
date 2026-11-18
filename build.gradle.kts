@@ -28,11 +28,13 @@ moduleGraphAssert {
             ":core:designsystem -> :core:common",
             ":core:ui -> :core:(common|designsystem)",
             ":core:form -> :core:(common|contract|security|designsystem|ui)",
+            ":core:liveinstance -> :core:(common|security|network|session)",
             ":core:navigation -> :core:common",
-            ":core:testing -> :core:(common|contract|security|network|data|session)",
+            ":core:testing -> :core:(common|contract|security|network|data|session|liveinstance)",
             ":core:testing -> :core:testing:fixtures",
             ":feature:[a-z]+ -> :core:(common|contract|network|data|session|designsystem|ui|form|navigation)",
             ":feature:connection -> :core:security",
+            ":tools:contract-extract -> :core:liveinstance",
         )
     configurations =
         setOf(

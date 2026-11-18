@@ -1,0 +1,17 @@
+{
+  "success": false,
+  "model_name": "deepseek-chat",
+  "visual_tested": false,
+  "tool_call_ok": false,
+  "response": "",
+  "reasoning": "",
+  "tool_calls": [],
+  "latency_ms": 90210.5,
+  "error": "错误类型：Timeout\n错误摘要：模型未在时限内返回\nHTTP 状态：504",
+  "prompt_tokens": 0,
+  "completion_tokens": 0,
+  "total_tokens": 0,
+  "test_kind": "chat",
+  "embedding_dimension": null,
+  "embedding_pairs": []
+}

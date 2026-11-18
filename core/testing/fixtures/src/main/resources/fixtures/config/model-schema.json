@@ -1,0 +1,62 @@
+{
+  "success": true,
+  "message": null,
+  "schema": {
+    "className": "ModelConfig",
+    "classDoc": "模型配置类",
+    "fields": [
+      { "name": "web", "type": "object", "label": { "zh_CN": "联网服务", "en_US": "Web services" }, "required": false },
+      { "name": "models", "type": "array", "items": { "type": "object" }, "label": { "zh_CN": "模型", "en_US": "Models" }, "required": false },
+      { "name": "model_task_config", "type": "object", "label": { "zh_CN": "任务分工", "en_US": "Task assignment" }, "required": false },
+      { "name": "api_providers", "type": "array", "items": { "type": "object" }, "label": { "zh_CN": "提供商", "en_US": "Providers" }, "required": false }
+    ],
+    "nested": {
+      "web": {
+        "className": "WebConfig",
+        "fields": [
+          { "name": "preview_chars", "type": "integer", "label": { "zh_CN": "预览字数", "en_US": "Preview characters" }, "required": false, "default": 4000, "x-widget": "number", "minValue": 500, "maxValue": 12000 },
+          { "name": "services", "type": "object", "label": { "zh_CN": "服务", "en_US": "Services" }, "required": false }
+        ],
+        "nested": {}
+      },
+      "models": {
+        "className": "ModelInfo",
+        "fields": [
+          { "name": "name", "type": "string", "label": { "zh_CN": "名称", "en_US": "Name" }, "required": true, "x-widget": "input" },
+          { "name": "model_identifier", "type": "string", "label": { "zh_CN": "模型标识", "en_US": "Model identifier" }, "required": true, "x-widget": "input" },
+          { "name": "api_provider", "type": "string", "label": { "zh_CN": "提供商", "en_US": "Provider" }, "required": true, "x-widget": "input" },
+          { "name": "model_type", "type": "select", "options": ["llm", "embedding", "image_embedding", "vlm"], "label": { "zh_CN": "类型", "en_US": "Type" }, "required": true, "default": "llm", "x-widget": "select", "x-option-labels": { "llm": "文本生成", "embedding": "文本嵌入", "image_embedding": "图片嵌入", "vlm": "视觉" } },
+          { "name": "visual", "type": "boolean", "label": { "zh_CN": "支持视觉", "en_US": "Visual" }, "required": false, "default": false, "x-widget": "switch" },
+          { "name": "extra_params", "type": "object", "label": { "zh_CN": "额外参数", "en_US": "Extra parameters" }, "required": false }
+        ],
+        "nested": {}
+      },
+      "model_task_config": {
+        "className": "ModelTaskConfig",
+        "fields": [
+          { "name": "planner", "type": "object", "label": { "zh_CN": "规划", "en_US": "Planner" }, "required": false },
+          { "name": "replyer", "type": "object", "label": { "zh_CN": "回复", "en_US": "Replyer" }, "required": false },
+          { "name": "utils", "type": "object", "label": { "zh_CN": "工具", "en_US": "Utils" }, "required": false },
+          { "name": "embedding", "type": "object", "label": { "zh_CN": "嵌入", "en_US": "Embedding" }, "required": false },
+          { "name": "a_memorix", "type": "object", "label": { "zh_CN": "记忆", "en_US": "Memory" }, "required": false },
+          { "name": "vlm", "type": "object", "label": { "zh_CN": "视觉", "en_US": "VLM" }, "required": false },
+          { "name": "web_search", "type": "object", "label": { "zh_CN": "联网搜索", "en_US": "Web search" }, "required": false }
+        ],
+        "nested": {}
+      },
+      "api_providers": {
+        "className": "APIProvider",
+        "fields": [
+          { "name": "name", "type": "string", "label": { "zh_CN": "名称", "en_US": "Name" }, "required": true, "x-widget": "input" },
+          { "name": "base_url", "type": "string", "label": { "zh_CN": "基础地址", "en_US": "Base URL" }, "required": true, "x-widget": "input" },
+          { "name": "client_type", "type": "string", "label": { "zh_CN": "客户端类型", "en_US": "Client type" }, "required": false, "default": "openai", "x-widget": "input" },
+          { "name": "api_key", "type": "string", "label": { "zh_CN": "API Key", "en_US": "API key" }, "required": false, "x-widget": "password" },
+          { "name": "max_retry", "type": "integer", "label": { "zh_CN": "最大重试", "en_US": "Max retries" }, "required": false, "default": 3, "x-widget": "number" },
+          { "name": "timeout", "type": "number", "label": { "zh_CN": "超时（秒）", "en_US": "Timeout (s)" }, "required": false, "default": 120.0, "x-widget": "number" },
+          { "name": "retry_interval", "type": "number", "label": { "zh_CN": "重试间隔（秒）", "en_US": "Retry interval (s)" }, "required": false, "default": 5.0, "x-widget": "number" }
+        ],
+        "nested": {}
+      }
+    }
+  }
+}

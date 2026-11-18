@@ -1,0 +1,89 @@
+{
+  "success": true,
+  "message": null,
+  "config": {
+    "inner": {
+      "version": "test"
+    },
+    "bot": {
+      "platform": "qq",
+      "qq_account": "1234567890",
+      "nickname": "麦麦",
+      "alias_names": ["小麦", "麦子"],
+      "reply_speed": 1.0,
+      "experimental_flag": false
+    },
+    "personality": {
+      "personality_core": "是女大学生，现在正在上网聊天。",
+      "personality_side": "偶尔有点反常。",
+      "selected_profile": "默认人设",
+      "profiles": [
+        {
+          "name": "默认人设",
+          "personality_core": "是女大学生，现在正在上网聊天。",
+          "personality_side": "偶尔有点反常。",
+          "nicknames": ["麦麦"],
+          "unknown_profile_key": "保留"
+        }
+      ]
+    },
+    "chat": {
+      "prompts": [
+        { "name": "群聊", "prompt": "你在群聊中参与聊天。" }
+      ],
+      "talk_frequency_rules": [
+        { "time": "*", "value": 0.5 }
+      ],
+      "private_reply_pause": "",
+      "max_context": 20
+    },
+    "expression": {
+      "expression_groups": [
+        {
+          "targets": [
+            { "platform": "qq", "item_id": "group-placeholder-1", "rule_type": "group" }
+          ]
+        }
+      ],
+      "expression_learning": ["群聊"],
+      "expression_style": "平淡简短"
+    },
+    "jargon": {
+      "jargon_groups": [
+        {
+          "jargon_groups": [
+            { "platform": "qq", "item_id": "group-placeholder-1", "rule_type": "group" }
+          ]
+        }
+      ],
+      "jargon_learning": []
+    },
+    "a_memorix": {
+      "plugin": {
+        "enabled": true,
+        "unknown_plugin_key": "保留"
+      },
+      "shared_memory_groups": [
+        {
+          "targets": [
+            { "platform": "qq", "item_id": "group-placeholder-1", "rule_type": "group" }
+          ]
+        }
+      ],
+      "global_memory_sharing_enabled": true,
+      "retrieval_filter": ""
+    },
+    "debug": {
+      "verbose": false
+    },
+    "mcp": {
+      "servers": [
+        {
+          "name": "示例服务",
+          "url": "https://example.invalid/mcp",
+          "bearer_token": "placeholder-token"
+        }
+      ]
+    }
+  }
+}

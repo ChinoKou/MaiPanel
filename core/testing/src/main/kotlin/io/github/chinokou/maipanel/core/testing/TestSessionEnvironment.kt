@@ -252,6 +252,147 @@ public class TestSessionEnvironment private constructor(
         target.on("GET", "/api/webui/config/schema/bot") { FakeResponse(body = body) }
     }
 
+    /** 登记主配置原文读取路由。 */
+    public fun routeBotRaw(
+        target: FakeMaiBotServer = server,
+        body: String = Fixtures.read("config", "bot-raw"),
+    ) {
+        target.on("GET", "/api/webui/config/bot/raw") { FakeResponse(body = body) }
+    }
+
+    /** 登记主配置原文写入路由。 */
+    public fun routeBotRawSave(
+        target: FakeMaiBotServer = server,
+        body: String = Fixtures.read("config", "section-saved"),
+        status: Int = 200,
+    ) {
+        target.on("POST", "/api/webui/config/bot/raw") { FakeResponse(status = status, body = body) }
+    }
+
+    /** 登记模型配置 schema 读取路由。 */
+    public fun routeModelSchema(
+        target: FakeMaiBotServer = server,
+        body: String = Fixtures.read("config", "model-schema"),
+    ) {
+        target.on("GET", "/api/webui/config/schema/model") { FakeResponse(body = body) }
+    }
+
+    /** 登记单个配置类的浅 schema 路由。 */
+    public fun routeSectionSchema(
+        target: FakeMaiBotServer = server,
+        section: String,
+        body: String = Fixtures.read("config", "schema-section"),
+    ) {
+        target.on("GET", "/api/webui/config/schema/section/$section") { FakeResponse(body = body) }
+    }
+
+    /** 登记模型配置分节写入路由。 */
+    public fun routeModelSection(
+        target: FakeMaiBotServer = server,
+        section: String,
+        body: String = Fixtures.read("config", "section-saved"),
+        status: Int = 200,
+    ) {
+        target.on("POST", "/api/webui/config/model/section/$section") { FakeResponse(status = status, body = body) }
+    }
+
+    /** 登记模型配置副本列表路由。 */
+    public fun routeModelVersions(
+        target: FakeMaiBotServer = server,
+        body: String = Fixtures.read("config", "model-versions"),
+    ) {
+        target.on("GET", "/api/webui/config/model/versions") { FakeResponse(body = body) }
+    }
+
+    /** 登记创建模型配置副本路由。 */
+    public fun routeModelVersionCreate(
+        target: FakeMaiBotServer = server,
+        body: String = Fixtures.read("config", "model-version-created"),
+    ) {
+        target.on("POST", "/api/webui/config/model/versions") { FakeResponse(body = body) }
+    }
+
+    /** 登记重命名、删除与切换模型配置副本的路由；路径按副本 ID 匹配。 */
+    public fun routeModelVersionActions(
+        target: FakeMaiBotServer = server,
+        versionId: String,
+        renameBody: String = Fixtures.read("config", "model-version-created"),
+        deleteBody: String = """{"success": true, "message": "模型配置副本已删除"}""",
+        activateBody: String = Fixtures.read("config", "model-version-created"),
+    ) {
+        target.on("PATCH", "/api/webui/config/model/versions/$versionId") { FakeResponse(body = renameBody) }
+        target.on("DELETE", "/api/webui/config/model/versions/$versionId") { FakeResponse(body = deleteBody) }
+        target.on("POST", "/api/webui/config/model/versions/$versionId/activate") { FakeResponse(body = activateBody) }
+    }
+
+    /** 登记按已保存提供商拉取模型列表的路由。 */
+    public fun routeModelsListByName(
+        target: FakeMaiBotServer = server,
+        body: String = Fixtures.read("models", "list"),
+        status: Int = 200,
+    ) {
+        target.on("GET", "/api/webui/models/list") { FakeResponse(status = status, body = body) }
+    }
+
+    /** 登记已注册客户端类型列表路由。 */
+    public fun routeClientTypes(
+        target: FakeMaiBotServer = server,
+        body: String = Fixtures.read("models", "client-types"),
+        status: Int = 200,
+    ) {
+        target.on("GET", "/api/webui/models/client-types") { FakeResponse(status = status, body = body) }
+    }
+
+    /** 登记按已保存提供商测试连接的路由。 */
+    public fun routeTestConnectionByName(
+        target: FakeMaiBotServer = server,
+        body: String = Fixtures.read("models", "test-connection"),
+        status: Int = 200,
+    ) {
+        target.on("POST", "/api/webui/models/test-connection-by-name") { FakeResponse(status = status, body = body) }
+    }
+
+    /** 登记单模型能力测试路由。 */
+    public fun routeTestModel(
+        target: FakeMaiBotServer = server,
+        body: String = Fixtures.read("models", "test-model"),
+        status: Int = 200,
+    ) {
+        target.on("POST", "/api/webui/models/test-model") { FakeResponse(status = status, body = body) }
+    }
+
+    /** 登记聊天流列表路由。 */
+    public fun routeChatSessions(
+        target: FakeMaiBotServer = server,
+        body: String = Fixtures.read("chat", "sessions-list"),
+    ) {
+        target.on("GET", "/api/chat/sessions") { FakeResponse(body = body) }
+    }
+
+    /** 登记任务用量路由。 */
+    public fun routeTaskUsage(
+        target: FakeMaiBotServer = server,
+        body: String = Fixtures.read("statistics", "task-usage"),
+    ) {
+        target.on("GET", "/api/webui/statistics/task-usage") { FakeResponse(body = body) }
+    }
+
+    /** 登记表达库向量构建进度路由。 */
+    public fun routeExpressionVectorProgress(
+        target: FakeMaiBotServer = server,
+        body: String = Fixtures.read("corpus", "expression-vector-build-progress"),
+    ) {
+        target.on("GET", "/api/webui/expression/vector-build-progress") { FakeResponse(body = body) }
+    }
+
+    /** 登记记忆运行时配置路由。 */
+    public fun routeMemoryRuntimeConfig(
+        target: FakeMaiBotServer = server,
+        body: String = Fixtures.read("memory", "graph/runtime-config"),
+    ) {
+        target.on("GET", "/api/webui/memory/runtime/config") { FakeResponse(body = body) }
+    }
+
     /** 登记主配置分区写入路由。 */
     public fun routeBotSection(
         target: FakeMaiBotServer = server,

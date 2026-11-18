@@ -1,0 +1,100 @@
+{
+  "success": true,
+  "message": null,
+  "config": {
+    "inner": {
+      "version": "test"
+    },
+    "web": {
+      "preview_chars": 4000,
+      "services": {
+        "search-main": {
+          "adapter": "tavily",
+          "api_key": "placeholder-web-key",
+          "base_url": "https://api.tavily.com",
+          "server_ref": "",
+          "timeout": 60.0,
+          "search_depth": "basic",
+          "extract_depth": "basic",
+          "category": ""
+        }
+      }
+    },
+    "api_providers": [
+      {
+        "name": "DeepSeek",
+        "base_url": "https://api.deepseek.com",
+        "client_type": "openai",
+        "api_key": "sk-deepseek-test",
+        "max_retry": 3,
+        "timeout": 120,
+        "retry_interval": 5
+      },
+      {
+        "name": "Local",
+        "base_url": "http://127.0.0.1:11434",
+        "client_type": "openai",
+        "auth_type": "none"
+      }
+    ],
+    "models": [
+      {
+        "model_identifier": "deepseek-chat",
+        "name": "deepseek-chat",
+        "api_provider": "DeepSeek",
+        "model_type": "llm",
+        "visual": false,
+        "extra_params": {}
+      },
+      {
+        "model_identifier": "deepseek-reasoner",
+        "name": "deepseek-reasoner",
+        "api_provider": "DeepSeek",
+        "model_type": "llm",
+        "visual": false,
+        "extra_params": { "reasoning": true }
+      },
+      {
+        "model_identifier": "text-embedding-3-small",
+        "name": "text-embedding",
+        "api_provider": "DeepSeek",
+        "model_type": "embedding",
+        "visual": false,
+        "extra_params": {}
+      },
+      {
+        "model_identifier": "local-llm",
+        "name": "local-llm",
+        "api_provider": "Local",
+        "model_type": "llm",
+        "visual": false,
+        "extra_params": {}
+      }
+    ],
+    "model_task_config": {
+      "planner": {
+        "model_list": ["deepseek-chat"],
+        "unknown_task_key": "保留"
+      },
+      "replyer": {
+        "model_list": ["deepseek-reasoner"]
+      },
+      "utils": {
+        "model_list": ["deepseek-chat"]
+      },
+      "embedding": {
+        "model_list": ["text-embedding"]
+      },
+      "a_memorix": {
+        "model_list": []
+      },
+      "vlm": {
+        "model_list": []
+      },
+      "web_search": {
+        "model_list": ["search-main"],
+        "max_length": 1
+      }
+    }
+  }
+}

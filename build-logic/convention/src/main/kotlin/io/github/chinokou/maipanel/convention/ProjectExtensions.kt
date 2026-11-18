@@ -4,6 +4,7 @@ import org.gradle.api.Project
 import org.gradle.api.artifacts.MinimalExternalModuleDependency
 import org.gradle.api.artifacts.VersionCatalog
 import org.gradle.api.artifacts.VersionCatalogsExtension
+import org.gradle.api.file.Directory
 import org.gradle.api.plugins.JavaPluginExtension
 import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.testing.Test
@@ -15,6 +16,8 @@ import org.gradle.kotlin.dsl.getByType
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmCompilerOptions
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
+import java.io.StringReader
+import java.util.Properties
 
 /** 版本目录（docs/ARCHITECTURE.md R9）；约定插件源码没有构建脚本的生成访问器。 */
 internal val Project.libs: VersionCatalog
@@ -96,3 +99,26 @@ internal fun Project.configureJvmModule() {
         dependsOn("test")
     }
 }
+
+/**
+ * 读取仓库根 `local.properties` 的键，文件或键缺失时得到空串。
+ *
+ * 本机路径只在任务执行时求值，因此不会进入配置缓存的输入记录；任务用 `onlyIf` 判断键是否存在，
+ * 再用同一个 Provider 通过命令行参数提供器取得路径。
+ */
+public fun Project.localPropertyValue(key: String): Provider<String> {
+    val rootDirectory: Directory = rootProject.layout.projectDirectory
+    return providers
+        .fileContents(rootDirectory.file(LOCAL_PROPERTIES_FILE))
+        .asText
+        .orElse("")
+        .map { text: String ->
+            if (text.isBlank()) {
+                ""
+            } else {
+                Properties().apply { load(StringReader(text)) }.getProperty(key).orEmpty()
+            }
+        }
+}
+
+private const val LOCAL_PROPERTIES_FILE: String = "local.properties"

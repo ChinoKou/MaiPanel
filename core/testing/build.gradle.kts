@@ -12,6 +12,8 @@ dependencies {
     api(project(":core:data"))
     // FakeLocalNetworkGate 的公开签名含 LocalNetworkGate、LocalNetworkAccess 与 ServerEndpoint。
     api(project(":core:session"))
+    // LiveMaiBot 的公开签名含 ServerEndpoint、Secret 与 BackendSession；测试代码经本模块取得实机测试设施。
+    api(project(":core:liveinstance"))
     // FakeMaiBotServer 的公开签名含 RecordedRequest、HttpUrl 与 HandshakeCertificates；MockWebServer 是私有字段。
     api(libs.mockwebserver3)
     api(libs.okhttp)
