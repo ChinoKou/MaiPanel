@@ -43,7 +43,7 @@ internal object SourceFiles {
 
     private val layeredModuleRoots: Set<String> = setOf("core", "feature", "tools")
 
-    private val excludedPathPrefixes: List<String> = listOf("build-logic/", "docs/")
+    private val excludedPathPrefixes: List<String> = listOf("build-logic/", "docs/", ".local/")
 
     /** 参与架构检查的文件包含全部产品变体及共用负载源集，排除 included build、文档与测试源集。 */
     val production: List<KoFileDeclaration> by lazy {
@@ -66,6 +66,7 @@ internal object SourceFiles {
             return when {
                 segments.size == 1 && segments.first() in topLevelModules -> segments.first()
                 segments.size == 2 && segments.first() in layeredModuleRoots -> modulePath
+                segments.size == 3 && modulePath.startsWith("feature/apps/") -> modulePath
                 modulePath == "core/testing/fixtures" -> modulePath
                 else -> null
             }

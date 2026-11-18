@@ -18,7 +18,7 @@ moduleGraphAssert {
     allowed =
         arrayOf(
             ":app -> :core:(common|contract|security|network|data|session|designsystem|ui|form|navigation)",
-            ":app -> :feature:[a-z]+",
+            ":app -> :feature:(apps:)?[a-z-]+",
             ":app -> :core:testing:fixtures",
             ":core:contract -> :core:(common|security)",
             ":core:security -> :core:common",
@@ -32,7 +32,7 @@ moduleGraphAssert {
             ":core:navigation -> :core:common",
             ":core:testing -> :core:(common|contract|security|network|data|session|liveinstance)",
             ":core:testing -> :core:testing:fixtures",
-            ":feature:[a-z]+ -> :core:(common|contract|network|data|session|designsystem|ui|form|navigation)",
+            ":feature:(apps:)?[a-z-]+ -> :core:(common|contract|network|data|session|designsystem|ui|form|navigation)",
             ":feature:connection -> :core:security",
             ":tools:contract-extract -> :core:liveinstance",
         )
@@ -108,15 +108,39 @@ gradle.projectsEvaluated {
     }
 }
 
-spotless {
-    kotlin {
-        target("**/*.kt")
-        targetExclude("**/build/**", "docs/dev/**")
-        ktlint()
+allprojects {
+    if (project != rootProject && !buildFile.isFile) return@allprojects
+    apply(plugin = "com.diffplug.spotless")
+    extensions.configure<com.diffplug.gradle.spotless.SpotlessExtension> {
+        kotlin {
+            target(
+                if (project ==
+                    rootProject
+                ) {
+                    fileTree("build-logic/convention/src") { include("**/*.kt") }
+                } else {
+                    fileTree("src") { include("**/*.kt") }
+                },
+            )
+            ktlint()
+        }
+        kotlinGradle {
+            target(
+                if (project ==
+                    rootProject
+                ) {
+                    files(buildFile, "settings.gradle.kts", "build-logic/settings.gradle.kts", "build-logic/convention/build.gradle.kts")
+                } else {
+                    files(buildFile)
+                },
+            )
+            ktlint()
+        }
     }
-    kotlinGradle {
-        target("**/*.gradle.kts")
-        targetExclude("**/build/**", "docs/dev/**")
-        ktlint()
+    if (project != rootProject) {
+        val modulePath = path
+        listOf("spotlessApply", "spotlessCheck").forEach { taskName ->
+            rootProject.tasks.named(taskName) { dependsOn("$modulePath:$taskName") }
+        }
     }
 }

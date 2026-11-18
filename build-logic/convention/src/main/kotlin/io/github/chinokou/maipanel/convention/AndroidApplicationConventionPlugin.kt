@@ -64,6 +64,7 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
             }
             configureRobolectricEnvironment(extensions.getByType<ApplicationAndroidComponentsExtension>())
             registerArchitectureTestSources()
+            registerAndroidPureJvmTest()
         }
     }
 }
@@ -76,7 +77,7 @@ private fun Project.registerArchitectureTestSources() {
     val architectureSources: FileTree =
         fileTree(rootDir) {
             include("**/src/**/*.kt")
-            exclude("**/build/**", "build-logic/**", ".gradle/**", ".kotlin/**", ".idea/**", "docs/**")
+            exclude("**/build/**", "build-logic/**", ".gradle/**", ".kotlin/**", ".idea/**", "docs/**", ".local/**")
         }
     tasks.withType(Test::class.java).configureEach {
         inputs
