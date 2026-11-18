@@ -36,8 +36,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import io.github.chinokou.maipanel.core.designsystem.component.MaiCard
 import io.github.chinokou.maipanel.core.designsystem.component.MaiDialog
 import io.github.chinokou.maipanel.core.designsystem.component.MaiIconButton
@@ -55,6 +53,10 @@ import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
 import io.github.chinokou.maipanel.core.form.model.FieldPath
 import io.github.chinokou.maipanel.core.form.model.FormFieldView
+import io.github.chinokou.maipanel.core.navigation.AppBackgroundEffect
+import io.github.chinokou.maipanel.core.navigation.LocalNavigationLeaveHost
+import io.github.chinokou.maipanel.core.ui.editor.ConfigCapsuleStatus
+import io.github.chinokou.maipanel.core.ui.editor.ConfigSaveCapsule
 import io.github.chinokou.maipanel.core.ui.state.ContentState
 import io.github.chinokou.maipanel.core.ui.state.MaiStateContainer
 import io.github.chinokou.maipanel.core.ui.state.summaryTitle
@@ -71,14 +73,13 @@ import io.github.chinokou.maipanel.feature.config.ui.bot.presentation.FixedLabel
 import io.github.chinokou.maipanel.feature.config.ui.bot.scope.CapsuleState
 import io.github.chinokou.maipanel.feature.config.ui.bot.scope.EditScopeContent
 import io.github.chinokou.maipanel.feature.config.ui.bot.scope.EditScopeKind
-import io.github.chinokou.maipanel.feature.config.ui.component.ConfigCapsuleStatus
-import io.github.chinokou.maipanel.feature.config.ui.component.ConfigSaveCapsule
 import kotlinx.coroutines.isActive
 import kotlinx.serialization.json.JsonElement
+import io.github.chinokou.maipanel.core.ui.R as EditorR
 
 /** 麦麦设置页面的回调。 */
 internal data class BotSettingsCallbacks(
-    val onBack: () -> Unit,
+    val onBack: (() -> Unit)?,
     val onOpenDrawer: () -> Unit,
     val onCloseDrawer: () -> Unit,
     val onToggleGroup: (String) -> Unit,
@@ -120,28 +121,32 @@ internal fun BotSettingsScreen(
 ) {
     val windowClass = currentMaiWindowClass()
     val wide: Boolean = windowClass.width == MaiWidthClass.Expanded
+    val hasLeaveHost: Boolean = LocalNavigationLeaveHost.current != null
 
+    BackHandler(enabled = !hasLeaveHost && callbacks.onBack != null && !state.confirmLoss) {
+        callbacks.onBack?.invoke()
+    }
     BackHandler(enabled = state.confirmLoss) {
         callbacks.onCancelLoss()
     }
 
-    // 应用进入后台时同样先弹确认（docs/ARCHITECTURE.md §11.6 第 7 条）；确认后执行返回动作。
-    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
+    // 宿主应用进入后台时确认未保存修改，与页内导航切换区分（docs/ARCHITECTURE.md §11.6 第 7 条）。
+    AppBackgroundEffect(enabled = state.scope != null || state.overview != null) {
         callbacks.onBackground()
     }
 
     if (state.confirmLoss) {
         val target: String = state.confirmLossTarget?.let { label -> fixedLabelText(label) }.orEmpty()
         MaiDialog(
-            title = stringResource(R.string.config_bot_discard_confirm_title),
+            title = stringResource(EditorR.string.mai_editor_discard_confirm_title),
             text =
                 if (target.isBlank()) {
-                    stringResource(R.string.config_bot_discard_confirm_message)
+                    stringResource(EditorR.string.mai_editor_discard_confirm_message)
                 } else {
                     stringResource(R.string.config_bot_discard_confirm_message_target, target)
                 },
-            confirmLabel = stringResource(R.string.config_bot_discard_confirm_button),
-            dismissLabel = stringResource(R.string.config_bot_continue_editing),
+            confirmLabel = stringResource(EditorR.string.mai_editor_discard_confirm_button),
+            dismissLabel = stringResource(EditorR.string.mai_editor_continue_editing),
             onConfirm = callbacks.onConfirmLoss,
             onDismiss = callbacks.onCancelLoss,
         )
@@ -324,7 +329,7 @@ private fun AdvancedSwitch(
         MaiInlineSwitch(
             checked = state.advanced,
             onCheckedChange = { callbacks.onToggleAdvanced() },
-            label = stringResource(R.string.config_bot_advanced),
+            label = stringResource(EditorR.string.mai_editor_advanced),
             modifier = Modifier.testTag(ConfigTestTags.BOT_ADVANCED),
         )
     }
@@ -549,7 +554,7 @@ private fun BotSaveCapsule(
         when (capsule) {
             is CapsuleState.Failed -> {
                 ConfigCapsuleStatus.Failed(
-                    errorTitle = capsule.error.summaryTitle(resources).ifBlank { stringResource(R.string.config_bot_save_failed) },
+                    errorTitle = capsule.error.summaryTitle(resources).ifBlank { stringResource(EditorR.string.mai_editor_save_failed) },
                 )
             }
 

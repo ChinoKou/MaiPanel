@@ -62,6 +62,9 @@ import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
 import io.github.chinokou.maipanel.core.designsystem.token.MaiDomain
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
+import io.github.chinokou.maipanel.core.ui.editor.ConfigSectionHubHeaderContent
+import io.github.chinokou.maipanel.core.ui.editor.hubTitleCollapseGraphicsLayer
+import io.github.chinokou.maipanel.core.ui.editor.rememberHubScrollProgress
 import io.github.chinokou.maipanel.feature.config.R
 import io.github.chinokou.maipanel.feature.config.domain.SharedGroupKind
 import io.github.chinokou.maipanel.feature.config.ui.ConfigTestTags
@@ -70,9 +73,6 @@ import io.github.chinokou.maipanel.feature.config.ui.bot.presentation.ComposedPa
 import io.github.chinokou.maipanel.feature.config.ui.bot.presentation.SHARED_GROUPS_PAGE_ID
 import io.github.chinokou.maipanel.feature.config.ui.bot.presentation.SHARED_GROUPS_TAB_ID
 import io.github.chinokou.maipanel.feature.config.ui.bot.presentation.SOURCE_TAB_ID
-import io.github.chinokou.maipanel.feature.config.ui.component.ConfigSectionHubHeaderContent
-import io.github.chinokou.maipanel.feature.config.ui.component.hubTitleCollapseGraphicsLayer
-import io.github.chinokou.maipanel.feature.config.ui.component.rememberHubScrollProgress
 import java.util.Locale
 
 private const val IDENTITY_TAB_ID: String = "common.identity"

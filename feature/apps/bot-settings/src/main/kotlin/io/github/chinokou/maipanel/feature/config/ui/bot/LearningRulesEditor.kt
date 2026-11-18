@@ -294,7 +294,7 @@ internal object LearningRulesEditor : FormFieldEditor {
                         if (editingIndex >= 0) R.string.config_bot_learning_edit else R.string.config_bot_learning_add,
                     ),
                 onDismiss = ::closeSheet,
-                confirmLabel = stringResource(R.string.config_bot_save),
+                confirmLabel = stringResource(io.github.chinokou.maipanel.core.ui.R.string.mai_editor_save),
                 onConfirm = ::commitSheet,
                 confirmEnabled = confirmEnabled,
                 dirty = form.modifiedPaths().isNotEmpty(),
