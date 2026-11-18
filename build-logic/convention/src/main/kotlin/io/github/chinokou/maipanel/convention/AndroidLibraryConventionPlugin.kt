@@ -58,6 +58,7 @@ class AndroidLibraryConventionPlugin : Plugin<Project> {
                 jvmArgs(*robolectricJvmArgs.toTypedArray())
             }
             configureRobolectricEnvironment(extensions.getByType<LibraryAndroidComponentsExtension>())
+            registerAndroidPureJvmTest()
         }
     }
 }

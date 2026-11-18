@@ -98,6 +98,10 @@ internal fun Project.configureJvmModule() {
         group = "verification"
         dependsOn("test")
     }
+    tasks.register("pureJvmTest") {
+        group = "verification"
+        dependsOn("test")
+    }
 }
 
 /**
