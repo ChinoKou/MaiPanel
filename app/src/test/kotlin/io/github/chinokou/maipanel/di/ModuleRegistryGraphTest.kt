@@ -26,9 +26,9 @@ import kotlin.test.assertTrue
 /**
  * 真实装配下的模块注册表（docs/ARCHITECTURE.md §10.2）。
  *
- * 注入各 feature 提供的模块描述与首页卡片：生产模块恰好是聊天、日志与专家模式，只有聊天与日志可挂载；
- * 默认底栏是首页、麦麦聊天与麦麦日志；每个模块的标题、简称与关键词资源都存在。新增模块或误把普通页面
- * 注册成模块时，这里的断言会失败。
+ * 注入各 feature 提供的模块描述与首页卡片：生产模块是聊天、日志、麦麦设置与模型配置，只有聊天与日志
+ * 可挂载；默认底栏是首页、麦麦聊天与麦麦日志；每个模块的标题、简称与关键词资源都存在。新增模块或
+ * 误把普通页面注册成模块时，这里的断言会失败。
  */
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
@@ -54,11 +54,11 @@ class ModuleRegistryGraphTest {
     }
 
     @Test
-    fun productionModuleSetIsChatAndJournal() {
+    fun productionModuleSetMatchesFeatureModules() {
         assertEquals(
-            setOf("chat", "journal"),
+            setOf("chat", "journal", "maibot-settings", "model-config"),
             moduleDescriptors.map { module -> module.id }.toSet(),
-            "生产模块恰好是聊天与日志；端点目录在开发者工具里，不注册模块",
+            "生产模块是聊天、日志、麦麦设置与模型配置；端点目录在开发者工具里，不注册模块",
         )
     }
 
