@@ -17,6 +17,7 @@ import androidx.compose.foundation.text.BasicSecureTextField
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
@@ -139,7 +140,18 @@ internal fun MaiFieldFrame(
                 modifier = Modifier.padding(start = MaiSpacing.card, bottom = MaiSpacing.inline / 2),
             )
         }
-        Box(modifier = Modifier.fillMaxWidth()) {
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .minimumInteractiveComponentSize()
+                    .pointerInput(enabled) {
+                        if (enabled) {
+                            detectTapGestures { focusRequester.requestFocus() }
+                        }
+                    },
+            contentAlignment = Alignment.CenterStart,
+        ) {
             MaiSurfaceStyled(
                 kind = MaiSurfaceKind.Screen,
                 shape = MaiShape.field,
@@ -147,24 +159,21 @@ internal fun MaiFieldFrame(
                     Modifier
                         .fillMaxWidth()
                         .maiFieldOutline(outlineColor)
-                        .minimumInteractiveComponentSize()
-                        .heightIn(min = MaiSize.touchTarget)
-                        .pointerInput(enabled) {
-                            if (enabled) {
-                                detectTapGestures { focusRequester.requestFocus() }
-                            }
-                        },
+                        .heightIn(
+                            min =
+                                if (labelPlacement == MaiFieldLabelPlacement.Above) {
+                                    FIELD_ABOVE_MIN_HEIGHT
+                                } else {
+                                    FIELD_INSIDE_MIN_HEIGHT
+                                },
+                        ),
                 contentPadding =
-                    if (labelPlacement == MaiFieldLabelPlacement.Above) {
-                        PaddingValues(start = MaiSpacing.card, end = fieldEndPadding(trailing != null))
-                    } else {
-                        PaddingValues(
-                            start = MaiSpacing.card,
-                            end = fieldEndPadding(trailing != null),
-                            top = MaiSpacing.field,
-                            bottom = MaiSpacing.field,
-                        )
-                    },
+                    PaddingValues(
+                        start = MaiSpacing.card,
+                        end = fieldEndPadding(trailing != null),
+                        top = FIELD_VERTICAL_PADDING,
+                        bottom = FIELD_VERTICAL_PADDING,
+                    ),
                 interactive = false,
                 contentAlignment = Alignment.CenterStart,
                 screenContentPaddingOverride = PaddingValues(0.dp),
@@ -297,6 +306,8 @@ internal fun Modifier.fieldSemantics(
  * @param enabled 是否可用。
  * @param keyboardOptions 键盘选项。
  * @param labelPlacement 标签位置。
+ * @param minLines 最少显示行数；多行文本用它给出建议高度。
+ * @param maxLines 最多显示行数；多行文本传 `Int.MAX_VALUE` 表示不限制。
  */
 @Composable
 public fun MaiTextField(
@@ -311,6 +322,8 @@ public fun MaiTextField(
     enabled: Boolean = true,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     labelPlacement: MaiFieldLabelPlacement = MaiFieldLabelPlacement.Inside,
+    minLines: Int = 1,
+    maxLines: Int = 1,
 ) {
     val support: String? = errorText ?: warningText ?: helperText
     val focusRequester = remember { FocusRequester() }
@@ -369,6 +382,8 @@ public fun MaiTextField(
                 textStyle = MaiTypography.input.copy(color = if (enabled) MaiColor.screenText else MaiColor.contentDisabled),
                 keyboardOptions = keyboardOptions,
                 cursorBrush = SolidColor(MaiColor.accent),
+                minLines = minLines,
+                maxLines = maxLines,
             )
         }
     }
@@ -386,6 +401,8 @@ public fun MaiTextField(
  * @param placeholder 输入框为空时的灰色示例文字。
  * @param enabled 是否可用。
  * @param labelPlacement 标签位置。
+ * @param minLines 最少显示行数。
+ * @param maxLines 最多显示行数。
  */
 @Composable
 public fun MaiTextField(
@@ -398,6 +415,8 @@ public fun MaiTextField(
     placeholder: String? = null,
     enabled: Boolean = true,
     labelPlacement: MaiFieldLabelPlacement = MaiFieldLabelPlacement.Inside,
+    minLines: Int = 1,
+    maxLines: Int = 1,
 ) {
     val support: String? = errorText ?: warningText ?: helperText
     val focusRequester = remember { FocusRequester() }
@@ -436,6 +455,12 @@ public fun MaiTextField(
                 textStyle = MaiTypography.input.copy(color = if (enabled) MaiColor.screenText else MaiColor.contentDisabled),
                 keyboardOptions = KeyboardOptions.Default,
                 cursorBrush = SolidColor(MaiColor.accent),
+                lineLimits =
+                    if (minLines <= 1 && maxLines <= 1) {
+                        TextFieldLineLimits.SingleLine
+                    } else {
+                        TextFieldLineLimits.MultiLine(minHeightInLines = minLines, maxHeightInLines = maxLines)
+                    },
             )
         }
     }
@@ -624,7 +649,7 @@ private fun SecretRevealToggle(
         modifier =
             Modifier
                 .minimumInteractiveComponentSize()
-                .size(MaiSize.touchTarget)
+                .size(MaiSize.controlSmall)
                 .clip(MaiShape.field)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
@@ -718,3 +743,7 @@ private fun MaiSecretFieldVisiblePreview() {
         )
     }
 }
+
+private val FIELD_ABOVE_MIN_HEIGHT: Dp = 38.dp
+private val FIELD_INSIDE_MIN_HEIGHT: Dp = 44.dp
+private val FIELD_VERTICAL_PADDING: Dp = 5.dp

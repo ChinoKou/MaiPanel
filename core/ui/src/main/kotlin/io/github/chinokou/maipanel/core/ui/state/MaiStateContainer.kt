@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import io.github.chinokou.maipanel.core.common.result.ApiError
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButton
+import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonSize
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonStyle
 import io.github.chinokou.maipanel.core.designsystem.component.MaiErrorState
 import io.github.chinokou.maipanel.core.designsystem.component.MaiIconButton
@@ -175,6 +176,8 @@ private fun PartialErrorsNotice(
                         if (expanded) R.string.mai_state_partial_collapse else R.string.mai_state_partial_expand,
                     ),
                 onClick = { expanded = !expanded },
+                size = MaiButtonSize.Small,
+                style = MaiButtonStyle.Text,
                 modifier = Modifier.testTag(MaiStateTestTags.PARTIAL_TOGGLE),
             )
         }

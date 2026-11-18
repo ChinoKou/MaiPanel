@@ -4,6 +4,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
@@ -46,6 +47,15 @@ public enum class MaiTextTone {
 
     /** 信息状态作为文字使用。 */
     InfoText,
+
+    /** 下沉屏幕材质内的主文字。 */
+    ScreenContent,
+
+    /** 下沉屏幕材质内的次要文字。 */
+    ScreenSecondary,
+
+    /** 示波屏材质内的文字。 */
+    ScopeContent,
 }
 
 /**
@@ -68,11 +78,32 @@ public fun MaiText(
     tone: MaiTextTone = MaiTextTone.Content,
     maxLines: Int = Int.MAX_VALUE,
     overflow: TextOverflow = TextOverflow.Ellipsis,
+    textAlign: TextAlign? = null,
 ) {
     Text(
         text = text,
         modifier = modifier,
         color = tone.color(),
+        maxLines = maxLines,
+        overflow = overflow,
+        textAlign = textAlign,
+        style = MaiTypography.style(role),
+    )
+}
+
+@Composable
+internal fun MaiColoredText(
+    text: String,
+    color: Color,
+    modifier: Modifier = Modifier,
+    role: MaiTextRole = MaiTextRole.Body,
+    maxLines: Int = Int.MAX_VALUE,
+    overflow: TextOverflow = TextOverflow.Ellipsis,
+) {
+    Text(
+        text = text,
+        modifier = modifier,
+        color = color,
         maxLines = maxLines,
         overflow = overflow,
         style = MaiTypography.style(role),
@@ -94,6 +125,9 @@ private fun MaiTextTone.color(): Color =
         MaiTextTone.SuccessText -> MaiColor.successText
         MaiTextTone.WarningText -> MaiColor.warningText
         MaiTextTone.InfoText -> MaiColor.infoText
+        MaiTextTone.ScreenContent -> MaiColor.screenText
+        MaiTextTone.ScreenSecondary -> MaiColor.screenTextSecondary
+        MaiTextTone.ScopeContent -> MaiColor.scopeText
     }
 
 @MaiPreviews

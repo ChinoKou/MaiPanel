@@ -1,9 +1,11 @@
 package io.github.chinokou.maipanel.core.designsystem.component
 
-import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
@@ -20,7 +22,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -36,7 +40,9 @@ import io.github.chinokou.maipanel.core.common.icon.MaiIconRef
 import io.github.chinokou.maipanel.core.designsystem.R
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
+import io.github.chinokou.maipanel.core.designsystem.token.LocalMaiThemeTokens
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
+import io.github.chinokou.maipanel.core.designsystem.token.MaiMotion
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
 import kotlin.math.roundToInt
@@ -182,8 +188,8 @@ public fun MaiLoadingState(
 /**
  * 进度条：确定与不确定两种形态，百分比文字可以关闭。
  *
- * 自绘分段格：色段 8dp、间隔 2dp，底色为分隔线色；确定形态按进度填充色段，不确定形态用同样的
- * 色段循环移动。
+ * 使用连续轨道与光滑滑行条：确定形态插值过渡到目标进度，不确定形态以双段平滑缓动滑行循环；
+ * 平面主题两端取圆角胶囊形，像素纹理主题保持直角。
  *
  * @param progress 进度，取值 0 到 1；为 null 表示不确定形态。
  * @param modifier 修饰符。
@@ -200,31 +206,28 @@ public fun MaiProgress(
         verticalArrangement = Arrangement.spacedBy(MaiSpacing.inline / 2),
     ) {
         val clamped: Float? = progress?.coerceIn(0f, 1f)
-        val trackColor: Color = MaiColor.divider
-        val activeColor: Color = MaiColor.info
-        val indeterminatePhase: Float =
+        val rounded: Boolean = LocalMaiThemeTokens.current.texture == null
+        val trackColor: Color = MaiColor.accent.copy(alpha = PROGRESS_TRACK_ALPHA)
+        val activeColor: Color = MaiColor.accent
+        val animatedProgress: Float by
+            animateFloatAsState(
+                targetValue = clamped ?: 0f,
+                animationSpec = tween(durationMillis = MaiMotion.medium, easing = MaiMotion.mediumEasing),
+                label = "maiProgressValue",
+            )
+        val (firstTail: Float, firstHead: Float, secondTail: Float, secondHead: Float) =
             if (clamped == null) {
-                val transition = rememberInfiniteTransition(label = "maiProgress")
-                val phase by
-                    transition.animateFloat(
-                        initialValue = 0f,
-                        targetValue = 1f,
-                        animationSpec =
-                            infiniteRepeatable(
-                                animation = tween(durationMillis = PROGRESS_CYCLE_MILLIS, easing = LinearEasing),
-                                repeatMode = RepeatMode.Restart,
-                            ),
-                        label = "maiProgressPhase",
-                    )
-                phase
+                rememberSmoothIndeterminateSpans()
             } else {
-                0f
+                IndeterminateSpans.Empty
             }
+
         Box(
             modifier =
                 Modifier
                     .fillMaxWidth()
                     .height(MaiComponentMetrics.progressHeight)
+                    .clipToBounds()
                     .testTag(MaiTestTags.SIMPLE_PROGRESS)
                     .semantics {
                         progressBarRangeInfo =
@@ -234,9 +237,17 @@ public fun MaiProgress(
                                 ProgressBarRangeInfo(current = clamped, range = 0f..1f, steps = 0)
                             }
                     }.drawBehind {
-                        drawSegmentedProgress(
-                            fraction = clamped,
-                            indeterminatePhase = indeterminatePhase,
+                        drawSmoothProgress(
+                            clamped = clamped,
+                            animatedProgress = animatedProgress,
+                            spans =
+                                IndeterminateSpans(
+                                    firstTail = firstTail,
+                                    firstHead = firstHead,
+                                    secondTail = secondTail,
+                                    secondHead = secondHead,
+                                ),
+                            rounded = rounded,
                             trackColor = trackColor,
                             activeColor = activeColor,
                         )
@@ -252,50 +263,171 @@ public fun MaiProgress(
     }
 }
 
-/** 按固定色段与间隔画进度；不确定形态让一段色段循环移动。 */
-private fun DrawScope.drawSegmentedProgress(
-    fraction: Float?,
-    indeterminatePhase: Float,
-    trackColor: Color,
-    activeColor: Color,
+private data class IndeterminateSpans(
+    val firstTail: Float,
+    val firstHead: Float,
+    val secondTail: Float,
+    val secondHead: Float,
 ) {
-    val segmentPx: Float = MaiComponentMetrics.progressSegmentWidth.toPx()
-    val gapPx: Float = MaiComponentMetrics.progressSegmentGap.toPx()
-    val pitchPx: Float = segmentPx + gapPx
-    if (pitchPx <= 0f) {
-        return
-    }
-    val count: Int = ((size.width + gapPx) / pitchPx).toInt().coerceAtLeast(0)
-    if (count == 0) {
-        return
-    }
-    val headIndex: Int = (indeterminatePhase * count).toInt()
-    for (index in 0 until count) {
-        val left: Float = index * pitchPx
-        val width: Float = (segmentPx).coerceAtMost(size.width - left)
-        if (width <= 0f) {
-            return
-        }
-        val active: Boolean =
-            if (fraction == null) {
-                val shifted: Int = ((index - headIndex) % count + count) % count
-                shifted < INDETERMINATE_WINDOW_SEGMENTS
-            } else {
-                fraction >= (index + 0.5f) / count
-            }
-        drawRect(
-            color = if (active) activeColor else trackColor,
-            topLeft = Offset(left, 0f),
-            size = Size(width, size.height),
-        )
+    companion object {
+        val Empty: IndeterminateSpans = IndeterminateSpans(0f, 0f, 0f, 0f)
     }
 }
 
-/** 不确定形态同时点亮的色段数量。 */
-private const val INDETERMINATE_WINDOW_SEGMENTS: Int = 3
+@Composable
+private fun rememberSmoothIndeterminateSpans(): IndeterminateSpans {
+    val transition = rememberInfiniteTransition(label = "maiProgress")
+    val firstHead by
+        transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec =
+                infiniteRepeatable(
+                    animation =
+                        keyframes {
+                            durationMillis = PROGRESS_CYCLE_MILLIS
+                            0f at 0 using PROGRESS_FIRST_HEAD_EASING
+                            1f at PROGRESS_FIRST_HEAD_END_MS
+                            1f at PROGRESS_CYCLE_MILLIS
+                        },
+                    repeatMode = RepeatMode.Restart,
+                ),
+            label = "maiProgressFirstHead",
+        )
+    val firstTail by
+        transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec =
+                infiniteRepeatable(
+                    animation =
+                        keyframes {
+                            durationMillis = PROGRESS_CYCLE_MILLIS
+                            0f at 0
+                            0f at PROGRESS_FIRST_TAIL_START_MS using PROGRESS_FIRST_TAIL_EASING
+                            1f at PROGRESS_FIRST_TAIL_END_MS
+                            1f at PROGRESS_CYCLE_MILLIS
+                        },
+                    repeatMode = RepeatMode.Restart,
+                ),
+            label = "maiProgressFirstTail",
+        )
+    val secondHead by
+        transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec =
+                infiniteRepeatable(
+                    animation =
+                        keyframes {
+                            durationMillis = PROGRESS_CYCLE_MILLIS
+                            0f at 0
+                            0f at PROGRESS_SECOND_HEAD_START_MS using PROGRESS_SECOND_HEAD_EASING
+                            1f at PROGRESS_SECOND_HEAD_END_MS
+                            1f at PROGRESS_CYCLE_MILLIS
+                        },
+                    repeatMode = RepeatMode.Restart,
+                ),
+            label = "maiProgressSecondHead",
+        )
+    val secondTail by
+        transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec =
+                infiniteRepeatable(
+                    animation =
+                        keyframes {
+                            durationMillis = PROGRESS_CYCLE_MILLIS
+                            0f at 0
+                            0f at PROGRESS_SECOND_TAIL_START_MS using PROGRESS_SECOND_TAIL_EASING
+                            1f at PROGRESS_CYCLE_MILLIS
+                        },
+                    repeatMode = RepeatMode.Restart,
+                ),
+            label = "maiProgressSecondTail",
+        )
+    return IndeterminateSpans(
+        firstTail = firstTail,
+        firstHead = firstHead,
+        secondTail = secondTail,
+        secondHead = secondHead,
+    )
+}
 
-/** 不确定形态一轮循环的时长。 */
-private const val PROGRESS_CYCLE_MILLIS: Int = 1400
+/** 绘制连续轨道与进度滑行段。 */
+private fun DrawScope.drawSmoothProgress(
+    clamped: Float?,
+    animatedProgress: Float,
+    spans: IndeterminateSpans,
+    rounded: Boolean,
+    trackColor: Color,
+    activeColor: Color,
+) {
+    val radius: CornerRadius =
+        if (rounded) {
+            CornerRadius(size.height / 2f, size.height / 2f)
+        } else {
+            CornerRadius.Zero
+        }
+    drawRoundRect(
+        color = trackColor,
+        topLeft = Offset.Zero,
+        size = size,
+        cornerRadius = radius,
+    )
+    if (clamped != null) {
+        val fillWidth: Float = (size.width * animatedProgress).coerceIn(0f, size.width)
+        if (fillWidth > 0f) {
+            drawRoundRect(
+                color = activeColor,
+                topLeft = Offset.Zero,
+                size = Size(fillWidth, size.height),
+                cornerRadius = radius,
+            )
+        }
+        return
+    }
+    drawSpan(start = spans.firstTail, end = spans.firstHead, color = activeColor, radius = radius)
+    drawSpan(start = spans.secondTail, end = spans.secondHead, color = activeColor, radius = radius)
+}
+
+private fun DrawScope.drawSpan(
+    start: Float,
+    end: Float,
+    color: Color,
+    radius: CornerRadius,
+) {
+    val clampedStart: Float = start.coerceIn(0f, 1f)
+    val clampedEnd: Float = end.coerceIn(clampedStart, 1f)
+    val left: Float = size.width * clampedStart
+    val width: Float = size.width * (clampedEnd - clampedStart)
+    if (width <= 0.5f) {
+        return
+    }
+    drawRoundRect(
+        color = color,
+        topLeft = Offset(left, 0f),
+        size = Size(width, size.height),
+        cornerRadius = radius,
+    )
+}
+
+private const val PROGRESS_TRACK_ALPHA: Float = 0.16f
+
+/** 不确定形态一轮双段滑行动画的时长。 */
+private const val PROGRESS_CYCLE_MILLIS: Int = 1600
+private const val PROGRESS_FIRST_HEAD_END_MS: Int = 750
+private const val PROGRESS_FIRST_TAIL_START_MS: Int = 330
+private const val PROGRESS_FIRST_TAIL_END_MS: Int = 1180
+private const val PROGRESS_SECOND_HEAD_START_MS: Int = 900
+private const val PROGRESS_SECOND_HEAD_END_MS: Int = 1460
+private const val PROGRESS_SECOND_TAIL_START_MS: Int = 1140
+
+private val PROGRESS_FIRST_HEAD_EASING = CubicBezierEasing(0.2f, 0f, 0.8f, 1f)
+private val PROGRESS_FIRST_TAIL_EASING = CubicBezierEasing(0.4f, 0f, 1f, 1f)
+private val PROGRESS_SECOND_HEAD_EASING = CubicBezierEasing(0f, 0f, 0.65f, 1f)
+private val PROGRESS_SECOND_TAIL_EASING = CubicBezierEasing(0.1f, 0f, 0.45f, 1f)
 
 @MaiPreviews
 @Composable

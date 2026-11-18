@@ -81,11 +81,11 @@ class MaiTypographyTest {
         assertEquals(MaiFonts.pixelLatin, type.title.fontFamily)
         assertEquals(FontWeight.Normal, type.display.fontWeight)
         assertEquals(FontWeight.Normal, type.title.fontWeight)
-        assertEquals("行高随字号", 44.sp, type.display.lineHeight)
-        assertEquals("行高随字号", 36.sp, type.title.lineHeight)
+        assertEquals("行高随字号", 40.sp, type.display.lineHeight)
+        assertEquals("行高随字号", 30.sp, type.title.lineHeight)
         assertEquals(FontFamily.Default, type.body.fontFamily)
-        assertEquals(FontWeight.Bold, type.label.fontWeight)
-        assertEquals(FontWeight.Bold, type.caption.fontWeight)
+        assertEquals(FontWeight.SemiBold, type.label.fontWeight)
+        assertEquals(FontWeight.SemiBold, type.caption.fontWeight)
     }
 
     /** 字号放大到 2.0 时像素字体的最终像素仍按整像素取整。 */
@@ -106,7 +106,7 @@ class MaiTypographyTest {
                                 .toPx()
                         }
                     roundedPx = with(density) { style.fontSize.toPx() }
-                    rawPx = with(density) { 30.sp.toPx() }
+                    rawPx = with(density) { 24.sp.toPx() }
                 }
             }
         }
@@ -135,12 +135,12 @@ class MaiTypographyTest {
     }
 
     @Test
-    fun captionUsesFourteenPercentTracking() {
+    fun captionUsesCompactTrackingForMillennium() {
         val type: MaiTypeTokens = millenniumStaticTokens(darkTheme = false, contrast = 0f).type
 
-        assertEquals(13.sp, type.caption.fontSize)
-        assertEquals(1.82.sp, type.caption.letterSpacing)
-        assertEquals(13.sp, type.code.fontSize)
+        assertEquals(11.sp, type.caption.fontSize)
+        assertEquals(0.25.sp, type.caption.letterSpacing)
+        assertEquals(12.sp, type.code.fontSize)
         assertEquals("tnum", type.number.fontFeatureSettings)
         assertEquals("tnum", type.numeric.fontFeatureSettings)
     }

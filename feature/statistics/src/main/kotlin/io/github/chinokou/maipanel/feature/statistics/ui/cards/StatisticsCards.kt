@@ -13,6 +13,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButton
+import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonSize
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonStyle
 import io.github.chinokou.maipanel.core.designsystem.component.MaiText
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTextTone
@@ -183,6 +184,7 @@ internal fun RangeSelector(
                 text = stringResource(option.labelRes()),
                 onClick = { onSelect(option) },
                 style = if (option == range) MaiButtonStyle.Primary else MaiButtonStyle.Text,
+                size = MaiButtonSize.Small,
             )
         }
     }

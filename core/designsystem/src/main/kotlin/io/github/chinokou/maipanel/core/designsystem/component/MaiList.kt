@@ -28,6 +28,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
@@ -132,6 +133,8 @@ public data class MaiFilterOption(
  * @param selectedId 当前条件标识。
  * @param onSelect 选择回调。
  * @param modifier 修饰符。
+ * @param contentPadding 列表外边距。
+ * @param compact 为 true 时使用紧凑间距与较窄的键帽宽度，适合同栏配合操作按钮展示。
  */
 @Composable
 public fun MaiFilterBar(
@@ -139,6 +142,8 @@ public fun MaiFilterBar(
     selectedId: String?,
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(horizontal = MaiSpacing.page, vertical = MaiSpacing.inline / 2),
+    compact: Boolean = false,
 ) {
     val listState = rememberLazyListState()
     val selectedIndex: Int = options.indexOfFirst { it.id == selectedId }
@@ -150,52 +155,74 @@ public fun MaiFilterBar(
     LazyRow(
         state = listState,
         modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(horizontal = MaiSpacing.page, vertical = MaiSpacing.inline),
-        horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
+        contentPadding = contentPadding,
+        horizontalArrangement = Arrangement.spacedBy(if (compact) MaiSpacing.inline / 2 else MaiSpacing.inline),
     ) {
         items(options.size) { index ->
             val option: MaiFilterOption = options[index]
-            FilterKeycap(
+            MaiFilterKeycap(
                 label = option.label,
                 selected = option.id == selectedId,
                 onSelect = { onSelect(option.id) },
+                compact = compact,
             )
         }
     }
 }
 
-/** 筛选芯片：方角键帽，选中时顶面为强调色。 */
+/**
+ * 筛选芯片：方角键帽，选中时顶面为强调色。
+ *
+ * @param label 显示文字。
+ * @param selected 是否选中。
+ * @param onSelect 点击回调。
+ * @param modifier 修饰符。
+ * @param compact 为 true 时收窄水平内边距并去掉强行撑宽到 48dp 的最小尺寸限制。
+ */
 @Composable
-private fun FilterKeycap(
+public fun MaiFilterKeycap(
     label: String,
     selected: Boolean,
     onSelect: () -> Unit,
+    modifier: Modifier = Modifier,
+    compact: Boolean = false,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
+    val sizeModifier: Modifier =
+        if (compact) {
+            modifier.heightIn(min = 32.dp)
+        } else {
+            modifier
+                .minimumInteractiveComponentSize()
+                .heightIn(min = 32.dp)
+        }
     MaiSurfaceStyled(
         kind = MaiSurfaceKind.Keycap,
         modifier =
-            Modifier
-                .minimumInteractiveComponentSize()
-                .heightIn(min = MaiSize.touchTarget)
-                .selectable(
-                    selected = selected,
-                    interactionSource = interactionSource,
-                    indication = LocalIndication.current,
-                    role = Role.Tab,
-                    onClick = onSelect,
-                ),
+            sizeModifier.selectable(
+                selected = selected,
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                role = Role.Tab,
+                onClick = onSelect,
+            ),
         interactionSource = interactionSource,
         interactive = true,
         fillColor = if (selected) MaiColor.accent else null,
         sideColor = if (selected) MaiColor.accentSide else null,
-        contentPadding = PaddingValues(horizontal = MaiSpacing.card, vertical = MaiSpacing.field),
+        contentPadding =
+            if (compact) {
+                PaddingValues(horizontal = MaiSpacing.inline, vertical = 4.dp)
+            } else {
+                PaddingValues(horizontal = MaiSpacing.card, vertical = 4.dp)
+            },
     ) {
         MaiText(
             text = label,
             role = MaiTextRole.Label,
             tone = if (selected) MaiTextTone.OnAccent else MaiTextTone.Content,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }

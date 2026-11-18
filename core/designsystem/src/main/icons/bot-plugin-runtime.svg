@@ -1,0 +1,8 @@
+<!-- 本项目自绘：MaiBot 插件运行时（双循环重启箭头与实心运行播放符号） -->
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+  <path d="M 4.9 7.6 C 6.6 4.8 9.2 3.6 12.0 3.6 C 14.4 3.6 16.4 4.5 17.4 5.9" />
+  <path d="M 19.4 9.0 L 15.5 7.3 L 18.8 4.9 Z" data-fill="true" />
+  <path d="M 19.1 16.4 C 17.4 19.2 14.8 20.4 12.0 20.4 C 9.6 20.4 7.6 19.5 6.6 18.1" />
+  <path d="M 4.6 15.0 L 8.5 16.7 L 5.2 19.1 Z" data-fill="true" />
+  <path d="M 10.2 8.7 L 16.0 12.0 L 10.2 15.3 Z" data-fill="true" />
+</svg>

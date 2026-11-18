@@ -6,6 +6,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
@@ -123,6 +124,7 @@ public fun MaiSurface(
  * @param sideColor 底座颜色，为空时按种类取 token。
  * @param extraDepth 额外底座厚度，加到 token 厚度上。
  * @param interactive 是否收集按压状态；点击由调用方的修饰符负责时仍能驱动键帽位移。
+ * @param showIndication 点击由外层承载时，是否在承载面形状内绘制触控与焦点反馈。
  * @param contentAlignment 内容在承载面内的对齐方式。
  * @param screenContentPaddingOverride 屏幕内容内边距的替换值；输入框等控件用它让内容垂直居中。
  */
@@ -136,6 +138,7 @@ internal fun MaiSurfaceStyled(
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     contentPadding: PaddingValues = PaddingValues(0.dp),
     interactive: Boolean,
+    showIndication: Boolean = false,
     fillColor: Color? = null,
     sideColor: Color? = null,
     extraDepth: Dp = 0.dp,
@@ -191,7 +194,6 @@ internal fun MaiSurfaceStyled(
         } else {
             Modifier
                 .minimumInteractiveComponentSize()
-                .heightIn(min = MaiSize.touchTarget)
                 .clickable(
                     interactionSource = interactionSource,
                     indication = LocalIndication.current,
@@ -224,7 +226,13 @@ internal fun MaiSurfaceStyled(
                     }
                 }.then(elevationModifier)
                 .clip(shape)
-                .then(clickModifier)
+                .then(
+                    if (onClick == null && showIndication) {
+                        Modifier.indication(interactionSource = interactionSource, indication = LocalIndication.current)
+                    } else {
+                        Modifier
+                    },
+                ).then(clickModifier)
                 .then(outlineModifier)
                 .drawBehind {
                     drawMaiSurface(

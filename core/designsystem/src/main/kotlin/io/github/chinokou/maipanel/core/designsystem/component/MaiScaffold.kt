@@ -1,5 +1,14 @@
 package io.github.chinokou.maipanel.core.designsystem.component
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
@@ -22,9 +31,11 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import io.github.chinokou.maipanel.core.designsystem.R
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
@@ -32,6 +43,7 @@ import io.github.chinokou.maipanel.core.designsystem.material.MaiSurface
 import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceKind
 import io.github.chinokou.maipanel.core.designsystem.token.LocalMaiThemeTokens
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
+import io.github.chinokou.maipanel.core.designsystem.token.MaiMotion
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTypography
 
@@ -91,6 +103,7 @@ public val LocalMaiTopBarLeading: ProvidableCompositionLocal<(@Composable () -> 
  * @param backContentDescription 返回按钮的内容描述。
  * @param leading 没有返回按钮时放在同一位置的内容，默认取 [LocalMaiTopBarLeading]。
  * @param actions 右侧操作槽，放一至两个操作。
+ * @param animateTitle 标题切换时是否播放纵向过渡动画。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -101,9 +114,12 @@ public fun MaiTopBar(
     backContentDescription: String = stringResource(R.string.mai_action_back),
     leading: (@Composable () -> Unit)? = LocalMaiTopBarLeading.current,
     actions: @Composable RowScope.() -> Unit = {},
+    animateTitle: Boolean = false,
 ) {
     val dividerWidth: Dp = LocalMaiThemeTokens.current.depth.lineWidth
     val dividerColor = MaiColor.divider
+    val motionShort: Int = MaiMotion.short
+    val shortEasing = MaiMotion.shortEasing
     TopAppBar(
         modifier =
             modifier.drawBehind {
@@ -114,11 +130,40 @@ public fun MaiTopBar(
                 )
             },
         title = {
-            Text(
-                text = title,
-                modifier = Modifier.semantics { heading() },
-                style = MaiTypography.title,
-            )
+            if (animateTitle) {
+                AnimatedContent(
+                    targetState = title,
+                    transitionSpec = {
+                        val origin = TransformOrigin(0f, 0.5f)
+                        val enter =
+                            fadeIn(tween(durationMillis = motionShort, easing = shortEasing)) +
+                                slideInVertically(tween(durationMillis = motionShort, easing = shortEasing)) { height ->
+                                    height / 3
+                                } +
+                                scaleIn(
+                                    initialScale = 0.90f,
+                                    transformOrigin = origin,
+                                    animationSpec = tween(durationMillis = motionShort, easing = shortEasing),
+                                )
+                        val exit =
+                            fadeOut(tween(durationMillis = motionShort, easing = shortEasing)) +
+                                slideOutVertically(tween(durationMillis = motionShort, easing = shortEasing)) { height ->
+                                    -height / 3
+                                } +
+                                scaleOut(
+                                    targetScale = 0.90f,
+                                    transformOrigin = origin,
+                                    animationSpec = tween(durationMillis = motionShort, easing = shortEasing),
+                                )
+                        enter togetherWith exit
+                    },
+                    label = "maiTopBarTitle",
+                ) { targetTitle ->
+                    TopBarTitleText(title = targetTitle)
+                }
+            } else {
+                TopBarTitleText(title = title)
+            }
         },
         navigationIcon = {
             if (onBack != null) {
@@ -139,6 +184,17 @@ public fun MaiTopBar(
                 navigationIconContentColor = MaiColor.content,
                 actionIconContentColor = MaiColor.content,
             ),
+    )
+}
+
+@Composable
+private fun TopBarTitleText(title: String) {
+    Text(
+        text = title,
+        modifier = Modifier.semantics { heading() },
+        style = MaiTypography.title,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
     )
 }
 

@@ -84,10 +84,10 @@ internal fun millenniumStaticTokens(
                 pressOffset = 2.dp,
                 floatDepth = 6.dp,
                 screenInset = ScreenInset,
-                screenPaddingStart = 12.dp,
-                screenPaddingTop = 12.dp,
-                screenPaddingEnd = 12.dp,
-                screenPaddingBottom = 4.dp,
+                screenPaddingStart = 6.dp,
+                screenPaddingTop = 2.dp,
+                screenPaddingEnd = 6.dp,
+                screenPaddingBottom = 0.dp,
                 elevationCard = 0.dp,
                 elevationSheet = 0.dp,
                 elevationDialog = 0.dp,
@@ -261,8 +261,8 @@ internal fun millenniumStaticTypeTokens(): MaiTypeTokens {
     val displayBase =
         TextStyle(
             fontFamily = MaiFonts.pixelLatin,
-            fontSize = 40.sp,
-            lineHeight = 44.sp,
+            fontSize = 34.sp,
+            lineHeight = 40.sp,
             fontWeight = FontWeight.Normal,
             lineHeightStyle = lineHeightStyle,
             platformStyle = PlatformTextStyle(includeFontPadding = false),
@@ -270,8 +270,8 @@ internal fun millenniumStaticTypeTokens(): MaiTypeTokens {
     val titleBase =
         TextStyle(
             fontFamily = MaiFonts.pixelLatin,
-            fontSize = 30.sp,
-            lineHeight = 36.sp,
+            fontSize = 24.sp,
+            lineHeight = 30.sp,
             fontWeight = FontWeight.Normal,
             lineHeightStyle = lineHeightStyle,
             platformStyle = PlatformTextStyle(includeFontPadding = false),
@@ -285,45 +285,46 @@ internal fun millenniumStaticTypeTokens(): MaiTypeTokens {
         subtitle =
             TextStyle(
                 fontFamily = systemSans,
-                fontSize = 20.sp,
-                lineHeight = 26.sp,
+                fontSize = 16.sp,
+                lineHeight = 22.sp,
                 fontWeight = FontWeight.Normal,
                 lineHeightStyle = lineHeightStyle,
             ),
         body =
             TextStyle(
                 fontFamily = systemSans,
-                fontSize = 16.sp,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
                 fontWeight = FontWeight.Normal,
                 lineHeightStyle = lineHeightStyle,
             ),
         input =
             TextStyle(
                 fontFamily = systemSans,
-                fontSize = 18.sp,
-                lineHeight = 24.sp,
+                fontSize = 15.sp,
+                lineHeight = 22.sp,
                 fontWeight = FontWeight.Normal,
                 lineHeightStyle = lineHeightStyle,
             ),
         caption =
             TextStyle(
                 fontFamily = systemSans,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.82.sp,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 0.25.sp,
                 lineHeightStyle = lineHeightStyle,
             ),
         label =
             TextStyle(
                 fontFamily = systemSans,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
                 lineHeightStyle = lineHeightStyle,
             ),
         number =
             TextStyle(
                 fontFamily = systemSans,
-                fontSize = 16.sp,
+                fontSize = 14.sp,
                 fontWeight = FontWeight.Normal,
                 fontFeatureSettings = "tnum",
                 lineHeightStyle = lineHeightStyle,
@@ -331,7 +332,7 @@ internal fun millenniumStaticTypeTokens(): MaiTypeTokens {
         numeric =
             TextStyle(
                 fontFamily = systemSans,
-                fontSize = 30.sp,
+                fontSize = 26.sp,
                 fontWeight = FontWeight.Normal,
                 fontFeatureSettings = "tnum",
                 lineHeightStyle = lineHeightStyle,
@@ -339,7 +340,7 @@ internal fun millenniumStaticTypeTokens(): MaiTypeTokens {
         code =
             TextStyle(
                 fontFamily = MaiFonts.mono,
-                fontSize = 13.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.Normal,
                 lineHeightStyle = lineHeightStyle,
             ),

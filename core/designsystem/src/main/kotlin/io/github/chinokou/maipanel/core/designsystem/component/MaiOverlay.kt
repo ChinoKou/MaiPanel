@@ -216,7 +216,9 @@ private fun MaiDialogCard(
                 Column {
                     MaiText(text = title, role = MaiTextRole.Subtitle)
                     Spacer(modifier = Modifier.height(MaiSpacing.field))
-                    body()
+                    Box(modifier = Modifier.weight(1f, fill = false)) {
+                        body()
+                    }
                     Spacer(modifier = Modifier.height(MaiSpacing.section))
                     Row(
                         modifier = Modifier.fillMaxWidth(),

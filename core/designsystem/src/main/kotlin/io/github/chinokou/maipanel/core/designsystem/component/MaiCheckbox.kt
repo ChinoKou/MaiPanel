@@ -19,6 +19,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
@@ -85,6 +86,45 @@ public fun MaiCheckbox(
             tone = if (enabled) MaiTextTone.Content else MaiTextTone.Disabled,
             modifier = if (alignEnd) Modifier else Modifier.weight(1f),
         )
+    }
+}
+
+/** 紧凑型无文字复选框，适用于列表卡片前导批量选择，保证最小触摸目标与读屏语义。 */
+@Composable
+public fun MaiCompactCheckbox(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    contentDescription: String,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    compactSize: Boolean = false,
+) {
+    val stateText: String =
+        stringResource(if (checked) R.string.mai_checkbox_checked else R.string.mai_checkbox_unchecked)
+    val sizeModifier: Modifier =
+        if (compactSize) {
+            modifier.size(MaiComponentMetrics.checkboxBoxSize)
+        } else {
+            modifier
+                .minimumInteractiveComponentSize()
+                .size(MaiSize.touchTarget)
+        }
+    Box(
+        modifier =
+            sizeModifier
+                .clip(MaiShape.field)
+                .toggleable(
+                    value = checked,
+                    enabled = enabled,
+                    role = Role.Checkbox,
+                    onValueChange = onCheckedChange,
+                ).semantics {
+                    this.contentDescription = contentDescription
+                    this.stateDescription = stateText
+                },
+        contentAlignment = Alignment.Center,
+    ) {
+        CheckboxBox(checked = checked, enabled = enabled)
     }
 }
 

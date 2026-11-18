@@ -4,10 +4,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -22,19 +25,21 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import io.github.chinokou.maipanel.core.designsystem.R
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
 import io.github.chinokou.maipanel.core.designsystem.token.LocalMaiThemeTokens
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
 import io.github.chinokou.maipanel.core.designsystem.token.MaiShape
+import io.github.chinokou.maipanel.core.designsystem.token.MaiSize
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
 
 /**
  * 标签列表：芯片列表与添加输入框（docs/ARCHITECTURE.md §11.4 第 3 条）。
  *
- * 每个芯片带内容描述，删除操作经 [MaiIconButton] 提供，触摸目标不小于 48dp；输入框与添加按钮
- * 共同提交新值，空值与重复值不添加。
+ * 每个芯片带内容描述，移除图标通过轻巧行内按钮保留 48dp 无障碍触摸热区且保持胶囊视觉紧凑；
+ * 输入框与添加按钮共同提交新值，空值与重复值不添加。
  *
  * @param values 当前标签。
  * @param onValuesChange 标签变化回调。
@@ -75,7 +80,7 @@ public fun MaiTagsField(
                     )
                 }
             }
-            Spacer(modifier = Modifier.width(MaiSpacing.inline))
+            Spacer(modifier = Modifier.height(MaiSpacing.inline / 2))
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             MaiTextField(
@@ -91,38 +96,63 @@ public fun MaiTagsField(
                 icon = MaiIcons.Action.add,
                 contentDescription = stringResource(R.string.mai_tags_add),
                 onClick = addValue,
+                size = MaiButtonSize.Medium,
                 enabled = enabled,
             )
         }
     }
 }
 
-/** 单个标签芯片：文字与删除操作。 */
+/** 单个标签芯片：文字与轻巧行内删除按钮。 */
 @Composable
 private fun TagChip(
     value: String,
     enabled: Boolean,
     onRemove: () -> Unit,
 ) {
-    val borderWidth: Dp = LocalMaiThemeTokens.current.depth.lineWidth
-    Row(
-        modifier =
-            Modifier
-                .background(color = MaiColor.surface, shape = MaiShape.pill)
-                .border(width = borderWidth, color = MaiColor.border, shape = MaiShape.pill)
-                .padding(start = MaiSpacing.inline, end = MaiSpacing.inline / 2)
-                .semantics(mergeDescendants = true) { contentDescription = value },
-        verticalAlignment = Alignment.CenterVertically,
+    val tokens = LocalMaiThemeTokens.current
+    val borderWidth: Dp = if (tokens.texture == null) 1.dp else tokens.depth.lineWidth
+    Box(
+        modifier = Modifier.heightIn(min = MaiSize.touchTarget),
+        contentAlignment = Alignment.Center,
     ) {
-        MaiText(text = value, role = MaiTextRole.Body)
-        MaiIconButton(
-            icon = MaiIcons.Navigation.close,
-            contentDescription = stringResource(R.string.mai_tags_remove, value),
-            onClick = onRemove,
-            enabled = enabled,
-        )
+        Row(
+            modifier =
+                Modifier
+                    .background(color = MaiColor.surface, shape = MaiShape.pill)
+                    .border(
+                        width = borderWidth,
+                        color = MaiColor.border.copy(alpha = if (tokens.texture == null) CHIP_BORDER_ALPHA else 1f),
+                        shape = MaiShape.pill,
+                    ).padding(
+                        start = CHIP_START_PADDING,
+                        end = CHIP_END_PADDING,
+                        top = CHIP_VERTICAL_PADDING,
+                        bottom = CHIP_VERTICAL_PADDING,
+                    ).semantics { contentDescription = value },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(CHIP_CONTENT_GAP),
+        ) {
+            MaiText(text = value, role = MaiTextRole.Body, maxLines = 1)
+            MaiInlineIconButton(
+                icon = MaiIcons.Navigation.close,
+                contentDescription = stringResource(R.string.mai_tags_remove, value),
+                onClick = onRemove,
+                enabled = enabled,
+                visualSize = CHIP_REMOVE_VISUAL_SIZE,
+                iconSize = CHIP_REMOVE_ICON_SIZE,
+            )
+        }
     }
 }
+
+private const val CHIP_BORDER_ALPHA: Float = 0.55f
+private val CHIP_START_PADDING: Dp = 10.dp
+private val CHIP_END_PADDING: Dp = 5.dp
+private val CHIP_VERTICAL_PADDING: Dp = 4.dp
+private val CHIP_CONTENT_GAP: Dp = 6.dp
+private val CHIP_REMOVE_VISUAL_SIZE: Dp = 20.dp
+private val CHIP_REMOVE_ICON_SIZE: Dp = 12.dp
 
 @MaiPreviews
 @Composable

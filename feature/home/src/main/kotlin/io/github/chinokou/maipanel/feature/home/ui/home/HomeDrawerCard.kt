@@ -14,6 +14,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import io.github.chinokou.maipanel.core.designsystem.component.MaiCard
 import io.github.chinokou.maipanel.core.designsystem.component.MaiText
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcon
@@ -64,7 +66,7 @@ internal fun HomeDrawerCard(
                 .forEach { row: List<DrawerCell> ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
+                        horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline / 2),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         row.forEach { cell ->
@@ -119,7 +121,7 @@ private fun DrawerModuleCell(
                     onClickLabel = stringResource(R.string.home_action_open_module),
                     onClick = onClick,
                 ),
-        contentPadding = PaddingValues(vertical = MaiSpacing.inline, horizontal = MaiSpacing.inline / 2),
+        contentPadding = PaddingValues(vertical = MaiSpacing.inline, horizontal = 2.dp),
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
@@ -131,6 +133,7 @@ private fun DrawerModuleCell(
                 text = stringResource(module.shortTitle),
                 role = MaiTextRole.Caption,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -145,7 +148,7 @@ private fun DrawerMoreCell(onClick: () -> Unit) {
                 .fillMaxWidth()
                 .testTag(HomeTestTags.MORE_CELL)
                 .combinedClickable(role = Role.Button, onClick = onClick),
-        contentPadding = PaddingValues(vertical = MaiSpacing.inline, horizontal = MaiSpacing.inline / 2),
+        contentPadding = PaddingValues(vertical = MaiSpacing.inline, horizontal = 2.dp),
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
@@ -157,6 +160,7 @@ private fun DrawerMoreCell(onClick: () -> Unit) {
                 text = stringResource(R.string.home_module_more),
                 role = MaiTextRole.Caption,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }

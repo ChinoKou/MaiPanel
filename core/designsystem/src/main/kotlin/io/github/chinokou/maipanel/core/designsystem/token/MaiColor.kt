@@ -185,6 +185,51 @@ public object MaiColor {
      */
     public val domains: List<Color>
         @Composable get() = LocalMaiThemeTokens.current.color.domains
+
+    /** 按领域枚举读取识别色。 */
+    @Composable
+    public fun domain(domain: MaiDomain): Color = domain(domain.index)
+
+    /** 按索引读取领域识别色，超出范围时安全回绕到六个标准领域色内。 */
+    @Composable
+    public fun domain(index: Int): Color {
+        val list = domains
+        require(list.isNotEmpty()) { "主题未提供领域识别色列表" }
+        return list[normalizeDomainIndex(index, list.size)]
+    }
+}
+
+internal fun normalizeDomainIndex(
+    index: Int,
+    size: Int,
+): Int {
+    require(size > 0) { "领域识别色数量必须大于 0" }
+    return ((index % size) + size) % size
+}
+
+/**
+ * 设计系统内置的六个功能领域分类，索引与 [MaiColor.domains] 一致。
+ */
+public enum class MaiDomain(
+    public val index: Int,
+) {
+    /** 连接与实例通信。 */
+    Connection(0),
+
+    /** 聊天与对话调度。 */
+    Chat(1),
+
+    /** 记忆与知识检索。 */
+    Memory(2),
+
+    /** 插件与外部扩展。 */
+    Plugins(3),
+
+    /** 监控与运行诊断。 */
+    Monitor(4),
+
+    /** 统计与指标分析。 */
+    Statistics(5),
 }
 
 /**

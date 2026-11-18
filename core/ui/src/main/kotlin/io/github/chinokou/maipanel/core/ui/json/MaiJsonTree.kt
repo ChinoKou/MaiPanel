@@ -28,6 +28,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import io.github.chinokou.maipanel.core.common.json.MaiJsonNode
 import io.github.chinokou.maipanel.core.common.json.PrimitiveKind
+import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonSize
+import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonStyle
 import io.github.chinokou.maipanel.core.designsystem.component.MaiIconButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiPreviewSurface
 import io.github.chinokou.maipanel.core.designsystem.component.MaiPreviews
@@ -158,6 +160,8 @@ private fun JsonTreeRowView(
                 icon = MaiIcons.Status.info,
                 contentDescription = stringResource(R.string.mai_json_reveal),
                 onClick = { onReveal(row.path) },
+                size = MaiButtonSize.Small,
+                style = MaiButtonStyle.Text,
                 modifier = Modifier.testTag(MaiJsonTestTags.reveal(row.path)),
             )
         }
@@ -165,6 +169,8 @@ private fun JsonTreeRowView(
             icon = MaiIcons.Action.copy,
             contentDescription = stringResource(R.string.mai_json_copy_path_description, row.path),
             onClick = { onCopy(pathLabel, row.path) },
+            size = MaiButtonSize.Small,
+            style = MaiButtonStyle.Text,
             modifier = Modifier.testTag(MaiJsonTestTags.copyPath(row.path)),
         )
         val primitive: MaiJsonNode.Primitive? = row.node as? MaiJsonNode.Primitive
@@ -173,6 +179,8 @@ private fun JsonTreeRowView(
                 icon = MaiIcons.Action.copy,
                 contentDescription = stringResource(R.string.mai_json_copy_value_description, row.path),
                 onClick = { onCopy(valueLabel, primitive.text) },
+                size = MaiButtonSize.Small,
+                style = MaiButtonStyle.Text,
                 enabled = !row.masked,
                 modifier = Modifier.testTag(MaiJsonTestTags.copyValue(row.path)),
             )

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
@@ -65,14 +66,14 @@ public fun MaiSwitch(
             modifier
                 .fillMaxWidth()
                 .minimumInteractiveComponentSize()
-                .heightIn(min = MaiSize.touchTarget)
                 .clip(MaiShape.field)
                 .toggleable(
                     value = checked,
                     enabled = enabled,
                     role = Role.Switch,
                     onValueChange = onCheckedChange,
-                ).semantics { this.stateDescription = stateText },
+                ).semantics { this.stateDescription = stateText }
+                .padding(horizontal = MaiSpacing.field, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         MaiText(
@@ -82,15 +83,76 @@ public fun MaiSwitch(
             modifier = Modifier.weight(1f),
         )
         Spacer(modifier = Modifier.width(MaiSpacing.inline))
-        SwitchControl(checked = checked, enabled = enabled)
+        MaiSwitchControl(checked = checked, enabled = enabled)
     }
 }
 
-/** 自绘的方形开关：52dp 轨道、16dp 滑块，选中时轨道为强调色。 */
+/**
+ * 行内开关：文字与开关紧邻，整个控件按内容宽度排布。
+ *
+ * 单独用于工具栏等不能撑满整行的设置项；[MaiSwitch] 仍用于表单里占满一行的开关。
+ *
+ * @param checked 是否打开。
+ * @param onCheckedChange 状态变化回调。
+ * @param label 开关文字。
+ * @param modifier 修饰符。
+ * @param enabled 是否可用。
+ * @param compact 是否使用紧凑尺寸；默认 false 还原为标准默认高度。
+ */
 @Composable
-private fun SwitchControl(
+public fun MaiInlineSwitch(
     checked: Boolean,
-    enabled: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    label: String,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    compact: Boolean = false,
+    enforceTouchMinHeight: Boolean = true,
+) {
+    val stateText: String = stringResource(if (checked) R.string.mai_switch_on else R.string.mai_switch_off)
+    val baseModifier: Modifier =
+        if (enforceTouchMinHeight) {
+            modifier.minimumInteractiveComponentSize()
+        } else {
+            modifier.heightIn(min = 34.dp)
+        }
+    Row(
+        modifier =
+            baseModifier
+                .clip(MaiShape.field)
+                .toggleable(
+                    value = checked,
+                    enabled = enabled,
+                    role = Role.Switch,
+                    onValueChange = onCheckedChange,
+                ).semantics { this.stateDescription = stateText }
+                .padding(horizontal = MaiSpacing.inline, vertical = if (enforceTouchMinHeight) 4.dp else 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        MaiSwitchControl(checked = checked, enabled = enabled, compact = compact)
+        Spacer(modifier = Modifier.width(MaiSpacing.inline / 2))
+        MaiText(
+            text = label,
+            role = MaiTextRole.Body,
+            tone = if (enabled) MaiTextTone.Content else MaiTextTone.Disabled,
+        )
+    }
+}
+
+/**
+ * 方形开关滑块控件：不包含外层行与标签文本。
+ *
+ * @param checked 是否打开。
+ * @param modifier 修饰符。
+ * @param enabled 是否可用。
+ * @param compact 是否使用紧凑尺寸（用于行内开关）。
+ */
+@Composable
+public fun MaiSwitchControl(
+    checked: Boolean,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    compact: Boolean = false,
 ) {
     val tokens = LocalMaiThemeTokens.current
     val borderWidth: Dp = tokens.depth.lineWidth
@@ -106,26 +168,31 @@ private fun SwitchControl(
             checked -> MaiColor.onAccent
             else -> MaiColor.keycap
         }
+    val trackWidth =
+        if (compact) MaiComponentMetrics.compactSwitchTrackWidth else MaiComponentMetrics.switchTrackWidth
+    val trackHeight =
+        if (compact) MaiComponentMetrics.compactSwitchTrackHeight else MaiComponentMetrics.switchTrackHeight
+    val thumbSize =
+        if (compact) MaiComponentMetrics.compactSwitchThumbSize else MaiComponentMetrics.switchThumbSize
+    val thumbInset =
+        if (compact) MaiComponentMetrics.compactSwitchThumbInset else MaiComponentMetrics.switchThumbInset
+
     val thumbOffset: Dp by
         animateDpAsState(
             targetValue =
                 if (checked) {
-                    MaiComponentMetrics.switchTrackWidth -
-                        MaiComponentMetrics.switchThumbInset -
-                        MaiComponentMetrics.switchThumbSize
+                    trackWidth - thumbInset - thumbSize
                 } else {
-                    MaiComponentMetrics.switchThumbInset
+                    thumbInset
                 },
             animationSpec = tween(durationMillis = MaiMotion.short, easing = MaiMotion.shortEasing),
             label = "switchThumb",
         )
     Box(
         modifier =
-            Modifier
-                .size(
-                    width = MaiComponentMetrics.switchTrackWidth,
-                    height = MaiComponentMetrics.switchTrackHeight,
-                ).background(color = trackFill, shape = MaiShape.field)
+            modifier
+                .size(width = trackWidth, height = trackHeight)
+                .background(color = trackFill, shape = MaiShape.field)
                 .border(width = borderWidth, color = MaiColor.border, shape = MaiShape.field)
                 .testTag(MaiTestTags.SWITCH_TRACK),
     ) {
@@ -134,8 +201,8 @@ private fun SwitchControl(
                 Modifier
                     .offset(
                         x = thumbOffset,
-                        y = (MaiComponentMetrics.switchTrackHeight - MaiComponentMetrics.switchThumbSize) / 2,
-                    ).size(MaiComponentMetrics.switchThumbSize)
+                        y = (trackHeight - thumbSize) / 2,
+                    ).size(thumbSize)
                     .background(color = thumbFill, shape = MaiShape.field)
                     .border(width = borderWidth, color = MaiColor.border, shape = MaiShape.field),
         )

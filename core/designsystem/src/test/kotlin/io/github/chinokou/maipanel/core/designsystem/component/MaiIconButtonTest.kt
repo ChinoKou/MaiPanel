@@ -10,7 +10,12 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertTouchHeightIsEqualTo
+import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
@@ -39,6 +44,20 @@ class MaiIconButtonTest {
                         onClick = {},
                         modifier = Modifier.testTag("mai-icon-button"),
                     )
+                    MaiIconButton(
+                        icon = MaiIcons.Navigation.close,
+                        contentDescription = "关闭",
+                        onClick = {},
+                        size = MaiButtonSize.Small,
+                        style = MaiButtonStyle.Text,
+                        modifier = Modifier.testTag("mai-text-icon-button"),
+                    )
+                    MaiInlineIconButton(
+                        icon = MaiIcons.Navigation.close,
+                        contentDescription = "行内关闭",
+                        onClick = {},
+                        modifier = Modifier.testTag("mai-inline-icon-button"),
+                    )
                     MaiIcon(
                         ref = MaiIcons.Status.info,
                         contentDescription = null,
@@ -48,12 +67,27 @@ class MaiIconButtonTest {
             }
         }
 
-        // 标记放在可点击节点上，尺寸断言针对同一个节点；角色由 Material3 的 IconButton 给出。
+        // 标记放在可点击节点上，尺寸断言针对同一个节点；角色由 Material3 的 Button/clickable 给出。
         composeRule
             .onNodeWithTag("mai-icon-button")
             .assertHasClickAction()
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
             .assertContentDescriptionEquals("删除")
+            .assertHeightIsAtLeast(48.dp)
+            .assertTouchHeightIsEqualTo(48.dp)
+        composeRule
+            .onNodeWithTag("mai-text-icon-button")
+            .assertHasClickAction()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+            .assertContentDescriptionEquals("关闭")
+            .assertHeightIsAtLeast(48.dp)
+            .assertTouchHeightIsEqualTo(48.dp)
+        composeRule
+            .onNodeWithTag("mai-inline-icon-button", useUnmergedTree = true)
+            .assertWidthIsEqualTo(22.dp)
+            .assertHeightIsEqualTo(22.dp)
+        composeRule
+            .onNode(hasClickAction() and hasAnyDescendant(hasContentDescription("行内关闭")), useUnmergedTree = true)
             .assertHeightIsAtLeast(48.dp)
             .assertTouchHeightIsEqualTo(48.dp)
         composeRule

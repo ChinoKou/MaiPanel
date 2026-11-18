@@ -76,6 +76,9 @@ public object MaiIcons {
 
         /** 隐藏正在显示的内容。 */
         public val hide: MaiIconRef = MaiIconRef("eye-off")
+
+        /** 触发连接或能力测试。 */
+        public val test: MaiIconRef = MaiIconRef("test")
     }
 
     /** 状态：与文字一起表达结果，颜色之外另有图标。 */
@@ -130,5 +133,122 @@ public object MaiIcons {
 
         /** 界面语言。 */
         public val language: MaiIconRef = MaiIconRef("language")
+
+        /** 配置与 Bot 设置。 */
+        public val config: MaiIconRef = MaiIconRef("config")
+
+        /** 模型与任务分配。 */
+        public val models: MaiIconRef = MaiIconRef("models")
+    }
+
+    /** 麦麦设置模块专用图标集合。 */
+    public object BotSettings {
+        /** 麦麦设置模块与 Hero 徽标。 */
+        public val module: MaiIconRef = MaiIconRef("bot-module")
+
+        /** 麦麦设置概览页。 */
+        public val overview: MaiIconRef = MaiIconRef("bot-overview")
+
+        /** Bot 身份与基础设置。 */
+        public val identity: MaiIconRef = MaiIconRef("bot-identity")
+
+        /** 人格设定与性格卡片。 */
+        public val personality: MaiIconRef = MaiIconRef("bot-personality")
+
+        /** 聊天交互与对话核心。 */
+        public val chat: MaiIconRef = MaiIconRef("bot-chat")
+
+        /** 回复节律与时机。 */
+        public val replyTiming: MaiIconRef = MaiIconRef("bot-reply-timing")
+
+        /** 回复风格与语气节奏。 */
+        public val replyStyle: MaiIconRef = MaiIconRef("bot-reply-style")
+
+        /** 记忆系统。 */
+        public val memory: MaiIconRef = MaiIconRef("bot-memory")
+
+        /** 消息理解与多模态汇总。 */
+        public val messages: MaiIconRef = MaiIconRef("bot-messages")
+
+        /** 共享分组与群聊联结。 */
+        public val sharedGroups: MaiIconRef = MaiIconRef("bot-shared-groups")
+
+        /** 全部设置分区目录。 */
+        public val allSections: MaiIconRef = MaiIconRef("bot-all-sections")
+
+        /** TOML 配置源码与直接编辑。 */
+        public val source: MaiIconRef = MaiIconRef("bot-source")
+
+        /** 能力编排与调度中心。 */
+        public val capabilities: MaiIconRef = MaiIconRef("bot-capabilities")
+
+        /** 表达方式学习。 */
+        public val expression: MaiIconRef = MaiIconRef("bot-expression")
+
+        /** 俚语与黑话词库。 */
+        public val jargon: MaiIconRef = MaiIconRef("bot-jargon")
+
+        /** 表情包贴纸与使用策略。 */
+        public val emoji: MaiIconRef = MaiIconRef("bot-emoji")
+
+        /** 桌面宠物与互动。 */
+        public val desktopPet: MaiIconRef = MaiIconRef("bot-desktop-pet")
+
+        /** 视觉图像与识图理解。 */
+        public val visual: MaiIconRef = MaiIconRef("bot-visual")
+
+        /** 消息接收与入站过滤。 */
+        public val messageReceive: MaiIconRef = MaiIconRef("bot-message-receive")
+
+        /** 语音输入输出功能。 */
+        public val voice: MaiIconRef = MaiIconRef("bot-voice")
+
+        /** 关键词匹配与触发响应。 */
+        public val keywordReaction: MaiIconRef = MaiIconRef("bot-keyword")
+
+        /** 回复润色与后处理。 */
+        public val responsePostProcess: MaiIconRef = MaiIconRef("bot-post-process")
+
+        /** 中文错字生成模拟。 */
+        public val chineseTypo: MaiIconRef = MaiIconRef("bot-typo")
+
+        /** 回复消息智能分段。 */
+        public val responseSplitter: MaiIconRef = MaiIconRef("bot-splitter")
+
+        /** HTTP 接口与网关。 */
+        public val http: MaiIconRef = MaiIconRef("bot-http")
+
+        /** WebUI 控制台与服务。 */
+        public val webui: MaiIconRef = MaiIconRef("bot-webui")
+
+        /** 插件目录与权限管控。 */
+        public val plugin: MaiIconRef = MaiIconRef("bot-plugin")
+
+        /** 插件运行时与生命周期。 */
+        public val pluginRuntime: MaiIconRef = MaiIconRef("bot-plugin-runtime")
+
+        /** 日志级别与日志输出。 */
+        public val log: MaiIconRef = MaiIconRef("bot-log")
+
+        /** 调试开关与诊断追踪。 */
+        public val debug: MaiIconRef = MaiIconRef("bot-debug")
+
+        /** 遥测采样与统计。 */
+        public val telemetry: MaiIconRef = MaiIconRef("bot-telemetry")
+
+        /** MaimMessage 中继客户端协议。 */
+        public val maimMessage: MaiIconRef = MaiIconRef("bot-maim-message")
+
+        /** 实验性前沿功能。 */
+        public val experimental: MaiIconRef = MaiIconRef("bot-experimental")
+
+        /** 智能体任务与自动化。 */
+        public val agent: MaiIconRef = MaiIconRef("bot-agent")
+
+        /** 电脑桌面接管与操作。 */
+        public val computer: MaiIconRef = MaiIconRef("bot-computer")
+
+        /** 档案文件与存储配额。 */
+        public val files: MaiIconRef = MaiIconRef("bot-files")
     }
 }

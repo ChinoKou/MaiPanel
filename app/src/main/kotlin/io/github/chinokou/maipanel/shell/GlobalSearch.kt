@@ -29,6 +29,8 @@ import io.github.chinokou.maipanel.R
 import io.github.chinokou.maipanel.core.common.coroutines.AppDispatchers
 import io.github.chinokou.maipanel.core.contract.generated.Endpoints
 import io.github.chinokou.maipanel.core.contract.isWebSocket
+import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonSize
+import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonStyle
 import io.github.chinokou.maipanel.core.designsystem.component.MaiIconButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiListRow
 import io.github.chinokou.maipanel.core.designsystem.component.MaiText
@@ -163,6 +165,8 @@ internal fun GlobalSearchOverlay(
                     icon = MaiIcons.Navigation.close,
                     contentDescription = stringResource(R.string.shell_search_close),
                     onClick = onDismiss,
+                    size = MaiButtonSize.Medium,
+                    style = MaiButtonStyle.Text,
                 )
             }
             if (results.isEmpty()) {

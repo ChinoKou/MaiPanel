@@ -1,12 +1,15 @@
 package io.github.chinokou.maipanel.core.designsystem.component
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,13 +23,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import io.github.chinokou.maipanel.core.common.icon.MaiIconRef
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
@@ -44,10 +51,17 @@ import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
  *
  * 卡片是凸起面板：底色、点阵、结构线与斜面由 [MaiSurface] 绘制（docs/ARCHITECTURE.md §11.4
  * 第 2 条）。传入 [onClick] 时整张卡片可点击并带点击语义；标题使用 heading 语义。
+ * 可选搭配副标题、标题徽标、右侧尾标、左侧识别色带与底部附加区域。
  *
  * @param modifier 修饰符。
  * @param title 标题，可为空。
  * @param onClick 点击回调，为空表示静态卡片。
+ * @param subtitle 副标题说明文字，可为空。
+ * @param icon 标题左侧图标，可为空。
+ * @param accentColor 左侧识别色带颜色，为空时不显示色带。
+ * @param headerTrailing 标题行右侧扩展区，可为空。
+ * @param footer 卡片底部分区内容，可为空。
+ * @param contentPadding 卡片内部边距。
  * @param content 卡片内容。
  */
 @Composable
@@ -55,6 +69,12 @@ public fun MaiCard(
     modifier: Modifier = Modifier,
     title: String? = null,
     onClick: (() -> Unit)? = null,
+    subtitle: String? = null,
+    icon: MaiIconRef? = null,
+    accentColor: Color? = null,
+    headerTrailing: (@Composable RowScope.() -> Unit)? = null,
+    footer: (@Composable ColumnScope.() -> Unit)? = null,
+    contentPadding: PaddingValues = PaddingValues(MaiSpacing.card),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     // 可点击卡片把 48dp 触摸目标放在自己的可点击节点上，调用方的标记与尺寸修饰符排在其后；
@@ -69,46 +89,152 @@ public fun MaiCard(
                 .then(modifier)
                 .clickable(onClick = onClick, role = Role.Button)
         }
+    val innerPadding = if (accentColor != null) PaddingValues(0.dp) else contentPadding
     MaiSurface(
         kind = MaiSurfaceKind.Panel,
         modifier = cardModifier,
-        contentPadding = PaddingValues(MaiSpacing.card),
+        contentPadding = innerPadding,
     ) {
         CompositionLocalProvider(LocalContentColor provides MaiColor.content) {
-            Column {
-                if (title != null) {
-                    MaiText(
-                        text = title,
-                        role = MaiTextRole.Subtitle,
-                        modifier = Modifier.semantics { heading() },
+            if (accentColor != null) {
+                val stripeWidth: Dp = MaiComponentMetrics.cardAccentStripeWidth
+                Column(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .drawBehind {
+                                drawRect(
+                                    color = accentColor,
+                                    size = Size(width = stripeWidth.toPx(), height = size.height),
+                                )
+                            }.padding(start = stripeWidth)
+                            .padding(contentPadding),
+                ) {
+                    MaiCardBody(
+                        title = title,
+                        subtitle = subtitle,
+                        icon = icon,
+                        accentColor = accentColor,
+                        headerTrailing = headerTrailing,
+                        footer = footer,
+                        content = content,
                     )
-                    val tokens = LocalMaiThemeTokens.current
-                    if (tokens.texture != null) {
-                        Spacer(modifier = Modifier.height(MaiSpacing.field))
-                        EngravedRule(
-                            dark = tokens.color.bevelDark,
-                            bright = tokens.color.bevelBright,
-                            lineWidth = tokens.depth.lineWidth,
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(MaiSpacing.field))
                 }
-                content()
+            } else {
+                Column {
+                    MaiCardBody(
+                        title = title,
+                        subtitle = subtitle,
+                        icon = icon,
+                        accentColor = null,
+                        headerTrailing = headerTrailing,
+                        footer = footer,
+                        content = content,
+                    )
+                }
             }
         }
     }
 }
 
-/** 卡片标题下方的刻线：暗线与亮线各一条，均取主题线宽。 */
 @Composable
-private fun EngravedRule(
-    dark: Color,
-    bright: Color,
-    lineWidth: Dp,
+private fun ColumnScope.MaiCardBody(
+    title: String?,
+    subtitle: String?,
+    icon: MaiIconRef?,
+    accentColor: Color?,
+    headerTrailing: (@Composable RowScope.() -> Unit)?,
+    footer: (@Composable ColumnScope.() -> Unit)?,
+    content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Spacer(modifier = Modifier.fillMaxWidth().height(lineWidth).background(dark))
-        Spacer(modifier = Modifier.fillMaxWidth().height(lineWidth).background(bright))
+    val hasHeader = title != null || subtitle != null || icon != null || headerTrailing != null
+    if (hasHeader) {
+        if (subtitle == null && icon == null && headerTrailing == null && title != null) {
+            MaiText(
+                text = title,
+                role = MaiTextRole.Subtitle,
+                modifier = Modifier.semantics { heading() },
+            )
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (icon != null) {
+                    MaiIconBadge(
+                        icon = icon,
+                        size = MaiIconBadgeSize.Small,
+                        tone = if (accentColor != null) MaiIconBadgeTone.Custom(accentColor) else MaiIconBadgeTone.Neutral,
+                    )
+                    Spacer(modifier = Modifier.width(MaiSpacing.inline))
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    if (title != null) {
+                        MaiText(
+                            text = title,
+                            role = MaiTextRole.Subtitle,
+                            modifier = Modifier.semantics { heading() },
+                        )
+                    }
+                    if (!subtitle.isNullOrBlank()) {
+                        MaiText(
+                            text = subtitle,
+                            role = MaiTextRole.Caption,
+                            tone = MaiTextTone.Secondary,
+                        )
+                    }
+                }
+                if (headerTrailing != null) {
+                    Spacer(modifier = Modifier.width(MaiSpacing.inline))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline / 2),
+                        content = headerTrailing,
+                    )
+                }
+            }
+        }
+        val tokens = LocalMaiThemeTokens.current
+        if (tokens.texture != null) {
+            Spacer(modifier = Modifier.height(MaiSpacing.field))
+            MaiDivider(engraved = true)
+        }
+        Spacer(modifier = Modifier.height(MaiSpacing.field))
+    }
+    content()
+    if (footer != null) {
+        Spacer(modifier = Modifier.height(MaiSpacing.field))
+        MaiDivider(engraved = LocalMaiThemeTokens.current.texture != null)
+        Spacer(modifier = Modifier.height(MaiSpacing.field))
+        Column(content = footer)
+    }
+}
+
+/**
+ * 水平分割线。
+ *
+ * 拟物机械主题且 [engraved] 为 true 时绘制上下两条刻线以模拟凹槽；其余情况按主题线宽绘制单条分割线。
+ */
+@Composable
+public fun MaiDivider(
+    modifier: Modifier = Modifier,
+    engraved: Boolean = true,
+) {
+    val tokens = LocalMaiThemeTokens.current
+    val lineWidth = tokens.depth.lineWidth
+    if (engraved && tokens.texture != null) {
+        Column(modifier = modifier.fillMaxWidth()) {
+            Spacer(modifier = Modifier.fillMaxWidth().height(lineWidth).background(tokens.color.bevelDark))
+            Spacer(modifier = Modifier.fillMaxWidth().height(lineWidth).background(tokens.color.bevelBright))
+        }
+    } else {
+        Spacer(
+            modifier =
+                modifier
+                    .fillMaxWidth()
+                    .height(lineWidth)
+                    .background(tokens.color.divider),
+        )
     }
 }
 
@@ -120,6 +246,9 @@ private fun EngravedRule(
  * @param title 分组标题。
  * @param modifier 修饰符。
  * @param titleModifier 标题的修饰符。
+ * @param subtitle 副标题说明文字，可为空。
+ * @param icon 标题前置图标，可为空。
+ * @param trailing 标题行右侧扩展区，可为空。
  * @param content 分组内容。
  */
 @Composable
@@ -127,17 +256,62 @@ public fun MaiSection(
     title: String,
     modifier: Modifier = Modifier,
     titleModifier: Modifier = Modifier,
+    subtitle: String? = null,
+    icon: MaiIconRef? = null,
+    trailing: (@Composable RowScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(modifier = modifier) {
-        MaiText(
-            text = title,
-            role = MaiTextRole.Subtitle,
-            modifier =
-                titleModifier
-                    .semantics { heading() }
-                    .testTag(MaiTestTags.SECTION_TITLE),
-        )
+        if (subtitle == null && icon == null && trailing == null) {
+            MaiText(
+                text = title,
+                role = MaiTextRole.Subtitle,
+                modifier =
+                    titleModifier
+                        .semantics { heading() }
+                        .testTag(MaiTestTags.SECTION_TITLE),
+            )
+        } else {
+            Row(
+                modifier = titleModifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (icon != null) {
+                    MaiIcon(
+                        ref = icon,
+                        contentDescription = null,
+                        tint = MaiColor.accentText,
+                        modifier = Modifier.size(MaiComponentMetrics.statusPillIconSize),
+                    )
+                    Spacer(modifier = Modifier.width(MaiSpacing.inline))
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    MaiText(
+                        text = title,
+                        role = MaiTextRole.Subtitle,
+                        modifier =
+                            Modifier
+                                .semantics { heading() }
+                                .testTag(MaiTestTags.SECTION_TITLE),
+                    )
+                    if (!subtitle.isNullOrBlank()) {
+                        MaiText(
+                            text = subtitle,
+                            role = MaiTextRole.Caption,
+                            tone = MaiTextTone.Secondary,
+                        )
+                    }
+                }
+                if (trailing != null) {
+                    Spacer(modifier = Modifier.width(MaiSpacing.inline))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline / 2),
+                        content = trailing,
+                    )
+                }
+            }
+        }
         Spacer(modifier = Modifier.height(MaiSpacing.field))
         content()
     }
@@ -177,24 +351,77 @@ public fun MaiStatusPill(
     modifier: Modifier = Modifier,
     status: MaiStatus = MaiStatus.Neutral,
 ) {
+    val lineColor = LocalMaiThemeTokens.current.color.border
+    val lineWidth = LocalMaiThemeTokens.current.depth.lineWidth
+    val borderedModifier =
+        if (status == MaiStatus.Info || status == MaiStatus.Neutral) {
+            Modifier.border(width = lineWidth, color = lineColor, shape = MaiShape.pill)
+        } else {
+            Modifier
+        }
     Row(
         modifier =
             modifier
                 .background(color = status.fill(), shape = MaiShape.pill)
+                .then(borderedModifier)
                 .padding(horizontal = MaiSpacing.inline, vertical = MaiSpacing.listItem / 2)
                 .semantics(mergeDescendants = true) { stateDescription = text },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline / 2),
     ) {
         MaiIcon(
-            ref = status.icon(),
+            ref = status.statusIcon(),
             contentDescription = null,
             tint = status.foreground(),
             modifier = Modifier.size(MaiComponentMetrics.statusPillIconSize).testTag(MaiTestTags.STATUS_PILL_ICON),
         )
-        MaiText(text = text, role = MaiTextRole.Caption, tone = status.textTone())
+        MaiText(
+            text = text,
+            role = MaiTextRole.Caption,
+            tone = status.pillTextTone(),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
+
+@Composable
+internal fun MaiStatus.statusAccentColor(): Color =
+    when (this) {
+        MaiStatus.Success -> MaiColor.success
+        MaiStatus.Warning -> MaiColor.warning
+        MaiStatus.Danger -> MaiColor.danger
+        MaiStatus.Info -> MaiColor.info
+        MaiStatus.Neutral -> MaiColor.contentSecondary
+    }
+
+@Composable
+internal fun MaiStatus.statusForegroundTextColor(): Color =
+    when (this) {
+        MaiStatus.Success -> MaiColor.successText
+        MaiStatus.Warning -> MaiColor.warningText
+        MaiStatus.Danger -> MaiColor.dangerText
+        MaiStatus.Info -> MaiColor.infoText
+        MaiStatus.Neutral -> MaiColor.contentSecondary
+    }
+
+internal fun MaiStatus.statusTextTone(): MaiTextTone =
+    when (this) {
+        MaiStatus.Success -> MaiTextTone.SuccessText
+        MaiStatus.Warning -> MaiTextTone.WarningText
+        MaiStatus.Danger -> MaiTextTone.DangerText
+        MaiStatus.Info -> MaiTextTone.InfoText
+        MaiStatus.Neutral -> MaiTextTone.Secondary
+    }
+
+internal fun MaiStatus.statusIcon(): MaiIconRef =
+    when (this) {
+        MaiStatus.Success -> MaiIcons.Status.success
+        MaiStatus.Warning -> MaiIcons.Status.warning
+        MaiStatus.Danger -> MaiIcons.Status.error
+        MaiStatus.Info -> MaiIcons.Status.info
+        MaiStatus.Neutral -> MaiIcons.Status.info
+    }
 
 @Composable
 private fun MaiStatus.fill(): Color =
@@ -215,7 +442,7 @@ private fun MaiStatus.foreground(): Color =
         MaiStatus.Neutral -> MaiColor.contentSecondary
     }
 
-private fun MaiStatus.textTone(): MaiTextTone =
+private fun MaiStatus.pillTextTone(): MaiTextTone =
     when (this) {
         MaiStatus.Success -> MaiTextTone.OnAccent
         MaiStatus.Warning -> MaiTextTone.OnPrimaryAction
@@ -224,20 +451,17 @@ private fun MaiStatus.textTone(): MaiTextTone =
         MaiStatus.Neutral -> MaiTextTone.Secondary
     }
 
-private fun MaiStatus.icon(): MaiIconRef =
-    when (this) {
-        MaiStatus.Success -> MaiIcons.Status.success
-        MaiStatus.Warning -> MaiIcons.Status.warning
-        MaiStatus.Danger -> MaiIcons.Status.error
-        MaiStatus.Info -> MaiIcons.Status.info
-        MaiStatus.Neutral -> MaiIcons.Status.info
-    }
-
 @MaiPreviews
 @Composable
 private fun MaiCardPreview() {
     MaiPreviewSurface {
-        MaiCard(title = "实例状态") {
+        MaiCard(
+            title = "实例状态",
+            subtitle = "主节点连接与心跳",
+            icon = MaiIcons.Domain.connection,
+            accentColor = MaiColor.success,
+            headerTrailing = { MaiStatusPill(text = "在线", status = MaiStatus.Success) },
+        ) {
             MaiText(text = "已连接，版本 1.0.0。")
         }
         Spacer(modifier = Modifier.height(MaiSpacing.field))

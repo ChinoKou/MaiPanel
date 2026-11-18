@@ -54,16 +54,28 @@ internal object MaiComponentMetrics {
     val navLabelSize: TextUnit = 11.sp
 
     /** 开关轨道的宽度。 */
-    val switchTrackWidth = 52.dp
+    val switchTrackWidth = 44.dp
 
     /** 开关轨道的高度。 */
-    val switchTrackHeight = 32.dp
+    val switchTrackHeight = 24.dp
 
     /** 开关滑块的边长。 */
-    val switchThumbSize = 16.dp
+    val switchThumbSize = 18.dp
 
     /** 开关滑块的边距。 */
-    val switchThumbInset = 8.dp
+    val switchThumbInset = 3.dp
+
+    /** 紧凑行内开关轨道的宽度。 */
+    val compactSwitchTrackWidth = 36.dp
+
+    /** 紧凑行内开关轨道的高度。 */
+    val compactSwitchTrackHeight = 20.dp
+
+    /** 紧凑行内开关滑块的边长。 */
+    val compactSwitchThumbSize = 12.dp
+
+    /** 紧凑行内开关滑块的边距。 */
+    val compactSwitchThumbInset = 4.dp
 
     /** 复选框方框的边长。 */
     val checkboxBoxSize = 24.dp
@@ -72,7 +84,7 @@ internal object MaiComponentMetrics {
     val checkboxIconSize = 16.dp
 
     /** 进度条的高度。 */
-    val progressHeight = 8.dp
+    val progressHeight = 5.dp
 
     /** 进度条色段的宽度。 */
     val progressSegmentWidth = 8.dp
@@ -83,6 +95,63 @@ internal object MaiComponentMetrics {
     /** 滑块轨道的粗细。 */
     val sliderTrackThickness = 6.dp
 
-    /** 滑块方形滑块的边长。 */
-    val sliderThumbSize = 16.dp
+    /** 滑块圆形滑块的直径。 */
+    val sliderThumbSize = 20.dp
+
+    /** 小号图标徽章的边长。 */
+    val iconBadgeSmallContainerSize = 28.dp
+
+    /** 小号图标徽章内部图标的边长。 */
+    val iconBadgeSmallIconSize = 16.dp
+
+    /** 中号图标徽章的边长。 */
+    val iconBadgeMediumContainerSize = 36.dp
+
+    /** 中号图标徽章内部图标的边长。 */
+    val iconBadgeMediumIconSize = 20.dp
+
+    /** 大号图标徽章的边长。 */
+    val iconBadgeLargeContainerSize = 44.dp
+
+    /** 大号图标徽章内部图标的边长。 */
+    val iconBadgeLargeIconSize = 24.dp
+
+    /** 小号标签的内部垂直留白。 */
+    val tagVerticalPadding = 3.dp
+
+    /** 标签内部小圆点与图标的边长。 */
+    val tagIconSize = 13.dp
+
+    /** 状态圆点的直径。 */
+    val statusDotSize = 8.dp
+
+    /** 卡片左侧识别色带的宽度。 */
+    val cardAccentStripeWidth = 3.dp
+
+    /** 提示横幅左侧识别色带的宽度。 */
+    val bannerAccentStripeWidth = 4.dp
+
+    /** 提示横幅图标尺寸。 */
+    val bannerIconSize = 20.dp
+
+    /** 分段刻度指示条单格宽度。 */
+    val meterSegmentWidth = 8.dp
+
+    /** 分段刻度指示条单格高度。 */
+    val meterSegmentHeight = 10.dp
+
+    /** 分段刻度指示条相邻格子的间距。 */
+    val meterSegmentGap = 3.dp
+
+    /** 连续比例条轨道的高度。 */
+    val meterBarHeight = 8.dp
+
+    /** 示波屏面板内指标行的分割线尺寸倍数（相对于主题线宽）。 */
+    val scopeMinHeight = 96.dp
+
+    /** 摘要列表行尾随指向箭头的边长。 */
+    val summaryChevronSize = 16.dp
+
+    /** 可折叠提示横幅展开区的最大高度。 */
+    val bannerExpandedMaxHeight = 160.dp
 }

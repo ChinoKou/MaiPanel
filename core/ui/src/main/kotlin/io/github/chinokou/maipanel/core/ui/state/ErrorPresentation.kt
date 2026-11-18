@@ -89,6 +89,13 @@ internal fun ApiError.presentation(resources: Resources): ErrorPresentation =
         }
     }
 
+/**
+ * 失败原因的短标题，供状态胶囊这类空间有限的位置使用。
+ *
+ * 与 `MaiSubmitFeedback` 共用同一份映射；`Unauthorized` 没有标题，返回空串，由会话状态机接管页面切换。
+ */
+public fun ApiError.summaryTitle(resources: Resources): String = presentation(resources).title
+
 /** 倒计时文案由界面语言决定，秒数向上取整。 */
 internal fun countdownText(
     resources: Resources,

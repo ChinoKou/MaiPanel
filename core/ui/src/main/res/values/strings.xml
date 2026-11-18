@@ -25,6 +25,10 @@
     <string name="mai_submit_succeeded">提交成功</string>
     <string name="mai_submit_dismiss">关闭结果提示</string>
     <string name="mai_editor_discard">放弃</string>
+    <string name="mai_editor_discard_title">放弃修改？</string>
+    <string name="mai_editor_discard_message">当前有未保存的编辑内容，确认放弃吗？</string>
+    <string name="mai_editor_discard_confirm">放弃修改</string>
+    <string name="mai_editor_discard_cancel">继续编辑</string>
     <string name="mai_editor_diff_open">查看修改要点</string>
     <string name="mai_markdown_image">图片</string>
     <string name="mai_markdown_image_alt">图片：%1$s</string>
