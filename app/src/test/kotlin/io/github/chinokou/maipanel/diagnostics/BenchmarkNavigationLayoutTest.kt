@@ -80,7 +80,6 @@ class BenchmarkNavigationLayoutTest {
                             ShellNavItem(HomeModule.id, HomeModule.shortTitle, HomeModule.title, HomeModule.icon, home),
                             ShellNavItem(module.id, module.shortTitle, module.title, module.icon, module.entry),
                         ),
-                    modules = listOf(module),
                     navigator = navigation,
                     onOpenCatalog = {},
                     modifier = Modifier.fillMaxSize(),

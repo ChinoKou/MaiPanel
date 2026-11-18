@@ -124,6 +124,13 @@ class MainShellTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithText("home-page").assertIsDisplayed()
         composeRule.onNode(hasText("首页") and isSelected()).assertIsDisplayed()
+
+        composeRule.onNodeWithText(newsLabel()).performClick()
+        composeRule.waitForIdle()
+        composeRule.runOnUiThread { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("home-page").assertIsDisplayed()
+        composeRule.onNode(hasText("首页") and isSelected()).assertIsDisplayed()
     }
 
     @Test
@@ -151,6 +158,7 @@ class MainShellTest {
 
         composeRule.onNodeWithText("home-page").assertIsDisplayed()
         composeRule.onNodeWithText("module-news").assertDoesNotExist()
+        composeRule.onNodeWithText(newsLabel()).assertDoesNotExist()
     }
 
     @Test
@@ -191,6 +199,10 @@ class MainShellTest {
 
         composeRule.onNodeWithText("module-news").assertIsDisplayed()
         composeRule.onAllNodes(isSelected()).assertCountEquals(1)
+
+        composeRule.runOnUiThread { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("catalog-page").assertIsDisplayed()
     }
 
     @Test

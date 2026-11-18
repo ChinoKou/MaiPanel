@@ -74,15 +74,13 @@ internal class BuiltinBenchmarkScenarios
                             ),
                     )
                     scenario(
-                        id = "top-level",
-                        title = context.getString(R.string.benchmark_scenario_top_level),
-                        preconditions = listOf("top-level:home,chat,journal"),
+                        id = "catalog.return",
+                        title = context.getString(R.string.benchmark_scenario_catalog_return),
                         prepare = listOf(navigate("prepare-home", "home")),
                         measured =
                             listOf(
-                                navigate("switch-chat", "chat"),
-                                navigate("switch-journal", "journal"),
-                                navigate("switch-home", "home"),
+                                navigate("open-catalog", "catalog"),
+                                back("return-home", "home"),
                             ),
                     )
                     scenario(
