@@ -15,11 +15,9 @@
     <string name="benchmark_components_switch">功能开关</string>
     <string name="benchmark_stop">停止测试</string>
     <string name="benchmark_workload_home">首页</string>
-    <string name="benchmark_workload_chat">聊天</string>
-    <string name="benchmark_workload_journal">日志</string>
     <string name="benchmark_scenario_settings_return">设置页往返</string>
     <string name="benchmark_scenario_settings_scroll">设置页滚动</string>
-    <string name="benchmark_scenario_top_level">首页、聊天与日志切换</string>
+    <string name="benchmark_scenario_catalog_return">打开全部应用并返回</string>
     <string name="benchmark_scenario_instances">实例切换面板</string>
     <string name="benchmark_scenario_menu_toggle">应用菜单开关</string>
     <string name="benchmark_scenario_instance_edit">实例管理往返</string>

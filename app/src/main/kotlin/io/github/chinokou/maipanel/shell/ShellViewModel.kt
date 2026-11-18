@@ -17,6 +17,7 @@ import io.github.chinokou.maipanel.core.data.profile.ProfileId
 import io.github.chinokou.maipanel.core.data.profile.ProfileStore
 import io.github.chinokou.maipanel.core.designsystem.theme.MaiThemeStyle
 import io.github.chinokou.maipanel.core.navigation.EntryInstaller
+import io.github.chinokou.maipanel.core.navigation.module.AppDefaultOrder
 import io.github.chinokou.maipanel.core.navigation.module.ModuleDescriptor
 import io.github.chinokou.maipanel.core.navigation.module.resolveNavModules
 import io.github.chinokou.maipanel.core.session.SessionController
@@ -74,8 +75,12 @@ internal class ShellViewModel
         /** 各 feature 的条目注册。 */
         val entryInstallers: Set<EntryInstaller> = installers
 
-        /** 全部模块描述；顺序由首页应用区与"全部应用"页按分组与本地化标题排列。 */
-        val modules: List<ModuleDescriptor> = moduleDescriptors.toList()
+        /** 全部模块描述；顺序统一优先遵循 [AppDefaultOrder]。 */
+        val modules: List<ModuleDescriptor> =
+            AppDefaultOrder.sortModules(
+                modules = moduleDescriptors.toList(),
+                fallbackComparator = compareBy<ModuleDescriptor> { module -> module.group.ordinal }.thenBy { module -> module.id },
+            )
 
         /**
          * 底栏挂载的模块，按设置里的顺序（docs/ARCHITECTURE.md §10.2）。

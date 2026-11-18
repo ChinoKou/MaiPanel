@@ -23,9 +23,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.State
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -101,12 +105,13 @@ import androidx.lifecycle.viewmodel.ViewModelStoreOwner as viewModelStoreOwnerOf
 /**
  * 已登录状态的主界面（docs/ARCHITECTURE.md §10.2、§10.3）。
  *
- * 顶层目的地是首页与底栏挂载的模块，首页固定在最前并按 [navModules] 的顺序排列其余顶层。compact
- * 宽度是底栏，只出现在顶层根场景里；medium 与 expanded 宽度是左侧常驻的侧导航，一行一个按钮列出首页、
- * 全部模块与"全部应用"，二级页面在右侧内容区切换、导航保持原位。
+ * 顶层目的地是首页与导航栏固定的应用，首页固定在最前并按 [navModules] 的顺序排列其余顶层。
+ * compact 宽度是底栏，在顶层根场景里常驻；medium 与 expanded 宽度是左侧常驻的侧导航，列出首页、
+ * 固定应用与"全部应用"，普通二级页面在右侧内容区切换、导航保持原位。
  *
  * 左侧应用菜单在外层包裹全部场景，首页顶部行的三横线打开它；菜单条目在抽屉收起后导航一次。未挂载的
- * 模块从首页、菜单或搜索打开时作为普通页面压进当前顶层的返回记录。
+ * 应用从首页、全部应用或搜索打开时作为普通页面压进当前顶层的返回记录；切换顶层、返回、跳转或退出登录前
+ * 都会询问当前活跃页面的离场守卫。
  *
  * @param profile 当前实例档案。
  * @param sessionId 当前会话 id。
@@ -156,20 +161,25 @@ internal fun MainShell(
         onWizardReturnHandled()
     }
     val navItems: List<ShellNavItem> = remember(navModules) { shellNavItems(navModules = navModules) }
+    val currentNavigatorState: State<TopLevelNavigation> = rememberUpdatedState(navigator)
     val provider =
-        remember(installers, navItems, modules) {
+        remember(installers) {
             val production: (NavKey) -> NavEntry<NavKey> =
                 entryProvider<NavKey> {
                     installers.forEach { installer -> installer.install(this) }
                 }
             val decorated: (NavKey) -> NavEntry<NavKey> = { key ->
                 val productionEntry: NavEntry<NavKey> = production(key)
-                val sceneEntry: NavEntry<NavKey> = benchmarkEntry(key, productionEntry) { navigator.currentEntry }
+                val sceneEntry: NavEntry<NavKey> =
+                    benchmarkEntry(key, productionEntry) { currentNavigatorState.value.currentEntry }
                 NavEntry(key = key, contentKey = sceneEntry.contentKey, metadata = sceneEntry.metadata) { currentKey ->
+                    // 经 CompositionLocal 动态读取当前导航器与底栏顺序，防止被缓存的 NavEntry 沿用旧顺序。
+                    val liveNavigator: TopLevelNavigation = LocalMaiNavigator.current as TopLevelNavigation
+                    val liveNavItems: List<ShellNavItem> = LocalShellNavItems.current
                     ShellPageContainer(
                         destination = currentKey as Destination,
-                        navigator = navigator,
-                        navItems = navItems,
+                        navigator = liveNavigator,
+                        navItems = liveNavItems,
                     ) {
                         sceneEntry.Content()
                     }
@@ -199,6 +209,7 @@ internal fun MainShell(
     val sidePanelAppearance: SidePanelAppearance = shellSidePanelAppearance()
     CompositionLocalProvider(
         LocalMaiNavigator provides navigator,
+        LocalShellNavItems provides navItems,
         LocalGlobalSearch provides searchController,
         LocalBottomSheetAppearance provides sheetAppearance,
         LocalSidePanelAppearance provides sidePanelAppearance,
@@ -215,7 +226,7 @@ internal fun MainShell(
                     onOpenSettings = { navigator.navigate(Settings) },
                     onOpenProfiles = { navigator.navigate(ConnectionDestination.ProfileList) },
                     onOpenAbout = { navigator.navigate(About) },
-                    onLogout = onLogout,
+                    onLogout = { navigator.requestLeave(onLogout) },
                     modifier =
                         Modifier
                             .fillMaxSize()
@@ -229,7 +240,6 @@ internal fun MainShell(
                 ) {
                     ShellNavigationLayout(
                         navItems = navItems,
-                        modules = modules,
                         navigator = navigator,
                         onOpenCatalog = { navigator.navigate(ModuleCatalog) },
                     ) { contentModifier ->
@@ -305,26 +315,16 @@ private fun ShellPageContainer(
 /**
  * wide 宽度的常驻侧导航（docs/ARCHITECTURE.md §10.2）。
  *
- * 一行一个按钮，依次是首页、按分组排列的全部模块与"全部应用"；导航只有这一份，不再另外列顶层条目。
- * 选中项按当前页判定，任意时刻只有一行高亮；点击一行回到该位置的入口页面，之前打开的页面不保留。
+ * 按保存顺序显示首页、固定应用和目录入口。
  */
 @Composable
 private fun ShellSideNavigation(
     navItems: List<ShellNavItem>,
-    modules: List<ModuleDescriptor>,
     navigator: TopLevelNavigation,
     onOpenCatalog: () -> Unit,
 ) {
     val currentEntry: Destination? = navigator.currentEntry
-    val context = LocalContext.current
     val dividerHeight: Dp = LocalMaiThemeTokens.current.depth.lineWidth
-    val groupedModules: List<Pair<AreaGroup, List<ModuleDescriptor>>> =
-        AreaGroup.entries.map { group ->
-            group to
-                modules
-                    .filter { module -> module.group == group }
-                    .sortedBy { module -> context.resources.getString(module.title) }
-        }
     val homeItem: ShellNavItem? = navItems.firstOrNull()
     MaiSurface(
         kind = MaiSurfaceKind.Panel,
@@ -358,28 +358,13 @@ private fun ShellSideNavigation(
                     ) {}
                 }
             }
-            groupedModules.forEach { (group, groupModules) ->
-                if (groupModules.isNotEmpty()) {
-                    item(key = "shell-side-group-${group.name}") {
-                        MaiText(
-                            text = stringResource(group.titleRes),
-                            role = MaiTextRole.Caption,
-                            tone = MaiTextTone.Secondary,
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = MaiSpacing.page, vertical = MaiSpacing.inline)
-                                    .semantics { heading() },
-                        )
-                    }
-                    items(count = groupModules.size, key = { index -> "shell-side-module-${groupModules[index].id}" }) { index ->
-                        val module: ModuleDescriptor = groupModules[index]
-                        ShellNavigationEntry(
-                            item = module.toShellNavItem().toSideItem(),
-                            selected = currentEntry == module.entry,
-                            onClick = { navigator.selectRoot(module.entry) },
-                        )
-                    }
+            navItems.drop(1).forEach { shortcut ->
+                item(key = "shell-side-module-${shortcut.id}") {
+                    ShellNavigationEntry(
+                        item = shortcut.toSideItem(),
+                        selected = currentEntry == shortcut.destination,
+                        onClick = { navigator.selectRoot(shortcut.destination) },
+                    )
                 }
             }
             item(key = "shell-side-catalog") {
@@ -418,7 +403,6 @@ private val SIDE_NAV_WIDTH: Dp
 @Composable
 internal fun ShellNavigationLayout(
     navItems: List<ShellNavItem>,
-    modules: List<ModuleDescriptor>,
     navigator: TopLevelNavigation,
     onOpenCatalog: () -> Unit,
     modifier: Modifier = Modifier,
@@ -435,7 +419,6 @@ internal fun ShellNavigationLayout(
             if (wide) {
                 ShellSideNavigation(
                     navItems = navItems,
-                    modules = modules,
                     navigator = navigator,
                     onOpenCatalog = onOpenCatalog,
                 )
@@ -546,15 +529,11 @@ private fun shellNavItems(navModules: List<ModuleDescriptor>): List<ShellNavItem
             destination = Home,
         ),
     ) +
-        navModules.map { module ->
-            ShellNavItem(
-                id = module.id,
-                label = module.shortTitle,
-                title = module.title,
-                icon = module.icon,
-                destination = module.entry,
-            )
-        }
+        navModules.map { module -> module.toShellNavItem() }
+
+/** 当前主界面的导航栏条目列表；供各顶层场景动态读取最新固定顺序。 */
+private val LocalShellNavItems: ProvidableCompositionLocal<List<ShellNavItem>> =
+    compositionLocalOf { emptyList() }
 
 /** 导航容器的基础内边距；系统栏安全区由外壳加在它上面。 */
 private val NAV_CONTENT_PADDING: Dp = 10.dp

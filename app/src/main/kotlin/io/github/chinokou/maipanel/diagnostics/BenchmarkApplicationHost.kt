@@ -43,7 +43,6 @@ import io.github.chinokou.maipanel.core.navigation.LocalSidePanelAppearance
 import io.github.chinokou.maipanel.core.navigation.MaiOverlays
 import io.github.chinokou.maipanel.core.navigation.NavigationWindowObserver
 import io.github.chinokou.maipanel.core.navigation.TopLevelNavigation
-import io.github.chinokou.maipanel.core.navigation.chat.ChatDestination.Chat
 import io.github.chinokou.maipanel.core.navigation.connection.ConnectionDestination
 import io.github.chinokou.maipanel.core.navigation.decoratedEntries
 import io.github.chinokou.maipanel.core.navigation.destination
@@ -51,7 +50,7 @@ import io.github.chinokou.maipanel.core.navigation.diagnostics.BenchmarkPage
 import io.github.chinokou.maipanel.core.navigation.diagnostics.BenchmarkWindowPage
 import io.github.chinokou.maipanel.core.navigation.home.Home
 import io.github.chinokou.maipanel.core.navigation.home.HomeModule
-import io.github.chinokou.maipanel.core.navigation.journal.JournalDestination.Journal
+import io.github.chinokou.maipanel.core.navigation.home.ModuleCatalog
 import io.github.chinokou.maipanel.core.navigation.module.ModuleDescriptor
 import io.github.chinokou.maipanel.core.navigation.rememberMaiSceneStrategies
 import io.github.chinokou.maipanel.core.navigation.rememberTopLevelNavigation
@@ -145,12 +144,12 @@ internal fun BenchmarkWorkloadHost(
     themeStyle: MaiThemeStyle,
 ) {
     val byId: Map<String, BenchmarkWorkload> = remember(workloads) { workloads.associateBy { workload -> workload.id } }
-    val topLevels: List<Destination> = remember { listOf(BenchmarkPage("home"), BenchmarkPage("chat"), BenchmarkPage("journal")) }
+    val topLevels: List<Destination> = remember { listOf(BenchmarkPage("home")) }
     val navigation: TopLevelNavigation = rememberTopLevelNavigation(runId, BenchmarkPage("home"), topLevels)
     val fixedModules =
-        remember(modules) {
+        remember(modules, byId) {
             modules
-                .filter { module -> module.id in setOf("chat", "journal") }
+                .filter { module -> module.id in byId }
                 .sortedBy { module -> module.id }
                 .map { module -> module.copy(entry = BenchmarkPage(module.id)) }
         }
@@ -170,7 +169,7 @@ internal fun BenchmarkWorkloadHost(
                     BenchmarkScene(page.workloadId, active = navigation.currentEntry == page, modifier = Modifier.fillMaxSize()) {
                         checkNotNull(byId[page.workloadId]) { "缺少固定负载：${page.workloadId}" }.Content(
                             onBack = { navigation.goBack() },
-                            onNavigate = { target -> navigation.navigate(workloadDestination(target)) },
+                            onNavigate = { target -> if (target in byId) navigation.navigate(workloadDestination(target)) },
                         )
                     }
                 }
@@ -197,7 +196,6 @@ internal fun BenchmarkWorkloadHost(
     ) {
         ShellNavigationLayout(
             navItems = navItems,
-            modules = fixedModules,
             navigator = navigation,
             onOpenCatalog = { navigation.navigate(BenchmarkPage("catalog")) },
             modifier = Modifier.fillMaxSize(),
@@ -248,14 +246,7 @@ internal fun BenchmarkNavigationActions(
                 }
 
                 override fun unavailableReason(preconditionId: String): String? {
-                    require(preconditionId == "top-level:home,chat,journal") { "未知的场景前置条件：$preconditionId" }
-                    val required: List<Destination> =
-                        if (fixed) {
-                            listOf(BenchmarkPage("home"), BenchmarkPage("chat"), BenchmarkPage("journal"))
-                        } else {
-                            listOf(Home, Chat, Journal)
-                        }
-                    return if (required.all(navigation::isTopLevel)) null else "顶层切换需要首页、聊天与日志均已挂载到主导航。"
+                    error("未知的场景前置条件：$preconditionId")
                 }
             }
         }
@@ -265,12 +256,11 @@ internal fun BenchmarkNavigationActions(
     }
     val destinations: Map<String, Destination> =
         if (fixed) {
-            listOf("home", "chat", "journal", "settings", "components", "instances").associateWith(::workloadDestination)
+            listOf("home", "catalog", "settings", "components", "instances").associateWith(::workloadDestination)
         } else {
             mapOf(
                 "home" to Home,
-                "chat" to Chat,
-                "journal" to Journal,
+                "catalog" to ModuleCatalog,
                 "settings" to Settings,
                 "license" to License,
                 "instances" to ConnectionDestination.ProfileSwitcher,
@@ -278,7 +268,6 @@ internal fun BenchmarkNavigationActions(
             )
         }
     destinations.forEach { (target, destination) ->
-        if (!fixed && target in setOf("chat", "journal") && !navigation.isTopLevel(destination)) return@forEach
         BenchmarkAction("nav.$target") { parameter, invocation ->
             require(parameter.targetId == target)
             invocation.accept {
@@ -323,8 +312,7 @@ internal fun benchmarkEntry(
 private fun benchmarkTarget(destination: Destination): String =
     when (destination) {
         Home -> "home"
-        Chat -> "chat"
-        Journal -> "journal"
+        ModuleCatalog -> "catalog"
         Settings -> "settings"
         ConnectionDestination.ProfileSwitcher -> "instances"
         else -> destination::class.simpleName ?: error("目的地没有类型名称")
