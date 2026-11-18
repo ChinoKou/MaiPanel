@@ -7,7 +7,6 @@ import io.github.chinokou.maipanel.core.navigation.module.ModuleDescriptor
 import io.github.chinokou.maipanel.feature.home.R
 import io.github.chinokou.maipanel.feature.home.domain.HomeLayout
 import io.github.chinokou.maipanel.feature.home.domain.HomeLayoutRepository
-import io.github.chinokou.maipanel.feature.home.domain.NavMountController
 import io.github.chinokou.maipanel.feature.home.domain.NavMountResult
 import io.github.chinokou.maipanel.feature.home.domain.moveItem
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,18 +19,16 @@ import javax.inject.Inject
 /**
  * "全部应用"页的 ViewModel（docs/ARCHITECTURE.md §11.2、§10.2）。
  *
- * 应用显示开关、底栏的挂载与卸载立即写入设置；首页应用区排序与底栏排序先改草稿，"保存"写入，
- * "取消"只丢弃本次排序。挂载被拒绝时给出提示，提示在一次操作后被替换。
+ * 全部、首页排序与导航排序三个页签共用同一份草稿与保存状态：首页显隐开关、抽屉排列、
+ * 导航栏固定/移除与导航栏排列先写入内存草稿，由右上角保存状态胶囊统一提交写入或放弃。
  *
- * @param layoutRepository 布局与设置的写入点。
- * @param navMountController 底栏挂载与卸载。
+ * @param layoutRepository 布局与设置的唯一读取及写入源。
  */
 @HiltViewModel
 internal class ModuleCatalogViewModel
     @Inject
     constructor(
         private val layoutRepository: HomeLayoutRepository,
-        private val navMountController: NavMountController,
     ) : ViewModel() {
         private val mutableState: MutableStateFlow<ModuleCatalogUiState> = MutableStateFlow(ModuleCatalogUiState())
 
@@ -44,141 +41,167 @@ internal class ModuleCatalogViewModel
             }
         }
 
-        /** 移动首页应用区排序的草稿；第一次移动时从当前顺序建立草稿。 */
-        fun moveDrawerModule(
-            from: Int,
-            to: Int,
-        ) {
-            val current: ModuleCatalogUiState = mutableState.value
-            val draft: List<ModuleDescriptor> = current.draftOrder ?: current.drawerModules
-            mutableState.update { state -> state.copy(draftOrder = moveItem(draft, from = from, to = to)) }
-        }
-
-        /** 上移一个首页应用区的应用。 */
-        fun moveDrawerModuleUp(moduleId: String) {
-            val current: ModuleCatalogUiState = mutableState.value
-            val draft: List<ModuleDescriptor> = current.draftOrder ?: current.drawerModules
-            val index: Int = draft.indexOfFirst { module -> module.id == moduleId }
-            if (index <= 0) {
-                return
-            }
-            moveDrawerModule(from = index, to = index - 1)
-        }
-
-        /** 下移一个首页应用区的应用。 */
-        fun moveDrawerModuleDown(moduleId: String) {
-            val current: ModuleCatalogUiState = mutableState.value
-            val draft: List<ModuleDescriptor> = current.draftOrder ?: current.drawerModules
-            val index: Int = draft.indexOfFirst { module -> module.id == moduleId }
-            if (index < 0 || index >= draft.lastIndex) {
-                return
-            }
-            moveDrawerModule(from = index, to = index + 1)
-        }
-
-        /** 保存首页应用区排序；没有草稿时不做任何事。 */
-        fun saveDrawerOrder() {
-            val draft: List<ModuleDescriptor> = mutableState.value.draftOrder ?: return
-            mutableState.update { state -> state.copy(draftOrder = null) }
-            viewModelScope.launch {
-                layoutRepository.update { layout -> layout.copy(drawerModules = draft) }
-            }
-        }
-
-        /** 取消首页应用区排序：只丢弃本次草稿。 */
-        fun cancelDrawerOrder() {
-            mutableState.update { state -> state.copy(draftOrder = null) }
-        }
-
-        /** 显示或隐藏一个应用；立即写入。默认不显示在首页的应用在显示时记入首页顺序。 */
+        /** 切换一个应用是否显示在首页应用区；仅修改共享草稿，待统一保存生效。 */
         fun setModuleVisible(
             moduleId: String,
             visible: Boolean,
         ) {
-            viewModelScope.launch {
-                layoutRepository.update { layout ->
-                    if (visible) {
-                        val module: ModuleDescriptor =
-                            (layout.drawerModules + layout.hiddenModules).firstOrNull { candidate -> candidate.id == moduleId }
-                                ?: return@update layout
-                        layout.copy(
-                            drawerModules =
-                                if (layout.drawerModules.any { candidate -> candidate.id == moduleId }) {
-                                    layout.drawerModules
-                                } else {
-                                    layout.drawerModules + module
-                                },
-                            hiddenModules = layout.hiddenModules.filterNot { candidate -> candidate.id == moduleId },
-                        )
-                    } else {
-                        val module: ModuleDescriptor =
-                            layout.drawerModules.firstOrNull { candidate -> candidate.id == moduleId }
-                                ?: return@update layout
-                        layout.copy(
-                            drawerModules = layout.drawerModules.filterNot { candidate -> candidate.id == moduleId },
-                            hiddenModules = layout.hiddenModules + module,
-                        )
-                    }
-                }
+            updateDraft { working ->
+                applyVisibilityToDraft(current = working, moduleId = moduleId, visible = visible)
             }
         }
 
-        /** 把一个应用加入底栏；结果在写入完成后返回，被拒绝时给出提示。 */
+        /** 移动首页应用区排序草稿。 */
+        fun moveDrawerModule(
+            from: Int,
+            to: Int,
+        ) {
+            updateDraft { working ->
+                working.copy(drawerModules = moveItem(working.drawerModules, from = from, to = to))
+            }
+        }
+
+        /** 上移一个首页应用区的条目。 */
+        fun moveDrawerModuleUp(moduleId: String) {
+            updateDraft { working ->
+                val moved: List<ModuleDescriptor> =
+                    moveModuleInListByDelta(working.drawerModules, moduleId = moduleId, delta = -1)
+                        ?: return@updateDraft working
+                working.copy(drawerModules = moved)
+            }
+        }
+
+        /** 下移一个首页应用区的条目。 */
+        fun moveDrawerModuleDown(moduleId: String) {
+            updateDraft { working ->
+                val moved: List<ModuleDescriptor> =
+                    moveModuleInListByDelta(working.drawerModules, moduleId = moduleId, delta = 1)
+                        ?: return@updateDraft working
+                working.copy(drawerModules = moved)
+            }
+        }
+
+        /** 按完整标识序列重排首页应用区草稿。 */
+        fun reorderDrawerModules(orderedIds: List<String>) {
+            updateDraft { working ->
+                val reordered: List<ModuleDescriptor> =
+                    reorderModulesByIds(working.drawerModules, orderedIds = orderedIds)
+                        ?: return@updateDraft working
+                working.copy(drawerModules = reordered)
+            }
+        }
+
+        /** 在共享草稿中固定应用到导航栏；超限、重复或不可挂载时显示提示且不改动草稿。 */
         fun mountNavModule(moduleId: String) {
-            viewModelScope.launch {
-                val result: NavMountResult = navMountController.mount(moduleId)
-                val message: Int? =
-                    when (result) {
-                        NavMountResult.Mounted -> null
-                        NavMountResult.LimitReached -> R.string.home_catalog_nav_limit
-                        NavMountResult.NotMountable -> R.string.home_catalog_nav_not_mountable
-                        NavMountResult.Duplicate -> R.string.home_catalog_nav_duplicate
+            mutableState.update { current ->
+                val working: CatalogLayoutDraft = current.workingDraft()
+                when (val outcome: DraftNavMountOutcome = applyMountNavToDraft(current = working, moduleId = moduleId)) {
+                    is DraftNavMountOutcome.Updated -> {
+                        current.withNormalizedDraft(nextDraft = outcome.draft, clearNavMessage = true)
                     }
-                mutableState.update { state -> state.copy(navMessage = message) }
-            }
-        }
 
-        /** 把一个应用移出底栏；立即写入。 */
-        fun unmountNavModule(moduleId: String) {
-            viewModelScope.launch { navMountController.unmount(moduleId) }
-        }
-
-        /** 上移一个底栏条目；第一次移动时从当前顺序建立草稿。 */
-        fun moveNavModuleUp(moduleId: String) {
-            val current: ModuleCatalogUiState = mutableState.value
-            val draft: List<ModuleDescriptor> = current.draftNavOrder ?: current.navModules
-            val index: Int = draft.indexOfFirst { module -> module.id == moduleId }
-            if (index <= 0) {
-                return
-            }
-            mutableState.update { state -> state.copy(draftNavOrder = moveItem(draft, from = index, to = index - 1)) }
-        }
-
-        /** 下移一个底栏条目。 */
-        fun moveNavModuleDown(moduleId: String) {
-            val current: ModuleCatalogUiState = mutableState.value
-            val draft: List<ModuleDescriptor> = current.draftNavOrder ?: current.navModules
-            val index: Int = draft.indexOfFirst { module -> module.id == moduleId }
-            if (index < 0 || index >= draft.lastIndex) {
-                return
-            }
-            mutableState.update { state -> state.copy(draftNavOrder = moveItem(draft, from = index, to = index + 1)) }
-        }
-
-        /** 保存底栏排序；没有草稿时不做任何事。 */
-        fun saveNavOrder() {
-            val draft: List<ModuleDescriptor> = mutableState.value.draftNavOrder ?: return
-            mutableState.update { state -> state.copy(draftNavOrder = null) }
-            viewModelScope.launch {
-                layoutRepository.update { layout ->
-                    layout.copy(navModuleIds = draft.map { module -> module.id }, navModulesCustomized = true)
+                    is DraftNavMountOutcome.Rejected -> {
+                        val message: Int =
+                            when (outcome.reason) {
+                                NavMountResult.Mounted -> R.string.home_catalog_nav_dismiss
+                                NavMountResult.LimitReached -> R.string.home_catalog_nav_limit
+                                NavMountResult.NotMountable -> R.string.home_catalog_nav_not_mountable
+                                NavMountResult.Duplicate -> R.string.home_catalog_nav_duplicate
+                            }
+                        current.copy(navMessage = message)
+                    }
                 }
             }
         }
 
-        /** 取消底栏排序：只丢弃本次草稿。 */
-        fun cancelNavOrder() {
-            mutableState.update { state -> state.copy(draftNavOrder = null) }
+        /** 在共享草稿中将应用从导航栏移除。 */
+        fun unmountNavModule(moduleId: String) {
+            updateDraft(clearNavMessage = true) { working ->
+                applyUnmountNavToDraft(current = working, moduleId = moduleId)
+            }
+        }
+
+        /** 移动导航栏应用排序草稿。 */
+        fun moveNavModule(
+            from: Int,
+            to: Int,
+        ) {
+            updateDraft { working ->
+                working.copy(navModules = moveItem(working.navModules, from = from, to = to))
+            }
+        }
+
+        /** 上移一个导航栏条目。 */
+        fun moveNavModuleUp(moduleId: String) {
+            updateDraft { working ->
+                val moved: List<ModuleDescriptor> =
+                    moveModuleInListByDelta(working.navModules, moduleId = moduleId, delta = -1)
+                        ?: return@updateDraft working
+                working.copy(navModules = moved)
+            }
+        }
+
+        /** 下移一个导航栏条目。 */
+        fun moveNavModuleDown(moduleId: String) {
+            updateDraft { working ->
+                val moved: List<ModuleDescriptor> =
+                    moveModuleInListByDelta(working.navModules, moduleId = moduleId, delta = 1)
+                        ?: return@updateDraft working
+                working.copy(navModules = moved)
+            }
+        }
+
+        /** 按完整标识序列重排导航栏挂载应用草稿。 */
+        fun reorderNavModules(orderedIds: List<String>) {
+            updateDraft { working ->
+                val reordered: List<ModuleDescriptor> =
+                    reorderModulesByIds(working.navModules, orderedIds = orderedIds)
+                        ?: return@updateDraft working
+                working.copy(navModules = reordered)
+            }
+        }
+
+        /** 统一提交保存三个页签共享的草稿。 */
+        fun saveChanges() {
+            val current: ModuleCatalogUiState = mutableState.value
+            if (current.saveState == CatalogSaveState.Saving || !current.hasUnsavedChanges) {
+                return
+            }
+            val pendingDraft: CatalogLayoutDraft = current.draft ?: return
+            val navChanged: Boolean =
+                pendingDraft.navModules.map { module -> module.id } !=
+                    current.navModules.map { module -> module.id }
+            mutableState.update { state ->
+                state.copy(saveState = CatalogSaveState.Saving, navMessage = null)
+            }
+            viewModelScope.launch {
+                layoutRepository.update { layout ->
+                    layout.copy(
+                        drawerModules = pendingDraft.drawerModules,
+                        hiddenModules = pendingDraft.hiddenModules,
+                        navModuleIds = pendingDraft.navModules.map { module -> module.id },
+                        navModulesCustomized = layout.navModulesCustomized || navChanged,
+                    )
+                }
+                mutableState.update { state ->
+                    state.copy(
+                        draft = null,
+                        saveState = CatalogSaveState.Saved,
+                        navMessage = null,
+                    )
+                }
+            }
+        }
+
+        /** 放弃当前未保存的全部草稿更改。 */
+        fun discardChanges() {
+            mutableState.update { state ->
+                state.copy(
+                    draft = null,
+                    saveState = CatalogSaveState.Synced,
+                    navMessage = null,
+                )
+            }
         }
 
         /** 关闭挂载被拒绝的提示。 */
@@ -186,19 +209,60 @@ internal class ModuleCatalogViewModel
             mutableState.update { state -> state.copy(navMessage = null) }
         }
 
+        private fun updateDraft(
+            clearNavMessage: Boolean = false,
+            transform: (CatalogLayoutDraft) -> CatalogLayoutDraft,
+        ) {
+            mutableState.update { current ->
+                val nextDraft: CatalogLayoutDraft = transform(current.workingDraft())
+                current.withNormalizedDraft(nextDraft = nextDraft, clearNavMessage = clearNavMessage)
+            }
+        }
+
+        private fun ModuleCatalogUiState.workingDraft(): CatalogLayoutDraft =
+            draft ?: CatalogLayoutDraft(
+                drawerModules = drawerModules,
+                hiddenModules = hiddenModules,
+                navModules = navModules,
+            )
+
+        private fun ModuleCatalogUiState.withNormalizedDraft(
+            nextDraft: CatalogLayoutDraft,
+            clearNavMessage: Boolean = false,
+        ): ModuleCatalogUiState {
+            val normalized: CatalogLayoutDraft? =
+                nextDraft.takeIf { candidate ->
+                    candidate.hasChangesAgainst(
+                        savedDrawer = drawerModules,
+                        savedHidden = hiddenModules,
+                        savedNav = navModules,
+                    )
+                }
+            return copy(
+                draft = normalized,
+                saveState = if (normalized != null) CatalogSaveState.Synced else saveState,
+                navMessage = if (clearNavMessage) null else navMessage,
+            )
+        }
+
         private fun applyLayout(layout: HomeLayout) {
             mutableState.update { state ->
                 val allModules: List<ModuleDescriptor> = layout.drawerModules + layout.hiddenModules
                 val moduleById: Map<String, ModuleDescriptor> = allModules.associateBy { module -> module.id }
-                val navModules: List<ModuleDescriptor> = layout.navModuleIds.mapNotNull { id -> moduleById[id] }
-                val navIds: Set<String> = navModules.map { module -> module.id }.toSet()
+                val savedNav: List<ModuleDescriptor> = layout.navModuleIds.mapNotNull { id -> moduleById[id] }
+                val normalizedDraft: CatalogLayoutDraft? =
+                    state.draft?.takeIf { candidate ->
+                        candidate.hasChangesAgainst(
+                            savedDrawer = layout.drawerModules,
+                            savedHidden = layout.hiddenModules,
+                            savedNav = savedNav,
+                        )
+                    }
                 state.copy(
                     drawerModules = layout.drawerModules,
                     hiddenModules = layout.hiddenModules,
-                    navModules = navModules,
-                    mountableModules =
-                        allModules.filter { module -> module.mountable && module.id !in navIds },
-                    draftNavOrder = state.draftNavOrder?.takeIf { draft -> draft.map { module -> module.id } == layout.navModuleIds },
+                    navModules = savedNav,
+                    draft = normalizedDraft,
                 )
             }
         }

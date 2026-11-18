@@ -165,4 +165,25 @@ class HomeLayoutControllerTest {
         assertEquals(items, moveItem(items, from = -1, to = 2))
         assertEquals(items, moveItem(items, from = 0, to = 9))
     }
+
+    @Test
+    fun defaultOrderPlacesAppDefaultOrderBeforeLocalizedTitleComparison() {
+        val bot = HomeTestModules.module(id = "maibot-settings", group = AreaGroup.Configure)
+        val model = HomeTestModules.module(id = "model-config", group = AreaGroup.Configure)
+        val localController =
+            HomeLayoutController(
+                titleOf = { module ->
+                    when (module.id) {
+                        "model-config" -> "A Model Manager"
+                        "maibot-settings" -> "Z Bot Settings"
+                        else -> module.id
+                    }
+                },
+                locale = Locale.ROOT,
+            )
+
+        val ordered: List<String> = localController.defaultOrder(listOf(model, bot)).map { it.id }
+
+        assertEquals(listOf("maibot-settings", "model-config"), ordered)
+    }
 }

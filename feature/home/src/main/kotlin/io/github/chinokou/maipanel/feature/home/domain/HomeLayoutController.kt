@@ -1,6 +1,7 @@
 package io.github.chinokou.maipanel.feature.home.domain
 
 import io.github.chinokou.maipanel.core.data.preferences.AppPreferences
+import io.github.chinokou.maipanel.core.navigation.module.AppDefaultOrder
 import io.github.chinokou.maipanel.core.navigation.module.ModuleDescriptor
 import io.github.chinokou.maipanel.core.navigation.module.resolveNavModules
 import io.github.chinokou.maipanel.core.ui.home.HomeCard
@@ -44,17 +45,15 @@ internal class HomeLayoutController(
     private val collator: Collator = Collator.getInstance(locale)
 
     /**
-     * 默认顺序：分组按枚举顺序，组内按本地化标题。
+     * 默认顺序：优先遵循 [AppDefaultOrder]，其余模块按分组枚举顺序与本地化标题排列。
      *
      * @param modules 注入的模块集合。
      */
     fun defaultOrder(modules: List<ModuleDescriptor>): List<ModuleDescriptor> {
-        val seen: MutableSet<String> = mutableSetOf()
-        val unique: List<ModuleDescriptor> = modules.filter { module -> seen.add(module.id) }
-        return unique.sortedWith(
+        val fallback: Comparator<ModuleDescriptor> =
             compareBy<ModuleDescriptor> { module -> module.group.ordinal }
-                .thenComparator { left, right -> collator.compare(titleOf(left), titleOf(right)) },
-        )
+                .thenComparator { left, right -> collator.compare(titleOf(left), titleOf(right)) }
+        return AppDefaultOrder.sortModules(modules = modules, fallbackComparator = fallback)
     }
 
     /**
