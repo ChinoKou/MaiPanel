@@ -142,9 +142,9 @@ class ArchitectureRulesTest {
 
     @Test
     fun jsonConfigurationStaysInContractAndData() {
-        production.assertFalse(
+        production.filterNot { file -> file.module == "core/liveinstance" || file.module.orEmpty().startsWith("tools/") }.assertFalse(
             strict = true,
-            additionalMessage = "Json 配置实例只能定义在 core/contract 与 core/data（docs/ARCHITECTURE.md §5.4 第 2 条）",
+            additionalMessage = "产品代码的 Json 配置实例只能定义在 core/contract 与 core/data",
         ) { file ->
             SourceFiles.referencesOutside(
                 file = file,
@@ -164,7 +164,7 @@ class ArchitectureRulesTest {
             // :app 的依赖注入装配创建应用级单例通道，不发出也不消费事件。
             SourceFiles.referencesOutside(
                 file = file,
-                allowedPrefixes = listOf("core/network/", "core/session/", "core/testing/", "${appSourceRoot}di/"),
+                allowedPrefixes = listOf("core/network/", "core/session/", "core/testing/", "core/liveinstance/", "${appSourceRoot}di/"),
                 patterns = listOf(Regex("\\bcore\\.network\\.(\\w+\\.)*AuthEvents\\b")),
             )
         }

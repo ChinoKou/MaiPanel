@@ -40,7 +40,7 @@ internal data class LiveInstanceSettings(
         /** 只读取实例目录；停止任务不需要源码根。 */
         fun loadInstanceDirectory(repositoryRoot: Path): Path {
             val properties: Properties = readLocalProperties(repositoryRoot)
-            return resolve(repositoryRoot, properties, INSTANCE_DIRECTORY_KEY)
+            return LiveInstanceLayout.checkedInstanceDirectory(repositoryRoot, resolve(repositoryRoot, properties, INSTANCE_DIRECTORY_KEY))
         }
 
         /** 把键值按仓库根解析为绝对路径；缺失或空白时抛出带键名的错误。 */
