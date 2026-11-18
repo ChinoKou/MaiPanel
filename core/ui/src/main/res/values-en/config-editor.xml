@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mai_editor_advanced">Advanced</string>
+    <string name="mai_editor_save">Save</string>
+    <string name="mai_editor_saving">Saving</string>
+    <string name="mai_editor_status_synced">Synced</string>
+    <string name="mai_editor_saved_success">Saved</string>
+    <string name="mai_editor_save_failed">Save failed</string>
+    <string name="mai_editor_retry">Retry</string>
+    <string name="mai_editor_done">Done</string>
+    <string name="mai_editor_discard_confirm_title">Discard unsaved changes?</string>
+    <string name="mai_editor_discard_confirm_message">There are unsaved configuration changes. Leaving will discard them.</string>
+    <string name="mai_editor_discard_confirm_button">Discard</string>
+    <string name="mai_editor_continue_editing">Keep editing</string>
+    <string name="mai_editor_item_count">%1$d models</string>
+    <string name="mai_editor_unsaved_changes">Unsaved changes</string>
+</resources>

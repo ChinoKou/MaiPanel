@@ -1,4 +1,4 @@
-package io.github.chinokou.maipanel.feature.config.ui.component
+package io.github.chinokou.maipanel.core.ui.editor
 
 import org.junit.Test
 import kotlin.test.assertEquals

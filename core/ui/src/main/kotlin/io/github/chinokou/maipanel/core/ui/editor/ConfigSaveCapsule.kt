@@ -1,4 +1,4 @@
-package io.github.chinokou.maipanel.feature.config.ui.component
+package io.github.chinokou.maipanel.core.ui.editor
 
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -41,27 +41,27 @@ import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
 import io.github.chinokou.maipanel.core.designsystem.token.MaiShape
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
-import io.github.chinokou.maipanel.feature.config.R
+import io.github.chinokou.maipanel.core.ui.R
 import kotlinx.coroutines.delay
 
 /** 顶栏常驻保存状态胶囊的显示状态，优先级为失败、提交中、未保存、保存成功、已同步。 */
-internal sealed interface ConfigCapsuleStatus {
+public sealed interface ConfigCapsuleStatus {
     /** 最近一次保存失败，展示失败短标题与重试操作。 */
-    data class Failed(
-        val errorTitle: String,
+    public data class Failed(
+        public val errorTitle: String,
     ) : ConfigCapsuleStatus
 
     /** 正在提交保存到服务端。 */
-    data object Submitting : ConfigCapsuleStatus
+    public data object Submitting : ConfigCapsuleStatus
 
     /** 内存中存在待提交修改。 */
-    data object Unsaved : ConfigCapsuleStatus
+    public data object Unsaved : ConfigCapsuleStatus
 
     /** 本次保存刚成功。 */
-    data object Saved : ConfigCapsuleStatus
+    public data object Saved : ConfigCapsuleStatus
 
     /** 当前内容与服务端保持一致。 */
-    data object Synced : ConfigCapsuleStatus
+    public data object Synced : ConfigCapsuleStatus
 }
 
 /**
@@ -72,7 +72,7 @@ internal sealed interface ConfigCapsuleStatus {
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun ConfigSaveCapsule(
+public fun ConfigSaveCapsule(
     status: ConfigCapsuleStatus,
     onStatusClick: () -> Unit,
     onSaveClick: () -> Unit,
@@ -101,7 +101,7 @@ internal fun ConfigSaveCapsule(
         (status as? ConfigCapsuleStatus.Failed)
             ?.errorTitle
             .orEmpty()
-            .ifBlank { stringResource(R.string.config_bot_save_failed) }
+            .ifBlank { stringResource(R.string.mai_editor_save_failed) }
 
     val infiniteTransition = rememberInfiniteTransition(label = "configSaveCapsuleMotion")
     val dotAlpha: Float by infiniteTransition.animateFloat(
@@ -216,7 +216,7 @@ internal fun ConfigSaveCapsule(
                         modifier = Modifier.size(13.dp),
                     )
                     MaiText(
-                        text = stringResource(R.string.config_bot_saved_success),
+                        text = stringResource(R.string.mai_editor_saved_success),
                         role = MaiTextRole.Caption,
                         tone = MaiTextTone.SuccessText,
                     )
@@ -233,7 +233,7 @@ internal fun ConfigSaveCapsule(
                                 .graphicsLayer { rotationZ = spinRotation },
                     )
                     MaiText(
-                        text = stringResource(R.string.config_bot_saving),
+                        text = stringResource(R.string.mai_editor_saving),
                         role = MaiTextRole.Caption,
                         tone = MaiTextTone.WarningText,
                     )
@@ -248,7 +248,7 @@ internal fun ConfigSaveCapsule(
                                 .background(MaiColor.warning.copy(alpha = dotAlpha)),
                     )
                     MaiText(
-                        text = stringResource(R.string.config_bot_unsaved_changes),
+                        text = stringResource(R.string.mai_editor_unsaved_changes),
                         role = MaiTextRole.Caption,
                         tone = MaiTextTone.WarningText,
                     )
@@ -263,7 +263,7 @@ internal fun ConfigSaveCapsule(
                                 .background(MaiColor.contentSecondary.copy(alpha = 0.6f)),
                     )
                     MaiText(
-                        text = stringResource(R.string.config_bot_status_synced),
+                        text = stringResource(R.string.mai_editor_status_synced),
                         role = MaiTextRole.Caption,
                         tone = MaiTextTone.Secondary,
                     )
@@ -310,9 +310,9 @@ internal fun ConfigSaveCapsule(
             MaiText(
                 text =
                     when {
-                        failed -> stringResource(R.string.config_bot_retry)
-                        showSucceeded -> stringResource(R.string.config_bot_done)
-                        else -> stringResource(R.string.config_bot_save)
+                        failed -> stringResource(R.string.mai_editor_retry)
+                        showSucceeded -> stringResource(R.string.mai_editor_done)
+                        else -> stringResource(R.string.mai_editor_save)
                     },
                 role = MaiTextRole.Caption,
                 tone =
