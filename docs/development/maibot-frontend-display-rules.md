@@ -9,7 +9,7 @@
 | 目标前端 | MaiBot Dashboard 1.3.19（提交 `c6429547af711555e3d4d1b8d04b413572cb616c`，对比提交给后续版本时再按第 11 节处理） |
 | schema 来源 | 服务端 1.3.19 的 `GET /api/webui/config/schema/bot` 响应；测试用快照是 `core/testing/fixtures/src/main/resources/fixtures/config/bot-schema-real.json` |
 | 写单位 | 顶层 section，经 `POST /api/webui/config/bot/section/{section}` 提交 |
-| 页面实现 | `feature:config` 的 `ui/bot/presentation` 包与 `ui/bot` 下的页面组件 |
+| 页面实现 | `feature:apps:bot-settings` 的 `ui/bot/presentation` 包与 `ui/bot` 下的页面组件 |
 
 展示层读取 schema 的 `uiLabel`、`uiSubLabel`、`uiRootSubLabel`、`uiOrder`、`uiParent`、`uiUseSubTabs`、`classDoc` 与字段 `label`、`hidden`、`x-widget`，不读取前端源码，也不把前端文案抄进应用。
 
@@ -194,7 +194,7 @@
 
 1. 概览一级行、一级组名与页签名是固定文案，键在 `FixedLabel`，中英各一份字符串资源。四个组合页签使用长名：身份与人格、聊天与回复、记忆与学习、消息与显示。
 2. 页面标题继续来自 schema 的 `uiLabel`、`uiSubLabel`、`uiRootSubLabel`、`classDoc`；英文本地化没有 schema 来源时沿用 schema 下发的中文标题。
-3. 组合页没有页面级标题与说明，从第一个块直接开始；块标题与块说明没有 schema 来源，放 `feature:config` 的中英字符串资源；字段标签与说明仍来自 schema 与 `ConfigOverrides`，页面不另写字段标题。
+3. 组合页没有页面级标题与说明，从第一个块直接开始；块标题与块说明没有 schema 来源，放 `feature:apps:bot-settings` 的中英字符串资源；字段标签与说明仍来自 schema 与 `ConfigOverrides`，页面不另写字段标题。
 4. `strings.xml` 只保留没有 schema 来源的文案：概览一级行、组与页签、页面标题覆写、组合页的块文案、块状态的无障碍文字、保存状态与按钮、概览与说明文字。
 5. 后端缺少字段标签或分组标题时继续由 `core/form` 的 `ConfigOverrides` 补足，页面不自行定义字段标题。
 6. 后端已有标签但文案本身有误时，用 `ConfigOverrides.correctedLabels` 校正，不改写 schema；校正项必须记录被校正的原文，后端修正后删除。当前校正项：
@@ -203,7 +203,7 @@
 |---|---|---|---|
 | `expression.expression_groups` | 共享共享组 | 表达共享组 | 后端标签重复词；前端 `ExpressionGroupsHook` 同样覆盖为「表达共享组」 |
 
-学习规则的作用域选项、空状态与校验提示没有 schema 来源，放在 `feature:config` 的中英字符串资源；作用域标题使用前端的「指定聊天流」，不再使用自造的「具体聊天」。
+学习规则的作用域选项、空状态与校验提示没有 schema 来源，放在 `feature:apps:bot-settings` 的中英字符串资源；作用域标题使用「指定聊天流」。
 
 ## 11 与后端版本的关系
 

@@ -4,6 +4,8 @@
 
 ## 1. 目录
 
+可从“全部应用”打开的独立应用使用 `:feature:apps:<name>`，目录为 `feature/apps/<name>/`。页面、业务数据、资源和测试都随应用维护。使用 `maipanel.android.feature` 约定插件，由 `:app` 显式依赖；应用之间不建立 Gradle 依赖。通用交互可以在同一次开发中扩展 `core:ui` 或 `core:designsystem`。
+
 以 `feature/memory` 为例，包名为 `io.github.chinokou.maipanel.feature.memory`：
 
 - `feature/memory/build.gradle.kts`
@@ -94,33 +96,31 @@ destination<MemoryDestination.Records>(metadata = MaiPanes.list("memory-records"
 }
 ```
 
-Hilt 模块以 multibinding 提供 entry builder 与模块描述。`EntryInstaller` 是 `core:navigation` 定义的 `fun interface`，唯一方法接收 `EntryProviderScope<NavKey>`：
+应用根页面通过 Hilt 注册一次。独立详情页与浮层可另外使用 `EntryInstaller`，同一目的地只安装一次：
 
 ```kotlin
 @Module
-@InstallIn(ActivityRetainedComponent::class)
+@InstallIn(SingletonComponent::class)
 object MemoryModule {
     @Provides
     @IntoSet
-    fun entries(): EntryInstaller = EntryInstaller { scope -> scope.memoryEntries() }
-
-    @Provides
-    @IntoSet
-    fun module(): ModuleDescriptor = ModuleDescriptor(
-        id = "memory",
-        group = AreaGroup.Data,
-        title = R.string.memory_area_title,
-        shortTitle = R.string.memory_area_short_title,
-        icon = MaiIcons.Domain.memory,
-        keywords = R.array.memory_area_keywords,
-        entry = MemoryDestination.Records,
-        defaultHomeVisible = true,
-        mountable = true,
-    )
+    fun application(): PanelApplication = panelApplication<MemoryDestination.Records>(
+        ModuleDescriptor(
+            id = "memory",
+            group = AreaGroup.Data,
+            title = R.string.memory_area_title,
+            shortTitle = R.string.memory_area_short_title,
+            icon = MaiIcons.Domain.memory,
+            keywords = R.array.memory_area_keywords,
+            entry = MemoryDestination.Records,
+        ),
+    ) { onBack -> RecordsRoute(onBack = onBack) }
 }
 ```
 
-`ModuleDescriptor` 的 `id` 是稳定标识，首页用它保存模块顺序与隐藏状态；修改 `id` 等于让用户的首页设置失效。`title` 用于"全部应用"页，`shortTitle` 用于首页格子与底栏，两者都要在两份语言资源中存在。`defaultHomeVisible = false` 表示模块默认只在"全部应用"页出现，用户显式打开后记入已保存的首页顺序；`mountable` 默认 false，只有拥有独立顶层页面的模块显式写 true，普通页面即使被声明为模块也不能默认进入底栏。可挂载的模块在"全部应用"页的"首页底部栏"段加入或移出底栏，挂载后它的入口就是顶层目的地，页面用 `MaiNavigator.isTopLevel` 判断是否显示返回。图标写 `MaiIcons.Domain.memory`；关键词是字符串数组资源。首页布局仓库构造时校验全部模块与卡片的标识、标题资源与卡片默认顺序，重复或缺失直接失败。
+当应用被固定到导航栏成为顶层根页面时，传给内容槽的 `onBack` 为 `null`（隐藏根级返回按钮）；未固定打开时传入返回首页/目录的回调。需要阻止用户带着未保存草稿切走或返回时，在 Route 或页面中使用 `NavigationLeaveEffect(enabled, onRequestLeave)` 统一拦截全部离开操作。
+
+`ModuleDescriptor.id` 是保存首页与导航排列的稳定标识。`title`、`shortTitle` 和关键词需要中英文资源。`defaultHomeVisible` 表达首页初始可见性。所有注册应用都进入目录与搜索。固定到导航栏使其作为常驻顶层入口显示在底栏和侧栏；任意入口触发的离场行为都统一经由 `NavigationLeaveEffect` 确认。
 
 提供给首页的卡片同样用 multibinding：`HomeCard` 的 `id` 是稳定标识，`defaultOrder` 决定默认顺序且不能重复，`defaultSpan` 是相对跨度，`HomeCardSpan.Full` 占当前整行、`HomeCardSpan.Half` 占半行；内容是 composable。卡片内容与其他页面一样只用设计令牌与 `Mai*` 组件：
 
@@ -177,7 +177,7 @@ fun summaryCard(): HomeCard = HomeCard(
 
 ## 8. 验收
 
-1. `AGENTS.md` 规定的质量门命令全部通过：`spotlessApply`、`spotlessCheck`、全树 `lintDebug` 与改动模块的纯 JVM 测试；模块依赖检查、架构测试与契约覆盖测试随之通过。
+1. 改动模块的 `pureJvmTest` 和受影响的架构、契约检查通过；执行全树 `lintDebug`，最后分别执行 `spotlessApply` 与 `spotlessCheck`。
 2. 本区域在 ARCHITECTURE §7.1 中的全部 `Typed` 端点都有页面或任务流程。
 3. 新增的模块与依赖符合 ARCHITECTURE §5.1 与 §5.2。
 4. 界面验收由用户在设备上完成，执行记录写明设备、步骤与结果。

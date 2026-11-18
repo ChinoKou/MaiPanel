@@ -99,7 +99,8 @@ Gradle 模块与目录一一对应：模块路径 `:a:b` 对应目录 `a/b/`，�
   - `common/`、`contract/`、`security/`、`network/`、`data/`、`session/`、`liveinstance/`：JVM 模块
   - `designsystem/`、`ui/`、`form/`、`navigation/`：Android 模块
   - `testing/`：测试替身与 fixtures
-- `feature/`：`connection/`、`home/`、`statistics/`、`config/`、`plugins/`、`resources/`、`memory/`、`chat/`、`journal/`、`agent/`、`monitor/`、`transfer/`、`system/`、`expert/`、`settings/`
+- `feature/`：`connection/`、`home/`、`statistics/`、`system/`、`expert/`、`settings/`。独立应用位于 `feature/apps/`，麦麦设置与模型管理分别对应 `bot-settings/`、`model-manager/`。
+- `.local/`：不入 Git 的本机资料。调研与计划、契约快照、上游源码、实例和导出结果各有自己的子目录。只有 `maibot-instance/` 是可清理的运行实例。
 - `tools/contract-extract/`：`:tools:contract-extract`
 - `tools/gen-endpoints/`：`:tools:gen-endpoints`
 - `tools/gen-icons/`：`:tools:gen-icons`
@@ -131,6 +132,7 @@ Gradle 模块与目录一一对应：模块路径 `:a:b` 对应目录 `a/b/`，�
 | `:core:testing` | `core/testing/` | JVM | 测试替身（`FakeClock`、`FakeMaiBotServer`、各 Store 与 `TokenVault` 的替身）、测试会话构建、契约声明扫描（契约覆盖测试与 liveTest 共用）；通过 api 重新导出 fixtures 与本机实例访问接口 |
 | `:core:testing:fixtures` | `core/testing/fixtures/` | JVM | 唯一的脱敏 JSON 资源与 `Fixtures` 读取器，不含测试运行库；公开包名保持 `io.github.chinokou.maipanel.core.testing` |
 | `:feature:<name>` | `feature/<name>/` | Android | 一个能力区域的页面、ViewModel 与领域逻辑（§7.1） |
+| `:feature:apps:<name>` | `feature/apps/<name>/` | Android | 一个注册应用的页面、业务数据、双语资源和测试。两个应用互不依赖；共用的保存状态控件与滚动标题由 `core:ui` 的 `editor` 包提供。麦麦设置保留 `io.github.chinokou.maipanel.feature.config` 资源 namespace。 |
 | `:tools:contract-extract` | `tools/contract-extract/` | Kotlin JVM 应用 | 从锚定 commit 的源码克隆静态导出契约事实，与 `local.properties` 指定的本机实例比对并捕获 schema（§2、§13 第 3 条） |
 | `:tools:gen-endpoints` | `tools/gen-endpoints/` | Kotlin JVM 应用 | 从契约快照生成 `Endpoints.kt` |
 | `:tools:gen-icons` | `tools/gen-icons/` | Kotlin JVM 应用 | 从图标源文件生成 `MaiIconsGenerated.kt` |
@@ -416,8 +418,8 @@ flowchart LR
 | 表情包与头像（`/api/webui/emoji/**`、`/api/webui/avatar/**`、`/api/webui/user-emojis/**`） | `emoji` | HTTP、multipart、图片 | 表情包库：`feature:resources`；用户表情与 WebUI 用户头像：`feature:chat`；头像图片加载：`app/platform/image` |
 | 远程电脑（`/api/webui/computer/**`） | `computer` | HTTP、画面轮询、任务轮询 | `feature:agent` |
 | Agent（`/api/webui/agent/**`） | `agent` | HTTP、事件轮询 | `feature:agent` |
-| 配置（`/api/webui/config/**`、`/api/webui/mcp/**`） | `config` | HTTP | `feature:config`；首次配置向导读取 schema 与 bot、personality 分区并整份写入模型配置：`feature:connection`；MaiSaka Prompt 预览（`config/maisaka-prompt-preview`）：`feature:monitor` |
-| 模型（`/api/webui/models/**`） | `models` | HTTP | `feature:config`；首次配置向导按地址拉取模型列表：`feature:connection` |
+| 配置（`/api/webui/config/**`、`/api/webui/mcp/**`） | `config` | HTTP | 主配置：`feature:apps:bot-settings`；模型配置：`feature:apps:model-manager`；首次配置向导：`feature:connection`；MaiSaka Prompt 预览：`feature:monitor` |
+| 模型（`/api/webui/models/**`） | `models` | HTTP | `feature:apps:model-manager`；首次配置向导按地址拉取模型列表：`feature:connection` |
 | 语料（`/api/webui/` 下的 `expression/**`、`jargon/**`、`person/**`、`learning/**`） | `corpus` | HTTP、multipart | `feature:resources` |
 | 数据迁移（`/api/webui/data-transfer/**`） | `datatransfer` | HTTP、multipart、下载、任务轮询 | `feature:transfer` |
 | 桌宠皮肤（`/api/webui/desktop-pet/**`） | `desktoppet` | HTTP、原始字节上传 | `feature:resources` |
@@ -426,13 +428,13 @@ flowchart LR
 | 推理过程（`/api/webui/reasoning-process/**`） | `reasoning` | HTTP | `feature:monitor` |
 | 统计（`/api/webui/statistics/**`） | `statistics` | HTTP | `feature:statistics`；首页统计卡片经 `HomeCard` multibinding 注册，由 `:app` 汇总 |
 | 系统（`/api/webui/system/**`、`/api/webui/news`、`/api/webui/search/ai/stream`） | `system` | HTTP、NDJSON | `feature:system`；本地存储卡片经 `HomeCard` multibinding 注册；公告（`/api/webui/news`）、实例状态（`system/status`）与更新提示（`system/update-notice/**`）：`feature:home`；推理监控媒体（`system/maisaka-monitor/media/**`）：`feature:monitor` |
-| Bot 账号（`/api/webui/bot-accounts/**`） | `system` | HTTP | `feature:config` |
+| Bot 账号（`/api/webui/bot-accounts/**`） | `system` | HTTP | 账号管理页面待建设 |
 | 插件（`/api/webui/plugins/**`） | `plugins` | HTTP、multipart、WebSocket 进度 | `feature:plugins`；首页卡片：`feature:home` 的卡片宿主 |
 | 记忆旧前缀兼容族（`/api/` 下的 `config`、`config/auto_save`、`edge/**`、`episodes/**`、`graph/**`、`import/**`、`memory/**`、`node/**`、`person_profile/**`、`query/**`、`retrieval_tuning/**`、`runtime/**`、`save/**`、`source/**`、`timeline/**`） | 无 | 无 | `Alias`，主端点在 `/api/webui/memory/**`；没有主端点对应的条目按 §2 判定 |
 | 配置兼容族（`/api/config/raw`、`/api/config/schema`、`/api/config/schema/bot`） | 无 | 无 | `Alias`，主端点在 `/api/webui/config/**` |
 | 非 API 路由（`/maibot_statistics.html`、`/robots.txt`、SPA 回退） | 无 | 无 | `Raw`，经专家模式访问 |
 
-配置领域的数据面包含主配置、模型、Prompt、适配器配置、MCP 与 Bot 账号，但当前 `feature:config` 提供的“麦麦设置”与“模型管理”两个模块只承载 Bot 主配置与模型配置的页面。MCP 与插件管理接口的页面属于后续页面，端点归宿见上表（MCP 归 `feature:config`，插件管理归 `feature:plugins`）；Prompt、适配器配置文件与 Bot 账号页面同样由后续页面承载，不由这两个模块承载。麦麦设置的导航是概览一级行、组、页签、页面。三个组的文案为「常用」「全部」「特殊」。概览是与三个组同级的一级可选中行，初始选中概览；点击概览时若当前编辑域有草稿，先走丢失确认并销毁当前域，随后显示只读概览；概览不显示保存胶囊与保存按钮，面包屑只有「概览」。常用组面向日常使用，页签为身份与人格、聊天与回复、记忆与学习、消息与显示、共享组；全部组是一个页签，收纳 schema 中除 `mcp` 外的全部顶层分区；特殊组的页签为源文件编辑，调试、实验性功能、插件只在全部组出现。侧栏按手风琴展开，同时只展开一个组；组行只负责展开与收起，不切换编辑域。只有一个页签的组且该页签有页面行时，组行直接展开页面行，不显示中间的页签行；只有一个页签且该页签没有页面行时，保留该页签行作为可选中入口。多页页签点击只展开与收起页面行，不切换编辑域、不自动选中第一页；单页页签点击直接进入编辑域；页面行点击切换编辑域并选中页面。缩进按概览行与组 0、页签 24dp、页面 48dp 逐层增加，分支子页继续加 24dp；图标只显示在侧栏视觉第二层（depth 1）：常用组与特殊组是页签行，全部组隐藏页签行后直接展开的分区行也属于这一层，概览一级行、组行与更深的页面、分支子页不显示图标；组行、多页页签与分支页面显示展开与收起图标，概览与单页页签没有箭头；选中底色只给概览、当前页签与当前页面，对勾只出现在实际打开的概览、页面与没有页面行的页签上。面包屑从页签或页面路径开始，不再显示一级组文案：常用组显示页签名，全部组显示页面路径，特殊组显示「源文件编辑」，概览显示「概览」。每个页签是一个编辑域，概览不构成编辑域。页面标题取 `uiLabel`、`uiSubLabel`、`uiRootSubLabel` 与 `classDoc`；`uiParent` 生成子分区页面，`uiUseSubTabs` 的对象字段生成子页；有子页的分区在导航里是只负责展开与收起的分支节点，根页面是展开后的第一个子项；页签只有一个顶层分区且该分区是分支时，它的子项提升为页签页面。常用组的身份与人格、聊天与回复、记忆与学习、消息与显示四个页签是组合编辑域：每个页签在目录里只有一个固定页面，页内块、字段组、字段表面与排除表由页面规格声明，不使用 schema 页面树；页面从第一个块直接开始，不渲染页面级标题与说明，页内导航由块标题、折叠块与块状态圆点承担。记忆与学习页只保留启用记忆系统、启用人物画像、启用启发式记忆、启用图片记忆四个记忆开关，其余 `a_memorix` 字段只在全部组编辑；表达与黑话各自保留学习配置，表情包合并为一个卡片并保留六个高频项，其余表情包与清理周期参数只在全部组编辑。聊天与回复页保留回复行为、上下文、回复频率、防抖与引用频率；对话提示词移至身份与人格页，私聊暂停、动态发言、快速反应、状态摘要字符上限与空闲退避只在全部组编辑。身份与人格页保留昵称与别名、人格与表达与对话提示词，人设库与备用表达只在全部组编辑。消息与显示页按「消息过滤与语音」「视觉与图片」「回复加工」组织高频开关与参数（纳入 `voice.enable_asr`、违禁词与正则、画质与大图处理及缓存清理开关、回复后处理开关、分割高频项及错别字开关与纠正引用）；多模态图片数、识图等待时间、图片清理周期与保留天数、打字速度、错别字概率调参、其余分段参数、关键词反应与桌宠只在全部组编辑。因此常用组没有页面行。特例只在 `feature:config` 的目录规则表声明：全局隐藏字段与分区、标题覆写、按页签的隐藏字段与标题覆写；隐藏字段只影响所属页签，共享组三个字段在记忆组合页的排除表里写明，只在共享组页签编辑。规则、生成过程与前端对照见 `docs/development/maibot-frontend-display-rules.md`。树中不使用横向页签。
+配置领域的数据面包含主配置、模型、Prompt、适配器配置、MCP 与 Bot 账号，但当前 `feature:apps:bot-settings` 与 `feature:apps:model-manager`只承载 Bot 主配置与模型配置的页面。MCP 与插件管理接口的页面属于后续页面，端点归宿见上表（插件管理归 `feature:plugins`）；Prompt、适配器配置文件与 Bot 账号页面同样由后续页面承载，不由这两个模块承载。麦麦设置的导航是概览一级行、组、页签、页面。三个组的文案为「常用」「全部」「特殊」。概览是与三个组同级的一级可选中行，初始选中概览；点击概览时若当前编辑域有草稿，先走丢失确认并销毁当前域，随后显示只读概览；概览不显示保存胶囊与保存按钮，面包屑只有「概览」。常用组面向日常使用，页签为身份与人格、聊天与回复、记忆与学习、消息与显示、共享组；全部组是一个页签，收纳 schema 中除 `mcp` 外的全部顶层分区；特殊组的页签为源文件编辑，调试、实验性功能、插件只在全部组出现。侧栏按手风琴展开，同时只展开一个组；组行只负责展开与收起，不切换编辑域。只有一个页签的组且该页签有页面行时，组行直接展开页面行，不显示中间的页签行；只有一个页签且该页签没有页面行时，保留该页签行作为可选中入口。多页页签点击只展开与收起页面行，不切换编辑域、不自动选中第一页；单页页签点击直接进入编辑域；页面行点击切换编辑域并选中页面。缩进按概览行与组 0、页签 24dp、页面 48dp 逐层增加，分支子页继续加 24dp；图标只显示在侧栏视觉第二层（depth 1）：常用组与特殊组是页签行，全部组隐藏页签行后直接展开的分区行也属于这一层，概览一级行、组行与更深的页面、分支子页不显示图标；组行、多页页签与分支页面显示展开与收起图标，概览与单页页签没有箭头；选中底色只给概览、当前页签与当前页面，对勾只出现在实际打开的概览、页面与没有页面行的页签上。面包屑从页签或页面路径开始，不再显示一级组文案：常用组显示页签名，全部组显示页面路径，特殊组显示「源文件编辑」，概览显示「概览」。每个页签是一个编辑域，概览不构成编辑域。页面标题取 `uiLabel`、`uiSubLabel`、`uiRootSubLabel` 与 `classDoc`；`uiParent` 生成子分区页面，`uiUseSubTabs` 的对象字段生成子页；有子页的分区在导航里是只负责展开与收起的分支节点，根页面是展开后的第一个子项；页签只有一个顶层分区且该分区是分支时，它的子项提升为页签页面。常用组的身份与人格、聊天与回复、记忆与学习、消息与显示四个页签是组合编辑域：每个页签在目录里只有一个固定页面，页内块、字段组、字段表面与排除表由页面规格声明，不使用 schema 页面树；页面从第一个块直接开始，不渲染页面级标题与说明，页内导航由块标题、折叠块与块状态圆点承担。记忆与学习页只保留启用记忆系统、启用人物画像、启用启发式记忆、启用图片记忆四个记忆开关，其余 `a_memorix` 字段只在全部组编辑；表达与黑话各自保留学习配置，表情包合并为一个卡片并保留六个高频项，其余表情包与清理周期参数只在全部组编辑。聊天与回复页保留回复行为、上下文、回复频率、防抖与引用频率；对话提示词移至身份与人格页，私聊暂停、动态发言、快速反应、状态摘要字符上限与空闲退避只在全部组编辑。身份与人格页保留昵称与别名、人格与表达与对话提示词，人设库与备用表达只在全部组编辑。消息与显示页按「消息过滤与语音」「视觉与图片」「回复加工」组织高频开关与参数（纳入 `voice.enable_asr`、违禁词与正则、画质与大图处理及缓存清理开关、回复后处理开关、分割高频项及错别字开关与纠正引用）；多模态图片数、识图等待时间、图片清理周期与保留天数、打字速度、错别字概率调参、其余分段参数、关键词反应与桌宠只在全部组编辑。因此常用组没有页面行。特例只在 `feature:apps:bot-settings` 的目录规则表声明：全局隐藏字段与分区、标题覆写、按页签的隐藏字段与标题覆写；隐藏字段只影响所属页签，共享组三个字段在记忆组合页的排除表里写明，只在共享组页签编辑。规则、生成过程与前端对照见 `docs/development/maibot-frontend-display-rules.md`。树中不使用横向页签。
 
 ### 7.2 实时域
 
@@ -516,13 +518,13 @@ flowchart LR
 
 ### 10.2 主界面与模块目录
 
-顶层目的地是首页与底栏挂载的模块：首页（`feature:home`）固定在最前，挂载的模块按设置顺序排在后面，一共不超过五个。设置、通知、未挂载的模块页与其余普通页面都压进当前顶层的 back stack，页面顶部提供返回；顶层的根页面没有系统返回。首页自己提供菜单入口、全局搜索入口与通知入口，设置入口在应用菜单里，通知入口带未读角标。
+首页（`feature:home`）是主界面的起始目的地。顶层目的地由首页与已固定到导航栏的应用组成：首页固定在最前，其他入口按保存顺序排列在后。未挂载的应用按普通页面打开，系统返回与顶部返回遵循同一离场确认流程；已挂载的应用作为顶层根页面切换，根部不显示顶栏返回箭头，只在内部二级页显示页内返回。首页提供应用菜单、全局搜索与通知入口。
 
 首页的顶部行（菜单、搜索、通知）在网格之外；网格里依次是实例卡、固定抽屉卡、可动小组件与底部的"编辑小组件"入口，随该网格滚动；内容区在宽窗口居中，单列时最宽 840dp、双列时最宽 1200dp。底部的"编辑小组件"入口是内容区居中一行文字，文字前有一个小图标，没有卡片外框与说明文字，可点击区域不小于 48dp。实例卡在卡内直接展示实例名称、连接状态、Core 版本与兼容结论，实例主体点击打开实例切换；版本与兼容结论没有二级页面、没有下拉图标，也不新增返回记录。小组件在网格之外准备，由宿主统一外框，详见本节末尾的小组件注册表。抽屉卡是固定卡片，内部用非惰性的行与列排布应用格：可见应用取容量内的前若干项，末尾是"更多"格；抽屉卡不进入小组件顺序与显示配置，不能隐藏或移动。容量是"列数乘二减一"，只计应用格，"更多"格不计入容量；5 列时 9 个应用加"更多"正好两行，4 列时 7 个应用加"更多"正好两行。列数按窗口宽度与字号缩放（宽度不小于 360dp 且字号缩放不超过 1.3 时 5 列，否则 4 列）。列数装不下的应用在"全部应用"页标为"未显示在首页"，"更多"格打开该页。实例卡下方一行是链路心跳：首页可见且会话就绪时每 3 秒用 `health` 探测一次，连续两次失败判定不可达，失败按 3、6、12、24 秒退避，身份不是 MaiBot WebUI 时单独标明。可达时绿点在心跳位置呼吸；不可达时停止呼吸并变红，身份不符时停止呼吸并变黄；卡片同时显示时延或状态文字。
 
-模块由各 feature 以 Hilt multibinding 提供的 `ModuleDescriptor` 描述（稳定标识、分组、标题、简称、图标、搜索关键词、入口 NavKey、默认首页可见、是否可挂载）。字段只使用 Compose 与资源类型：图标是 `core:common` 的 `MaiIconRef`，标题与简称是字符串资源 id，关键词是字符串数组资源 id；feature 从 `core:designsystem` 的 `MaiIcons` 取得 `MaiIconRef`，`core:navigation` 因此不依赖 `core:designsystem`。首页自身的标识、标题、简称与图标定义在 `core:navigation` 的 `HomeModule`，外壳与 `feature:home` 共用一份。首页按本地化标题在分组内排序，未登记的标识在显示时忽略、在写入设置时清除，重复标识或缺少资源的注册表在首页布局仓库构造时失败。默认不显示在首页的模块保持隐藏，直到它的标识出现在已保存的首页顺序中。`mountable` 默认 false，只有拥有独立顶层页面的模块显式写 true；普通页面即使被声明为模块，也不能默认进入底栏。生产模块集合与可挂载集合由 `:app` 的注册表测试断言，新增模块时显式更新。插件扩展页面的动态条目属于后续计划，应用外壳用统一的插件图标显示。
+各 feature 通过 Hilt 提供 `PanelApplication`。`panelApplication` 将带有稳定标识、标题、图标、关键词和入口的 `ModuleDescriptor` 与页面内容一起注册。应用外壳据此安装页面并向首页、目录、导航和搜索提供同一集合，并根据当前入口是否属于顶层目的地决定向应用根页面传入可空 `onBack` 回调（顶层根页面传入空值，未挂载打开时传入 `goBack`）。应用标识与入口均须唯一。首页由 `HomeModule` 描述。
 
-底栏挂载的模块标识保存在应用设置里，顺序即底栏顺序；没有自定义过挂载时挂载全部可挂载模块，自定义之后读取时丢弃未登记、不可挂载、重复与超过四项的标识，写入时清除。挂载与卸载在"全部应用"页的"首页底部栏"段完成：挂载后模块成为顶层，卸载后仍在其他顶层返回记录中的页面作为普通页面保留。外壳按窗口宽度选择导航形态：compact 是底栏，条目由首页与挂载模块组成，标签取简称、单行显示并省略，只出现在顶层根页面；medium 与 expanded 是左侧常驻的侧导航，一行一个按钮列出首页、按分组排列的全部模块与末尾的"全部应用"入口，导航只有这一份，二级页面在右侧内容区切换，导航保持原位。两种宽度下侧导航槽位与内容槽位的顺序固定，窗口宽度变化只改变槽位宽度与底栏是否出现，`NavDisplay` 不重建。选中状态按当前页面表达，任意时刻只有一行高亮。端点目录属于开发者工具，不注册模块，因此不出现在侧导航、"全部应用"与搜索里。
+导航快捷入口按稳定应用标识保存，首页固定，其他入口最多四项。未自定义时按 `core:navigation` 的 `AppDefaultOrder` 顺序自动挂载可固定应用，自定义后按保存顺序读取有效标识并去重。手机底栏在顶层根页面常驻，展示首页与固定应用并高亮当前顶层；宽屏侧栏在内容区左侧常驻，依次列出首页、固定应用与“全部应用”入口，普通二级页面在右侧内容区切换、侧栏保持原位。
 
 首页小组件以 Hilt multibinding 提供：每张小组件有稳定标识、标题、可选的图标、默认顺序、默认添加状态与一个准备函数，准备函数接收首页可交互状态与该卡片是否在视口内，返回是否可见、标题行动作槽、状态槽与正文槽（`HomeCard`、`HomeCardScope`、`HomeCardPresentation`）。外框、标题行与内边距由 `core:ui` 的 `HomeCardHost` 统一创建，提供方只给内容槽；单列时小组件占内容区整行，双列时按保存顺序流入两列，宽度由宿主统一。首页在惰性网格之外逐张执行准备函数（`rememberPreparedHomeCards`），只有可见的项目成为网格项，条件不满足时没有空外框与额外行距。注册表固定为运行状态、统计总览、服务端存储、请求趋势、Token 趋势、公告、更新提示、Prompt 缓存、费用趋势、模型分布、模型明细与按日统计，共十二项；默认添加前七项，其余可在"编辑小组件"面板加入。运行状态、统计总览、服务端存储、请求趋势、Token 趋势、公告与更新提示默认显示；顺序与添加状态在"编辑小组件"面板调整，写入立即生效，面板不出现应用条目。应用的管理入口是"全部应用"页，由首页"更多"格与 wide 宽度侧导航的末行打开；两类入口互不复用。顶部实例卡显示实例名称、连接状态、Core 版本与兼容结论，实例主体打开实例切换；兼容说明不注册为独立小组件。
 
@@ -536,7 +538,8 @@ flowchart LR
 | 运行 | `feature:monitor` | 推理过程与回放、推理监控 |
 | 运行 | `feature:journal` | 实时日志、筛选与跟随 |
 | 运行 | `feature:statistics` | 统计看板、详细统计、模型用量、任务用量 |
-| 配置 | `feature:config` | Bot 配置、Bot 账号、模型提供商与模型、任务模型分配、模型配置版本、提示词与版本、适配器配置文件、MCP 状态 |
+| 配置 | `feature:apps:bot-settings` | Bot 配置、共享组与源文件编辑 |
+| 配置 | `feature:apps:model-manager` | 模型提供商与模型、任务模型分配、模型配置版本与联网服务 |
 | 扩展 | `feature:plugins` | 已安装插件、插件市场、安装更新卸载与进度、插件配置、运行时组件与命令、适配器管理、市场来源、扩展页面 |
 | 数据 | `feature:resources` | 人物、表达方式与审核、黑话、文本学习、表情包库、桌宠皮肤 |
 | 数据 | `feature:memory` | 记录检索与事实账本、记忆图谱、来源管理、Episode、人物画像、反馈纠错、模糊修正、运行时配置与状态、关系维护、删除与回收、记忆导入、记忆包、图片记忆、检索调优 |
@@ -545,9 +548,9 @@ flowchart LR
 | 交互 | `feature:agent` | Agent 对话、远程电脑桌面 |
 | 工具 | `feature:expert` | 端点目录、原始请求、实时域控制台 |
 
-"全部应用"页有三个分段：首页应用（顺序与容量提示、保存与取消草稿）、首页底部栏（挂载、移出与排序）、应用列表（按分组列出全部应用与"显示在首页应用区"的开关，标出没有显示在首页的应用）。应用显示开关、底栏挂载与移出立即写入；首页应用区与底栏的排序使用保存与取消草稿，取消只丢弃本次排序。
+“全部应用”提供全部、首页排序与导航排序三个页签，共享同一份草稿与右上角保存状态胶囊。全部应用页默认顺序、未自定义首页抽屉顺序与默认导航栏顺序统一由 `AppDefaultOrder` 给出（当前顺序为麦麦设置先于模型管理），未列入该表的后续新应用按分组与本地化标题接续。在全部页点击条目卡片打开对应应用，卡片开关直接调整首页显示与导航栏固定，调整与排序均在点击右上角保存后生效，切换页签不触发保存提示，离开应用目录前对未保存改动走统一离场确认。
 
-`feature:home` 提供首页、"全部应用"页、编辑小组件面板、通知列表与通知详情，以及实例状态、公告与更新提示等小组件；更新提示的确认是不可撤销的写入，确认前需要风险确认。`feature:settings` 提供设置页、外观页、语言页、应用锁页与开发者工具（性能基准与端点目录）：设置页是四个入口的列表，外观、语言与应用锁入口行显示当前取值，开发者工具入口行显示用途；外观、语言与应用锁各自是独立页面，返回回到设置页。`feature:connection` 提供实例列表与编辑、实例切换、登录与首次连接、历史连接、首次配置向导与服务器维护；新增连接在登录页完成，实例编辑页只编辑已有实例。`feature:chat` 提供本地聊天室与聊天流管理，`feature:journal` 提供实时日志、筛选与跟随。`feature:config` 在配置分组下提供“麦麦设置”与“模型配置”两个普通模块：两者都不是顶层、不能加入底栏；分区、共享组、源文件编辑、提供商与模型编辑、任务详情、联网服务编辑与版本管理都是页内状态或浮层，不增加页面级导航记录。MCP、Prompt、适配器配置文件与 Bot 账号页面不由这两个模块承载。
+`feature:home` 提供首页、应用目录、小组件管理与通知。`feature:settings` 提供外观、语言、应用锁与开发者工具。`feature:connection` 提供连接、登录、配置向导与服务器维护。麦麦设置与模型管理各自在所属模块注册 `PanelApplication`，应用标识分别为 `maibot-settings` 与 `model-config`。
 
 应用菜单由外壳的左侧抽屉提供，三个条目固定为应用设置、实例管理（实例列表）与关于 MaiPanel；主界面在抽屉底部另有退出登录。抽屉从内容区左侧推入，宽度取 `min(280dp, 窗口宽度的 3/4)`，外部遮罩区域始终保留并可点击关闭；应用锁定时菜单不可打开，菜单打开时系统返回只关闭菜单。抽屉不响应滑动手势，只能经根页面顶部行的菜单按钮打开；首页顶部行最左是菜单按钮，连接流程根页面的顶栏同样提供入口。设置页与关于页不再重复实例管理与关于入口。compact 宽度的普通二级页面占满内容区域，只提供返回，不显示底栏与抽屉；wide 宽度侧导航常驻，二级页面在右侧内容区切换。顶层根页面显示主导航。未经验证提示条在兼容结论为未经验证时出现在内容区上方并消费状态栏间距，结论恢复后消失。
 
@@ -555,7 +558,7 @@ flowchart LR
 
 1. 导航使用 Navigation 3。全部 NavKey 定义在 `core:navigation`：根为 `interface Destination : NavKey`，每个能力区域一个子接口，kotlinx.serialization 覆盖整个层级，back stack 在进程重建后恢复。根接口不用 `sealed`：测试源集与后续模块都要实现它，sealed 禁止跨模块继承；具体 NavKey 的类型集合由各计划与工具检查维护。
 2. 每个 feature 以 Hilt multibinding 提供 entry builder，类型是 `core:navigation` 定义的 `EntryInstaller`（`fun interface`，唯一方法接收 `EntryProviderScope<NavKey>`），`:app` 汇总后交给 `NavDisplay`。feature 用 `core:navigation` 的注册函数声明条目与窗格、浮层 metadata，不直接构造 metadata。
-3. 每个顶层目的地有自己的 back stack。顶层清单来自底栏挂载：首页固定最前，挂载的模块按设置顺序排列，一共不超过五个；清单变化时条目随之增删，移除顶层时它的返回记录与保存状态一起消失，重新挂载时从模块入口开始。挂载一个模块时把它从其他顶层的返回记录中移除：同一个 key 不能同时出现在两份返回记录里，`decoratedEntries` 会同时交出起始顶层与当前顶层。保存的当前顶层在下次组合时按清单校验，不在清单中时换回起始顶层（首页）并把结果写回保存值；导航器的 `current` 是当前顶层，`currentEntry` 是当前顶层的最后一项。导航器提供 `goBack`、`canGoBack`、`popToStart` 与 `isTopLevel`，回到顶层根页面不清除保存的导航状态；`navigate` 收到清单中的顶层 key 时转为切换顶层，其余压进当前顶层；侧导航点击顶层条目走 `selectRoot`，先清掉这条返回记录上的其他页面再切换，之前打开的页面不会挡住入口。浮层目的地实现 `OverlayDestination`，底部面板同时实现 `BottomSheetDestination`：`navigate` 对与当前返回记录最后一项相同的 key 去重，已经在记录里的底部面板与处于收起动画中的底部面板忽略新的打开请求；面板场景在收起动画结束、离开组合时把目的地交给导航器并清除"正在关闭"状态，同一个面板收好之后可以再次打开。页面用 `isTopLevel` 在顶层与普通页面两种形态之间选择是否显示返回。外壳的导航部件围绕同一个内容槽组合：compact 宽度是底栏，只出现在顶层根场景里；medium 与 expanded 宽度是左侧常驻的侧导航，一行一个按钮列出首页、按分组排列的全部模块与"全部应用"，侧导航在场景之外，`NavDisplay` 不重建。列表-详情、对话框、底部面板的场景策略在 `core:navigation`；feature 用 `core:navigation` 的 `MaiPanes` 函数生成窗格 metadata，不直接使用自适应导航库。导航底部面板的形状、容器色、遮罩与拖拽条由外壳按主题 token 经 `BottomSheetAppearance` 向下提供，`BottomSheetSceneStrategy` 在 compact 宽度把它交给 `ModalBottomSheet`，在宽窗口改由右侧面板承载：面板从右侧滑入，宽度 400dp，遮罩覆盖其余区域，底色、遮罩与圆角经 `SidePanelAppearance` 提供，点击遮罩关闭；页面内的底部面板组件不读取这两份外观。
+3. 主界面以首页为起点，每个顶层目的地持有各自独立的 back stack；顶层清单由首页与固定快捷入口组成，卸载顶层时从当前顶层列表移除并在需要时退回首页。`NavigationLeaveEffect` 向当前导航器（`TopLevelNavigation` 或 `SimpleNavigation`）注册活跃条目的离场守卫：`goBack`（底层无浮层时）、`popToStart`、`select`、`selectRoot`、跳转到非浮层目标的 `navigate` 以及宿主发起的离开动作（如退出登录）都会先询问守卫；存在未保存草稿或进行中提交时保留在当前界面等待用户确认放弃后再执行原定导航目标。`currentEntry` 标识当前页面，浮层使用 `OverlayDestination` 与 `BottomSheetDestination`，相同的底部面板在收起动画期间不接受重复打开。列表详情、对话框与底部面板的场景策略位于 `core:navigation`。`MaiPanes` 提供窗格 metadata；外壳经 `BottomSheetAppearance` 与 `SidePanelAppearance` 提供主题外观，窄窗口使用底部面板，宽窗口使用右侧面板。
 4. ViewModel 经 ViewModelStore entry decorator 绑定到 NavEntry。
 5. 导航状态以实例档案 id 为 key 保存，切换实例时全部 back stack 重建，同一实例在进程重建后恢复导航位置；entry 级 ViewModel 的存储由会话作用域持有，会话 id 改变时清除，旧会话的状态不会进入新会话；存储由 Activity 级持有者按会话 id 提供，跨 Activity 重建存活。连接流程例外：登录页的导航与 ViewModel 使用固定作用域，不随当前实例或会话 id 重建，避免首次保存实例与登录握手期间清除进行中的提交。
 6. 两个 `NavDisplay`（连接流程与主界面）的页面切换不带转场动画，预测式返回交给导航库的默认转场；转场规则见 §11.4 第 7 条。compact 宽度的普通二级页面占满内容区域，主导航只在顶层根页面出现，外壳的内容区包装按 `isTopLevelRoot` 判定；wide 宽度的导航常驻在场景之外，二级页面在右侧内容区切换。菜单、对话框与面板优先关闭，背景页不同时返回；顶部返回与系统返回的最终导航结果一致，快速连续操作从当前动画状态接续。
@@ -683,7 +686,7 @@ flowchart LR
 4. 图表：输入是稳定的 `ChartSpec`（折线、柱状、饼图），数据由调用方提供；每个图表提供数据表格替代视图。
 5. 关系图：力导向布局与空间索引在后台调度器计算；只绘制当前视口与缩放级别需要的对象；支持缩放平移与节点、边选中，详情进入抽屉或侧窗格；搜索结果以列表提供，选择后定位画布；提供文本列表替代视图；大数据量按查询与邻域逐步载入，页面显示当前数据范围。
 6. 编辑器：TOML、JSON、纯文本高亮；编辑内容、服务端基线、语法错误、光标与选择范围分开保存；语法解析在后台调度器运行；保存前显示统一差异；版本列表、默认内容与当前草稿可以互相比较；超出手机处理能力的大文件进入只读分块模式并说明原因。
-7. 草稿：表单字段与长文本（如提示词）默认在输入停顿、离开页面、应用进入后台时写入 `DraftStore`，记录实例 id、编辑目标、修改过的字段路径与值、服务端基线指纹；密码类控件的值与原始配置文件文本不写入草稿。再次打开时基线指纹与服务端当前值不一致，逐字段显示草稿与服务端当前值的差异，由用户选择保留或放弃。麦麦设置不使用 `DraftStore`：未保存修改只存在内存，按编辑域组织；每个编辑域有自己的草稿、服务端基线、失败集合与保存胶囊。切换页面、单页页签、概览跳转、进入概览与离开页面都先看当前编辑域是否脏：脏则弹确认，确认后丢弃当前域草稿并销毁域状态，目标域重新从服务端加载；取消则留在当前域，草稿不变。应用进入后台时同样先看当前编辑域是否脏：脏则弹确认，确认后执行返回动作、离开设置页。组行点击只改变展开状态，不切换编辑域，也不触发确认；折叠当前组后当前编辑域与页签保持不变。非活动域的草稿为空，同一分区出现在多个编辑域时互不合并。图形域内换页不弹确认并保留草稿，组合编辑域内没有换页概念；提交进行中时切换请求排队，提交结束后执行。保存只在当前域内按提交单元串行提交，某个单元失败不停止后续单元。
+7. 草稿：表单字段与长文本（如提示词）默认在输入停顿、离开页面、应用进入后台时写入 `DraftStore`，记录实例 id、编辑目标、修改过的字段路径与值、服务端基线指纹；密码类控件的值与原始配置文件文本不写入草稿。再次打开时基线指纹与服务端当前值不一致，逐字段显示草稿与服务端当前值的差异，由用户选择保留或放弃。麦麦设置、模型管理与全部应用目录均接入统一导航离场守卫（`NavigationLeaveEffect`）与宿主前后台确认（`AppBackgroundEffect`）：离开、切换底栏/侧栏顶层、跳转搜索或菜单、触发退出登录或宿主退入后台前先校验草稿状态；有未保存修改时保留原画面弹出放弃确认，确认放弃并清理内存草稿后才完成原定导航目标。麦麦设置不使用 `DraftStore`：未保存修改只存在内存，按编辑域组织；每个编辑域有自己的草稿、服务端基线、失败集合与保存胶囊。页内切换页面、单页页签、概览跳转、进入概览都先看当前编辑域是否脏：脏则弹确认，确认后丢弃当前域草稿并销毁域状态，目标域重新从服务端加载；取消则留在当前域，草稿不变。组行点击只改变展开状态，不切换编辑域，也不触发确认；折叠当前组后当前编辑域与页签保持不变。非活动域的草稿为空，同一分区出现在多个编辑域时互不合并。图形域内换页不弹确认并保留草稿，组合编辑域内没有换页概念；提交进行中时切换请求排队，提交结束后执行。保存只在当前域内按提交单元串行提交，某个单元失败不停止后续单元。
 8. 时间线：按时间分组，长内容默认收起，增量加载。
 9. JSON 树：懒展开、搜索、复制路径与值；凭证类键的值默认遮蔽。
 10. Markdown：外部图片不自动加载，链接用系统浏览器打开。
@@ -766,7 +769,7 @@ flowchart LR
 | 外部性能驱动 | Baseline Profile、Macrobenchmark、真实系统手势与冷启动 | `:benchmark`，按设备与驱动可用情况记录 |
 | 发布与测量构建 | release/share 体积和语言配置；diagnostic 的 R8、回退、签名、实际混淆规则与测试运行库隔离 | `:app:verifyReleaseConfig`、`:app:verifyReleaseArtifact` 与 diagnostic 设备冒烟 |
 
-1. 质量门是 `AGENTS.md` 规定的命令：`spotlessApply`、`spotlessCheck`、全树 `lintDebug` 与改动模块的纯 JVM 测试。交付前不执行全树 `testDebugUnitTest`，不新增或运行 Robolectric 测试，也不用 adb 控制模拟器。JVM 模块的约定插件应用 Android Lint 插件（`com.android.lint`），并注册同名的 `lintDebug` 与 `testDebugUnitTest` 任务，分别依赖该模块的 `lint` 与 `test`，模块级命令与全树命令覆盖的范围一致。
+1. 按改动范围执行模块 `pureJvmTest`，随后执行全树 `lintDebug`，最后分别调用 `spotlessApply` 与 `spotlessCheck`。Android 的 `pureJvmTest` 使用 debug 测试类与类路径，并在执行前按 JUnit runner 筛选。JVM 模块的 `pureJvmTest` 执行 `test`。Spotless 支持模块任务与根任务。
 2. 测试替身只来自 `core:testing`；fixtures 按服务端领域分目录放在 `core/testing/fixtures/src/main/resources/fixtures/<领域>/`，各模块的测试经 `core:testing` 重新导出的 `Fixtures` 读取。
 3. `liveTest` 是 `:core:session` 的独立测试套件，源码根与实例目录都由 `local.properties` 指定（`maipanel.liveTest.source`、`maipanel.liveTest.instance`）：`startLiveInstance` 负责校验、清理、写凭证、启动进程与等待健康检查（上限 60 秒），`stopLiveInstance` 按 PID 文件终止进程树并挂在 `finalizedBy` 上；测试经 `LiveMaiBot` 取得端点、凭证与会话，开始前按 `LIVE_TEST_TARGET` 核对实例版本。实例不可用时整个套件跳过。它只执行不改变实例状态、也不让服务端调用外部服务的请求，路径参数取自同一实例列表响应中的样本；各声明的判定标准：
    - Api 方法（GET）：响应解析成功。
