@@ -14,22 +14,23 @@ MaiPanel 是 MaiBot WebUI Dashboard 的 Android 原生替代品。它覆盖 MaiB
 
 ## 2. 事实来源与契约施工
 
-服务端行为的事实来源是锚定 commit 的 MaiBot 源码克隆。`tools:contract-extract` 对克隆静态分析，导出路由、配置类与配置字段的声明事实，并据事实生成端点索引；工具同时与本机托管实例比对，捕获实例下发的配置 schema。克隆、事实产物、实例与比对结果都是维护者本机的施工输入，不入 git：位置由 `local.properties` 的 `maipanel.contractSnapshot`、`maipanel.liveTest.instance`、`maipanel.liveTest.source` 三个键给出，使用说明见 `docs/development/extracting-mai-contract.md`。
+`tools:contract-extract` 按发行标签启动专用 Core 实例，从实际注册的路由导出结构化契约，通过产品 API 执行应用用例，并用候选响应执行 JVM 测试。维护命令见 `docs/development/extracting-mai-contract.md`。
 
 ```mermaid
 flowchart LR
-    Clone[锚定 commit 的源码克隆<br/>本机，不入 git] -->|tools:contract-extract| Facts[声明事实与端点索引<br/>本机，不入 git]
-    Facts -->|tools:gen-endpoints| Endpoints[Endpoints.kt<br/>生成物，入 git]
-    Instance[本机托管实例] -->|tools:contract-extract compareContract| Fixture[bot-schema-real.json<br/>脱敏 fixture，入 git]
-    Facts -.->|维护者对照| Decl[contract 类型化声明]
-    Instance -.->|维护者对照| Decl
+    Instance[指定标签的专用实例] --> Facts[路由、OpenAPI、配置 schema]
+    Instance -->|产品 API| Samples[功能用例与响应样本]
+    Samples --> Tests[JVM 用例回放]
+    Facts --> Diff[契约差异和类型化端点检查]
+    Facts -->|接受基线| Endpoints[Endpoints.kt]
+    Samples -->|接受样本| Fixture[测试 fixture]
     Dispositions[EndpointDispositions.kt<br/>手写，入 git] --> Coverage[契约覆盖测试]
     Endpoints --> Coverage
-    Decl --> Coverage
+    Decl[contract 类型化声明] --> Coverage
 ```
 
-1. `tools:contract-extract` 从锚定克隆静态导出声明事实：路由（来源文件、前缀链、方法、路径模板、鉴权依赖）、配置类（类名、父类、docstring、`__ui_*__`、嵌套关系）与配置字段（名称、注解、默认值、`json_schema_extra`、字段 docstring、`type` 与 `items`）。解析不了的形式输出 `unresolved` 记录，不是零时提取不成立；工具不做过滤与取舍，也不猜测服务端最终下发的形状。
-2. 契约快照的端点索引来自上述事实，也可以由维护者整理补齐：`tools:gen-endpoints` 读取快照的端点索引，生成 `core/contract` 的 `Endpoints.kt`：全部端点的方法、路径模板与所属领域。方法取端点索引中的值：HTTP 端点为 HTTP 方法名，WebSocket 端点为 `WEBSOCKET`；所属领域取该条目所在的快照领域文档。生成物入 git，禁止手改，格式符合 spotless 规则；快照更新后由维护者重新生成。构建和测试只读取生成物，不读取快照。
+1. `verifyCore` 导出实例入口及其 FastAPI 子应用的路由、HTTP 方法、WebSocket 入口和 OpenAPI，并读取 bot 与 model 的配置 schema。每个版本的候选契约、功能用例、脱敏样本和差异报告都保存在本机。
+2. `acceptContract` 接受通过验证的单一版本，把结构化契约存入 `maipanel.contractSnapshot`，用其中已分配产品领域的端点生成 `Endpoints.kt`，并把已登记的真实响应更新到测试资源。`generateEndpoints` 可从已接受的 `contract.json` 独立生成。日常构建使用入库的 Kotlin 生成物和 fixture。
 3. `EndpointDispositions` 为已判定的端点登记处置，每个端点至多一个；列表按领域放在 `dispositions/` 包内，一个领域一份文件，记忆按施工单元拆成四份：
    - `Typed`：由 `core:contract` 中的一个类型化声明实现，业务代码经该声明调用。
    - `Alias`：旧路径别名，指向一个 `Typed` 主端点；客户端统一调用主端点。
@@ -56,18 +57,17 @@ Api 方法以注解给出方法与路径；其余四种声明都是实现 `Endpo
 
 ## 3. 服务端版本兼容
 
-兼容配置只有一处：`core/contract` 的 `compat/CoreCompatibility.kt`，含三个常量。
+产品支持范围由 `core/contract` 的 `compat/CoreCompatibility.kt` 指定。
 
 | 常量 | 含义 | 使用方 |
 |---|---|---|
-| `LIVE_TEST_TARGET` | 实机测试针对的 Core 版本 | liveTest 套件开始前核对实例版本，不一致即终止并给出两边版本 |
 | `MIN_SUPPORTED` | 支持的最低 Core 版本（含） | 会话握手 |
 | `MAX_SUPPORTED` | 已验证的最高 Core 版本（含） | 会话握手 |
 
 1. 兼容判定只用下限与上限两个边界。版本按 PEP 440 规则排序（含 dev、pre、post 段），比较器 `CoreVersion` 与常量放在同一文件。
 2. 握手读取服务端主程序版本：低于下限，会话进入 `Incompatible`，界面给出服务端版本与支持范围，不进入功能页面；高于上限，会话照常就绪，全局显示"版本未经验证"提示；处于范围内为正常状态。
-3. Core 的具体版本号只出现在这三个常量里。架构文档、测试注释、默认值和界面文案都不写 Core 的具体版本号，需要展示时读取常量。比较器的单元测试可以使用任意构造的版本字符串，它们只验证排序规则。
-4. 支持范围变化时只修改这三个常量，并在同一次改动里更新受影响的契约与 fixtures。
+3. `verifyCore` 从任务参数取得目标标签。候选版本可以在两个发布边界之外。
+4. 中间发行版本确认不兼容且后续版本恢复时，发布下限提升至恢复兼容的发行版本或更高版本。维护者根据逐版证据更新两个边界。
 
 ## 4. 仓库目录
 
@@ -102,7 +102,6 @@ Gradle 模块与目录一一对应：模块路径 `:a:b` 对应目录 `a/b/`，�
 - `feature/`：`connection/`、`home/`、`statistics/`、`system/`、`expert/`、`settings/`。独立应用位于 `feature/apps/`，麦麦设置与模型管理分别对应 `bot-settings/`、`model-manager/`。
 - `.local/`：不入 Git 的本机资料。调研与计划、契约快照、上游源码、实例和导出结果各有自己的子目录。只有 `maibot-instance/` 是可清理的运行实例。
 - `tools/contract-extract/`：`:tools:contract-extract`
-- `tools/gen-endpoints/`：`:tools:gen-endpoints`
 - `tools/gen-icons/`：`:tools:gen-icons`
 - `benchmark/`：`:benchmark`
 - `docs/ARCHITECTURE.md`：本文档
@@ -129,12 +128,11 @@ Gradle 模块与目录一一对应：模块路径 `:a:b` 对应目录 `a/b/`，�
 | `:core:ui` | `core/ui/` | Android | 与业务无关的复合界面能力（§11.5）、页面模板与首页卡片宿主（§11.2）、`MediaSource`（§6.6）；第三方界面库只在本模块内部使用 |
 | `:core:form` | `core/form/` | Android | 动态表单引擎，以及服务端两种配置 schema 方言到表单模型的适配 |
 | `:core:navigation` | `core/navigation/` | Android | 全部 NavKey、模块描述、导航器、场景策略 |
-| `:core:testing` | `core/testing/` | JVM | 测试替身（`FakeClock`、`FakeMaiBotServer`、各 Store 与 `TokenVault` 的替身）、测试会话构建、契约声明扫描（契约覆盖测试与 liveTest 共用）；通过 api 重新导出 fixtures 与本机实例访问接口 |
+| `:core:testing` | `core/testing/` | JVM | 测试替身（`FakeClock`、`FakeMaiBotServer`、各 Store 与 `TokenVault` 的替身）、测试会话构建、契约声明扫描（契约覆盖测试使用）；通过 api 重新导出 fixtures 与本机实例访问接口 |
 | `:core:testing:fixtures` | `core/testing/fixtures/` | JVM | 唯一的脱敏 JSON 资源与 `Fixtures` 读取器，不含测试运行库；公开包名保持 `io.github.chinokou.maipanel.core.testing` |
 | `:feature:<name>` | `feature/<name>/` | Android | 一个能力区域的页面、ViewModel 与领域逻辑（§7.1） |
 | `:feature:apps:<name>` | `feature/apps/<name>/` | Android | 一个注册应用的页面、业务数据、双语资源和测试。两个应用互不依赖；共用的保存状态控件与滚动标题由 `core:ui` 的 `editor` 包提供。麦麦设置保留 `io.github.chinokou.maipanel.feature.config` 资源 namespace。 |
-| `:tools:contract-extract` | `tools/contract-extract/` | Kotlin JVM 应用 | 从锚定 commit 的源码克隆静态导出契约事实，与 `local.properties` 指定的本机实例比对并捕获 schema（§2、§13 第 3 条） |
-| `:tools:gen-endpoints` | `tools/gen-endpoints/` | Kotlin JVM 应用 | 从契约快照生成 `Endpoints.kt` |
+| `:tools:contract-extract` | `tools/contract-extract/` | Kotlin JVM 应用 | 实例契约导出、功能验证、样本回放与端点生成 |
 | `:tools:gen-icons` | `tools/gen-icons/` | Kotlin JVM 应用 | 从图标源文件生成 `MaiIconsGenerated.kt` |
 | `:benchmark` | `benchmark/` | Android 测试 | Baseline Profile 生成与 Macrobenchmark |
 
@@ -181,8 +179,7 @@ flowchart TD
 | `:core:testing:fixtures` | 无 |
 | `:feature:<name>` | `common`、`contract`、`network`、`data`、`session`、`designsystem`、`ui`、`form`、`navigation`；`:feature:connection` 另可依赖 `security` |
 | `:app` | `:core:testing` 以外的全部 `core` 模块与全部 `feature` 模块；`testing:fixtures` 仅允许 debugImplementation 与 diagnosticImplementation |
-| `:tools:contract-extract` | `liveinstance` |
-| `:tools:gen-endpoints` | 无 |
+| `:tools:contract-extract` | `common`、`contract`、`liveinstance` |
 | `:tools:gen-icons` | 无 |
 | `:benchmark` | 以测试目标方式依赖 `:app` |
 
@@ -277,7 +274,7 @@ classDiagram
 ```
 
 1. `BackendProfile`（`core:data`）是持久化的实例档案，只保存非敏感信息；凭证以 `CredentialRef` 引用 TokenVault 中的条目，`cleartextAcknowledged` 记录明文确认，`autoLogin` 记录启动时是否自动连接。访问令牌是否写入 TokenVault 由保存时的“记住令牌”选项决定：关闭时令牌只存在于内存缓存，握手保留缓存，进程结束后需要重新输入；不在档案中保存令牌原文与这个选项。
-2. `BackendSession`（`core:network`）是运行期会话，由 `BackendSessionFactory` 以端点、信任策略和凭证提供者构建，不依赖任何 Store。实例编辑页的"测试连接"与 liveTest 用同一个工厂处理未保存的输入。
+2. `BackendSession`（`core:network`）是运行期会话，由 `BackendSessionFactory` 以端点、信任策略和凭证提供者构建，不依赖任何 Store。实例编辑页的"测试连接"与本机实例验证用同一个工厂处理未保存的输入。
 3. 一个 BackendSession 持有一套 OkHttp 客户端与 Retrofit 实例：普通请求、流式请求与 WebSocket 共用连接池；`api(type)` 按 contract Api 接口类型提供实现，`realtime`、`streams`、`transfers` 与 `raw` 分别是 `RealtimeChannel`（§6.5）、`StreamReader`、`TransferChannel` 与 `RawRequests`（§6.6）；`close()` 释放全部连接与订阅。
 4. `core:session` 持有当前会话，feature 通过它取得 BackendSession。实例切换时旧会话关闭，新会话的 id 改变，界面层据此重建（§10.3）。
 5. 保存实例经 `SessionController.saveProfile` 在会话互斥量中完成：先写入实例档案，再按“记住令牌”写入内存凭证与 TokenVault，最后按结果决定是否重新握手。不记住令牌时删除已有条目，令牌只留在内存缓存，握手保留缓存。重新握手的条件是新实例、当前实例的连接参数或凭证发生变化、当前会话尚未就绪；编辑其他实例与只改显示名不重新握手。结果按 `ProfileSaveOutcome` 返回档案、凭证写入是否失败与会话状态；凭证写入失败时内存中保留用户输入的令牌，`saveCachedCredential` 据此重试保存且不发送服务器请求。
@@ -354,7 +351,7 @@ flowchart LR
 ```
 
 1. OkHttp 不使用 CookieJar，Cookie 只由注入环节写入；不跟随重定向，路径按服务端声明逐字使用（含末尾斜杠）。响应中名为 `maibot_session`、持久且未过期的 Cookie 由签发凭证接收环节交给接收方（重置首次配置并换新令牌时使用），其余响应头不做处理。
-2. User-Agent 为 `MaiPanel/<应用版本>`，不含 bot、crawler、spider 等字样；`liveTest` 的诊断请求使用固定的套件标识，不读取应用版本（R9）。
+2. User-Agent 为 `MaiPanel/<应用版本>`，不含 bot、crawler、spider 等字样；本机实例验证的诊断请求使用固定的套件标识，不读取应用版本（R9）。
 3. 每个 Api 方法用注解声明响应信封：`success` 标志、`valid` 标志或无信封。CallAdapter 据此把"HTTP 200 + 失败标志"转为业务失败。
 4. "运行时未就绪"这类以成功形态返回的状态由 DTO 建模为就绪状态字段，页面显示进度，不按错误处理。
 5. 普通请求设连接与读取超时；流式请求与 WebSocket 不设读取超时，由心跳判定存活。会等待服务端调用外部供应商的端点（模型列表、连接测试与模型测试）用契约注解声明更长的整体时限，普通请求保持默认时限。
@@ -764,20 +761,14 @@ flowchart LR
 | 运行时依赖清单与许可映射 | 生成清单的格式、每个构件的映射、被引用许可文本的非空 | `:app` 的单元测试，清单由 `generateRuntimeLibraries<变体>` 任务生成到构建目录并作为 generated assets 打包 |
 | 模块依赖检查 | §5.2 的允许依赖表 | 构建的配置阶段（§5.3） |
 | 界面核对 | 用户在设备上逐项核对页面行为；不进入自动门禁，不由脚本或模拟器驱动 | 用户设备 |
-| 实机测试 | 连接真实 MaiBot 实例，按本节第 3 条执行不改变实例状态的请求 | `liveTest`，不属于质量门 |
+| 实机测试 | 连接指定版本的专用 MaiBot 实例执行产品操作，回放真实响应 | `verifyCore` |
 | 性能基准 | 应用内场景、采集、恢复、报告与历史比较；固定输入和当前实例模式各自标明范围 | 设置的开发者工具手动运行；协议、运行器和平台行为由单元测试覆盖 |
 | 外部性能驱动 | Baseline Profile、Macrobenchmark、真实系统手势与冷启动 | `:benchmark`，按设备与驱动可用情况记录 |
 | 发布与测量构建 | release/share 体积和语言配置；diagnostic 的 R8、回退、签名、实际混淆规则与测试运行库隔离 | `:app:verifyReleaseConfig`、`:app:verifyReleaseArtifact` 与 diagnostic 设备冒烟 |
 
 1. 按改动范围执行模块 `pureJvmTest`，随后执行全树 `lintDebug`，最后分别调用 `spotlessApply` 与 `spotlessCheck`。Android 的 `pureJvmTest` 使用 debug 测试类与类路径，并在执行前按 JUnit runner 筛选。JVM 模块的 `pureJvmTest` 执行 `test`。Spotless 支持模块任务与根任务。
 2. 测试替身只来自 `core:testing`；fixtures 按服务端领域分目录放在 `core/testing/fixtures/src/main/resources/fixtures/<领域>/`，各模块的测试经 `core:testing` 重新导出的 `Fixtures` 读取。
-3. `liveTest` 是 `:core:session` 的独立测试套件，源码根与实例目录都由 `local.properties` 指定（`maipanel.liveTest.source`、`maipanel.liveTest.instance`）：`startLiveInstance` 负责校验、清理、写凭证、启动进程与等待健康检查（上限 60 秒），`stopLiveInstance` 按 PID 文件终止进程树并挂在 `finalizedBy` 上；测试经 `LiveMaiBot` 取得端点、凭证与会话，开始前按 `LIVE_TEST_TARGET` 核对实例版本。实例不可用时整个套件跳过。它只执行不改变实例状态、也不让服务端调用外部服务的请求，路径参数取自同一实例列表响应中的样本；各声明的判定标准：
-   - Api 方法（GET）：响应解析成功。
-   - `RealtimeEndpoint`：连接建立后完成握手；`ready` 通知由通道忽略，不作为就绪门槛。依次订阅 §7.2 中的订阅类域，订阅应答成功，限定等待时间内收到的快照与事件全部解码成功，然后退订。
-   - `ImageEndpoint`：状态码与内容类型符合声明，含"无内容"与"生成中"状态。
-   - `StreamEndpoint` 与 `TransferEndpoint`：执行前需要写操作，或会让服务端调用外部服务（代码仓库、模型提供商），不在 `liveTest` 中执行，由单元测试以 `FakeMaiBotServer` 与 fixtures 覆盖。
-
-   按上述条件没有执行的声明（参数无法取得、会改变实例状态或会调用外部服务），在测试报告中列为未覆盖。
+3. `verifyCore` 为每个选定标签建立专用实例，验证实际注册的端点与类型化声明，并通过 `LiveMaiBot` 执行会话、麦麦设置和模型管理用例。样本回放直接复用登记的 JVM 测试类。每个版本都有独立报告，环境故障和功能断言失败分别记录。
 4. 运行时依赖清单由 `:app` 的 `generateRuntimeLibraries<变体>` 任务从各变体的运行时类路径生成到 `app/build/generated/runtimeLibraries/<变体>/assets/licenses/runtime-libraries.txt`，每个外部构件一行、只写 `group:name`、按字母排序；生成目录经 AGP 的 generated assets 进入打包，不写入源码树。许可文本每种许可一份放在 `feature/settings/src/main/assets/licenses/`；`:app` 的单元测试读取 debug 任务的输出，检查清单格式、每个构件都有映射、被引用的文本非空。
 5. 性能验收以场景动作正确、样本与缺失信息可信、环境与负载变化可追溯为依据；按同环境重复轮次比较持续变化，不以跨设备固定时间判定通过。发布质量另检查体积：release 不高于 5.6 MiB，share 不高于 3.5 MiB；diagnostic 大小单独记录。diagnostic 继承 release 的 R8 与混淆规则，非调试、调试签名、matchingFallbacks 包含 release，运行时不得含 JUnit、Robolectric、MockWebServer、coroutines-test 等测试库。设备上验证 R8 后导航恢复、固定负载解码、自动场景与报告复制导出，未执行的设备项目明确保留状态。
 6. 发布质量检查要求契约覆盖测试报告的 `Pending` 端点数为零。
@@ -792,7 +783,7 @@ flowchart LR
 | `core` 模块 | 第一个使用它的施工任务 |
 | `feature` 模块 | 该能力区域的第一个页面，按 `docs/construction/adding-a-feature.md` |
 | `:core:form` | 第一个由 schema 驱动的表单页面 |
-| `:tools:gen-endpoints` 与契约覆盖测试 | 契约快照在维护者本机就位后的第一个契约施工任务 |
+| 结构化端点生成与契约覆盖测试 | 维护者接受通过验证的实例契约时执行 |
 | `app/platform/*` 的各个包 | 第一个需要该平台能力的功能 |
 | `:benchmark` | 发布质量工作开始时 |
 | 新的连接方式 | 第一个需要它的真实任务（§6.7） |
