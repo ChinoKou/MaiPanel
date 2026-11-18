@@ -1,4 +1,4 @@
-import org.gradle.api.tasks.JavaExec
+import org.gradle.api.tasks.WriteProperties
 import org.gradle.process.CommandLineArgumentProvider
 
 plugins {
@@ -6,31 +6,45 @@ plugins {
 }
 
 dependencies {
-    // 实例访问接口与静态提取后的比对共用 :core:liveinstance。
+    implementation(project(":core:common"))
+    implementation(project(":core:contract"))
     implementation(project(":core:liveinstance"))
-    // 工具不使用序列化插件，JSON 用运行时库手搭（docs/ARCHITECTURE.md §2）。
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.kotlinpoet)
 }
 
-// 两个任务都直接调命令行进程；仓库根由 Gradle 在配置期给出，其余配置由进程在执行期从
-// local.properties 读取（AGENTS.md §2.5）。
-tasks.register<JavaExec>("extractContract") {
-    group = "build"
-    description = "从锚定 commit 的 MaiBot 源码静态导出契约事实与端点索引"
-    classpath = sourceSets.main.get().runtimeClasspath
-    mainClass.set("io.github.chinokou.maipanel.tools.contractextract.ExtractCliKt")
-    val repositoryRootPath: String = rootProject.layout.projectDirectory.asFile.absolutePath
-    argumentProviders.add(CommandLineArgumentProvider { listOf("extract", repositoryRootPath) })
+for (command in listOf("verifyCore", "replayCore", "acceptContract", "generateEndpoints")) {
+    tasks.register<JavaExec>(command) {
+        group = if (command in setOf("verifyCore", "replayCore")) "verification" else "build"
+        classpath = sourceSets.main.get().runtimeClasspath
+        mainClass.set("io.github.chinokou.maipanel.tools.contractextract.WorkflowKt")
+        val root = rootProject.layout.projectDirectory.asFile.absolutePath
+        val targets = providers.gradleProperty("coreVersions").orElse("")
+        argumentProviders.add(CommandLineArgumentProvider { listOf(command, root, targets.get()) })
+    }
 }
 
-tasks.register<JavaExec>("compareContract") {
-    group = "build"
-    description = "与本机 MaiBot 实例比对静态事实并捕获配置 schema"
-    classpath = sourceSets.main.get().runtimeClasspath
-    mainClass.set("io.github.chinokou.maipanel.tools.contractextract.ExtractCliKt")
-    val repositoryRootPath: String = rootProject.layout.projectDirectory.asFile.absolutePath
-    argumentProviders.add(CommandLineArgumentProvider { listOf("compare", repositoryRootPath) })
-    // 比对需要实例运行：与 liveTest 相同，由 startLiveInstance 拉起、stopLiveInstance 收尾。
-    dependsOn(":core:liveinstance:startLiveInstance")
-    finalizedBy(":core:liveinstance:stopLiveInstance")
+val replayClasspath =
+    tasks.register<WriteProperties>("prepareCoreReplay") {
+        destinationFile.set(layout.buildDirectory.file("replay/classpaths.properties"))
+    }
+for ((module, suite) in mapOf(
+    ":core:form" to "core.form.schema.SchemaGapTest",
+    ":core:contract" to "core.contract.config.CapturedConfigTest",
+    ":feature:apps:bot-settings" to "feature.config.domain.ConfigRepositoryTest",
+    ":feature:apps:model-manager" to "feature.config.domain.ModelConfigRepositoryTest",
+)) {
+    val tested = evaluationDependsOn(module)
+    val tests = tested.tasks.named<Test>(if (module == ":core:contract") "test" else "pureJvmTest")
+    replayClasspath.configure {
+        val runtime = tests.get().classpath + tests.get().testClassesDirs + sourceSets.test.get().output
+        dependsOn(runtime)
+        property(
+            "io.github.chinokou.maipanel.$suite",
+            runtime.elements.map { entries ->
+                entries.joinToString(File.pathSeparator) { it.asFile.absolutePath }
+            },
+        )
+    }
 }
+for (command in listOf("verifyCore", "replayCore")) tasks.named(command) { dependsOn(replayClasspath) }

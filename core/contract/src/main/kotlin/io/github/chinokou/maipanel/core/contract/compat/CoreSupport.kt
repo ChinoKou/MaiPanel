@@ -29,6 +29,6 @@ public fun classifyCoreVersion(
         else -> CoreSupport.Supported
     }
 
-/** 用三个兼容常量分类（docs/ARCHITECTURE.md §3）。 */
+/** 按发布的支持范围分类。 */
 public fun CoreCompatibility.classify(version: CoreVersion?): CoreSupport =
     classifyCoreVersion(version = version, min = MIN_SUPPORTED, max = MAX_SUPPORTED)

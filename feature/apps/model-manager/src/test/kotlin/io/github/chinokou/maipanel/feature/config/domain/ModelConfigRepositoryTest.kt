@@ -3,7 +3,9 @@ package io.github.chinokou.maipanel.feature.config.domain
 import io.github.chinokou.maipanel.core.common.result.ApiError
 import io.github.chinokou.maipanel.core.common.result.ApiResult
 import io.github.chinokou.maipanel.core.contract.ContractJson
+import io.github.chinokou.maipanel.core.contract.config.ConfigSchemaDto
 import io.github.chinokou.maipanel.core.contract.config.ModelConfigDocument
+import io.github.chinokou.maipanel.core.contract.config.ModelConfigVersionsDto
 import io.github.chinokou.maipanel.core.contract.config.modelEntriesTyped
 import io.github.chinokou.maipanel.core.contract.config.taskAssignmentsTyped
 import io.github.chinokou.maipanel.core.contract.models.ModelTestDto
@@ -51,6 +53,22 @@ class ModelConfigRepositoryTest {
                 ).value
             assertTrue(connection.networkOk)
             assertEquals(2, assertIs<ApiResult.Success<List<String>>>(repository.listModels("DeepSeek")).value.size)
+        }
+
+    @Test
+    fun readsCapturedSchemaAndVersions() =
+        repositoryTest { environment, repository ->
+            environment.routeModelSchema(body = Fixtures.read("config", "model-schema-real"))
+            environment.routeModelVersions(body = Fixtures.read("config", "model-versions-real"))
+
+            val schema = assertIs<ApiResult.Success<ConfigSchemaDto>>(repository.modelSchema()).value
+            assertTrue(schema.nested.keys.containsAll(listOf("models", "api_providers", "model_task_config")))
+
+            val versions = assertIs<ApiResult.Success<ModelConfigVersionsDto>>(repository.versions()).value
+            assertTrue(versions.activeVersion.active)
+            val copy = versions.versions.single { it.label == "MaiPanel renamed" }
+            assertFalse(copy.active)
+            assertTrue(copy.id.isNotEmpty() && copy.id != versions.activeVersion.id)
         }
 
     @Test

@@ -88,8 +88,8 @@ public object Endpoints {
             Endpoint(EndpointMethod.GET, "/api/episodes/status", EndpointDomain.Memory),
             Endpoint(EndpointMethod.GET, "/api/episodes/{episode_id}", EndpointDomain.Memory),
             Endpoint(EndpointMethod.GET, "/api/files/transfers/{token}", EndpointDomain.Files),
-            Endpoint(EndpointMethod.PUT, "/api/files/transfers/{token}", EndpointDomain.Files),
             Endpoint(EndpointMethod.HEAD, "/api/files/transfers/{token}", EndpointDomain.Files),
+            Endpoint(EndpointMethod.PUT, "/api/files/transfers/{token}", EndpointDomain.Files),
             Endpoint(EndpointMethod.GET, "/api/graph", EndpointDomain.Memory),
             Endpoint(EndpointMethod.GET, "/api/import/guide", EndpointDomain.Memory),
             Endpoint(EndpointMethod.POST, "/api/import/lpmm_convert", EndpointDomain.Memory),
@@ -493,5 +493,5 @@ public object Endpoints {
      * 端点数据校验值（docs/ARCHITECTURE.md R12）：每个端点写成 `方法名\t路径模板\t领域名`，按 [all] 的顺序以换行连接，对 UTF-8 字节取 SHA-256，写成小写十六进制。
      */
     public const val CHECKSUM: String =
-        "f18687de485aa374d36cf9584516518c2d20035f56a20cadefc8a616f5efbd77"
+        "9ce1aa746c6daad22797286f32bea0a9559c8cf28841c69aa66c09353a13085b"
 }

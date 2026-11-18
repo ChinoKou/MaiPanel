@@ -1,0 +1,1540 @@
+{
+    "fixtureSource": {
+        "commit": "c6429547af711555e3d4d1b8d04b413572cb616c",
+        "version": "1.3.19",
+        "capturedBy": "GET /api/webui/config/schema/model"
+    },
+    "success": true,
+    "schema": {
+        "className": "ModelConfig",
+        "classDoc": "模型配置类",
+        "fields": [
+            {
+                "name": "web",
+                "type": "object",
+                "label": {
+                    "zh_CN": "web"
+                },
+                "description": "统一联网服务配置，与模型列表独立；默认关闭。",
+                "required": false
+            },
+            {
+                "name": "models",
+                "type": "array",
+                "label": {
+                    "zh_CN": "models"
+                },
+                "description": "模型配置列表",
+                "required": false,
+                "items": {
+                    "type": "object"
+                }
+            },
+            {
+                "name": "model_task_config",
+                "type": "object",
+                "label": {
+                    "zh_CN": "model_task_config"
+                },
+                "description": "模型任务配置",
+                "required": false
+            },
+            {
+                "name": "api_providers",
+                "type": "array",
+                "label": {
+                    "zh_CN": "api_providers"
+                },
+                "description": "API提供商列表",
+                "required": false,
+                "items": {
+                    "type": "object"
+                }
+            }
+        ],
+        "nested": {
+            "web": {
+                "className": "WebConfig",
+                "classDoc": "",
+                "fields": [
+                    {
+                        "name": "preview_chars",
+                        "type": "integer",
+                        "label": {
+                            "zh_CN": "preview_chars"
+                        },
+                        "description": "单次返回的内容预览字数，完整内容通过 read_tool_result 读取。",
+                        "required": false,
+                        "default": 4000,
+                        "minValue": 500,
+                        "maxValue": 12000
+                    },
+                    {
+                        "name": "services",
+                        "type": "object",
+                        "label": {
+                            "zh_CN": "services"
+                        },
+                        "description": "联网服务定义；仅添加服务不会启用工具，需要在功能分配中选择。",
+                        "required": false
+                    }
+                ],
+                "nested": {},
+                "uiAdvanced": false
+            },
+            "models": {
+                "className": "ModelInfo",
+                "classDoc": "单个模型信息配置类",
+                "fields": [
+                    {
+                        "name": "model_type",
+                        "type": "select",
+                        "label": {
+                            "zh_CN": "model_type"
+                        },
+                        "description": "模型类型：LLM、文本嵌入或图片嵌入；必填，旧配置由版本升级钩子一次性标注。",
+                        "required": true,
+                        "options": [
+                            "llm",
+                            "embedding",
+                            "image_embedding"
+                        ],
+                        "x-widget": "select"
+                    },
+                    {
+                        "name": "model_identifier",
+                        "type": "string",
+                        "label": {
+                            "zh_CN": "model_identifier"
+                        },
+                        "description": "模型标识符 (API服务商提供的模型标识符)",
+                        "required": false,
+                        "default": "",
+                        "x-widget": "input"
+                    },
+                    {
+                        "name": "name",
+                        "type": "string",
+                        "label": {
+                            "zh_CN": "name"
+                        },
+                        "description": "模型名称 (可随意命名, 在models中需使用这个命名)",
+                        "required": false,
+                        "default": "",
+                        "x-widget": "input"
+                    },
+                    {
+                        "name": "api_provider",
+                        "type": "string",
+                        "label": {
+                            "zh_CN": "api_provider"
+                        },
+                        "description": "API服务商名称 (对应在api_providers中配置的服务商名称)",
+                        "required": false,
+                        "default": "",
+                        "x-widget": "select"
+                    },
+                    {
+                        "name": "price_in",
+                        "type": "number",
+                        "label": {
+                            "zh_CN": "price_in"
+                        },
+                        "description": "输入价格 (用于API调用统计, 单位：元/ M token) (可选, 若无该字段, 默认值为0)",
+                        "required": false,
+                        "default": 0.0,
+                        "x-widget": "input",
+                        "step": 0.001,
+                        "minValue": 0
+                    },
+                    {
+                        "name": "cache_price_in",
+                        "type": "number",
+                        "label": {
+                            "zh_CN": "cache_price_in"
+                        },
+                        "description": "缓存命中输入价格 (用于API调用统计, 单位：元/ M token)。0 表示缓存命中免费，未命中部分按 price_in 计费；WebUI 中留空按输入价格解析。",
+                        "required": false,
+                        "default": 0.0,
+                        "x-widget": "input",
+                        "step": 0.001,
+                        "minValue": 0
+                    },
+                    {
+                        "name": "price_out",
+                        "type": "number",
+                        "label": {
+                            "zh_CN": "price_out"
+                        },
+                        "description": "输出价格 (用于API调用统计, 单位：元/ M token) (可选, 若无该字段, 默认值为0)",
+                        "required": false,
+                        "default": 0.0,
+                        "x-widget": "input",
+                        "step": 0.001,
+                        "minValue": 0
+                    },
+                    {
+                        "name": "price_periods",
+                        "type": "array",
+                        "label": {
+                            "zh_CN": "price_periods"
+                        },
+                        "description": "分时价格组合，每天按服务器本地时间重复，以成功请求尝试的开始时间计价。\n每项包含 start_time、end_time（HH:MM）、price_in、price_out、cache_price_in，价格单位：元 / M token。\n时段包含开始、不包含结束，支持跨午夜，开始和结束不能相同，时段之间不能重叠。\n未匹配时段时使用模型默认价格；空列表表示全天使用默认价格。时段的缓存单价为 0 表示缓存命中免费。",
+                        "required": false,
+                        "items": {
+                            "type": "object"
+                        }
+                    },
+                    {
+                        "name": "temperature",
+                        "type": "string",
+                        "label": {
+                            "zh_CN": "temperature"
+                        },
+                        "description": "模型级别温度（可选），会覆盖任务配置中的温度",
+                        "required": false,
+                        "default": null,
+                        "x-widget": "input"
+                    },
+                    {
+                        "name": "send_temperature",
+                        "type": "boolean",
+                        "label": {
+                            "zh_CN": "send_temperature"
+                        },
+                        "description": "是否向模型服务发送由 MaiBot 管理的 temperature 参数。",
+                        "required": false,
+                        "default": true,
+                        "x-widget": "switch",
+                        "advanced": true
+                    },
+                    {
+                        "name": "max_tokens",
+                        "type": "string",
+                        "label": {
+                            "zh_CN": "max_tokens"
+                        },
+                        "description": "模型级别最大token数（可选），会覆盖任务配置中的max_tokens",
+                        "required": false,
+                        "default": null,
+                        "x-widget": "input"
+                    },
+                    {
+                        "name": "force_stream_mode",
+                        "type": "boolean",
+                        "label": {
+                            "zh_CN": "force_stream_mode"
+                        },
+                        "description": "强制流式输出模式 (若模型不支持非流式输出, 请设置为true启用强制流式输出, 默认值为false)",
+                        "required": false,
+                        "default": false,
+                        "x-widget": "switch",
+                        "advanced": true
+                    },
+                    {
+                        "name": "visual",
+                        "type": "boolean",
+                        "label": {
+                            "zh_CN": "visual"
+                        },
+                        "description": "是否为多模态模型。开启后表示该模型支持视觉输入。",
+                        "required": false,
+                        "default": false,
+                        "x-widget": "switch"
+                    },
+                    {
+                        "name": "extra_params",
+                        "type": "object",
+                        "label": {
+                            "zh_CN": "extra_params"
+                        },
+                        "description": "额外参数 (用于API调用时的额外配置)。\nOpenAI 兼容客户端会将该字典拆分为请求附加项：headers 会作为请求头传入，query 会作为 URL 查询参数传入，body 会合并到请求体。\n未放入 headers/query/body 的普通键，也会作为请求体额外字段传入；例如 {enable_thinking = \"false\"} 会传为请求体字段 enable_thinking。\n该字段不会以 extra_params 这个键整体发送给模型服务商。\ntemperature 和 max_tokens 也可写在此处作为模型级默认值，但更推荐使用同名独立配置项。\nGemini 客户端会按自身支持的字段筛选并映射到 GenerateContentConfig、EmbedContentConfig 或音频请求配置中。",
+                        "required": false,
+                        "x-widget": "custom"
+                    }
+                ],
+                "nested": {
+                    "price_periods": {
+                        "className": "ModelPricePeriod",
+                        "classDoc": "每天重复的模型价格时段。",
+                        "fields": [
+                            {
+                                "name": "start_time",
+                                "type": "string",
+                                "label": {
+                                    "zh_CN": "start_time"
+                                },
+                                "description": "开始时间，服务器本地时间 HH:MM，包含该时刻。",
+                                "required": true
+                            },
+                            {
+                                "name": "end_time",
+                                "type": "string",
+                                "label": {
+                                    "zh_CN": "end_time"
+                                },
+                                "description": "结束时间，服务器本地时间 HH:MM，不包含该时刻；早于开始时间表示跨午夜。",
+                                "required": true
+                            },
+                            {
+                                "name": "price_in",
+                                "type": "number",
+                                "label": {
+                                    "zh_CN": "price_in"
+                                },
+                                "description": "该时段的普通输入价格，单位：元 / M token。",
+                                "required": true,
+                                "minValue": 0
+                            },
+                            {
+                                "name": "price_out",
+                                "type": "number",
+                                "label": {
+                                    "zh_CN": "price_out"
+                                },
+                                "description": "该时段的输出价格，单位：元 / M token。",
+                                "required": true,
+                                "minValue": 0
+                            },
+                            {
+                                "name": "cache_price_in",
+                                "type": "number",
+                                "label": {
+                                    "zh_CN": "cache_price_in"
+                                },
+                                "description": "该时段的缓存命中输入价格，单位：元 / M token；0 表示缓存命中免费，未命中部分按 price_in 计费。",
+                                "required": true,
+                                "minValue": 0
+                            }
+                        ],
+                        "nested": {},
+                        "uiAdvanced": false
+                    }
+                },
+                "uiAdvanced": false
+            },
+            "model_task_config": {
+                "className": "ModelTaskConfig",
+                "classDoc": "模型配置类",
+                "fields": [
+                    {
+                        "name": "web_search",
+                        "type": "object",
+                        "label": {
+                            "zh_CN": "联网搜索 (web_search)"
+                        },
+                        "description": "选择已定义的联网服务，用于搜索和网页读取；未分配时不开放统一联网工具。",
+                        "required": false,
+                        "x-widget": "custom"
+                    },
+                    {
+                        "name": "replyer",
+                        "type": "object",
+                        "label": {
+                            "zh_CN": "replyer"
+                        },
+                        "description": "回复模型，影响麦麦的回复表现",
+                        "required": false,
+                        "x-widget": "custom"
+                    },
+                    {
+                        "name": "planner",
+                        "type": "object",
+                        "label": {
+                            "zh_CN": "planner"
+                        },
+                        "description": "规划模型，决定麦麦的行动，需要有一定Agent能力的模型",
+                        "required": false,
+                        "x-widget": "custom"
+                    },
+                    {
+                        "name": "memory",
+                        "type": "object",
+                        "label": {
+                            "zh_CN": "memory"
+                        },
+                        "description": "记忆模型配置，用于长期记忆总结、抽取、写回等高记忆任务；留空时由调用方按需回退",
+                        "required": false,
+                        "x-widget": "custom",
+                        "advanced": true
+                    },
+                    {
+                        "name": "utils",
+                        "type": "object",
+                        "label": {
+                            "zh_CN": "utils"
+                        },
+                        "description": "执行文本概括，整理等小任务，是麦麦必须的模型。可以选择速度快的小尺寸模型",
+                        "required": false,
+                        "x-widget": "custom"
+                    },
+                    {
+                        "name": "learner",
+                        "type": "object",
+                        "label": {
+                            "zh_CN": "learner"
+                        },
+                        "description": "学习模型配置，用于表达方式学习和黑话学习；留空时用 utils 模型",
+                        "required": false,
+                        "x-widget": "custom",
+                        "advanced": true
+                    },
+                    {
+                        "name": "fast_model",
+                        "type": "object",
+                        "label": {
+                            "zh_CN": "fast_model"
+                        },
+                        "description": "快速模型配置，用于表达方式选择、回复断句等需要快速完成的小任务，建议选择响应快的模型；留空时用 utils 模型",
+                        "required": false,
+                        "x-widget": "custom",
+                        "advanced": true
+                    },
+                    {
+                        "name": "emoji",
+                        "type": "object",
+                        "label": {
+                            "zh_CN": "emoji"
+                        },
+                        "description": "表情包发送模型配置；留空时保持原有 planner/vlm 选择逻辑",
+                        "required": false,
+                        "x-widget": "custom",
+                        "advanced": true
+                    },
+                    {
+                        "name": "vlm",
+                        "type": "object",
+                        "label": {
+                            "zh_CN": "vlm"
+                        },
+                        "description": "视觉模型，需要能够识图的模型",
+                        "required": false,
+                        "x-widget": "custom"
+                    },
+                    {
+                        "name": "voice",
+                        "type": "object",
+                        "label": {
+                            "zh_CN": "voice"
+                        },
+                        "description": "语音识别模型",
+                        "required": false,
+                        "x-widget": "custom",
+                        "advanced": true
+                    },
+                    {
+                        "name": "embedding",
+                        "type": "object",
+                        "label": {
+                            "zh_CN": "embedding"
+                        },
+                        "description": "嵌入模型；可选择文本或图片嵌入类型，不可使用 LLM，所选模型需支持文本向量化",
+                        "required": false,
+                        "x-widget": "custom"
+                    },
+                    {
+                        "name": "image_embedding",
+                        "type": "object",
+                        "label": {
+                            "zh_CN": "image_embedding"
+                        },
+                        "description": "图片嵌入模型；可选择文本或图片嵌入类型，不可使用 LLM，留空时不启用；所选模型必须实现图片输入到向量的协议",
+                        "required": false,
+                        "x-widget": "custom",
+                        "advanced": true
+                    }
+                ],
+                "nested": {
+                    "web_search": {
+                        "className": "WebSearchTaskConfig",
+                        "classDoc": "",
+                        "fields": [
+                            {
+                                "name": "model_list",
+                                "type": "array",
+                                "label": {
+                                    "zh_CN": "model_list"
+                                },
+                                "description": "选择一个 web.services 中的联网服务名称；留空不开放统一联网工具。",
+                                "required": false,
+                                "items": {
+                                    "type": "string"
+                                }
+                            }
+                        ],
+                        "nested": {},
+                        "uiAdvanced": false
+                    },
+                    "replyer": {
+                        "className": "TaskConfig",
+                        "classDoc": "任务配置类",
+                        "fields": [
+                            {
+                                "name": "model_list",
+                                "type": "array",
+                                "label": {
+                                    "zh_CN": "model_list"
+                                },
+                                "description": "使用的模型列表, 每个元素对应上面的模型名称(name)",
+                                "required": false,
+                                "items": {
+                                    "type": "string"
+                                },
+                                "x-widget": "custom"
+                            },
+                            {
+                                "name": "max_tokens",
+                                "type": "integer",
+                                "label": {
+                                    "zh_CN": "max_tokens"
+                                },
+                                "description": "任务最大输出token数",
+                                "required": false,
+                                "default": 4096,
+                                "x-widget": "input",
+                                "step": 1,
+                                "minValue": 1
+                            },
+                            {
+                                "name": "temperature",
+                                "type": "number",
+                                "label": {
+                                    "zh_CN": "temperature"
+                                },
+                                "description": "模型温度",
+                                "required": false,
+                                "default": 0.7,
+                                "x-widget": "slider",
+                                "step": 0.1,
+                                "minValue": 0,
+                                "maxValue": 2
+                            },
+                            {
+                                "name": "selection_strategy",
+                                "type": "string",
+                                "label": {
+                                    "zh_CN": "selection_strategy"
+                                },
+                                "description": "模型选择策略：balance（负载均衡）、random（随机选择）或 sequential（按配置顺序优先选择）",
+                                "required": false,
+                                "default": "balance",
+                                "x-widget": "select",
+                                "options": [
+                                    "balance",
+                                    "random",
+                                    "sequential"
+                                ]
+                            },
+                            {
+                                "name": "hard_timeout",
+                                "type": "number",
+                                "label": {
+                                    "zh_CN": "hard_timeout"
+                                },
+                                "description": "任务硬超时（秒），到点未返回则取消请求并尝试切换下一个模型；防止上游代理静默排队导致主循环饥饿",
+                                "required": false,
+                                "default": 240.0,
+                                "x-widget": "input",
+                                "step": 1.0,
+                                "advanced": true,
+                                "minValue": 1.0
+                            }
+                        ],
+                        "nested": {},
+                        "uiAdvanced": false
+                    },
+                    "planner": {
+                        "className": "TaskConfig",
+                        "classDoc": "任务配置类",
+                        "fields": [
+                            {
+                                "name": "model_list",
+                                "type": "array",
+                                "label": {
+                                    "zh_CN": "model_list"
+                                },
+                                "description": "使用的模型列表, 每个元素对应上面的模型名称(name)",
+                                "required": false,
+                                "items": {
+                                    "type": "string"
+                                },
+                                "x-widget": "custom"
+                            },
+                            {
+                                "name": "max_tokens",
+                                "type": "integer",
+                                "label": {
+                                    "zh_CN": "max_tokens"
+                                },
+                                "description": "任务最大输出token数",
+                                "required": false,
+                                "default": 4096,
+                                "x-widget": "input",
+                                "step": 1,
+                                "minValue": 1
+                            },
+                            {
+                                "name": "temperature",
+                                "type": "number",
+                                "label": {
+                                    "zh_CN": "temperature"
+                                },
+                                "description": "模型温度",
+                                "required": false,
+                                "default": 0.7,
+                                "x-widget": "slider",
+                                "step": 0.1,
+                                "minValue": 0,
+                                "maxValue": 2
+                            },
+                            {
+                                "name": "selection_strategy",
+                                "type": "string",
+                                "label": {
+                                    "zh_CN": "selection_strategy"
+                                },
+                                "description": "模型选择策略：balance（负载均衡）、random（随机选择）或 sequential（按配置顺序优先选择）",
+                                "required": false,
+                                "default": "balance",
+                                "x-widget": "select",
+                                "options": [
+                                    "balance",
+                                    "random",
+                                    "sequential"
+                                ]
+                            },
+                            {
+                                "name": "hard_timeout",
+                                "type": "number",
+                                "label": {
+                                    "zh_CN": "hard_timeout"
+                                },
+                                "description": "任务硬超时（秒），到点未返回则取消请求并尝试切换下一个模型；防止上游代理静默排队导致主循环饥饿",
+                                "required": false,
+                                "default": 240.0,
+                                "x-widget": "input",
+                                "step": 1.0,
+                                "advanced": true,
+                                "minValue": 1.0
+                            }
+                        ],
+                        "nested": {},
+                        "uiAdvanced": false
+                    },
+                    "memory": {
+                        "className": "TaskConfig",
+                        "classDoc": "任务配置类",
+                        "fields": [
+                            {
+                                "name": "model_list",
+                                "type": "array",
+                                "label": {
+                                    "zh_CN": "model_list"
+                                },
+                                "description": "使用的模型列表, 每个元素对应上面的模型名称(name)",
+                                "required": false,
+                                "items": {
+                                    "type": "string"
+                                },
+                                "x-widget": "custom"
+                            },
+                            {
+                                "name": "max_tokens",
+                                "type": "integer",
+                                "label": {
+                                    "zh_CN": "max_tokens"
+                                },
+                                "description": "任务最大输出token数",
+                                "required": false,
+                                "default": 4096,
+                                "x-widget": "input",
+                                "step": 1,
+                                "minValue": 1
+                            },
+                            {
+                                "name": "temperature",
+                                "type": "number",
+                                "label": {
+                                    "zh_CN": "temperature"
+                                },
+                                "description": "模型温度",
+                                "required": false,
+                                "default": 0.7,
+                                "x-widget": "slider",
+                                "step": 0.1,
+                                "minValue": 0,
+                                "maxValue": 2
+                            },
+                            {
+                                "name": "selection_strategy",
+                                "type": "string",
+                                "label": {
+                                    "zh_CN": "selection_strategy"
+                                },
+                                "description": "模型选择策略：balance（负载均衡）、random（随机选择）或 sequential（按配置顺序优先选择）",
+                                "required": false,
+                                "default": "balance",
+                                "x-widget": "select",
+                                "options": [
+                                    "balance",
+                                    "random",
+                                    "sequential"
+                                ]
+                            },
+                            {
+                                "name": "hard_timeout",
+                                "type": "number",
+                                "label": {
+                                    "zh_CN": "hard_timeout"
+                                },
+                                "description": "任务硬超时（秒），到点未返回则取消请求并尝试切换下一个模型；防止上游代理静默排队导致主循环饥饿",
+                                "required": false,
+                                "default": 240.0,
+                                "x-widget": "input",
+                                "step": 1.0,
+                                "advanced": true,
+                                "minValue": 1.0
+                            }
+                        ],
+                        "nested": {},
+                        "uiAdvanced": false
+                    },
+                    "utils": {
+                        "className": "TaskConfig",
+                        "classDoc": "任务配置类",
+                        "fields": [
+                            {
+                                "name": "model_list",
+                                "type": "array",
+                                "label": {
+                                    "zh_CN": "model_list"
+                                },
+                                "description": "使用的模型列表, 每个元素对应上面的模型名称(name)",
+                                "required": false,
+                                "items": {
+                                    "type": "string"
+                                },
+                                "x-widget": "custom"
+                            },
+                            {
+                                "name": "max_tokens",
+                                "type": "integer",
+                                "label": {
+                                    "zh_CN": "max_tokens"
+                                },
+                                "description": "任务最大输出token数",
+                                "required": false,
+                                "default": 4096,
+                                "x-widget": "input",
+                                "step": 1,
+                                "minValue": 1
+                            },
+                            {
+                                "name": "temperature",
+                                "type": "number",
+                                "label": {
+                                    "zh_CN": "temperature"
+                                },
+                                "description": "模型温度",
+                                "required": false,
+                                "default": 0.7,
+                                "x-widget": "slider",
+                                "step": 0.1,
+                                "minValue": 0,
+                                "maxValue": 2
+                            },
+                            {
+                                "name": "selection_strategy",
+                                "type": "string",
+                                "label": {
+                                    "zh_CN": "selection_strategy"
+                                },
+                                "description": "模型选择策略：balance（负载均衡）、random（随机选择）或 sequential（按配置顺序优先选择）",
+                                "required": false,
+                                "default": "balance",
+                                "x-widget": "select",
+                                "options": [
+                                    "balance",
+                                    "random",
+                                    "sequential"
+                                ]
+                            },
+                            {
+                                "name": "hard_timeout",
+                                "type": "number",
+                                "label": {
+                                    "zh_CN": "hard_timeout"
+                                },
+                                "description": "任务硬超时（秒），到点未返回则取消请求并尝试切换下一个模型；防止上游代理静默排队导致主循环饥饿",
+                                "required": false,
+                                "default": 240.0,
+                                "x-widget": "input",
+                                "step": 1.0,
+                                "advanced": true,
+                                "minValue": 1.0
+                            }
+                        ],
+                        "nested": {},
+                        "uiAdvanced": false
+                    },
+                    "learner": {
+                        "className": "TaskConfig",
+                        "classDoc": "任务配置类",
+                        "fields": [
+                            {
+                                "name": "model_list",
+                                "type": "array",
+                                "label": {
+                                    "zh_CN": "model_list"
+                                },
+                                "description": "使用的模型列表, 每个元素对应上面的模型名称(name)",
+                                "required": false,
+                                "items": {
+                                    "type": "string"
+                                },
+                                "x-widget": "custom"
+                            },
+                            {
+                                "name": "max_tokens",
+                                "type": "integer",
+                                "label": {
+                                    "zh_CN": "max_tokens"
+                                },
+                                "description": "任务最大输出token数",
+                                "required": false,
+                                "default": 4096,
+                                "x-widget": "input",
+                                "step": 1,
+                                "minValue": 1
+                            },
+                            {
+                                "name": "temperature",
+                                "type": "number",
+                                "label": {
+                                    "zh_CN": "temperature"
+                                },
+                                "description": "模型温度",
+                                "required": false,
+                                "default": 0.7,
+                                "x-widget": "slider",
+                                "step": 0.1,
+                                "minValue": 0,
+                                "maxValue": 2
+                            },
+                            {
+                                "name": "selection_strategy",
+                                "type": "string",
+                                "label": {
+                                    "zh_CN": "selection_strategy"
+                                },
+                                "description": "模型选择策略：balance（负载均衡）、random（随机选择）或 sequential（按配置顺序优先选择）",
+                                "required": false,
+                                "default": "balance",
+                                "x-widget": "select",
+                                "options": [
+                                    "balance",
+                                    "random",
+                                    "sequential"
+                                ]
+                            },
+                            {
+                                "name": "hard_timeout",
+                                "type": "number",
+                                "label": {
+                                    "zh_CN": "hard_timeout"
+                                },
+                                "description": "任务硬超时（秒），到点未返回则取消请求并尝试切换下一个模型；防止上游代理静默排队导致主循环饥饿",
+                                "required": false,
+                                "default": 240.0,
+                                "x-widget": "input",
+                                "step": 1.0,
+                                "advanced": true,
+                                "minValue": 1.0
+                            }
+                        ],
+                        "nested": {},
+                        "uiAdvanced": false
+                    },
+                    "fast_model": {
+                        "className": "TaskConfig",
+                        "classDoc": "任务配置类",
+                        "fields": [
+                            {
+                                "name": "model_list",
+                                "type": "array",
+                                "label": {
+                                    "zh_CN": "model_list"
+                                },
+                                "description": "使用的模型列表, 每个元素对应上面的模型名称(name)",
+                                "required": false,
+                                "items": {
+                                    "type": "string"
+                                },
+                                "x-widget": "custom"
+                            },
+                            {
+                                "name": "max_tokens",
+                                "type": "integer",
+                                "label": {
+                                    "zh_CN": "max_tokens"
+                                },
+                                "description": "任务最大输出token数",
+                                "required": false,
+                                "default": 4096,
+                                "x-widget": "input",
+                                "step": 1,
+                                "minValue": 1
+                            },
+                            {
+                                "name": "temperature",
+                                "type": "number",
+                                "label": {
+                                    "zh_CN": "temperature"
+                                },
+                                "description": "模型温度",
+                                "required": false,
+                                "default": 0.7,
+                                "x-widget": "slider",
+                                "step": 0.1,
+                                "minValue": 0,
+                                "maxValue": 2
+                            },
+                            {
+                                "name": "selection_strategy",
+                                "type": "string",
+                                "label": {
+                                    "zh_CN": "selection_strategy"
+                                },
+                                "description": "模型选择策略：balance（负载均衡）、random（随机选择）或 sequential（按配置顺序优先选择）",
+                                "required": false,
+                                "default": "balance",
+                                "x-widget": "select",
+                                "options": [
+                                    "balance",
+                                    "random",
+                                    "sequential"
+                                ]
+                            },
+                            {
+                                "name": "hard_timeout",
+                                "type": "number",
+                                "label": {
+                                    "zh_CN": "hard_timeout"
+                                },
+                                "description": "任务硬超时（秒），到点未返回则取消请求并尝试切换下一个模型；防止上游代理静默排队导致主循环饥饿",
+                                "required": false,
+                                "default": 240.0,
+                                "x-widget": "input",
+                                "step": 1.0,
+                                "advanced": true,
+                                "minValue": 1.0
+                            }
+                        ],
+                        "nested": {},
+                        "uiAdvanced": false
+                    },
+                    "emoji": {
+                        "className": "TaskConfig",
+                        "classDoc": "任务配置类",
+                        "fields": [
+                            {
+                                "name": "model_list",
+                                "type": "array",
+                                "label": {
+                                    "zh_CN": "model_list"
+                                },
+                                "description": "使用的模型列表, 每个元素对应上面的模型名称(name)",
+                                "required": false,
+                                "items": {
+                                    "type": "string"
+                                },
+                                "x-widget": "custom"
+                            },
+                            {
+                                "name": "max_tokens",
+                                "type": "integer",
+                                "label": {
+                                    "zh_CN": "max_tokens"
+                                },
+                                "description": "任务最大输出token数",
+                                "required": false,
+                                "default": 4096,
+                                "x-widget": "input",
+                                "step": 1,
+                                "minValue": 1
+                            },
+                            {
+                                "name": "temperature",
+                                "type": "number",
+                                "label": {
+                                    "zh_CN": "temperature"
+                                },
+                                "description": "模型温度",
+                                "required": false,
+                                "default": 0.7,
+                                "x-widget": "slider",
+                                "step": 0.1,
+                                "minValue": 0,
+                                "maxValue": 2
+                            },
+                            {
+                                "name": "selection_strategy",
+                                "type": "string",
+                                "label": {
+                                    "zh_CN": "selection_strategy"
+                                },
+                                "description": "模型选择策略：balance（负载均衡）、random（随机选择）或 sequential（按配置顺序优先选择）",
+                                "required": false,
+                                "default": "balance",
+                                "x-widget": "select",
+                                "options": [
+                                    "balance",
+                                    "random",
+                                    "sequential"
+                                ]
+                            },
+                            {
+                                "name": "hard_timeout",
+                                "type": "number",
+                                "label": {
+                                    "zh_CN": "hard_timeout"
+                                },
+                                "description": "任务硬超时（秒），到点未返回则取消请求并尝试切换下一个模型；防止上游代理静默排队导致主循环饥饿",
+                                "required": false,
+                                "default": 240.0,
+                                "x-widget": "input",
+                                "step": 1.0,
+                                "advanced": true,
+                                "minValue": 1.0
+                            }
+                        ],
+                        "nested": {},
+                        "uiAdvanced": false
+                    },
+                    "vlm": {
+                        "className": "TaskConfig",
+                        "classDoc": "任务配置类",
+                        "fields": [
+                            {
+                                "name": "model_list",
+                                "type": "array",
+                                "label": {
+                                    "zh_CN": "model_list"
+                                },
+                                "description": "使用的模型列表, 每个元素对应上面的模型名称(name)",
+                                "required": false,
+                                "items": {
+                                    "type": "string"
+                                },
+                                "x-widget": "custom"
+                            },
+                            {
+                                "name": "max_tokens",
+                                "type": "integer",
+                                "label": {
+                                    "zh_CN": "max_tokens"
+                                },
+                                "description": "任务最大输出token数",
+                                "required": false,
+                                "default": 4096,
+                                "x-widget": "input",
+                                "step": 1,
+                                "minValue": 1
+                            },
+                            {
+                                "name": "temperature",
+                                "type": "number",
+                                "label": {
+                                    "zh_CN": "temperature"
+                                },
+                                "description": "模型温度",
+                                "required": false,
+                                "default": 0.7,
+                                "x-widget": "slider",
+                                "step": 0.1,
+                                "minValue": 0,
+                                "maxValue": 2
+                            },
+                            {
+                                "name": "selection_strategy",
+                                "type": "string",
+                                "label": {
+                                    "zh_CN": "selection_strategy"
+                                },
+                                "description": "模型选择策略：balance（负载均衡）、random（随机选择）或 sequential（按配置顺序优先选择）",
+                                "required": false,
+                                "default": "balance",
+                                "x-widget": "select",
+                                "options": [
+                                    "balance",
+                                    "random",
+                                    "sequential"
+                                ]
+                            },
+                            {
+                                "name": "hard_timeout",
+                                "type": "number",
+                                "label": {
+                                    "zh_CN": "hard_timeout"
+                                },
+                                "description": "任务硬超时（秒），到点未返回则取消请求并尝试切换下一个模型；防止上游代理静默排队导致主循环饥饿",
+                                "required": false,
+                                "default": 240.0,
+                                "x-widget": "input",
+                                "step": 1.0,
+                                "advanced": true,
+                                "minValue": 1.0
+                            }
+                        ],
+                        "nested": {},
+                        "uiAdvanced": false
+                    },
+                    "voice": {
+                        "className": "TaskConfig",
+                        "classDoc": "任务配置类",
+                        "fields": [
+                            {
+                                "name": "model_list",
+                                "type": "array",
+                                "label": {
+                                    "zh_CN": "model_list"
+                                },
+                                "description": "使用的模型列表, 每个元素对应上面的模型名称(name)",
+                                "required": false,
+                                "items": {
+                                    "type": "string"
+                                },
+                                "x-widget": "custom"
+                            },
+                            {
+                                "name": "max_tokens",
+                                "type": "integer",
+                                "label": {
+                                    "zh_CN": "max_tokens"
+                                },
+                                "description": "任务最大输出token数",
+                                "required": false,
+                                "default": 4096,
+                                "x-widget": "input",
+                                "step": 1,
+                                "minValue": 1
+                            },
+                            {
+                                "name": "temperature",
+                                "type": "number",
+                                "label": {
+                                    "zh_CN": "temperature"
+                                },
+                                "description": "模型温度",
+                                "required": false,
+                                "default": 0.7,
+                                "x-widget": "slider",
+                                "step": 0.1,
+                                "minValue": 0,
+                                "maxValue": 2
+                            },
+                            {
+                                "name": "selection_strategy",
+                                "type": "string",
+                                "label": {
+                                    "zh_CN": "selection_strategy"
+                                },
+                                "description": "模型选择策略：balance（负载均衡）、random（随机选择）或 sequential（按配置顺序优先选择）",
+                                "required": false,
+                                "default": "balance",
+                                "x-widget": "select",
+                                "options": [
+                                    "balance",
+                                    "random",
+                                    "sequential"
+                                ]
+                            },
+                            {
+                                "name": "hard_timeout",
+                                "type": "number",
+                                "label": {
+                                    "zh_CN": "hard_timeout"
+                                },
+                                "description": "任务硬超时（秒），到点未返回则取消请求并尝试切换下一个模型；防止上游代理静默排队导致主循环饥饿",
+                                "required": false,
+                                "default": 240.0,
+                                "x-widget": "input",
+                                "step": 1.0,
+                                "advanced": true,
+                                "minValue": 1.0
+                            }
+                        ],
+                        "nested": {},
+                        "uiAdvanced": false
+                    },
+                    "embedding": {
+                        "className": "TaskConfig",
+                        "classDoc": "任务配置类",
+                        "fields": [
+                            {
+                                "name": "model_list",
+                                "type": "array",
+                                "label": {
+                                    "zh_CN": "model_list"
+                                },
+                                "description": "使用的模型列表, 每个元素对应上面的模型名称(name)",
+                                "required": false,
+                                "items": {
+                                    "type": "string"
+                                },
+                                "x-widget": "custom"
+                            },
+                            {
+                                "name": "max_tokens",
+                                "type": "integer",
+                                "label": {
+                                    "zh_CN": "max_tokens"
+                                },
+                                "description": "任务最大输出token数",
+                                "required": false,
+                                "default": 4096,
+                                "x-widget": "input",
+                                "step": 1,
+                                "minValue": 1
+                            },
+                            {
+                                "name": "temperature",
+                                "type": "number",
+                                "label": {
+                                    "zh_CN": "temperature"
+                                },
+                                "description": "模型温度",
+                                "required": false,
+                                "default": 0.7,
+                                "x-widget": "slider",
+                                "step": 0.1,
+                                "minValue": 0,
+                                "maxValue": 2
+                            },
+                            {
+                                "name": "selection_strategy",
+                                "type": "string",
+                                "label": {
+                                    "zh_CN": "selection_strategy"
+                                },
+                                "description": "模型选择策略：balance（负载均衡）、random（随机选择）或 sequential（按配置顺序优先选择）",
+                                "required": false,
+                                "default": "balance",
+                                "x-widget": "select",
+                                "options": [
+                                    "balance",
+                                    "random",
+                                    "sequential"
+                                ]
+                            },
+                            {
+                                "name": "hard_timeout",
+                                "type": "number",
+                                "label": {
+                                    "zh_CN": "hard_timeout"
+                                },
+                                "description": "任务硬超时（秒），到点未返回则取消请求并尝试切换下一个模型；防止上游代理静默排队导致主循环饥饿",
+                                "required": false,
+                                "default": 240.0,
+                                "x-widget": "input",
+                                "step": 1.0,
+                                "advanced": true,
+                                "minValue": 1.0
+                            }
+                        ],
+                        "nested": {},
+                        "uiAdvanced": false
+                    },
+                    "image_embedding": {
+                        "className": "TaskConfig",
+                        "classDoc": "任务配置类",
+                        "fields": [
+                            {
+                                "name": "model_list",
+                                "type": "array",
+                                "label": {
+                                    "zh_CN": "model_list"
+                                },
+                                "description": "使用的模型列表, 每个元素对应上面的模型名称(name)",
+                                "required": false,
+                                "items": {
+                                    "type": "string"
+                                },
+                                "x-widget": "custom"
+                            },
+                            {
+                                "name": "max_tokens",
+                                "type": "integer",
+                                "label": {
+                                    "zh_CN": "max_tokens"
+                                },
+                                "description": "任务最大输出token数",
+                                "required": false,
+                                "default": 4096,
+                                "x-widget": "input",
+                                "step": 1,
+                                "minValue": 1
+                            },
+                            {
+                                "name": "temperature",
+                                "type": "number",
+                                "label": {
+                                    "zh_CN": "temperature"
+                                },
+                                "description": "模型温度",
+                                "required": false,
+                                "default": 0.7,
+                                "x-widget": "slider",
+                                "step": 0.1,
+                                "minValue": 0,
+                                "maxValue": 2
+                            },
+                            {
+                                "name": "selection_strategy",
+                                "type": "string",
+                                "label": {
+                                    "zh_CN": "selection_strategy"
+                                },
+                                "description": "模型选择策略：balance（负载均衡）、random（随机选择）或 sequential（按配置顺序优先选择）",
+                                "required": false,
+                                "default": "balance",
+                                "x-widget": "select",
+                                "options": [
+                                    "balance",
+                                    "random",
+                                    "sequential"
+                                ]
+                            },
+                            {
+                                "name": "hard_timeout",
+                                "type": "number",
+                                "label": {
+                                    "zh_CN": "hard_timeout"
+                                },
+                                "description": "任务硬超时（秒），到点未返回则取消请求并尝试切换下一个模型；防止上游代理静默排队导致主循环饥饿",
+                                "required": false,
+                                "default": 240.0,
+                                "x-widget": "input",
+                                "step": 1.0,
+                                "advanced": true,
+                                "minValue": 1.0
+                            }
+                        ],
+                        "nested": {},
+                        "uiAdvanced": false
+                    }
+                },
+                "uiAdvanced": false
+            },
+            "api_providers": {
+                "className": "APIProvider",
+                "classDoc": "API提供商配置类",
+                "fields": [
+                    {
+                        "name": "name",
+                        "type": "string",
+                        "label": {
+                            "zh_CN": "name"
+                        },
+                        "description": "API服务商名称 (可随意命名, 在models的api-provider中需使用这个命名)",
+                        "required": false,
+                        "default": "",
+                        "x-widget": "input"
+                    },
+                    {
+                        "name": "base_url",
+                        "type": "string",
+                        "label": {
+                            "zh_CN": "base_url"
+                        },
+                        "description": "API服务商的BaseURL",
+                        "required": false,
+                        "default": "",
+                        "x-widget": "input"
+                    },
+                    {
+                        "name": "api_key",
+                        "type": "string",
+                        "label": {
+                            "zh_CN": "api_key"
+                        },
+                        "description": "API密钥。对于不需要鉴权的兼容端点，可将 `auth_type` 设为 `none`。",
+                        "required": false,
+                        "x-widget": "input"
+                    },
+                    {
+                        "name": "client_type",
+                        "type": "string",
+                        "label": {
+                            "zh_CN": "client_type"
+                        },
+                        "description": "客户端类型。内置支持 openai、openai_responses 和 gemini，也可由插件扩展。",
+                        "required": false,
+                        "default": "openai",
+                        "x-widget": "select"
+                    },
+                    {
+                        "name": "auth_type",
+                        "type": "string",
+                        "label": {
+                            "zh_CN": "auth_type"
+                        },
+                        "description": "OpenAI 兼容接口的鉴权方式。可选值：`bearer`、`header`、`query`、`none`。",
+                        "required": false,
+                        "default": "bearer",
+                        "x-widget": "select"
+                    },
+                    {
+                        "name": "auth_header_name",
+                        "type": "string",
+                        "label": {
+                            "zh_CN": "auth_header_name"
+                        },
+                        "description": "当 `auth_type` 为 `header` 时使用的请求头名称。",
+                        "required": false,
+                        "default": "Authorization",
+                        "x-widget": "input"
+                    },
+                    {
+                        "name": "auth_header_prefix",
+                        "type": "string",
+                        "label": {
+                            "zh_CN": "auth_header_prefix"
+                        },
+                        "description": "当 `auth_type` 为 `header` 时使用的请求头前缀。留空表示直接发送原始密钥。",
+                        "required": false,
+                        "default": "Bearer",
+                        "x-widget": "input"
+                    },
+                    {
+                        "name": "auth_query_name",
+                        "type": "string",
+                        "label": {
+                            "zh_CN": "auth_query_name"
+                        },
+                        "description": "当 `auth_type` 为 `query` 时使用的查询参数名称。",
+                        "required": false,
+                        "default": "api_key",
+                        "x-widget": "input"
+                    },
+                    {
+                        "name": "default_headers",
+                        "type": "object",
+                        "label": {
+                            "zh_CN": "default_headers"
+                        },
+                        "description": "所有请求默认附带的 HTTP Header。",
+                        "required": false,
+                        "x-widget": "custom"
+                    },
+                    {
+                        "name": "default_query",
+                        "type": "object",
+                        "label": {
+                            "zh_CN": "default_query"
+                        },
+                        "description": "所有请求默认附带的查询参数。",
+                        "required": false,
+                        "x-widget": "custom"
+                    },
+                    {
+                        "name": "organization",
+                        "type": "string",
+                        "label": {
+                            "zh_CN": "organization"
+                        },
+                        "description": "OpenAI 官方接口可选的 `organization`。",
+                        "required": false,
+                        "default": null,
+                        "x-widget": "input"
+                    },
+                    {
+                        "name": "project",
+                        "type": "string",
+                        "label": {
+                            "zh_CN": "project"
+                        },
+                        "description": "OpenAI 官方接口可选的 `project`。",
+                        "required": false,
+                        "default": null,
+                        "x-widget": "input"
+                    },
+                    {
+                        "name": "model_list_endpoint",
+                        "type": "string",
+                        "label": {
+                            "zh_CN": "model_list_endpoint"
+                        },
+                        "description": "模型列表端点路径。适用于 OpenAI 兼容接口的探测与管理。",
+                        "required": false,
+                        "default": "/models",
+                        "x-widget": "input"
+                    },
+                    {
+                        "name": "reasoning_parse_mode",
+                        "type": "string",
+                        "label": {
+                            "zh_CN": "reasoning_parse_mode"
+                        },
+                        "description": "推理内容解析模式。可选值：`auto`、`native`、`think_tag`、`none`。",
+                        "required": false,
+                        "default": "auto",
+                        "x-widget": "select"
+                    },
+                    {
+                        "name": "tool_argument_parse_mode",
+                        "type": "string",
+                        "label": {
+                            "zh_CN": "tool_argument_parse_mode"
+                        },
+                        "description": "工具参数解析模式。可选值：`auto`、`strict`、`repair`、`double_decode`。",
+                        "required": false,
+                        "default": "auto",
+                        "x-widget": "select"
+                    },
+                    {
+                        "name": "max_retry",
+                        "type": "integer",
+                        "label": {
+                            "zh_CN": "max_retry"
+                        },
+                        "description": "最大尝试次数 (单个模型API调用失败时, 含首次请求在内最多发送的请求总数, 设为 0 或 1 表示不重试)",
+                        "required": false,
+                        "default": 3,
+                        "x-widget": "input",
+                        "minValue": 0
+                    },
+                    {
+                        "name": "timeout",
+                        "type": "integer",
+                        "label": {
+                            "zh_CN": "timeout"
+                        },
+                        "description": "API调用的超时时长 (超过这个时长, 本次请求将被视为\"请求超时\", 单位: 秒)",
+                        "required": false,
+                        "default": 120,
+                        "x-widget": "input",
+                        "step": 1,
+                        "minValue": 1
+                    },
+                    {
+                        "name": "retry_interval",
+                        "type": "integer",
+                        "label": {
+                            "zh_CN": "retry_interval"
+                        },
+                        "description": "重试间隔 (如果API调用失败, 重试的间隔时间, 单位: 秒)",
+                        "required": false,
+                        "default": 4,
+                        "x-widget": "input",
+                        "step": 1,
+                        "minValue": 1
+                    }
+                ],
+                "nested": {},
+                "uiAdvanced": false
+            }
+        },
+        "uiAdvanced": false
+    }
+}

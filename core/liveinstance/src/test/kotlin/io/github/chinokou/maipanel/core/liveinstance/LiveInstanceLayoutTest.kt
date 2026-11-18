@@ -27,4 +27,29 @@ class LiveInstanceLayoutTest {
             LiveInstanceLayout.validateInstanceDirectory(instance, Files.createDirectory(instance.resolve("source")), root)
         }
     }
+
+    @Test
+    fun deleteRecursivelyRemovesNestedDirectory() {
+        val root = folder.root.toPath().toRealPath()
+        val target = Files.createDirectory(root.resolve("verify-sample"))
+        val nested = Files.createDirectories(target.resolve("data/sub"))
+        Files.writeString(nested.resolve("run.log"), "ok")
+
+        LiveInstanceLayout.deleteRecursively(target)
+
+        org.junit.Assert.assertFalse(Files.exists(target))
+    }
+
+    @Test
+    fun pythonExecutableMatchesCurrentPlatform() {
+        val root = folder.root.toPath().toRealPath()
+        val python = liveInstancePythonExecutable(root)
+        val expectedSuffix =
+            if (System.getProperty("os.name").orEmpty().startsWith("Windows", ignoreCase = true)) {
+                root.resolve(".venv/Scripts/python.exe")
+            } else {
+                root.resolve(".venv/bin/python")
+            }
+        org.junit.Assert.assertEquals(expectedSuffix, python)
+    }
 }

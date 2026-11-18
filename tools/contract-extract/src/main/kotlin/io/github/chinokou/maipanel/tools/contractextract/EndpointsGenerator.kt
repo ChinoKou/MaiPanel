@@ -1,4 +1,4 @@
-package io.github.chinokou.maipanel.tools.genendpoints
+package io.github.chinokou.maipanel.tools.contractextract
 
 import com.squareup.kotlinpoet.ClassName
 import com.squareup.kotlinpoet.CodeBlock
@@ -12,7 +12,13 @@ import com.squareup.kotlinpoet.asClassName
 import java.security.MessageDigest
 
 /** 端点方法的固定顺序；`EndpointMethod` 的条目与生成摘要都按这个顺序排列。 */
-internal val ENDPOINT_METHOD_ORDER: List<String> = listOf("GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "WEBSOCKET")
+internal val ENDPOINT_METHOD_ORDER: List<String> = listOf("GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "TRACE", "WEBSOCKET")
+
+internal data class IndexRow(
+    val method: String,
+    val path: String,
+    val domain: String,
+)
 
 private const val GENERATED_PACKAGE: String = "io.github.chinokou.maipanel.core.contract.generated"
 
@@ -24,13 +30,13 @@ private const val GENERATED_FILE_COMMENT: String =
  *
  * 长 `listOf(...)` 保持单行，格式化交给质量门的 `spotlessApply`；生成器不控制换行。
  */
-fun generateEndpoints(rows: List<IndexRow>): String {
+internal fun generateEndpoints(rows: List<IndexRow>): String {
     val methodType: ClassName = ClassName(GENERATED_PACKAGE, "EndpointMethod")
     val domainType: ClassName = ClassName(GENERATED_PACKAGE, "EndpointDomain")
     val endpointType: ClassName = ClassName(GENERATED_PACKAGE, "Endpoint")
     val domainNames: Map<String, String> =
         rows
-            .map { row -> row.documentStem }
+            .map { row -> row.domain }
             .distinct()
             .sorted()
             .associateWith(::pascalCase)
@@ -79,7 +85,7 @@ fun generateEndpoints(rows: List<IndexRow>): String {
             row.method,
             row.path,
             domainType,
-            domainNames.getValue(row.documentStem),
+            domainNames.getValue(row.domain),
         )
     }
     endpointsInitializer.add(")")
@@ -130,7 +136,7 @@ private fun checksum(
 ): String {
     val payload: String =
         rows.joinToString(separator = "\n") { row ->
-            "${row.method}\t${row.path}\t${domainNames.getValue(row.documentStem)}"
+            "${row.method}\t${row.path}\t${domainNames.getValue(row.domain)}"
         }
     val digest: ByteArray = MessageDigest.getInstance("SHA-256").digest(payload.toByteArray(Charsets.UTF_8))
     return digest.joinToString(separator = "") { byte -> (byte.toInt() and 0xFF).toString(16).padStart(2, '0') }

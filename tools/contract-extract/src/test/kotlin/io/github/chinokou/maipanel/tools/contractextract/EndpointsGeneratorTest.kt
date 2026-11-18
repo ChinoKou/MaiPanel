@@ -1,4 +1,4 @@
-package io.github.chinokou.maipanel.tools.genendpoints
+package io.github.chinokou.maipanel.tools.contractextract
 
 import org.junit.Test
 import kotlin.test.assertEquals
@@ -11,7 +11,10 @@ class EndpointsGeneratorTest {
         method: String,
         path: String,
         documentStem: String,
-    ): IndexRow = IndexRow(rowNumber = rowNumber, method = method, path = path, documentStem = documentStem)
+    ): IndexRow {
+        require(rowNumber > 0)
+        return IndexRow(method, path, documentStem)
+    }
 
     private fun enumConstants(
         code: String,

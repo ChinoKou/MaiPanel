@@ -4,7 +4,7 @@ import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** [classifyCoreVersion] 与三个兼容常量的用例（docs/ARCHITECTURE.md §3）。 */
+/** [classifyCoreVersion] 与兼容范围的用例。 */
 class CoreCompatibilityTest {
     private val min: CoreVersion = version("1.0")
     private val max: CoreVersion = version("2.0")
@@ -12,8 +12,6 @@ class CoreCompatibilityTest {
     @Test
     fun constantsAreOrdered() {
         assertTrue(CoreCompatibility.MIN_SUPPORTED <= CoreCompatibility.MAX_SUPPORTED)
-        assertTrue(CoreCompatibility.LIVE_TEST_TARGET >= CoreCompatibility.MIN_SUPPORTED)
-        assertTrue(CoreCompatibility.LIVE_TEST_TARGET <= CoreCompatibility.MAX_SUPPORTED)
     }
 
     @Test

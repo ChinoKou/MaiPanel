@@ -1,9 +1,8 @@
 {
     "fixtureSource": {
-        "repository": "https://github.com/Mai-with-u/MaiBot.git",
         "commit": "c6429547af711555e3d4d1b8d04b413572cb616c",
         "version": "1.3.19",
-        "capturedBy": "tools:contract-extract compareContract"
+        "capturedBy": "GET /api/webui/config/schema/bot"
     },
     "success": true,
     "schema": {
