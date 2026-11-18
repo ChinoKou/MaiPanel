@@ -171,12 +171,13 @@ fun summaryCard(): HomeCard = HomeCard(
 
 1. Repository 测试：`core:testing` 的 `FakeMaiBotServer` 加 fixtures，覆盖成功、业务失败、422、401、429 与契约不符。
 2. ViewModel 测试：`core:testing` 的测试会话与 Store 替身，验证状态序列。
-3. 界面测试：Compose 语义测试覆盖主要交互。
+3. 只写纯 JVM 测试。禁止新增 Compose 语义测试、Robolectric 测试、截图测试与 adb 脚本；已有 Robolectric 测试不纳入验收运行。
 4. 测试替身只来自 `core:testing`。
-5. Robolectric 下主窗口与对话框同时存在文本输入时，同步等待会超时（`AppNotIdleException`）。含破坏性操作确认流程的页面，页面级测试用"解锁先于执行"的断言加 `core:ui` 的确认流程测试覆盖，完整破坏性流程放到 12 接入后的设备检查。
+5. 界面是否可读、可用由用户在设备上逐项核对，Agent 不驱动模拟器。
 
 ## 8. 验收
 
-1. `AGENTS.md` 规定的三条质量门命令全部通过；模块依赖检查、架构测试与契约覆盖测试随之通过。
+1. `AGENTS.md` 规定的质量门命令全部通过：`spotlessApply`、`spotlessCheck`、全树 `lintDebug` 与改动模块的纯 JVM 测试；模块依赖检查、架构测试与契约覆盖测试随之通过。
 2. 本区域在 ARCHITECTURE §7.1 中的全部 `Typed` 端点都有页面或任务流程。
 3. 新增的模块与依赖符合 ARCHITECTURE §5.1 与 §5.2。
+4. 界面验收由用户在设备上完成，执行记录写明设备、步骤与结果。

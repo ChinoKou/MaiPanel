@@ -44,20 +44,21 @@ MaiPanel 是 Android 原生应用（Kotlin + Jetpack Compose，minSdk 29，包�
 
 1. `gradlew` 是唯一构建入口（Git Bash 用 `./gradlew`，cmd 用 `gradlew.bat`）。不安装、不调用独立 Gradle。
 2. 版本号的存放位置以 `docs/ARCHITECTURE.md` R9 为准：依赖、插件、SDK 级别、Java 版本与应用版本只写在 `gradle/libs.versions.toml`，build 脚本与约定插件一律从版本目录读取，禁止写裸版本字符串；`settings.gradle.kts` 的 plugins 块与 Gradle 启动配置无法读取版本目录，按 R9 的规定存放。AGP、Kotlin、Compose BOM 的大版本升级必须经用户明确指示。
-3. 质量门三项全部通过才算完成，跑哪一档由本轮改动决定，不是每轮都跑全树。
+3. 质量门全部通过才算完成，跑哪一档由本轮改动决定，不是每轮都跑全树。
 
    交付前执行一次：
 
    ```bash
    ./gradlew spotlessApply                 # 主动修复格式
    ./gradlew spotlessCheck                 # 格式门禁，单独调用
-   ./gradlew lintDebug testDebugUnitTest   # 编译、平台检查、测试
+   ./gradlew lintDebug                     # 全树平台检查
+   ./gradlew :<改动模块>:testDebugUnitTest  # 改动模块的纯 JVM 测试
    ```
 
    跑之前的判断依据是覆盖范围：
 
    - spotless 全树扫描要遍历仓库全部 Kotlin 与 Gradle 脚本，比单模块扫描重得多。
-   - 全树 lint 与测试会编译并运行全部模块，其中 Robolectric 测试占主要部分；单模块命令只处理一个模块，轻量模块很快结束。
+   - 全树 lint 会编译全部模块；测试只跑本轮改动模块的纯 JVM 测试。
    - 范围越大，一次运行越接近把本轮改动之外的内容也验证一遍，收益越低。
 
    选命令的顺序：
@@ -71,14 +72,15 @@ MaiPanel 是 Android 原生应用（Kotlin + Jetpack Compose，minSdk 29，包�
       ./gradlew :feature:settings:lintDebug :feature:settings:testDebugUnitTest
       ```
 
-      改的是单个实现时，可以先用 `--tests` 只跑受影响的测试类，再跑该模块全部测试。
-   3. 改动触及被其他模块依赖的公开类型时，判断受影响范围再扩大：能列出依赖方就逐个跑，列不出来才按全树跑。
-   4. 声明完成或交回用户之前，跑一次全树的三条命令。
+      改的是单个实现时，可以先用 `--tests` 只跑受影响的测试类，再跑该模块的纯 JVM 测试。
+   3. 改动触及被其他模块依赖的公开类型时，判断受影响范围再扩大：能列出依赖方就逐个跑，列不出来才按全树跑 lint。
+   4. 交付前执行 `spotlessApply`、`spotlessCheck`、全树 `lintDebug` 与改动模块的纯 JVM 测试；不执行全树 `testDebugUnitTest`。
    5. 同一份代码不再修改时，已通过的命令不重跑；命令失败才重跑，并且只重跑失败的模块。
    6. spotless 与构建任务必须分开调用：全树文件扫描与 build 目录的并行写入存在竞态。
    7. task 不存在说明构建接线未完成，这属于构建缺陷，先修复接线再继续；不允许跳过或替换检查。
    8. 禁止仅为通过检查删除测试、注释断言或放宽 ktlint 配置。被测行为已删除、测试重复、或测试只核对常量与配置时，允许删除对应测试。
    9. 格式问题用 `spotlessApply` 修复后重新过门。
+   10. 禁止新增或运行 Robolectric 测试，禁止用 adb 控制模拟器做测试或验收；界面是否可用由用户在设备上核对。已有 Robolectric 测试不纳入验收运行，只在构建脚本或注册表本身变化时同步期望值。
 
 ## 4. 类型安全与逃逸口
 
