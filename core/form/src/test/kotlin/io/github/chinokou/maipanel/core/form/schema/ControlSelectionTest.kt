@@ -59,7 +59,7 @@ class ControlSelectionTest {
         assertEquals(FormControl.Tags, fields.getValue("tags"))
         assertEquals(FormControl.CommaList, fields.getValue("comma"))
         assertEquals(FormControl.Text, fields.getValue("talk"))
-        assertEquals(FormControl.RawJson, fields.getValue("custom"))
+        assertEquals(FormControl.KeyValuePairs, fields.getValue("custom"))
     }
 
     @Test
@@ -93,7 +93,7 @@ class ControlSelectionTest {
             fields.single { it.path.segments.last() == "ratio" }.control,
         )
         assertEquals(FormControl.Select, fields.single { it.path.segments.last() == "choice" }.control)
-        assertEquals(FormControl.RawJson, fields.single { it.path.segments.last() == "object" }.control)
+        assertEquals(FormControl.KeyValuePairs, fields.single { it.path.segments.last() == "object" }.control)
         assertEquals(FormControl.RawJson, fields.single { it.path.segments.last() == "array" }.control)
     }
 

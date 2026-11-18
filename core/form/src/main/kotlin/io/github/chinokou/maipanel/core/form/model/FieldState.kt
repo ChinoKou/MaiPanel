@@ -12,8 +12,6 @@ public data class FieldState(
     public val localError: FormError? = null,
     /** 服务端 422 的错误文字；没有错误时为 null。 */
     public val serverError: String? = null,
-    /** 是否显示。 */
-    public val visible: Boolean = true,
     /** 是否可编辑。 */
     public val editable: Boolean = true,
 ) {
@@ -58,9 +56,10 @@ public sealed interface FormError {
     /** 不是聊天时间格式。 */
     public data object TalkTimeFormat : FormError
 
-    /** 原始 JSON 无法解析；[reason] 带位置信息。 */
+    /** 原始 JSON 无法解析；[reason] 带位置信息，[offset] 是可标出的字符下标（未知时为 -1）。 */
     public data class InvalidJson(
         public val reason: String,
+        public val offset: Int = -1,
     ) : FormError
 }
 

@@ -256,6 +256,114 @@ class FormStateTest {
         assertTrue(restored.isModified(nicknamePath))
     }
 
+    @Test
+    fun commaListSubmitsStringForStringSchema() {
+        val field: FormField =
+            FormField(
+                path = platformPath,
+                label = "平台",
+                control = FormControl.CommaList,
+                schemaType = "string",
+            )
+        val state: FormState = FormState(baseline = baseline(nickname = "麦麦", platform = ""), fields = listOf(field))
+
+        val submitted: FormState = state.update(platformPath, JsonPrimitive("qq, telegram"))
+
+        assertEquals(
+            "字符串字段提交逗号分隔的原文",
+            "qq, telegram",
+            submitted
+                .toSubmission()["bot"]
+                ?.jsonObject
+                ?.get("platform")
+                ?.jsonPrimitive
+                ?.content,
+        )
+    }
+
+    @Test
+    fun commaListSubmitsArrayForArraySchema() {
+        val field: FormField =
+            FormField(
+                path = platformPath,
+                label = "平台",
+                control = FormControl.CommaList,
+                schemaType = "array",
+                itemsType = "string",
+            )
+        val state: FormState = FormState(baseline = baseline(nickname = "麦麦", platform = ""), fields = listOf(field))
+
+        val submitted: FormState = state.update(platformPath, JsonPrimitive("qq, telegram"))
+
+        val value: kotlinx.serialization.json.JsonElement? =
+            submitted.toSubmission()["bot"]?.jsonObject?.get("platform")
+        assertTrue("数组字段提交字符串数组", value is kotlinx.serialization.json.JsonArray)
+    }
+
+    @Test
+    fun discreteSliderSubmitsBooleanForBooleanSchema() {
+        val field: FormField =
+            FormField(
+                path = platformPath,
+                label = "表达选择",
+                control = FormControl.DiscreteSlider,
+                schemaType = "boolean",
+                options =
+                    listOf(
+                        io.github.chinokou.maipanel.core.designsystem.component
+                            .MaiSelectOption(id = "false", label = "关"),
+                        io.github.chinokou.maipanel.core.designsystem.component
+                            .MaiSelectOption(id = "true", label = "开"),
+                    ),
+            )
+        val state: FormState = FormState(baseline = baseline(nickname = "麦麦", platform = "false"), fields = listOf(field))
+
+        val submitted: FormState = state.update(platformPath, JsonPrimitive("true"))
+
+        assertEquals(
+            "布尔枚举提交布尔值",
+            true,
+            submitted
+                .toSubmission()["bot"]
+                ?.jsonObject
+                ?.get("platform")
+                ?.jsonPrimitive
+                ?.content
+                ?.toBoolean(),
+        )
+    }
+
+    @Test
+    fun serverErrorsAreLocatedUnderSectionRoot() {
+        val field: FormField = FormField(path = nicknamePath, label = "昵称", control = FormControl.Text)
+        val state: FormState = FormState(baseline = baseline(nickname = "麦麦", platform = "qq"), fields = listOf(field))
+
+        val failed: FormState =
+            state.applyServerErrors(
+                errors =
+                    listOf(
+                        FieldError(location = listOf("body", "nickname"), message = "不能为空", type = null),
+                        FieldError(location = listOf("body", "unknown"), message = "无法定位", type = null),
+                    ),
+                sectionRoot = "bot",
+            )
+
+        assertEquals("不能为空", failed.fieldState(nicknamePath)?.serverError)
+        assertTrue("定位不到的条目带上分区名", failed.topErrors.contains("bot：无法定位"))
+    }
+
+    @Test
+    fun advancedFieldErrorsDoNotBlockWhenHidden() {
+        val advancedField: FormField =
+            FormField(path = platformPath, label = "平台", control = FormControl.Number(integer = true), advanced = true)
+        val state: FormState = FormState(baseline = baseline(nickname = "麦麦", platform = "qq"), fields = listOf(advancedField))
+
+        val invalid: FormState = state.update(platformPath, JsonPrimitive("不是数字"))
+
+        assertTrue("高级字段本身有本地错误", invalid.hasLocalErrors(includeAdvanced = true))
+        assertFalse("隐藏时高级字段错误不阻塞保存", invalid.hasLocalErrors(includeAdvanced = false))
+    }
+
     private fun baseline(
         nickname: String,
         platform: String,
