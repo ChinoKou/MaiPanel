@@ -625,6 +625,7 @@ dependencies {
     implementation(project(":core:navigation"))
     implementation(project(":feature:connection"))
     implementation(project(":feature:chat"))
+    implementation(project(":feature:config"))
     implementation(project(":feature:expert"))
     implementation(project(":feature:home"))
     implementation(project(":feature:journal"))

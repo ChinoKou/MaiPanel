@@ -1,0 +1,578 @@
+package io.github.chinokou.maipanel.feature.config.ui.bot
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import io.github.chinokou.maipanel.core.designsystem.component.MaiCard
+import io.github.chinokou.maipanel.core.designsystem.component.MaiDialog
+import io.github.chinokou.maipanel.core.designsystem.component.MaiIconButton
+import io.github.chinokou.maipanel.core.designsystem.component.MaiInlineSwitch
+import io.github.chinokou.maipanel.core.designsystem.component.MaiScaffold
+import io.github.chinokou.maipanel.core.designsystem.component.MaiText
+import io.github.chinokou.maipanel.core.designsystem.component.MaiTopBar
+import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcon
+import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
+import io.github.chinokou.maipanel.core.designsystem.material.MaiSurface
+import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceKind
+import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
+import io.github.chinokou.maipanel.core.designsystem.token.MaiShape
+import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
+import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
+import io.github.chinokou.maipanel.core.form.model.FieldPath
+import io.github.chinokou.maipanel.core.form.model.FormFieldView
+import io.github.chinokou.maipanel.core.ui.state.ContentState
+import io.github.chinokou.maipanel.core.ui.state.MaiStateContainer
+import io.github.chinokou.maipanel.core.ui.state.summaryTitle
+import io.github.chinokou.maipanel.core.ui.template.MaiWidthClass
+import io.github.chinokou.maipanel.core.ui.template.currentMaiWindowClass
+import io.github.chinokou.maipanel.feature.config.R
+import io.github.chinokou.maipanel.feature.config.domain.ChatTargetOption
+import io.github.chinokou.maipanel.feature.config.domain.SharedGroupKind
+import io.github.chinokou.maipanel.feature.config.ui.ConfigTestTags
+import io.github.chinokou.maipanel.feature.config.ui.bot.composed.ComposedPageCallbacks
+import io.github.chinokou.maipanel.feature.config.ui.bot.composed.ComposedPageHost
+import io.github.chinokou.maipanel.feature.config.ui.bot.presentation.DisplayPage
+import io.github.chinokou.maipanel.feature.config.ui.bot.presentation.FixedLabel
+import io.github.chinokou.maipanel.feature.config.ui.bot.scope.CapsuleState
+import io.github.chinokou.maipanel.feature.config.ui.bot.scope.EditScopeContent
+import io.github.chinokou.maipanel.feature.config.ui.bot.scope.EditScopeKind
+import io.github.chinokou.maipanel.feature.config.ui.component.ConfigCapsuleStatus
+import io.github.chinokou.maipanel.feature.config.ui.component.ConfigSaveCapsule
+import kotlinx.coroutines.isActive
+import kotlinx.serialization.json.JsonElement
+
+/** 麦麦设置页面的回调。 */
+internal data class BotSettingsCallbacks(
+    val onBack: () -> Unit,
+    val onOpenDrawer: () -> Unit,
+    val onCloseDrawer: () -> Unit,
+    val onToggleGroup: (String) -> Unit,
+    val onToggleTab: (String) -> Unit,
+    val onSelectTab: (String) -> Unit,
+    val onSelectOverview: () -> Unit,
+    val onSelectOverviewTab: (String) -> Unit,
+    val onSelectOverviewTarget: (String, String?, SharedGroupKind?, String?) -> Unit,
+    val onSelectPage: (String, String) -> Unit,
+    val onToggleExpanded: (String) -> Unit,
+    val onToggleAdvanced: () -> Unit,
+    val onConfirmLoss: () -> Unit,
+    val onCancelLoss: () -> Unit,
+    val onBackground: () -> Unit,
+    val onRetryLoad: () -> Unit,
+    val onSave: () -> Unit,
+    val onStatusClick: () -> Unit,
+    val onRefresh: () -> Unit,
+    val onChange: (FieldPath, JsonElement) -> Unit,
+    val onConfirmDiff: () -> Unit,
+    val onDismissDiff: () -> Unit,
+    val onDismissFeedback: () -> Unit,
+    val onSourceTextChange: (String) -> Unit,
+    val onSelectSharedKind: (SharedGroupKind) -> Unit,
+    val onSharedSearch: (String) -> Unit,
+    val onOpenAddTarget: (Int) -> Unit,
+    val onCloseAddTarget: () -> Unit,
+    val onAddTarget: (ChatTargetOption) -> Unit,
+    val onRemoveTarget: (Int, String) -> Unit,
+    val onAddGroup: () -> Unit,
+    val onRemoveGroup: (Int) -> Unit,
+)
+
+/** 麦麦设置页（docs/ARCHITECTURE.md §11.2）。 */
+@Composable
+internal fun BotSettingsScreen(
+    state: BotSettingsUiState,
+    callbacks: BotSettingsCallbacks,
+) {
+    val windowClass = currentMaiWindowClass()
+    val wide: Boolean = windowClass.width == MaiWidthClass.Expanded
+
+    BackHandler(enabled = state.confirmLoss) {
+        callbacks.onCancelLoss()
+    }
+
+    // 应用进入后台时同样先弹确认（docs/ARCHITECTURE.md §11.6 第 7 条）；确认后执行返回动作。
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
+        callbacks.onBackground()
+    }
+
+    if (state.confirmLoss) {
+        val target: String = state.confirmLossTarget?.let { label -> fixedLabelText(label) }.orEmpty()
+        MaiDialog(
+            title = stringResource(R.string.config_bot_discard_confirm_title),
+            text =
+                if (target.isBlank()) {
+                    stringResource(R.string.config_bot_discard_confirm_message)
+                } else {
+                    stringResource(R.string.config_bot_discard_confirm_message_target, target)
+                },
+            confirmLabel = stringResource(R.string.config_bot_discard_confirm_button),
+            dismissLabel = stringResource(R.string.config_bot_continue_editing),
+            onConfirm = callbacks.onConfirmLoss,
+            onDismiss = callbacks.onCancelLoss,
+        )
+    }
+
+    val refreshRotation = remember { Animatable(0f) }
+    LaunchedEffect(state.refreshing) {
+        if (state.refreshing) {
+            while (isActive) {
+                refreshRotation.animateTo(
+                    targetValue = refreshRotation.value + 360f,
+                    animationSpec = tween(durationMillis = 800, easing = LinearEasing),
+                )
+            }
+        } else {
+            val current = refreshRotation.value
+            val remainder = current % 360f
+            if (remainder > 0f) {
+                val target = current + (360f - remainder)
+                refreshRotation.animateTo(
+                    targetValue = target,
+                    animationSpec = tween(durationMillis = 250, easing = FastOutSlowInEasing),
+                )
+            }
+            refreshRotation.snapTo(0f)
+        }
+    }
+    LaunchedEffect(wide) {
+        if (wide) {
+            callbacks.onOpenDrawer()
+        }
+    }
+    val isOverview: Boolean = state.content is ContentState.Content && state.overview != null && state.scope == null
+    var overviewModulesSticky: Boolean by remember { mutableStateOf(false) }
+    LaunchedEffect(isOverview) {
+        if (!isOverview) {
+            overviewModulesSticky = false
+        }
+    }
+
+    MaiScaffold(
+        topBar = {
+            MaiTopBar(
+                title =
+                    stringResource(
+                        if (isOverview && overviewModulesSticky) {
+                            R.string.config_bot_overview_modules_title
+                        } else {
+                            R.string.config_bot_title
+                        },
+                    ),
+                animateTitle = isOverview,
+                onBack = callbacks.onBack,
+                actions = {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline / 2),
+                    ) {
+                        state.scope?.let { scope ->
+                            BotSaveCapsule(
+                                capsule = scope.capsule,
+                                onStatusClick = callbacks.onStatusClick,
+                                onSaveClick = callbacks.onSave,
+                                modifier = Modifier.testTag(ConfigTestTags.BOT_SAVE),
+                            )
+                        }
+                        MaiIconButton(
+                            icon = MaiIcons.Action.refresh,
+                            contentDescription = stringResource(R.string.config_bot_refresh),
+                            onClick = callbacks.onRefresh,
+                            enabled = (state.scope != null || state.overview != null) && !state.refreshing,
+                            modifier =
+                                Modifier
+                                    .graphicsLayer { rotationZ = refreshRotation.value % 360f }
+                                    .testTag(ConfigTestTags.BOT_REFRESH),
+                        )
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+            if (!wide && !isOverview) {
+                PageTopRow(state = state, callbacks = callbacks)
+            }
+            if (wide) {
+                Row(modifier = Modifier.fillMaxSize()) {
+                    if (state.drawerOpen) {
+                        MaiSurface(
+                            kind = MaiSurfaceKind.Panel,
+                            modifier = Modifier.width(280.dp).fillMaxHeight(),
+                        ) {
+                            Column(modifier = Modifier.fillMaxSize().padding(MaiSpacing.page)) {
+                                SettingsNavigationPanel(
+                                    overviewRow = state.overviewRow,
+                                    groups = state.navGroups,
+                                    callbacks = navigationCallbacks(callbacks),
+                                    focusRowId = state.drawerFocusRowId,
+                                    focusToken = state.drawerFocusToken,
+                                )
+                            }
+                        }
+                    }
+                    Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                        PageBody(
+                            state = state,
+                            callbacks = callbacks,
+                            wide = true,
+                            onOverviewModulesStickyChanged = { sticky -> overviewModulesSticky = sticky },
+                        )
+                    }
+                }
+            } else {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    PageBody(
+                        state = state,
+                        callbacks = callbacks,
+                        wide = false,
+                        onOverviewModulesStickyChanged = { sticky -> overviewModulesSticky = sticky },
+                    )
+                }
+            }
+        }
+    }
+    if (!wide) {
+        SettingsNavigationDrawer(
+            open = state.drawerOpen,
+            overviewRow = state.overviewRow,
+            groups = state.navGroups,
+            callbacks = navigationCallbacks(callbacks),
+            onDismiss = callbacks.onCloseDrawer,
+            focusRowId = state.drawerFocusRowId,
+            focusToken = state.drawerFocusToken,
+        )
+    }
+}
+
+private fun navigationCallbacks(callbacks: BotSettingsCallbacks): SettingsNavigationCallbacks =
+    SettingsNavigationCallbacks(
+        onSelectOverview = callbacks.onSelectOverview,
+        onToggleGroup = callbacks.onToggleGroup,
+        onToggleTab = callbacks.onToggleTab,
+        onSelectTab = callbacks.onSelectTab,
+        onSelectPage = callbacks.onSelectPage,
+        onToggleExpanded = callbacks.onToggleExpanded,
+    )
+
+@Composable
+private fun PageTopRow(
+    state: BotSettingsUiState,
+    callbacks: BotSettingsCallbacks,
+) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(
+                    start = MaiSpacing.page,
+                    end = MaiSpacing.page,
+                    top = MaiSpacing.inline / 2,
+                    bottom = 0.dp,
+                ),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SectionPickerButton(
+            label = breadcrumbText(state = state),
+            onClick = callbacks.onOpenDrawer,
+        )
+        Spacer(modifier = Modifier.weight(1f))
+        AdvancedSwitch(state = state, callbacks = callbacks)
+    }
+}
+
+@Composable
+private fun AdvancedSwitch(
+    state: BotSettingsUiState,
+    callbacks: BotSettingsCallbacks,
+) {
+    if (state.scope?.kind == EditScopeKind.Graphical) {
+        MaiInlineSwitch(
+            checked = state.advanced,
+            onCheckedChange = { callbacks.onToggleAdvanced() },
+            label = stringResource(R.string.config_bot_advanced),
+            modifier = Modifier.testTag(ConfigTestTags.BOT_ADVANCED),
+        )
+    }
+}
+
+@Composable
+private fun breadcrumbText(state: BotSettingsUiState): String {
+    val parts: MutableList<String> = mutableListOf()
+    state.breadcrumb.forEach { label -> parts += settingsLabelText(label) }
+    return parts.joinToString(separator = " · ")
+}
+
+/** 移动端侧栏入口胶囊按钮。 */
+@Composable
+private fun SectionPickerButton(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier =
+            modifier
+                .clip(MaiShape.pill)
+                .background(MaiColor.surfaceSunken.copy(alpha = 0.65f))
+                .clickable(role = Role.Button, onClick = onClick)
+                .testTag(ConfigTestTags.BOT_MENU)
+                .padding(horizontal = MaiSpacing.field, vertical = MaiSpacing.inline),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline / 2),
+    ) {
+        MaiIcon(
+            ref = MaiIcons.Navigation.menu,
+            contentDescription = null,
+            tint = MaiColor.primaryAction,
+            modifier = Modifier.size(16.dp),
+        )
+        MaiText(
+            text = label.ifBlank { stringResource(R.string.config_bot_sections_title) },
+            role = MaiTextRole.Body,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun PageBody(
+    state: BotSettingsUiState,
+    callbacks: BotSettingsCallbacks,
+    wide: Boolean,
+    onOverviewModulesStickyChanged: (Boolean) -> Unit,
+) {
+    if (state.content !is ContentState.Content) {
+        MaiStateContainer(
+            state = state.content,
+            onRetry = callbacks.onRetryLoad,
+            modifier = Modifier.fillMaxSize(),
+            empty = { MaiText(text = stringResource(R.string.config_bot_section_empty)) },
+            content = {},
+        )
+        return
+    }
+    val overview: OverviewContent? = state.overview
+    if (overview != null && state.scope == null) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            if (wide) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = MaiSpacing.page, vertical = MaiSpacing.inline),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    MaiText(
+                        text = breadcrumbText(state = state),
+                        role = MaiTextRole.Subtitle,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+            OverviewPage(
+                overview = overview,
+                callbacks = callbacks,
+                wide = wide,
+                onModulesStickyChanged = onOverviewModulesStickyChanged,
+            )
+        }
+        return
+    }
+    val scope: ScopeView = state.scope ?: return
+    when (scope.kind) {
+        EditScopeKind.Graphical -> {
+            Column(modifier = Modifier.fillMaxSize()) {
+                if (wide) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = MaiSpacing.page, vertical = MaiSpacing.inline),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        MaiText(
+                            text = breadcrumbText(state = state),
+                            role = MaiTextRole.Subtitle,
+                            modifier = Modifier.weight(1f),
+                        )
+                        AdvancedSwitch(state = state, callbacks = callbacks)
+                    }
+                }
+                BotSectionContent(
+                    load = scope.load,
+                    content = scope.content as? EditScopeContent.Graphical,
+                    failure = scope.failures.firstOrNull()?.error,
+                    validationFailed = scope.validationFailed,
+                    savedRecently = scope.capsule is CapsuleState.Saved,
+                    showAdvanced = state.advanced,
+                    fieldEditors = configFieldEditors(),
+                    editorContext = state.editorContext,
+                    callbacks =
+                        BotSectionCallbacks(
+                            onChange = callbacks.onChange,
+                            onRetry = callbacks.onRefresh,
+                            onConfirmDiff = callbacks.onConfirmDiff,
+                            onDismissDiff = callbacks.onDismissDiff,
+                            onDismissFeedback = callbacks.onDismissFeedback,
+                        ),
+                    fieldFilter = pageFieldFilter(page = state.selectedPage),
+                    focusFieldToken = state.focusFieldToken,
+                )
+            }
+        }
+
+        EditScopeKind.Composed -> {
+            Column(modifier = Modifier.fillMaxSize()) {
+                if (wide) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = MaiSpacing.page, vertical = MaiSpacing.inline),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        MaiText(
+                            text = breadcrumbText(state = state),
+                            role = MaiTextRole.Subtitle,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+                ComposedPageHost(
+                    load = scope.load,
+                    content = scope.content as? EditScopeContent.Composed,
+                    failure = scope.failures.firstOrNull()?.error,
+                    failures = scope.failures,
+                    validationFailed = scope.validationFailed,
+                    savedRecently = scope.capsule is CapsuleState.Saved,
+                    focusFieldToken = state.focusFieldToken,
+                    focusBlockId = state.focusBlockId,
+                    wide = wide,
+                    editorContext = state.editorContext,
+                    callbacks =
+                        ComposedPageCallbacks(
+                            onChange = callbacks.onChange,
+                            onRetry = callbacks.onRefresh,
+                            onConfirmDiff = callbacks.onConfirmDiff,
+                            onDismissDiff = callbacks.onDismissDiff,
+                            onDismissFeedback = callbacks.onDismissFeedback,
+                        ),
+                )
+            }
+        }
+
+        EditScopeKind.Source -> {
+            BotSourceView(
+                load = scope.load,
+                content = scope.content as? EditScopeContent.Source,
+                failure = scope.failures.firstOrNull()?.error,
+                onTextChange = callbacks.onSourceTextChange,
+                onRetry = callbacks.onRefresh,
+                onDismissDiff = callbacks.onDismissDiff,
+                onConfirmSave = callbacks.onConfirmDiff,
+                onDismissFeedback = callbacks.onDismissFeedback,
+                wide = wide,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+
+        EditScopeKind.SharedGroups -> {
+            SharedGroupsView(
+                load = scope.load,
+                content = scope.content as? EditScopeContent.SharedGroups,
+                callbacks =
+                    SharedGroupsCallbacks(
+                        onSelectKind = callbacks.onSelectSharedKind,
+                        onSearchChange = callbacks.onSharedSearch,
+                        onOpenAddTarget = callbacks.onOpenAddTarget,
+                        onCloseAddTarget = callbacks.onCloseAddTarget,
+                        onAddTarget = callbacks.onAddTarget,
+                        onRemoveTarget = callbacks.onRemoveTarget,
+                        onAddGroup = callbacks.onAddGroup,
+                        onRemoveGroup = callbacks.onRemoveGroup,
+                        onRetry = callbacks.onRefresh,
+                    ),
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+    }
+}
+
+/** 页面写出范围决定渲染哪些字段：隐藏字段与其它页面的字段都不显示。 */
+private fun pageFieldFilter(page: DisplayPage?): ((FormFieldView) -> Boolean)? {
+    val allowed: Set<FieldPath>? = page?.fields?.mapTo(mutableSetOf()) { field -> field.path }
+    return allowed?.let { paths -> { view: FormFieldView -> view.field.path in paths } }
+}
+
+/**
+ * 麦麦设置页常驻保存胶囊：读取当前编辑域的状态。
+ *
+ * 状态优先级：失败 > 提交中 > 未保存 > 保存成功 > 已同步。失败时显示红色与失败原因短标题，
+ * 保存按钮变成重试；成功后清除失败状态。
+ */
+@Composable
+private fun BotSaveCapsule(
+    capsule: CapsuleState,
+    onStatusClick: () -> Unit,
+    onSaveClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val resources = LocalResources.current
+    val mappedStatus: ConfigCapsuleStatus =
+        when (capsule) {
+            is CapsuleState.Failed -> {
+                ConfigCapsuleStatus.Failed(
+                    errorTitle = capsule.error.summaryTitle(resources).ifBlank { stringResource(R.string.config_bot_save_failed) },
+                )
+            }
+
+            CapsuleState.Submitting -> {
+                ConfigCapsuleStatus.Submitting
+            }
+
+            CapsuleState.Unsaved -> {
+                ConfigCapsuleStatus.Unsaved
+            }
+
+            CapsuleState.Saved -> {
+                ConfigCapsuleStatus.Saved
+            }
+
+            CapsuleState.Synced -> {
+                ConfigCapsuleStatus.Synced
+            }
+        }
+    ConfigSaveCapsule(
+        status = mappedStatus,
+        onStatusClick = onStatusClick,
+        onSaveClick = onSaveClick,
+        modifier = modifier,
+    )
+}
