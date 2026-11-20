@@ -51,4 +51,21 @@
     <string name="mai_workspace_pane_list">目录</string>
     <string name="mai_workspace_pane_editor">编辑器</string>
     <string name="mai_workspace_pane_detail">详情</string>
+
+    <string name="mai_keepalive_sheet_title">后台持续接收准备</string>
+    <string name="mai_keepalive_sheet_subtitle">开启后应用会在通知栏常驻一个静默状态，并在系统允许时于后台持续接收实时日志与消息。</string>
+    <string name="mai_keepalive_notification_title">通知权限</string>
+    <string name="mai_keepalive_notification_desc">用于显示后台保活状态，并在收到错误或消息时推送提醒。</string>
+    <string name="mai_keepalive_battery_title">关闭电池优化限制</string>
+    <string name="mai_keepalive_battery_desc">避免应用退到后台不久就被系统省电机制冻结网络连接。</string>
+    <string name="mai_keepalive_status_ready">已就绪</string>
+    <string name="mai_keepalive_status_missing">待授权</string>
+    <string name="mai_keepalive_action_grant_notification">授予权限</string>
+    <string name="mai_keepalive_action_open_notification_settings">通知设置</string>
+    <string name="mai_keepalive_action_ignore_battery">允许后台运行</string>
+    <string name="mai_keepalive_action_refresh">重新检测</string>
+    <string name="mai_keepalive_action_done">完成</string>
+    <string name="mai_keepalive_service_hint">若系统厂商额外提供自启动或锁屏清理开关，也建议将 MaiPanel 加入白名单。</string>
+    <string name="mai_log_jump_to_bottom">回到底部</string>
+    <string name="mai_log_jump_to_bottom_count">回到底部 (+%1$d)</string>
 </resources>

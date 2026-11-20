@@ -3,11 +3,13 @@ package io.github.chinokou.maipanel.core.ui.template
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import io.github.chinokou.maipanel.core.designsystem.component.MaiFilterBar
 import io.github.chinokou.maipanel.core.designsystem.component.MaiFilterOption
 import io.github.chinokou.maipanel.core.designsystem.component.MaiPreviewSurface
@@ -25,6 +27,9 @@ import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
  * @param title 页面标题。
  * @param modifier 修饰符。
  * @param onBack 返回回调；为空时不显示返回按钮，用于顶层页面。
+ * @param topBarTitleSuffix 紧贴顶栏标题右侧的附加槽。
+ * @param topBarActions 顶栏右侧操作槽。
+ * @param flushFilterBar 为 true 时过滤器槽紧贴顶栏底部展开，不叠加额外顶部留白。
  * @param filterBar 过滤器槽；为空时不显示。
  * @param content 内容区。
  */
@@ -33,21 +38,33 @@ public fun MaiMonitorTemplate(
     title: String,
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
+    topBarTitleSuffix: (@Composable RowScope.() -> Unit)? = null,
+    topBarActions: @Composable RowScope.() -> Unit = {},
+    flushFilterBar: Boolean = false,
     filterBar: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val windowClass: MaiWindowClass = currentMaiWindowClass()
+    val topPadding = if (flushFilterBar) 0.dp else windowClass.pageVerticalPadding
+    val spacing = if (flushFilterBar) 0.dp else MaiSpacing.field
     MaiScaffold(
         modifier = modifier,
-        topBar = { MaiTopBar(title = title, onBack = onBack) },
+        topBar = {
+            MaiTopBar(
+                title = title,
+                onBack = onBack,
+                titleSuffix = topBarTitleSuffix,
+                actions = topBarActions,
+            )
+        },
     ) { padding ->
         Column(
             modifier =
                 Modifier
                     .fillMaxSize()
                     .padding(padding)
-                    .padding(top = windowClass.pageVerticalPadding),
-            verticalArrangement = Arrangement.spacedBy(MaiSpacing.field),
+                    .padding(top = topPadding),
+            verticalArrangement = Arrangement.spacedBy(spacing),
         ) {
             if (filterBar != null) {
                 Box(modifier = Modifier.fillMaxWidth()) { filterBar() }
