@@ -1,5 +1,5 @@
 // 由 core:designsystem/src/main/icons 的 SVG 源文件生成，禁止手改；重新生成的方法见 docs/ARCHITECTURE.md §11.4
-// 内容校验值（SHA-256）：6f680bb1d66f99d3a2f9b5269482693e64aeddca835d7f0db5bdccc41e5101d3
+// 内容校验值（SHA-256）：28fef7483e94397ced65576da01dfde2efa16856f98a969bcf914f184ae6135c
 package io.github.chinokou.maipanel.core.designsystem.icon.generated
 
 import androidx.compose.ui.graphics.StrokeCap
@@ -1460,6 +1460,28 @@ internal val roundIconVectors: List<MaiIconVector> =
                 ),
         ),
         MaiIconVector(
+            id = "download",
+            autoMirror = false,
+            strokeLineWidth = 1.8f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
+            paths =
+                listOf(
+                    MaiIconPath(
+                        pathData = "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4",
+                        filled = false,
+                    ),
+                    MaiIconPath(
+                        pathData = "m7 10 5 5 5-5",
+                        filled = false,
+                    ),
+                    MaiIconPath(
+                        pathData = "M12 15V3",
+                        filled = false,
+                    ),
+                ),
+        ),
+        MaiIconVector(
             id = "edit",
             autoMirror = false,
             strokeLineWidth = 1.8f,
@@ -1674,48 +1696,6 @@ internal val roundIconVectors: List<MaiIconVector> =
                 ),
         ),
         MaiIconVector(
-            id = "journal",
-            autoMirror = false,
-            strokeLineWidth = 1.8f,
-            strokeLineCap = StrokeCap.Round,
-            strokeLineJoin = StrokeJoin.Round,
-            paths =
-                listOf(
-                    MaiIconPath(
-                        pathData = "M2 6h4",
-                        filled = false,
-                    ),
-                    MaiIconPath(
-                        pathData = "M2 10h4",
-                        filled = false,
-                    ),
-                    MaiIconPath(
-                        pathData = "M2 14h4",
-                        filled = false,
-                    ),
-                    MaiIconPath(
-                        pathData = "M2 18h4",
-                        filled = false,
-                    ),
-                    MaiIconPath(
-                        pathData = "M 6 2 H 18 A 2 2 0 0 1 20 4 V 20 A 2 2 0 0 1 18 22 H 6 A 2 2 0 0 1 4 20 V 4 A 2 2 0 0 1 6 2 Z",
-                        filled = false,
-                    ),
-                    MaiIconPath(
-                        pathData = "M9.5 8h5",
-                        filled = false,
-                    ),
-                    MaiIconPath(
-                        pathData = "M9.5 12H16",
-                        filled = false,
-                    ),
-                    MaiIconPath(
-                        pathData = "M9.5 16H14",
-                        filled = false,
-                    ),
-                ),
-        ),
-        MaiIconVector(
             id = "language",
             autoMirror = false,
             strokeLineWidth = 1.8f,
@@ -1787,6 +1767,48 @@ internal val roundIconVectors: List<MaiIconVector> =
                     ),
                     MaiIconPath(
                         pathData = "M7 11V7a5 5 0 0 1 10 0v4",
+                        filled = false,
+                    ),
+                ),
+        ),
+        MaiIconVector(
+            id = "logs",
+            autoMirror = false,
+            strokeLineWidth = 1.8f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
+            paths =
+                listOf(
+                    MaiIconPath(
+                        pathData = "M2 6h4",
+                        filled = false,
+                    ),
+                    MaiIconPath(
+                        pathData = "M2 10h4",
+                        filled = false,
+                    ),
+                    MaiIconPath(
+                        pathData = "M2 14h4",
+                        filled = false,
+                    ),
+                    MaiIconPath(
+                        pathData = "M2 18h4",
+                        filled = false,
+                    ),
+                    MaiIconPath(
+                        pathData = "M 6 2 H 18 A 2 2 0 0 1 20 4 V 20 A 2 2 0 0 1 18 22 H 6 A 2 2 0 0 1 4 20 V 4 A 2 2 0 0 1 6 2 Z",
+                        filled = false,
+                    ),
+                    MaiIconPath(
+                        pathData = "M9.5 8h5",
+                        filled = false,
+                    ),
+                    MaiIconPath(
+                        pathData = "M9.5 12H16",
+                        filled = false,
+                    ),
+                    MaiIconPath(
+                        pathData = "M9.5 16H14",
                         filled = false,
                     ),
                 ),
@@ -1914,6 +1936,38 @@ internal val roundIconVectors: List<MaiIconVector> =
                 ),
         ),
         MaiIconVector(
+            id = "pause",
+            autoMirror = false,
+            strokeLineWidth = 1.8f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
+            paths =
+                listOf(
+                    MaiIconPath(
+                        pathData = "M15 4h2a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z",
+                        filled = false,
+                    ),
+                    MaiIconPath(
+                        pathData = "M7 4h2a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z",
+                        filled = false,
+                    ),
+                ),
+        ),
+        MaiIconVector(
+            id = "play",
+            autoMirror = false,
+            strokeLineWidth = 1.8f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
+            paths =
+                listOf(
+                    MaiIconPath(
+                        pathData = "M6 3l14 9-14 9V3z",
+                        filled = false,
+                    ),
+                ),
+        ),
+        MaiIconVector(
             id = "plugins",
             autoMirror = false,
             strokeLineWidth = 1.8f,
@@ -1976,6 +2030,28 @@ internal val roundIconVectors: List<MaiIconVector> =
                     ),
                     MaiIconPath(
                         pathData = "M7 3v4a1 1 0 0 0 1 1h7",
+                        filled = false,
+                    ),
+                ),
+        ),
+        MaiIconVector(
+            id = "scroll-to-bottom",
+            autoMirror = false,
+            strokeLineWidth = 1.8f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
+            paths =
+                listOf(
+                    MaiIconPath(
+                        pathData = "M12 17V3",
+                        filled = false,
+                    ),
+                    MaiIconPath(
+                        pathData = "m6 11 6 6 6-6",
+                        filled = false,
+                    ),
+                    MaiIconPath(
+                        pathData = "M19 21H5",
                         filled = false,
                     ),
                 ),
@@ -3653,6 +3729,28 @@ internal val squareIconVectors: List<MaiIconVector> =
                 ),
         ),
         MaiIconVector(
+            id = "download",
+            autoMirror = false,
+            strokeLineWidth = 2.5f,
+            strokeLineCap = StrokeCap.Butt,
+            strokeLineJoin = StrokeJoin.Miter,
+            paths =
+                listOf(
+                    MaiIconPath(
+                        pathData = "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4",
+                        filled = false,
+                    ),
+                    MaiIconPath(
+                        pathData = "m7 10 5 5 5-5",
+                        filled = false,
+                    ),
+                    MaiIconPath(
+                        pathData = "M12 15V3",
+                        filled = false,
+                    ),
+                ),
+        ),
+        MaiIconVector(
             id = "edit",
             autoMirror = false,
             strokeLineWidth = 2.5f,
@@ -3867,48 +3965,6 @@ internal val squareIconVectors: List<MaiIconVector> =
                 ),
         ),
         MaiIconVector(
-            id = "journal",
-            autoMirror = false,
-            strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
-            strokeLineJoin = StrokeJoin.Miter,
-            paths =
-                listOf(
-                    MaiIconPath(
-                        pathData = "M2 6h4",
-                        filled = false,
-                    ),
-                    MaiIconPath(
-                        pathData = "M2 10h4",
-                        filled = false,
-                    ),
-                    MaiIconPath(
-                        pathData = "M2 14h4",
-                        filled = false,
-                    ),
-                    MaiIconPath(
-                        pathData = "M2 18h4",
-                        filled = false,
-                    ),
-                    MaiIconPath(
-                        pathData = "M 6 2 H 18 A 2 2 0 0 1 20 4 V 20 A 2 2 0 0 1 18 22 H 6 A 2 2 0 0 1 4 20 V 4 A 2 2 0 0 1 6 2 Z",
-                        filled = false,
-                    ),
-                    MaiIconPath(
-                        pathData = "M9.5 8h5",
-                        filled = false,
-                    ),
-                    MaiIconPath(
-                        pathData = "M9.5 12H16",
-                        filled = false,
-                    ),
-                    MaiIconPath(
-                        pathData = "M9.5 16H14",
-                        filled = false,
-                    ),
-                ),
-        ),
-        MaiIconVector(
             id = "language",
             autoMirror = false,
             strokeLineWidth = 2.5f,
@@ -3980,6 +4036,48 @@ internal val squareIconVectors: List<MaiIconVector> =
                     ),
                     MaiIconPath(
                         pathData = "M7 11V7a5 5 0 0 1 10 0v4",
+                        filled = false,
+                    ),
+                ),
+        ),
+        MaiIconVector(
+            id = "logs",
+            autoMirror = false,
+            strokeLineWidth = 2.5f,
+            strokeLineCap = StrokeCap.Butt,
+            strokeLineJoin = StrokeJoin.Miter,
+            paths =
+                listOf(
+                    MaiIconPath(
+                        pathData = "M2 6h4",
+                        filled = false,
+                    ),
+                    MaiIconPath(
+                        pathData = "M2 10h4",
+                        filled = false,
+                    ),
+                    MaiIconPath(
+                        pathData = "M2 14h4",
+                        filled = false,
+                    ),
+                    MaiIconPath(
+                        pathData = "M2 18h4",
+                        filled = false,
+                    ),
+                    MaiIconPath(
+                        pathData = "M 6 2 H 18 A 2 2 0 0 1 20 4 V 20 A 2 2 0 0 1 18 22 H 6 A 2 2 0 0 1 4 20 V 4 A 2 2 0 0 1 6 2 Z",
+                        filled = false,
+                    ),
+                    MaiIconPath(
+                        pathData = "M9.5 8h5",
+                        filled = false,
+                    ),
+                    MaiIconPath(
+                        pathData = "M9.5 12H16",
+                        filled = false,
+                    ),
+                    MaiIconPath(
+                        pathData = "M9.5 16H14",
                         filled = false,
                     ),
                 ),
@@ -4107,6 +4205,38 @@ internal val squareIconVectors: List<MaiIconVector> =
                 ),
         ),
         MaiIconVector(
+            id = "pause",
+            autoMirror = false,
+            strokeLineWidth = 2.5f,
+            strokeLineCap = StrokeCap.Butt,
+            strokeLineJoin = StrokeJoin.Miter,
+            paths =
+                listOf(
+                    MaiIconPath(
+                        pathData = "M15 4h2a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z",
+                        filled = false,
+                    ),
+                    MaiIconPath(
+                        pathData = "M7 4h2a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z",
+                        filled = false,
+                    ),
+                ),
+        ),
+        MaiIconVector(
+            id = "play",
+            autoMirror = false,
+            strokeLineWidth = 2.5f,
+            strokeLineCap = StrokeCap.Butt,
+            strokeLineJoin = StrokeJoin.Miter,
+            paths =
+                listOf(
+                    MaiIconPath(
+                        pathData = "M6 3l14 9-14 9V3z",
+                        filled = false,
+                    ),
+                ),
+        ),
+        MaiIconVector(
             id = "plugins",
             autoMirror = false,
             strokeLineWidth = 2.5f,
@@ -4169,6 +4299,28 @@ internal val squareIconVectors: List<MaiIconVector> =
                     ),
                     MaiIconPath(
                         pathData = "M7 3v4a1 1 0 0 0 1 1h7",
+                        filled = false,
+                    ),
+                ),
+        ),
+        MaiIconVector(
+            id = "scroll-to-bottom",
+            autoMirror = false,
+            strokeLineWidth = 2.5f,
+            strokeLineCap = StrokeCap.Butt,
+            strokeLineJoin = StrokeJoin.Miter,
+            paths =
+                listOf(
+                    MaiIconPath(
+                        pathData = "M12 17V3",
+                        filled = false,
+                    ),
+                    MaiIconPath(
+                        pathData = "m6 11 6 6 6-6",
+                        filled = false,
+                    ),
+                    MaiIconPath(
+                        pathData = "M19 21H5",
                         filled = false,
                     ),
                 ),
@@ -4408,4 +4560,4 @@ internal val squareIconVectors: List<MaiIconVector> =
     )
 
 /** 图标源数据的内容校验值（docs/ARCHITECTURE.md R12）。 */
-internal const val ICON_CONTENT_SHA256: String = "6f680bb1d66f99d3a2f9b5269482693e64aeddca835d7f0db5bdccc41e5101d3"
+internal const val ICON_CONTENT_SHA256: String = "28fef7483e94397ced65576da01dfde2efa16856f98a969bcf914f184ae6135c"
