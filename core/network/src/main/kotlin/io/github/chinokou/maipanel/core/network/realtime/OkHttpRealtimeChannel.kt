@@ -26,6 +26,9 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -56,18 +59,27 @@ internal class OkHttpRealtimeChannel(
     private val logger: Logger,
     private val dispatchers: AppDispatchers,
     private val timing: RealtimeTiming = RealtimeTiming(),
+    private val clockMillis: () -> Long = System::currentTimeMillis,
 ) : RealtimeChannel {
     private val lock: Any = Any()
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + dispatchers.io)
+    private val mutableConnectionState: MutableStateFlow<RealtimeConnectionState> =
+        MutableStateFlow(RealtimeConnectionState())
+
+    override val connectionState: StateFlow<RealtimeConnectionState> = mutableConnectionState.asStateFlow()
 
     /** WebSocket 不设读取超时，连接存活由心跳判定（docs/ARCHITECTURE.md §6.4 第 5 条）。 */
     private val webSocketClient: OkHttpClient = client.newBuilder().readTimeout(Duration.ZERO).build()
     private val subscriptions: MutableMap<Long, RealtimeSubscription<*>> = LinkedHashMap()
     private val pendingCalls: MutableMap<String, CompletableDeferred<RealtimeFrame.Response?>> = mutableMapOf()
+    private val pendingControlIds: MutableMap<String, String> = mutableMapOf()
     private val connectionWaiters: MutableList<CompletableDeferred<Boolean>> = mutableListOf()
     private var nextSubscriptionId: Long = 1L
+    private var nextControlId: Long = 1L
     private var nextCallId: Long = 1L
     private var socket: WebSocket? = null
+    private var maintainConnection: Boolean = false
+    private var suspended: Boolean = false
     private var connected: Boolean = false
     private var connecting: Boolean = false
     private var closed: Boolean = false
@@ -76,9 +88,126 @@ internal class OkHttpRealtimeChannel(
     private var reconnectAttempt: Int = 0
     private var connectionGeneration: Long = 0L
     private var lastInboundNanos: Long = 0L
+    private var connectedSinceEpochMillis: Long? = null
+    private var lastInboundEpochMillis: Long? = null
+    private var lastErrorMessage: String? = null
     private var heartbeatJob: Job? = null
     private var reconnectJob: Job? = null
     private var graceJob: Job? = null
+
+    override fun start() {
+        val shouldEnsure: Boolean =
+            synchronized(lock) {
+                if (closed) {
+                    return
+                }
+                maintainConnection = true
+                graceJob?.cancel()
+                graceJob = null
+                publishStateLocked()
+                !suspended && !authRejected
+            }
+        if (shouldEnsure) {
+            ensureConnection()
+        }
+    }
+
+    override fun reconnectNow() {
+        val oldSocket: WebSocket?
+        val waiters: List<CompletableDeferred<Boolean>>
+        val calls: List<CompletableDeferred<RealtimeFrame.Response?>>
+        val shouldEnsure: Boolean
+        synchronized(lock) {
+            if (closed || authRejected) {
+                return
+            }
+            suspended = false
+            reconnectAttempt = 0
+            lastErrorMessage = null
+            reconnectJob?.cancel()
+            reconnectJob = null
+            graceJob?.cancel()
+            graceJob = null
+            if (socket != null || connecting) {
+                connectionGeneration += 1
+                oldSocket = socket
+                socket = null
+                connected = false
+                connecting = false
+                connectedSinceEpochMillis = null
+                heartbeatJob?.cancel()
+                heartbeatJob = null
+                pendingControlIds.clear()
+                waiters = connectionWaiters.toList()
+                connectionWaiters.clear()
+                calls = pendingCalls.values.toList()
+                pendingCalls.clear()
+            } else {
+                oldSocket = null
+                waiters = emptyList()
+                calls = emptyList()
+            }
+            shouldEnsure = maintainConnection || subscriptions.isNotEmpty() || pendingCalls.isNotEmpty()
+            publishStateLocked()
+        }
+        waiters.forEach { waiter -> waiter.complete(false) }
+        calls.forEach { call -> call.complete(null) }
+        oldSocket?.close(NORMAL_CLOSE_CODE, MANUAL_RECONNECT_REASON)
+        if (shouldEnsure) {
+            ensureConnection()
+        }
+    }
+
+    override fun suspendConnection() {
+        val oldSocket: WebSocket?
+        val waiters: List<CompletableDeferred<Boolean>>
+        val calls: List<CompletableDeferred<RealtimeFrame.Response?>>
+        synchronized(lock) {
+            if (closed || suspended) {
+                return
+            }
+            suspended = true
+            connectionGeneration += 1
+            oldSocket = socket
+            socket = null
+            connected = false
+            connecting = false
+            connectedSinceEpochMillis = null
+            heartbeatJob?.cancel()
+            heartbeatJob = null
+            reconnectJob?.cancel()
+            reconnectJob = null
+            graceJob?.cancel()
+            graceJob = null
+            pendingControlIds.clear()
+            waiters = connectionWaiters.toList()
+            connectionWaiters.clear()
+            calls = pendingCalls.values.toList()
+            pendingCalls.clear()
+            publishStateLocked()
+        }
+        waiters.forEach { waiter -> waiter.complete(false) }
+        calls.forEach { call -> call.complete(null) }
+        oldSocket?.close(NORMAL_CLOSE_CODE, SUSPEND_REASON)
+        logger.info("实时通道已暂停，等待恢复")
+    }
+
+    override fun resumeConnection() {
+        val shouldEnsure: Boolean =
+            synchronized(lock) {
+                if (closed) {
+                    return
+                }
+                suspended = false
+                reconnectAttempt = 0
+                lastErrorMessage = null
+                publishStateLocked()
+                !authRejected && (maintainConnection || subscriptions.isNotEmpty() || pendingCalls.isNotEmpty())
+            }
+        if (shouldEnsure) {
+            ensureConnection()
+        }
+    }
 
     override fun <T : Any> subscribe(
         domain: RealtimeDomain<T>,
@@ -188,18 +317,21 @@ internal class OkHttpRealtimeChannel(
             socket = null
             connected = false
             connecting = false
+            connectedSinceEpochMillis = null
             heartbeatJob?.cancel()
             heartbeatJob = null
             reconnectJob?.cancel()
             reconnectJob = null
             graceJob?.cancel()
             graceJob = null
+            pendingControlIds.clear()
             currentSubscriptions = subscriptions.values.toList()
             subscriptions.clear()
             currentCalls = pendingCalls.values.toList()
             pendingCalls.clear()
             waiters = connectionWaiters.toList()
             connectionWaiters.clear()
+            publishStateLocked()
         }
         waiters.forEach { waiter -> waiter.complete(false) }
         currentCalls.forEach { call -> call.complete(null) }
@@ -212,7 +344,7 @@ internal class OkHttpRealtimeChannel(
     private suspend fun awaitConnected(): ConnectionWait {
         val waiter: CompletableDeferred<Boolean>
         synchronized(lock) {
-            if (closed || authRejected) {
+            if (closed || authRejected || suspended) {
                 return ConnectionWait.Failed
             }
             if (connected && socket != null) {
@@ -231,22 +363,25 @@ internal class OkHttpRealtimeChannel(
     }
 
     private fun ensureConnection() {
-        val start: Boolean =
+        val generation: Long? =
             synchronized(lock) {
-                if (closed || authRejected || connected || connecting || socket != null) {
-                    false
+                if (closed || authRejected || suspended || connected || connecting || socket != null) {
+                    null
                 } else {
                     connecting = true
-                    true
+                    lastErrorMessage = null
+                    val attemptGeneration: Long = ++connectionGeneration
+                    publishStateLocked()
+                    attemptGeneration
                 }
             }
-        if (start) {
-            scope.launch { connect() }
+        if (generation != null) {
+            scope.launch { connect(generation) }
         }
     }
 
     @ExposedSecretApi
-    private suspend fun connect() {
+    private suspend fun connect(generation: Long) {
         val tokenResult: ApiResult<Secret> = tokenSource.fetch()
         val token: String =
             when (tokenResult) {
@@ -255,16 +390,50 @@ internal class OkHttpRealtimeChannel(
                 }
 
                 is ApiResult.Failure -> {
-                    synchronized(lock) { connecting = false }
-                    scheduleReconnect()
+                    val error: ApiError = tokenResult.error
+                    val waiters: List<CompletableDeferred<Boolean>>
+                    val calls: List<CompletableDeferred<RealtimeFrame.Response?>>
+                    synchronized(lock) {
+                        if (closed || !isCurrentGeneration(generation)) {
+                            return
+                        }
+                        connecting = false
+                        connectedSinceEpochMillis = null
+                        lastErrorMessage = error.detailMessage()
+                        if (error is ApiError.Unauthorized) {
+                            authRejected = true
+                            waiters = connectionWaiters.toList()
+                            connectionWaiters.clear()
+                            calls = pendingCalls.values.toList()
+                            pendingCalls.clear()
+                        } else {
+                            waiters = emptyList()
+                            calls = emptyList()
+                            if (!suspended && (maintainConnection || subscriptions.isNotEmpty() || pendingCalls.isNotEmpty())) {
+                                scheduleReconnectLocked()
+                            }
+                        }
+                        publishStateLocked()
+                    }
+                    waiters.forEach { waiter -> waiter.complete(false) }
+                    calls.forEach { call -> call.complete(null) }
+                    if (error is ApiError.Unauthorized) {
+                        logger.warn("实时通道握手凭证鉴权失败，停止重连")
+                    }
                     return
                 }
             }
-        if (synchronized(lock) { closed }) {
-            synchronized(lock) { connecting = false }
+        val stillValid: Boolean =
+            synchronized(lock) {
+                if (closed || suspended || !isCurrentGeneration(generation)) {
+                    false
+                } else {
+                    true
+                }
+            }
+        if (!stillValid) {
             return
         }
-        val generation: Long = synchronized(lock) { ++connectionGeneration }
         val request: Request =
             Request
                 .Builder()
@@ -273,8 +442,15 @@ internal class OkHttpRealtimeChannel(
         val webSocket: WebSocket = webSocketClient.newWebSocket(request, Listener(generation))
         val accepted: Boolean =
             synchronized(lock) {
-                if (closed || (subscriptions.isEmpty() && pendingCalls.isEmpty())) {
-                    connecting = false
+                if (closed ||
+                    suspended ||
+                    !isCurrentGeneration(generation) ||
+                    (!maintainConnection && subscriptions.isEmpty() && pendingCalls.isEmpty())
+                ) {
+                    if (isCurrentGeneration(generation)) {
+                        connecting = false
+                        publishStateLocked()
+                    }
                     false
                 } else {
                     socket = webSocket
@@ -333,7 +509,12 @@ internal class OkHttpRealtimeChannel(
             code: Int,
             reason: String,
         ) {
-            handleConnectionLost(webSocket = webSocket, generation = generation, closeCode = code)
+            handleConnectionLost(
+                webSocket = webSocket,
+                generation = generation,
+                closeCode = code,
+                errorMessage = reason.takeIf { it.isNotBlank() && code != NORMAL_CLOSE_CODE },
+            )
         }
 
         override fun onFailure(
@@ -341,7 +522,19 @@ internal class OkHttpRealtimeChannel(
             t: Throwable,
             response: Response?,
         ) {
-            handleConnectionLost(webSocket = webSocket, generation = generation, closeCode = NO_CLOSE_CODE)
+            val failureCode: Int =
+                if (response?.code == HTTP_UNAUTHORIZED_CODE) {
+                    HTTP_UNAUTHORIZED_CODE
+                } else {
+                    NO_CLOSE_CODE
+                }
+            val message: String? = response?.message?.takeIf { it.isNotBlank() } ?: t.message
+            handleConnectionLost(
+                webSocket = webSocket,
+                generation = generation,
+                closeCode = failureCode,
+                errorMessage = message,
+            )
         }
     }
 
@@ -352,20 +545,27 @@ internal class OkHttpRealtimeChannel(
         val snapshot: List<RealtimeSubscription<*>>
         val waiters: List<CompletableDeferred<Boolean>>
         val reconnected: Boolean
+        val nowMillis: Long = clockMillis()
         synchronized(lock) {
-            if (closed || !isCurrentGeneration(generation)) {
+            if (closed || suspended || !isCurrentGeneration(generation)) {
                 return
             }
             socket = webSocket
             connected = true
             connecting = false
             reconnectAttempt = 0
+            reconnectJob?.cancel()
+            reconnectJob = null
             connectionCount += 1
             lastInboundNanos = System.nanoTime()
+            connectedSinceEpochMillis = nowMillis
+            lastInboundEpochMillis = nowMillis
+            lastErrorMessage = null
             reconnected = connectionCount > 1
             snapshot = subscriptions.values.toList()
             waiters = connectionWaiters.toList()
             connectionWaiters.clear()
+            publishStateLocked()
         }
         waiters.forEach { waiter -> waiter.complete(true) }
         snapshot.forEach { subscription ->
@@ -384,11 +584,14 @@ internal class OkHttpRealtimeChannel(
         generation: Long,
         text: String,
     ) {
+        val nowMillis: Long = clockMillis()
         synchronized(lock) {
             if (closed || !isCurrentGeneration(generation)) {
                 return
             }
             lastInboundNanos = System.nanoTime()
+            lastInboundEpochMillis = nowMillis
+            publishStateLocked()
         }
         val frame: RealtimeFrame =
             parseRealtimeFrame(text) ?: run {
@@ -423,12 +626,26 @@ internal class OkHttpRealtimeChannel(
                 logger.warn("实时应答缺少 id，已忽略")
                 return
             }
-        val deferred: CompletableDeferred<RealtimeFrame.Response?>? = synchronized(lock) { pendingCalls.remove(id) }
-        if (deferred == null) {
-            logger.warn("实时应答没有对应的调用，已忽略：$id")
+        val controlOperation: String?
+        val deferred: CompletableDeferred<RealtimeFrame.Response?>?
+        synchronized(lock) {
+            deferred = pendingCalls.remove(id)
+            controlOperation = if (deferred == null) pendingControlIds.remove(id) else null
+        }
+        if (deferred != null) {
+            deferred.complete(frame)
             return
         }
-        deferred.complete(frame)
+        if (controlOperation != null) {
+            if (frame.ok) {
+                logger.debug("实时控制应答已确认：$controlOperation ($id)")
+            } else {
+                val message: String = frame.error?.message ?: frame.error?.code ?: "未知错误"
+                logger.warn("实时控制请求未通过：$controlOperation ($id) - $message")
+            }
+            return
+        }
+        logger.warn("实时应答没有对应的调用，已忽略：$id")
     }
 
     private fun emitUndecodable(
@@ -443,10 +660,11 @@ internal class OkHttpRealtimeChannel(
         webSocket: WebSocket,
         generation: Long,
         closeCode: Int,
+        errorMessage: String? = null,
     ) {
         val waiters: List<CompletableDeferred<Boolean>>
         val calls: List<CompletableDeferred<RealtimeFrame.Response?>>
-        val shouldReconnect: Boolean
+        val isAuthFailure: Boolean = closeCode == AUTH_CLOSE_CODE || closeCode == HTTP_UNAUTHORIZED_CODE
         synchronized(lock) {
             if (closed || !isCurrentGeneration(generation)) {
                 return
@@ -454,29 +672,35 @@ internal class OkHttpRealtimeChannel(
             socket = null
             connected = false
             connecting = false
+            connectedSinceEpochMillis = null
             heartbeatJob?.cancel()
             heartbeatJob = null
             graceJob?.cancel()
             graceJob = null
+            pendingControlIds.clear()
             waiters = connectionWaiters.toList()
             connectionWaiters.clear()
             calls = pendingCalls.values.toList()
             pendingCalls.clear()
-            if (closeCode == AUTH_CLOSE_CODE) {
+            lastErrorMessage = errorMessage
+            if (isAuthFailure) {
                 authRejected = true
             }
-            shouldReconnect = subscriptions.isNotEmpty() && !authRejected
+            val shouldReconnect: Boolean = (maintainConnection || subscriptions.isNotEmpty()) && !authRejected && !suspended
+            if (shouldReconnect) {
+                scheduleReconnectLocked()
+            }
+            publishStateLocked()
         }
         waiters.forEach { waiter -> waiter.complete(false) }
         calls.forEach { call -> call.complete(null) }
         if (closeCode == AUTH_CLOSE_CODE) {
             authEvents.emit(AuthEvent.Unauthorized)
             logger.warn("实时通道认证失败（4001），停止重连")
+        } else if (closeCode == HTTP_UNAUTHORIZED_CODE) {
+            logger.warn("实时通道握手鉴权失败（401），停止重连")
         } else {
             logger.info("实时通道已断开")
-        }
-        if (shouldReconnect) {
-            scheduleReconnect()
         }
     }
 
@@ -497,7 +721,12 @@ internal class OkHttpRealtimeChannel(
                         }
                     if (idleMillis >= timing.readTimeout.toMillis()) {
                         logger.warn("实时通道心跳超时，重新连接")
-                        handleConnectionLost(webSocket = webSocket, generation = generation, closeCode = NO_CLOSE_CODE)
+                        handleConnectionLost(
+                            webSocket = webSocket,
+                            generation = generation,
+                            closeCode = NO_CLOSE_CODE,
+                            errorMessage = "心跳超时",
+                        )
                         webSocket.cancel()
                         return@launch
                     }
@@ -510,20 +739,20 @@ internal class OkHttpRealtimeChannel(
         }
     }
 
-    private fun scheduleReconnect() {
-        synchronized(lock) {
-            if (closed || authRejected || reconnectJob?.isActive == true) {
-                return
-            }
-            reconnectAttempt += 1
-            val attempt: Int = reconnectAttempt
-            reconnectJob =
-                scope.launch {
-                    delay(backoffMillis(attempt))
-                    synchronized(lock) { reconnectJob = null }
-                    ensureConnection()
-                }
+    private fun scheduleReconnectLocked() {
+        if (closed || authRejected || suspended || reconnectJob?.isActive == true) {
+            return
         }
+        reconnectAttempt += 1
+        val attempt: Int = reconnectAttempt
+        reconnectJob =
+            scope.launch {
+                delay(backoffMillis(attempt))
+                synchronized(lock) {
+                    reconnectJob = null
+                }
+                ensureConnection()
+            }
     }
 
     private fun backoffMillis(attempt: Int): Long {
@@ -540,19 +769,35 @@ internal class OkHttpRealtimeChannel(
                     return
                 }
                 subscription.sentGeneration = connectionGeneration
+                pendingControlIds[subscription.frameId] = "subscribe:${subscription.domain.name}"
                 subscribeFrame(subscription)
             }
-        socketSend(frame)
+        if (!socketSend(frame)) {
+            synchronized(lock) {
+                pendingControlIds.remove(subscription.frameId)
+            }
+        }
     }
 
     private fun removeSubscription(subscription: RealtimeSubscription<*>) {
-        synchronized(lock) { subscriptions.remove(subscription.id) }
+        val unsubscribeFrameId: String?
+        val frame: String?
+        synchronized(lock) {
+            subscriptions.remove(subscription.id)
+            if (subscription.topic != null && connected && socket != null) {
+                val id: String = "u${nextControlId++}"
+                pendingControlIds[id] = "unsubscribe:${subscription.domain.name}"
+                unsubscribeFrameId = id
+                frame = unsubscribeFrame(frameId = id, subscription = subscription)
+            } else {
+                unsubscribeFrameId = null
+                frame = null
+            }
+        }
         subscription.events.close()
-        if (subscription.topic != null) {
-            val frame: String = unsubscribeFrame(subscription)
-            val send: Boolean = synchronized(lock) { connected && socket != null }
-            if (send) {
-                socketSend(frame)
+        if (frame != null && unsubscribeFrameId != null) {
+            if (!socketSend(frame)) {
+                synchronized(lock) { pendingControlIds.remove(unsubscribeFrameId) }
             }
         }
         scheduleGracefulCloseIfIdle()
@@ -561,7 +806,10 @@ internal class OkHttpRealtimeChannel(
     private fun scheduleGracefulCloseIfIdle() {
         val idle: Boolean =
             synchronized(lock) {
-                subscriptions.isEmpty() && pendingCalls.isEmpty() && (socket != null || connecting)
+                !maintainConnection &&
+                    subscriptions.isEmpty() &&
+                    pendingCalls.isEmpty() &&
+                    (socket != null || connecting)
             }
         if (idle) {
             scheduleGracefulClose()
@@ -583,17 +831,20 @@ internal class OkHttpRealtimeChannel(
     private fun closeIdleConnection() {
         val webSocket: WebSocket?
         synchronized(lock) {
-            if (closed || subscriptions.isNotEmpty() || pendingCalls.isNotEmpty()) {
+            if (closed || maintainConnection || subscriptions.isNotEmpty() || pendingCalls.isNotEmpty()) {
                 return
             }
             webSocket = socket
             socket = null
             connected = false
             connecting = false
+            connectedSinceEpochMillis = null
             connectionGeneration += 1
+            pendingControlIds.clear()
             heartbeatJob?.cancel()
             heartbeatJob = null
             graceJob = null
+            publishStateLocked()
         }
         webSocket?.close(NORMAL_CLOSE_CODE, null)
         logger.info("实时通道已关闭空闲连接")
@@ -616,11 +867,14 @@ internal class OkHttpRealtimeChannel(
         )
     }
 
-    private fun unsubscribeFrame(subscription: RealtimeSubscription<*>): String {
+    private fun unsubscribeFrame(
+        frameId: String,
+        subscription: RealtimeSubscription<*>,
+    ): String {
         val topic: String = requireNotNull(subscription.topic) { "退订请求需要 topic" }
         return encodeRealtimeRequest(
             RealtimeRequest.Unsubscribe(
-                id = subscription.frameId,
+                id = frameId,
                 domain = subscription.domain.name,
                 topic = topic,
             ),
@@ -678,6 +932,40 @@ internal class OkHttpRealtimeChannel(
     /** 回调携带的连接是否仍是当前连接：连接序号不相同时是旧连接的回调。 */
     private fun isCurrentGeneration(generation: Long): Boolean = connectionGeneration == generation
 
+    /** 在持有 [lock] 时根据内部字段计算并发布对外状态快照。 */
+    private fun publishStateLocked() {
+        val nextStatus: RealtimeConnectionStatus =
+            when {
+                closed -> RealtimeConnectionStatus.Idle
+                authRejected -> RealtimeConnectionStatus.Unauthorized
+                suspended -> RealtimeConnectionStatus.Paused
+                connected -> RealtimeConnectionStatus.Connected
+                connecting -> RealtimeConnectionStatus.Connecting
+                reconnectJob?.isActive == true -> RealtimeConnectionStatus.Reconnecting
+                else -> RealtimeConnectionStatus.Idle
+            }
+        mutableConnectionState.value =
+            RealtimeConnectionState(
+                status = nextStatus,
+                reconnectAttempt = reconnectAttempt,
+                connectedSinceEpochMillis = if (connected && !closed) connectedSinceEpochMillis else null,
+                lastInboundEpochMillis = lastInboundEpochMillis,
+                lastErrorMessage = lastErrorMessage,
+                suspended = suspended,
+            )
+    }
+
+    private fun ApiError.detailMessage(): String =
+        when (this) {
+            is ApiError.Unauthorized -> "认证已失效"
+            is ApiError.Network -> failure.toString()
+            is ApiError.Http -> "HTTP $status"
+            is ApiError.Validation -> message ?: "参数校验失败"
+            is ApiError.Business -> message ?: "业务错误"
+            is ApiError.RateLimited -> "请求过于频繁"
+            is ApiError.Contract -> reason
+        }
+
     private enum class ConnectionWait {
         Connected,
         Timeout,
@@ -688,8 +976,11 @@ internal class OkHttpRealtimeChannel(
         private const val WEBSOCKET_METHOD: String = "WEBSOCKET"
         private const val NORMAL_CLOSE_CODE: Int = 1000
         private const val AUTH_CLOSE_CODE: Int = 4001
+        private const val HTTP_UNAUTHORIZED_CODE: Int = 401
         private const val NO_CLOSE_CODE: Int = 0
         private const val NANOS_PER_MILLI: Long = 1_000_000L
+        private const val SUSPEND_REASON: String = "suspended"
+        private const val MANUAL_RECONNECT_REASON: String = "manual reconnect"
     }
 }
 

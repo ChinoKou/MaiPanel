@@ -3,6 +3,7 @@ package io.github.chinokou.maipanel.core.network.realtime
 import io.github.chinokou.maipanel.core.common.result.ApiResult
 import io.github.chinokou.maipanel.core.security.Secret
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import java.time.Duration
 
 /**
@@ -63,13 +64,65 @@ public data class RealtimeTiming(
 /** 订阅类域固定的 `topic`；推送型域（例如 `chat`）不带 topic，订阅时传 null。 */
 public const val REALTIME_MAIN_TOPIC: String = "main"
 
+/** 实时通道的连接阶段（docs/ARCHITECTURE.md §6.5）。 */
+public enum class RealtimeConnectionStatus {
+    /** 未启动、已关闭或没有保持需求的空闲状态。 */
+    Idle,
+
+    /** 正在获取握手 token 或建立 WebSocket 连接。 */
+    Connecting,
+
+    /** WebSocket 已建立且正在收发。 */
+    Connected,
+
+    /** 连接断开，等待或正在退避重连。 */
+    Reconnecting,
+
+    /** 因退后台暂停策略等原因主动挂起，保留订阅等待恢复。 */
+    Paused,
+
+    /** 鉴权失败（如 401 或 WS 4001），已停止重连。 */
+    Unauthorized,
+}
+
+/** 实时通道的连接状态快照，供应用壳层与首页展示连接指示。 */
+public data class RealtimeConnectionState(
+    public val status: RealtimeConnectionStatus = RealtimeConnectionStatus.Idle,
+    public val reconnectAttempt: Int = 0,
+    public val connectedSinceEpochMillis: Long? = null,
+    public val lastInboundEpochMillis: Long? = null,
+    public val lastErrorMessage: String? = null,
+    public val suspended: Boolean = false,
+)
+
 /**
  * 一个会话的实时通道（docs/ARCHITECTURE.md §6.5）。
  *
- * 每个会话一条 WebSocket，复用于全部实时域。第一个订阅或调用建立连接，最后一个订阅结束后经过
- * 宽限期关闭；连接断开后按退避重连并恢复全部订阅。实现由 `BackendSession.realtime` 创建。
+ * 每个会话一条 WebSocket，复用于全部实时域。调用 [start] 进入持久连接模式后，即使没有活跃订阅
+ * 也不会在空闲宽限期后关闭；未调用 [start] 时保留按需建连与空闲宽限期关闭语义。连接断开后
+ * 按退避重连并恢复全部订阅。实现由 `BackendSession.realtime` 创建。
  */
 public interface RealtimeChannel : AutoCloseable {
+    /** 当前实时连接状态流。 */
+    public val connectionState: StateFlow<RealtimeConnectionState>
+
+    /** 进入持久连接模式；连接未建立时立即发起连接。 */
+    public fun start()
+
+    /** 解除退避等待与暂停状态，立即发起一次重连；已处于鉴权失败状态时不做任何事。 */
+    public fun reconnectNow()
+
+    /**
+     * 主动挂起底层连接。
+     *
+     * 关闭当前 WebSocket 并停止退避重连，但保留已注册的订阅与回调流；调用 [resumeConnection] 后
+     * 自动重新握手、恢复订阅并向原订阅发出 [RealtimeEvent.Reconnected]。
+     */
+    public fun suspendConnection()
+
+    /** 从挂起状态恢复实时连接。 */
+    public fun resumeConnection()
+
     /**
      * 订阅一个域的 [topic]。
      *
