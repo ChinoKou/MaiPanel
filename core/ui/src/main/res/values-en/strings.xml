@@ -52,4 +52,21 @@
     <string name="mai_workspace_pane_list">List</string>
     <string name="mai_workspace_pane_editor">Editor</string>
     <string name="mai_workspace_pane_detail">Details</string>
+
+    <string name="mai_keepalive_sheet_title">Background reception readiness</string>
+    <string name="mai_keepalive_sheet_subtitle">When enabled, a quiet notification keeps the WebSocket connection active for logs and incoming alerts while in the background.</string>
+    <string name="mai_keepalive_notification_title">Notification permission</string>
+    <string name="mai_keepalive_notification_desc">Required for the ongoing status indicator and error alert notifications.</string>
+    <string name="mai_keepalive_battery_title">Unrestricted battery usage</string>
+    <string name="mai_keepalive_battery_desc">Prevents the OS from freezing the background connection shortly after leaving the app.</string>
+    <string name="mai_keepalive_status_ready">Ready</string>
+    <string name="mai_keepalive_status_missing">Needed</string>
+    <string name="mai_keepalive_action_grant_notification">Grant</string>
+    <string name="mai_keepalive_action_open_notification_settings">Settings</string>
+    <string name="mai_keepalive_action_ignore_battery">Allow</string>
+    <string name="mai_keepalive_action_refresh">Recheck</string>
+    <string name="mai_keepalive_action_done">Done</string>
+    <string name="mai_keepalive_service_hint">If your device OEM provides extra background lock or autostart toggles, allow MaiPanel there as well.</string>
+    <string name="mai_log_jump_to_bottom">Latest</string>
+    <string name="mai_log_jump_to_bottom_count">Latest (+%1$d)</string>
 </resources>
