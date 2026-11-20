@@ -81,6 +81,7 @@ import io.github.chinokou.maipanel.core.navigation.decoratedEntries
 import io.github.chinokou.maipanel.core.navigation.home.Home
 import io.github.chinokou.maipanel.core.navigation.home.HomeModule
 import io.github.chinokou.maipanel.core.navigation.home.ModuleCatalog
+import io.github.chinokou.maipanel.core.navigation.logs.LogsDestination
 import io.github.chinokou.maipanel.core.navigation.module.ModuleDescriptor
 import io.github.chinokou.maipanel.core.navigation.rememberMaiSceneStrategies
 import io.github.chinokou.maipanel.core.navigation.rememberTopLevelNavigation
@@ -100,6 +101,7 @@ import io.github.chinokou.maipanel.diagnostics.LocalBenchmarkRunner
 import io.github.chinokou.maipanel.diagnostics.benchmarkEntry
 import io.github.chinokou.maipanel.feature.connection.ui.maintenance.ConnectionMaintenanceController
 import io.github.chinokou.maipanel.feature.connection.ui.maintenance.ConnectionMaintenanceState
+import io.github.chinokou.maipanel.platform.background.NotificationChannels
 import androidx.lifecycle.viewmodel.ViewModelStoreOwner as viewModelStoreOwnerOf
 
 /**
@@ -141,6 +143,8 @@ internal fun MainShell(
     lockState: LockState = LockState.Unlocked,
     wizardReturnProfileId: String? = null,
     onWizardReturnHandled: () -> Unit = {},
+    pendingNotificationTarget: String? = null,
+    onNotificationNavHandled: () -> Unit = {},
     onLogout: () -> Unit = {},
     modifier: Modifier = Modifier,
     themeStyle: MaiThemeStyle = MaiThemeStyle.Millennium,
@@ -159,6 +163,13 @@ internal fun MainShell(
         val target: String = wizardReturnProfileId ?: return@LaunchedEffect
         navigator.navigate(ConnectionDestination.ProfileEditor(target))
         onWizardReturnHandled()
+    }
+    LaunchedEffect(pendingNotificationTarget) {
+        val target: String = pendingNotificationTarget ?: return@LaunchedEffect
+        if (target == NotificationChannels.NAV_TARGET_LOGS) {
+            navigator.selectRoot(LogsDestination.Console)
+        }
+        onNotificationNavHandled()
     }
     val navItems: List<ShellNavItem> = remember(navModules) { shellNavItems(navModules = navModules) }
     val currentNavigatorState: State<TopLevelNavigation> = rememberUpdatedState(navigator)

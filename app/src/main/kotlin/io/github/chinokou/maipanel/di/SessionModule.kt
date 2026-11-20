@@ -6,10 +6,14 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import dagger.multibindings.Multibinds
 import io.github.chinokou.maipanel.core.common.coroutines.AppDispatchers
 import io.github.chinokou.maipanel.core.common.logging.Logger
 import io.github.chinokou.maipanel.core.common.platform.AppVersion
+import io.github.chinokou.maipanel.core.common.platform.BackgroundKeepAliveController
 import io.github.chinokou.maipanel.core.common.time.Clock
+import io.github.chinokou.maipanel.core.data.history.ProfileHistoryCleanup
+import io.github.chinokou.maipanel.core.data.preferences.PreferencesStore
 import io.github.chinokou.maipanel.core.data.profile.ProfileStore
 import io.github.chinokou.maipanel.core.network.auth.AuthEvents
 import io.github.chinokou.maipanel.core.network.diagnostics.RequestDiagnostics
@@ -18,6 +22,8 @@ import io.github.chinokou.maipanel.core.network.session.IssuedSecretSink
 import io.github.chinokou.maipanel.core.network.session.SecretProvider
 import io.github.chinokou.maipanel.core.security.TokenVault
 import io.github.chinokou.maipanel.core.session.LocalNetworkGate
+import io.github.chinokou.maipanel.core.session.RealtimeCoordinator
+import io.github.chinokou.maipanel.core.session.SessionBackgroundCollector
 import io.github.chinokou.maipanel.core.session.SessionController
 import io.github.chinokou.maipanel.core.session.SessionCredentialCache
 import io.github.chinokou.maipanel.platform.network.AndroidLocalNetworkGate
@@ -112,6 +118,7 @@ internal object SessionModule {
         dispatchers: AppDispatchers,
         logger: Logger,
         clock: Clock,
+        profileHistoryCleanup: ProfileHistoryCleanup,
     ): SessionController =
         SessionController(
             profileStore = profileStore,
@@ -123,5 +130,36 @@ internal object SessionModule {
             dispatchers = dispatchers,
             logger = logger,
             clock = clock,
+            profileHistoryCleanup = profileHistoryCleanup,
         )
+
+    /** 统一实时连接与后台保活协调器。 */
+    @Provides
+    @Singleton
+    fun realtimeCoordinator(
+        sessionController: SessionController,
+        preferencesStore: PreferencesStore,
+        backgroundKeepAliveController: BackgroundKeepAliveController,
+        profileStore: ProfileStore,
+        dispatchers: AppDispatchers,
+        logger: Logger,
+        collectors: Set<@JvmSuppressWildcards SessionBackgroundCollector>,
+    ): RealtimeCoordinator =
+        RealtimeCoordinator(
+            sessionController = sessionController,
+            preferencesStore = preferencesStore,
+            backgroundKeepAliveController = backgroundKeepAliveController,
+            profileStore = profileStore,
+            dispatchers = dispatchers,
+            logger = logger,
+            collectors = collectors,
+        )
+}
+
+/** 声明后台采集器多重绑定集合，允许空集起步。 */
+@Module
+@InstallIn(SingletonComponent::class)
+internal abstract class SessionCollectorMultibindingsModule {
+    @Multibinds
+    abstract fun sessionBackgroundCollectors(): Set<SessionBackgroundCollector>
 }

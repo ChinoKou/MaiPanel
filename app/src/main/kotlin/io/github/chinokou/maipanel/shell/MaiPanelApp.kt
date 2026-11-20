@@ -52,6 +52,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
 import io.github.chinokou.maipanel.R
 import io.github.chinokou.maipanel.core.common.lock.LockState
+import io.github.chinokou.maipanel.core.common.platform.BackgroundKeepAliveController
 import io.github.chinokou.maipanel.core.common.platform.LockAvailability
 import io.github.chinokou.maipanel.core.common.platform.UnlockGate
 import io.github.chinokou.maipanel.core.contract.compat.CoreSupport
@@ -86,8 +87,12 @@ import io.github.chinokou.maipanel.core.navigation.rememberSimpleNavigation
 import io.github.chinokou.maipanel.core.navigation.settings.About
 import io.github.chinokou.maipanel.core.navigation.settings.Settings
 import io.github.chinokou.maipanel.core.session.SessionState
+import io.github.chinokou.maipanel.core.ui.export.LocalTextDocumentExporter
+import io.github.chinokou.maipanel.core.ui.export.rememberTextDocumentExporter
 import io.github.chinokou.maipanel.core.ui.link.LocalLinkOpener
 import io.github.chinokou.maipanel.core.ui.link.rememberLinkOpener
+import io.github.chinokou.maipanel.core.ui.platform.LocalBackgroundKeepAliveController
+import io.github.chinokou.maipanel.core.ui.platform.PreviewBackgroundKeepAliveController
 import io.github.chinokou.maipanel.core.ui.risk.LocalUnlockGate
 import io.github.chinokou.maipanel.core.ui.secure.ProvideSecureWindow
 import io.github.chinokou.maipanel.core.ui.secure.SecureWindow
@@ -115,6 +120,9 @@ internal fun MaiPanelApp(
     appViewModel: AppViewModel,
     unlockGate: UnlockGate,
     modifier: Modifier = Modifier,
+    backgroundKeepAliveController: BackgroundKeepAliveController = remember { PreviewBackgroundKeepAliveController() },
+    pendingNotificationTarget: String? = null,
+    onNotificationNavHandled: () -> Unit = {},
 ) {
     val preferencesState by shellViewModel.preferencesState.collectAsStateWithLifecycle()
     when (val read: PreferencesReadState = preferencesState) {
@@ -140,6 +148,9 @@ internal fun MaiPanelApp(
                 shellViewModel = shellViewModel,
                 appViewModel = appViewModel,
                 unlockGate = unlockGate,
+                backgroundKeepAliveController = backgroundKeepAliveController,
+                pendingNotificationTarget = pendingNotificationTarget,
+                onNotificationNavHandled = onNotificationNavHandled,
                 modifier = modifier,
             )
         }
@@ -153,6 +164,9 @@ private fun LoadedShell(
     shellViewModel: ShellViewModel,
     appViewModel: AppViewModel,
     unlockGate: UnlockGate,
+    backgroundKeepAliveController: BackgroundKeepAliveController,
+    pendingNotificationTarget: String?,
+    onNotificationNavHandled: () -> Unit,
     modifier: Modifier,
 ) {
     val navModules by shellViewModel.navModules.collectAsStateWithLifecycle()
@@ -189,6 +203,8 @@ private fun LoadedShell(
         CompositionLocalProvider(
             LocalUnlockGate provides unlockGate,
             LocalLinkOpener provides rememberLinkOpener(),
+            LocalBackgroundKeepAliveController provides backgroundKeepAliveController,
+            LocalTextDocumentExporter provides rememberTextDocumentExporter(),
             LocalSidePanelAppearance provides shellSidePanelAppearance(),
             LocalBottomSheetAppearance provides shellBottomSheetAppearance(themeStyle),
         ) {
@@ -229,6 +245,8 @@ private fun LoadedShell(
                                         lockState = lockState,
                                         wizardReturnProfileId = wizardReturnProfileId,
                                         onWizardReturnHandled = shellViewModel.connectionMaintenance::consumeWizardReturn,
+                                        pendingNotificationTarget = pendingNotificationTarget,
+                                        onNotificationNavHandled = onNotificationNavHandled,
                                         onLogout = shellViewModel::logout,
                                     )
                                 }

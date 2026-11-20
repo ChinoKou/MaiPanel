@@ -625,6 +625,7 @@ dependencies {
     implementation(project(":core:navigation"))
     implementation(project(":feature:connection"))
     implementation(project(":feature:apps:bot-settings"))
+    implementation(project(":feature:apps:logs"))
     implementation(project(":feature:apps:model-manager"))
     implementation(project(":feature:expert"))
     implementation(project(":feature:home"))
