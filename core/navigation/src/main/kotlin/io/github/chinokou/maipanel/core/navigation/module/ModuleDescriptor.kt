@@ -18,6 +18,7 @@ import io.github.chinokou.maipanel.core.navigation.Destination
  * @param entry 模块入口的 NavKey。
  * @param defaultHomeVisible 默认是否出现在首页抽屉。
  * @param mountable 是否可以加入导航栏。
+ * @param defaultNavPinned 未自定义导航栏时是否默认固定在底部/侧边导航栏。
  */
 public data class ModuleDescriptor(
     public val id: String,
@@ -29,4 +30,5 @@ public data class ModuleDescriptor(
     public val entry: Destination,
     public val defaultHomeVisible: Boolean = true,
     public val mountable: Boolean = true,
+    public val defaultNavPinned: Boolean = true,
 )

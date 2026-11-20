@@ -12,46 +12,58 @@ import org.junit.Test
 class NavModulesTest {
     @Test
     fun keepsRegisteredMountableModulesInTheGivenOrder() {
-        val modules: List<ModuleDescriptor> = listOf(chat, journal, unmountable)
+        val modules: List<ModuleDescriptor> = listOf(chat, logs, unmountable)
 
         val resolved: List<String> =
-            resolveNavModules(moduleIds = listOf("journal", "chat"), modules = modules, customized = true).map { it.id }
+            resolveNavModules(moduleIds = listOf("logs", "chat"), modules = modules, customized = true).map { it.id }
 
-        assertEquals(listOf("journal", "chat"), resolved)
+        assertEquals(listOf("logs", "chat"), resolved)
     }
 
     @Test
     fun dropsUnknownIdentifiersAndModulesThatCannotBeMounted() {
-        val modules: List<ModuleDescriptor> = listOf(chat, journal, unmountable)
+        val modules: List<ModuleDescriptor> = listOf(chat, logs, unmountable)
 
         val resolved: List<String> =
             resolveNavModules(
-                moduleIds = listOf("missing", "chat", "unmountable", "journal"),
+                moduleIds = listOf("missing", "chat", "unmountable", "logs"),
                 modules = modules,
                 customized = true,
             ).map { it.id }
 
-        assertEquals(listOf("chat", "journal"), resolved)
+        assertEquals(listOf("chat", "logs"), resolved)
     }
 
     @Test
-    fun mountsEveryMountableModuleWhenNotCustomized() {
-        val modules: List<ModuleDescriptor> = listOf(chat, unmountable, journal)
+    fun mountsEveryDefaultPinnedMountableModuleWhenNotCustomized() {
+        val unpinned: ModuleDescriptor = module(id = "unpinned", defaultNavPinned = false)
+        val modules: List<ModuleDescriptor> = listOf(chat, unmountable, unpinned, logs)
 
         val resolved: List<String> =
             resolveNavModules(moduleIds = emptyList(), modules = modules, customized = false).map { it.id }
 
-        assertEquals(listOf("chat", "journal"), resolved)
+        assertEquals(listOf("logs", "chat"), resolved)
+    }
+
+    @Test
+    fun allowsManuallyPinningDefaultUnpinnedModulesWhenCustomized() {
+        val unpinned: ModuleDescriptor = module(id = "unpinned", defaultNavPinned = false)
+        val modules: List<ModuleDescriptor> = listOf(unpinned, logs)
+
+        val resolved: List<String> =
+            resolveNavModules(moduleIds = listOf("unpinned", "logs"), modules = modules, customized = true).map { it.id }
+
+        assertEquals(listOf("unpinned", "logs"), resolved)
     }
 
     @Test
     fun dropsDuplicatesAndKeepsTheFirstOccurrence() {
-        val modules: List<ModuleDescriptor> = listOf(chat, journal)
+        val modules: List<ModuleDescriptor> = listOf(chat, logs)
 
         val resolved: List<String> =
-            resolveNavModules(moduleIds = listOf("chat", "journal", "chat"), modules = modules, customized = true).map { it.id }
+            resolveNavModules(moduleIds = listOf("chat", "logs", "chat"), modules = modules, customized = true).map { it.id }
 
-        assertEquals(listOf("chat", "journal"), resolved)
+        assertEquals(listOf("chat", "logs"), resolved)
     }
 
     @Test
@@ -77,17 +89,18 @@ class NavModulesTest {
     fun uncustomizedOrderFollowsAppDefaultOrderBeforeGroupAndTitle() {
         val model = module(id = "model-config")
         val bot = module(id = "maibot-settings")
-        val reversed: List<ModuleDescriptor> = listOf(chat, model, bot, journal)
+        val reversed: List<ModuleDescriptor> = listOf(chat, model, bot, logs)
 
         val resolved: List<String> =
             resolveNavModules(moduleIds = emptyList(), modules = reversed, customized = false).map { it.id }
 
-        assertEquals(listOf("maibot-settings", "model-config", "chat", "journal"), resolved)
+        assertEquals(listOf("maibot-settings", "model-config", "logs", "chat"), resolved)
     }
 
     private fun module(
         id: String,
         mountable: Boolean = true,
+        defaultNavPinned: Boolean = true,
     ): ModuleDescriptor =
         ModuleDescriptor(
             id = id,
@@ -98,11 +111,12 @@ class NavModulesTest {
             keywords = TEST_KEYWORDS,
             entry = TestNavModule(id = id),
             mountable = mountable,
+            defaultNavPinned = defaultNavPinned,
         )
 
     private val chat: ModuleDescriptor = module(id = "chat")
 
-    private val journal: ModuleDescriptor = module(id = "journal")
+    private val logs: ModuleDescriptor = module(id = "logs")
 
     /** 不可挂载的模块：没有独立页面的模块以此表示。 */
     private val unmountable: ModuleDescriptor = module(id = "unmountable", mountable = false)

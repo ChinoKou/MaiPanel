@@ -31,5 +31,6 @@ private val modelConfigApplication =
             icon = MaiIcons.Domain.models,
             keywords = R.array.config_model_keywords,
             entry = ConfigDestination.ModelConfig,
+            defaultNavPinned = false,
         ),
     ) { onBack -> ModelConfigRoute(onBack = onBack) }
