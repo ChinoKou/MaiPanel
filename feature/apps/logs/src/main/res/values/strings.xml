@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="logs_title">实时日志</string>
+    <string name="logs_short_title">日志</string>
+    <string-array name="logs_keywords">
+        <item>日志</item>
+        <item>实时日志</item>
+        <item>终端</item>
+        <item>错误</item>
+        <item>输出</item>
+        <item>logs</item>
+        <item>console</item>
+    </string-array>
+
+    <string name="logs_count_single">%1$d 条</string>
+    <string name="logs_sync_desc_syncing">正在同步日志</string>
+    <string name="logs_sync_desc_idle">日志已同步</string>
+    <string name="logs_sync_desc_reconnecting">实时通道重连中，点按立即重连</string>
+    <string name="logs_sync_desc_error">实时通道未授权或断开，点按重连</string>
+    <string name="logs_sync_desc_paused">当前暂停接收日志，点按重连</string>
+
+    <string name="logs_search_placeholder">搜索日志正文或模块名称…</string>
+    <string name="logs_search_toggle">搜索</string>
+    <string name="logs_search_clear">清除搜索</string>
+    <string name="logs_filter_toggle">筛选、排版与后台设置</string>
+    <string name="logs_more_actions">搜索与更多操作</string>
+
+    <string name="logs_level_all">全部</string>
+    <string name="logs_level_desc_all">显示全部级别的日志记录</string>
+    <string name="logs_level_desc_debug">包含调试、信息、警告与错误</string>
+    <string name="logs_level_desc_info">隐藏调试输出，保留常规运行日志</string>
+    <string name="logs_level_desc_warning">仅显示警告、错误与严重错误</string>
+    <string name="logs_level_desc_error">仅显示错误与严重错误</string>
+    <string name="logs_level_desc_critical">仅显示最高级别的严重错误</string>
+
+    <string name="logs_time_all">全部时间</string>
+    <string name="logs_time_tab_minute">按分钟</string>
+    <string name="logs_time_tab_hour">按小时</string>
+    <string name="logs_time_tab_day">按天</string>
+    <string name="logs_time_tab_month">按月</string>
+    <string name="logs_time_preset_minutes">近 %1$d 分钟</string>
+    <string name="logs_time_preset_hours">近 %1$d 小时</string>
+    <string name="logs_time_preset_days">近 %1$d 天</string>
+    <string name="logs_time_preset_today">今天</string>
+    <string name="logs_time_preset_this_month">本月</string>
+    <string name="logs_time_custom">自定义</string>
+    <string name="logs_time_start_label">起始时间</string>
+    <string name="logs_time_end_label">结束时间</string>
+    <string name="logs_time_unbounded">不限</string>
+    <string name="logs_time_hms_title">精确时分秒</string>
+    <string name="logs_time_action_start_of_day">00:00:00</string>
+    <string name="logs_time_action_now">当前时刻</string>
+    <string name="logs_time_action_end_of_day">23:59:59</string>
+    <string name="logs_time_action_clear_bound">不限此端</string>
+    <string name="logs_time_month_header">%1$d年 %2$d月</string>
+
+    <string name="logs_menu_pull_replay">手动补拉</string>
+    <string name="logs_menu_export">导出</string>
+    <string name="logs_menu_clear_screen">清空</string>
+    <string name="logs_menu_restore_screen">恢复 (%1$d)</string>
+    <string name="logs_menu_clear_history">彻底清空</string>
+
+    <string name="logs_empty_no_data">暂无日志记录；连接实例运行后将自动接收并保存。</string>
+    <string name="logs_empty_filtered">没有符合当前筛选条件的日志。</string>
+    <string name="logs_view_hidden_banner">已隐藏 %1$d 条早期屏幕记录</string>
+    <string name="logs_view_hidden_restore">恢复显示</string>
+
+    <string name="logs_gap_banner_title">后台期间已暂停实时接收</string>
+    <string name="logs_gap_banner_message">应用在后台时按省电策略暂停连接，可能漏过部分日志。可手动补拉最近 500 条，或开启后台保活。</string>
+    <string name="logs_gap_action_pull">补拉最新</string>
+    <string name="logs_gap_action_keepalive">开启保活</string>
+    <string name="logs_gap_action_dismiss">忽略</string>
+    <string name="logs_gap_action_never">不再提醒</string>
+
+    <string name="logs_sheet_title">筛选、排版与后台设置</string>
+    <string name="logs_sheet_card_filters">筛选条件</string>
+    <string name="logs_sheet_card_modules">模块筛选</string>
+    <string name="logs_sheet_card_modules_subtitle">默认显示全部模块，取消勾选即可在当前视图隐藏（不影响拉取与本地保存）</string>
+    <string name="logs_sheet_card_modules_summary">已勾选显示 %1$d / %2$d 个模块（不影响日志拉取与本地保存）</string>
+    <string name="logs_sheet_section_level">最低日志等级</string>
+    <string name="logs_sheet_section_time">时间范围</string>
+    <string name="logs_sheet_module_empty">当前日志中暂无可选模块</string>
+
+    <string name="logs_sheet_section_typography">示波屏排版</string>
+    <string name="logs_sheet_wrap_mode_title">正文排版方式</string>
+    <string name="logs_sheet_wrap_mode_wrap">自动换行</string>
+    <string name="logs_sheet_wrap_mode_wrap_desc">按屏幕宽度自动折行显示全文</string>
+    <string name="logs_sheet_wrap_mode_compact">精简 3 行预览</string>
+    <string name="logs_sheet_wrap_mode_compact_desc">每条正文最多显示 3 行，点按查看全文</string>
+    <string name="logs_sheet_wrap_mode_single_line">不自动换行</string>
+    <string name="logs_sheet_wrap_mode_single_line_desc">保留日志原始换行，超宽内容可左右滑动</string>
+    <string name="logs_sheet_font_size">字号：%1$d sp</string>
+    <string name="logs_sheet_line_spacing">行距：%1$d dp</string>
+
+    <string name="logs_sheet_section_reception">接收与提醒</string>
+    <string name="logs_sheet_outside_receiving">离开日志页后继续接收</string>
+    <string name="logs_sheet_outside_receiving_desc">切换至其他页面时仍保持日志订阅并写入本地</string>
+    <string name="logs_sheet_background_keepalive">开启后台持续保活</string>
+    <string name="logs_sheet_background_keepalive_desc">退入后台后经前台服务维持长连接，避免漏过推送</string>
+    <string name="logs_sheet_error_notify">收到 ERROR / CRITICAL 时通知提醒</string>
+    <string name="logs_sheet_error_notify_desc">检测到严重错误日志时发送系统通知</string>
+    <string name="logs_sheet_readiness_button">检查通知与电池优化权限</string>
+    <string name="logs_sheet_close">完成</string>
+
+    <string name="logs_detail_title">日志详情</string>
+    <string name="logs_detail_time">时间</string>
+    <string name="logs_detail_level">等级</string>
+    <string name="logs_detail_module">模块</string>
+    <string name="logs_detail_module_raw">原始标识</string>
+    <string name="logs_detail_action_close">关闭</string>
+
+    <string name="logs_clear_confirm_title">彻底清空本实例本地日志？</string>
+    <string name="logs_clear_confirm_message">将删除本机磁盘上为当前实例保存的全部历史日志记录，无法恢复。</string>
+    <string name="logs_clear_confirm_action">彻底清空</string>
+
+    <string name="logs_feedback_exported">已导出日志文件</string>
+    <string name="logs_feedback_export_cancelled">已取消导出</string>
+    <string name="logs_feedback_export_failed">导出日志文件失败</string>
+    <string name="logs_feedback_pulled">已同步服务端记录，新增 %1$d 条</string>
+    <string name="logs_feedback_pull_failed">拉取服务端回放失败，请确认实时连接可用</string>
+    <string name="logs_feedback_pull_in_progress">正在同步服务端最近 500 条日志…</string>
+    <string name="logs_feedback_history_cleared">已清空本实例本地日志</string>
+    <string name="logs_no_instance">尚未连接麦麦实例，连接后将在此实时显示日志。</string>
+    <string name="logs_action_reset_filters">重置</string>
+    <string name="logs_alert_error_title">麦麦运行错误：%1$s</string>
+    <string name="logs_alert_error_single">[%1$s] %2$s：%3$s</string>
+    <string name="logs_alert_error_summary">[%1$s] %2$s：%3$s（另有 %4$d 条错误）</string>
+</resources>

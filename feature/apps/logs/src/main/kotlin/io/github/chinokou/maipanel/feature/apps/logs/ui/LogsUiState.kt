@@ -1,0 +1,84 @@
+package io.github.chinokou.maipanel.feature.apps.logs.ui
+
+import io.github.chinokou.maipanel.core.data.preferences.LogsPreferenceDefaults
+import io.github.chinokou.maipanel.core.ui.log.LogLevelDisplay
+import io.github.chinokou.maipanel.core.ui.log.LogRenderItem
+import io.github.chinokou.maipanel.core.ui.log.LogViewerTypographyConfig
+import io.github.chinokou.maipanel.feature.apps.logs.domain.LogsTimeRangeFilter
+
+/** 界面展示用的实时通道连接状态。 */
+internal enum class LogsConnectionUiStatus {
+    Idle,
+    Connecting,
+    Connected,
+    Reconnecting,
+    Paused,
+    Unauthorized,
+}
+
+/** 模块筛选卡片内的单个模块条目（[visible] 为 true 表示勾选展示）。 */
+internal data class LogsModuleUiOption(
+    val rawId: String,
+    val displayName: String,
+    val entryCount: Int,
+    val visible: Boolean,
+)
+
+/** 日志详情抽屉或双栏检视器中的数据。 */
+internal data class LogsDetailUiModel(
+    val key: String,
+    val fullTimestamp: String,
+    val level: LogLevelDisplay,
+    val moduleRaw: String,
+    val moduleLabel: String,
+    val message: String,
+)
+
+/** 页面一次性操作结果提示。 */
+internal sealed interface LogsFeedbackUi {
+    data object ExportSuccess : LogsFeedbackUi
+
+    data object ExportCancelled : LogsFeedbackUi
+
+    data object ExportFailed : LogsFeedbackUi
+
+    data class PullSucceeded(
+        val addedCount: Int,
+    ) : LogsFeedbackUi
+
+    data object PullFailed : LogsFeedbackUi
+
+    data object HistoryCleared : LogsFeedbackUi
+}
+
+/**
+ * 实时日志页面的不可变界面状态（docs/ARCHITECTURE.md §11.1）。
+ */
+internal data class LogsUiState(
+    val hasActiveProfile: Boolean = false,
+    val instanceName: String? = null,
+    val connectionStatus: LogsConnectionUiStatus = LogsConnectionUiStatus.Idle,
+    val reconnectAttempt: Int = 0,
+    val receivingActive: Boolean = false,
+    val latestArrivalToken: Long = 0L,
+    val totalStoredCount: Int = 0,
+    val visibleScreenCount: Int = 0,
+    val hiddenScreenCount: Int = 0,
+    val renderItems: List<LogRenderItem> = emptyList(),
+    val searchQuery: String = "",
+    val minLevel: String = LogsPreferenceDefaults.DEFAULT_MIN_LEVEL,
+    val hiddenModules: Set<String> = emptySet(),
+    val timeRange: LogsTimeRangeFilter = LogsTimeRangeFilter.All,
+    val moduleOptions: List<LogsModuleUiOption> = emptyList(),
+    val typography: LogViewerTypographyConfig = LogViewerTypographyConfig(),
+    val autoScroll: Boolean = true,
+    val pendingNewCount: Int = 0,
+    val scrollToBottomSignal: Long = 0L,
+    val showBackgroundGapBanner: Boolean = false,
+    val keepReceivingOutsidePage: Boolean = true,
+    val backgroundKeepAlive: Boolean = false,
+    val errorNotificationEnabled: Boolean = false,
+    val pullingReplay: Boolean = false,
+    val selectedDetail: LogsDetailUiModel? = null,
+    val feedback: LogsFeedbackUi? = null,
+)
