@@ -3,6 +3,8 @@ package io.github.chinokou.maipanel.core.network.realtime
 import io.github.chinokou.maipanel.core.common.coroutines.DefaultAppDispatchers
 import io.github.chinokou.maipanel.core.common.result.ApiError
 import io.github.chinokou.maipanel.core.common.result.ApiResult
+import io.github.chinokou.maipanel.core.common.result.NetworkFailure
+import io.github.chinokou.maipanel.core.common.result.RequestSummary
 import io.github.chinokou.maipanel.core.contract.ContractJson
 import io.github.chinokou.maipanel.core.network.auth.AuthEvent
 import io.github.chinokou.maipanel.core.network.auth.AuthEvents
@@ -58,6 +60,7 @@ class RealtimeChannelTest {
     private val authReceived: CopyOnWriteArrayList<AuthEvent> = CopyOnWriteArrayList()
     private val channels: MutableList<RealtimeChannel> = mutableListOf()
     private var onInbound: ((ServerConnection, String) -> Unit)? = null
+    private var wsResponse: (() -> FakeResponse)? = null
 
     @Before
     fun setUp() {
@@ -76,7 +79,8 @@ class RealtimeChannelTest {
         assertTrue(subscribed.await(2, TimeUnit.SECONDS), "鉴权事件收集器没有订阅成功")
         flowScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         session = newSession()
-        server.on("GET", WS_PATH) { FakeResponse(webSocketListener = serverListener()) }
+        wsResponse = { FakeResponse(webSocketListener = serverListener()) }
+        server.on("GET", WS_PATH) { wsResponse?.invoke() ?: FakeResponse(webSocketListener = serverListener()) }
     }
 
     @After
@@ -407,6 +411,144 @@ class RealtimeChannelTest {
         assertIs<ApiError.Contract>(assertIs<ApiResult.Failure>(result).error)
     }
 
+    @Test
+    fun startKeepsIdleConnectionOpenWithoutSubscriptionsAndUpdatesState() {
+        val channel: RealtimeChannel =
+            newChannel(timing = defaultTiming().copy(gracePeriod = Duration.ofMillis(80)))
+
+        channel.start()
+
+        awaitUntil { connections.isNotEmpty() }
+        awaitUntil { channel.connectionState.value.status == RealtimeConnectionStatus.Connected }
+        Thread.sleep(150)
+        assertTrue(!connections.first().closed, "持久模式在没有订阅时不应触发空闲关闭")
+    }
+
+    @Test
+    fun subscribeAckDoesNotEmitUnknownCallWarning() {
+        onInbound = { connection, text ->
+            if (text.contains("\"op\":\"subscribe\"")) {
+                val id: String? = SUBSCRIBE_ID_PATTERN.find(text)?.groupValues?.get(1)
+                if (id != null) {
+                    connection.webSocket.send("""{"op":"response","id":"$id","ok":true}""")
+                }
+            }
+        }
+        val channel: RealtimeChannel = newChannel()
+        val collector: Job =
+            flowScope.launch {
+                channel.subscribe(logsDomain(), REALTIME_MAIN_TOPIC).collect { }
+            }
+        awaitUntil { connections.isNotEmpty() }
+        connections.first().awaitFrame { text -> text.contains("\"op\":\"subscribe\"") }
+        Thread.sleep(100)
+        collector.cancel()
+
+        assertTrue(
+            logger.entries.none { entry ->
+                entry.level == RecordingLogger.Level.Warn && entry.message.contains("没有对应的调用")
+            },
+        )
+    }
+
+    @Test
+    fun suspendAndResumeRestoresSubscriptionsAndEmitsReconnected() {
+        val channel: RealtimeChannel =
+            newChannel(
+                timing = defaultTiming().copy(backoffBase = Duration.ofMillis(30), backoffMax = Duration.ofMillis(100)),
+            )
+        channel.start()
+        val events: CopyOnWriteArrayList<RealtimeEvent<String>> = CopyOnWriteArrayList()
+        flowScope.launch {
+            channel.subscribe(logsDomain(), REALTIME_MAIN_TOPIC).collect { event -> events += event }
+        }
+        awaitUntil { connections.isNotEmpty() }
+        connections.first().awaitFrame { text -> text.contains("\"op\":\"subscribe\"") }
+
+        channel.suspendConnection()
+        awaitUntil { channel.connectionState.value.status == RealtimeConnectionStatus.Paused }
+        awaitUntil { connections.first().closed }
+        Thread.sleep(120)
+        assertEquals(1, connections.size, "挂起期间不应自动重连")
+
+        channel.resumeConnection()
+        awaitUntil { connections.size >= 2 }
+        awaitUntil { channel.connectionState.value.status == RealtimeConnectionStatus.Connected }
+        connections[1].awaitFrame { text -> text.contains("\"op\":\"subscribe\"") }
+        awaitUntil { events.any { event -> event is RealtimeEvent.Reconnected } }
+    }
+
+    @Test
+    fun reconnectNowBreaksLongBackoffWait() {
+        var allowToken: Boolean = false
+        val channel: RealtimeChannel =
+            session
+                .realtime(
+                    endpoint = TestRealtimeDeclaration,
+                    tokenSource =
+                        WsTokenSource {
+                            if (allowToken) {
+                                ApiResult.Success(Secret.of(WS_TOKEN))
+                            } else {
+                                ApiResult.Failure(
+                                    ApiError.Network(
+                                        RequestSummary("GET", "/api/webui/ws-token"),
+                                        NetworkFailure.Unreachable,
+                                    ),
+                                )
+                            }
+                        },
+                    timing = defaultTiming().copy(backoffBase = Duration.ofSeconds(30), backoffMax = Duration.ofSeconds(30)),
+                ).also { created -> channels += created }
+
+        channel.start()
+        awaitUntil { channel.connectionState.value.status == RealtimeConnectionStatus.Reconnecting }
+
+        allowToken = true
+        channel.reconnectNow()
+        awaitUntil { connections.isNotEmpty() }
+        awaitUntil { channel.connectionState.value.status == RealtimeConnectionStatus.Connected }
+    }
+
+    @Test
+    fun unauthorizedWsTokenStopsReconnectAndMarksUnauthorized() {
+        var tokenCalls: Int = 0
+        server.on("GET", "/api/webui/ws-token") {
+            tokenCalls += 1
+            FakeResponse(status = 401, body = """{"detail":"unauthorized"}""")
+        }
+        val channel: RealtimeChannel =
+            session
+                .realtime(
+                    endpoint = TestRealtimeDeclaration,
+                    timing = defaultTiming().copy(backoffBase = Duration.ofMillis(20), backoffMax = Duration.ofMillis(40)),
+                ).also { created -> channels += created }
+
+        channel.start()
+
+        awaitUntil { channel.connectionState.value.status == RealtimeConnectionStatus.Unauthorized }
+        awaitUntil { authReceived.contains(AuthEvent.Unauthorized) }
+        Thread.sleep(150)
+        assertEquals(1, tokenCalls, "ws-token 返回 401 后不应继续重试")
+        assertTrue(connections.isEmpty())
+    }
+
+    @Test
+    fun httpUnauthorizedUpgradeStopsReconnect() {
+        wsResponse = { FakeResponse(status = 401, body = """{"detail":"bad token"}""") }
+        val channel: RealtimeChannel =
+            newChannel(
+                timing = defaultTiming().copy(backoffBase = Duration.ofMillis(20), backoffMax = Duration.ofMillis(40)),
+            )
+
+        channel.start()
+
+        awaitUntil { channel.connectionState.value.status == RealtimeConnectionStatus.Unauthorized }
+        awaitUntil { authReceived.contains(AuthEvent.Unauthorized) }
+        Thread.sleep(150)
+        assertEquals(1, server.requests().count { request -> request.url.encodedPath == WS_PATH })
+    }
+
     private fun serverListener(): WebSocketListener =
         object : WebSocketListener() {
             override fun onOpen(
@@ -531,6 +673,7 @@ class RealtimeChannelTest {
         private const val POLL_MILLIS: Long = 10L
         private const val NANOS_PER_MILLI: Long = 1_000_000L
         private val CALL_ID_PATTERN: Regex = Regex(""""id":"(c\d+)"""")
+        private val SUBSCRIBE_ID_PATTERN: Regex = Regex(""""id":"(s\d+)"""")
     }
 }
 
