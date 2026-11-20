@@ -15,6 +15,7 @@ import io.github.chinokou.maipanel.core.navigation.settings.DeveloperTools
 import io.github.chinokou.maipanel.core.navigation.settings.LanguageSettings
 import io.github.chinokou.maipanel.core.navigation.settings.License
 import io.github.chinokou.maipanel.core.navigation.settings.LicenseText
+import io.github.chinokou.maipanel.core.navigation.settings.RealtimeSettings
 import io.github.chinokou.maipanel.core.navigation.settings.Settings
 import io.github.chinokou.maipanel.feature.settings.ui.about.AboutRoute
 import io.github.chinokou.maipanel.feature.settings.ui.diagnostics.BenchmarkRoute
@@ -24,6 +25,7 @@ import io.github.chinokou.maipanel.feature.settings.ui.legal.LicenseTextRoute
 import io.github.chinokou.maipanel.feature.settings.ui.settings.AppLockSettingsRoute
 import io.github.chinokou.maipanel.feature.settings.ui.settings.AppearanceSettingsRoute
 import io.github.chinokou.maipanel.feature.settings.ui.settings.LanguageSettingsRoute
+import io.github.chinokou.maipanel.feature.settings.ui.settings.RealtimeSettingsRoute
 import io.github.chinokou.maipanel.feature.settings.ui.settings.SettingsRoute
 
 /**
@@ -51,6 +53,10 @@ internal fun EntryProviderScope<NavKey>.settingsEntries() {
     destination<AppLockSettings>(metadata = EntryMetadata.None) {
         val navigator: MaiNavigator = LocalMaiNavigator.current
         AppLockSettingsRoute(onBack = navigator::goBack)
+    }
+    destination<RealtimeSettings>(metadata = EntryMetadata.None) {
+        val navigator: MaiNavigator = LocalMaiNavigator.current
+        RealtimeSettingsRoute(onBack = navigator::goBack)
     }
     destination<About>(metadata = EntryMetadata.None) {
         val navigator: MaiNavigator = LocalMaiNavigator.current

@@ -1,6 +1,7 @@
 package io.github.chinokou.maipanel.feature.settings.ui.settings
 
 import io.github.chinokou.maipanel.core.common.platform.LockAvailability
+import io.github.chinokou.maipanel.core.data.preferences.LogsPreferenceDefaults
 import io.github.chinokou.maipanel.core.data.preferences.ThemeMode
 import io.github.chinokou.maipanel.core.data.preferences.ThemeStyle
 import java.time.Duration
@@ -31,4 +32,10 @@ internal data class SettingsUiState(
     val localeTags: List<String>,
     val versionText: String,
     val coreRangeText: String,
+    val realtimeBackgroundKeepAlive: Boolean = false,
+    val logsKeepReceivingOutsidePage: Boolean = true,
+    val logsErrorNotificationEnabled: Boolean = false,
+    val logsRetentionDays: Int = LogsPreferenceDefaults.DEFAULT_RETENTION_DAYS,
+    val logsRetentionMaxCount: Int = LogsPreferenceDefaults.DEFAULT_RETENTION_MAX_COUNT,
+    val logsReplayCount: Int = LogsPreferenceDefaults.DEFAULT_REPLAY_COUNT,
 )

@@ -8,6 +8,8 @@ import io.github.chinokou.maipanel.core.data.preferences.AppLockTimeouts
 import io.github.chinokou.maipanel.core.data.preferences.ThemeMode
 import io.github.chinokou.maipanel.core.data.preferences.ThemeStyle
 import io.github.chinokou.maipanel.core.designsystem.component.MaiPreviewSurface
+import io.github.chinokou.maipanel.core.ui.platform.LocalBackgroundKeepAliveController
+import io.github.chinokou.maipanel.core.ui.platform.PreviewBackgroundKeepAliveController
 import io.github.chinokou.maipanel.core.ui.risk.LocalUnlockGate
 import io.github.chinokou.maipanel.core.ui.risk.PreviewUnlockGate
 
@@ -33,10 +35,13 @@ internal fun settingsSampleState(
 /** 设置页预览用的空回调。 */
 internal val PreviewCallbacks: SettingsCallbacks = SettingsCallbacks(onNavigate = {})
 
-/** 预览用的承载面；应用锁页面的预览需要解锁入口。 */
+/** 预览用的承载面；应用锁与后台保活页的预览需要平台入口替身。 */
 @Composable
 internal fun SettingsPreviewHost(content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalUnlockGate provides PreviewUnlockGate) {
+    CompositionLocalProvider(
+        LocalUnlockGate provides PreviewUnlockGate,
+        LocalBackgroundKeepAliveController provides PreviewBackgroundKeepAliveController(),
+    ) {
         MaiPreviewSurface { content() }
     }
 }

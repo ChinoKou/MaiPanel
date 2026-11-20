@@ -10,6 +10,7 @@ import io.github.chinokou.maipanel.core.common.platform.LockAvailabilityProbe
 import io.github.chinokou.maipanel.core.contract.compat.CoreCompatibility
 import io.github.chinokou.maipanel.core.data.preferences.AppLockTimeouts
 import io.github.chinokou.maipanel.core.data.preferences.AppPreferences
+import io.github.chinokou.maipanel.core.data.preferences.LogsPreferenceDefaults
 import io.github.chinokou.maipanel.core.data.preferences.PreferencesStore
 import io.github.chinokou.maipanel.core.data.preferences.ThemeMode
 import io.github.chinokou.maipanel.core.data.preferences.ThemeStyle
@@ -50,6 +51,12 @@ internal class SettingsViewModel
                     localeTags = localeController.current(),
                     versionText = versionText(appVersion),
                     coreRangeText = coreRangeText(),
+                    realtimeBackgroundKeepAlive = defaultPreferences.realtimeBackgroundKeepAlive,
+                    logsKeepReceivingOutsidePage = defaultPreferences.logsKeepReceivingOutsidePage,
+                    logsErrorNotificationEnabled = defaultPreferences.logsErrorNotificationEnabled,
+                    logsRetentionDays = defaultPreferences.logsRetentionDays,
+                    logsRetentionMaxCount = defaultPreferences.logsRetentionMaxCount,
+                    logsReplayCount = defaultPreferences.logsReplayCount,
                 ),
             )
 
@@ -109,6 +116,45 @@ internal class SettingsViewModel
             mutableState.update { current -> current.copy(localeTags = localeController.current()) }
         }
 
+        /** 设置是否在后台保持统一 WebSocket 连接。 */
+        fun setRealtimeBackgroundKeepAlive(enabled: Boolean) {
+            updatePreferences { preferences -> preferences.copy(realtimeBackgroundKeepAlive = enabled) }
+        }
+
+        /** 设置是否在离开日志页时继续后台接收日志。 */
+        fun setLogsKeepReceivingOutsidePage(enabled: Boolean) {
+            updatePreferences { preferences -> preferences.copy(logsKeepReceivingOutsidePage = enabled) }
+        }
+
+        /** 设置是否在收到 ERROR 或 CRITICAL 日志时发出本地系统通知。 */
+        fun setLogsErrorNotificationEnabled(enabled: Boolean) {
+            updatePreferences { preferences -> preferences.copy(logsErrorNotificationEnabled = enabled) }
+        }
+
+        /** 设置本地日志历史保留天数。 */
+        fun setLogsRetentionDays(days: Int) {
+            require(days in LogsPreferenceDefaults.allowedRetentionDays) {
+                "日志保留天数只允许 ${LogsPreferenceDefaults.allowedRetentionDays}：$days"
+            }
+            updatePreferences { preferences -> preferences.copy(logsRetentionDays = days) }
+        }
+
+        /** 设置单实例本地日志历史最大条数上限。 */
+        fun setLogsRetentionMaxCount(maxCount: Int) {
+            require(maxCount in LogsPreferenceDefaults.allowedRetentionMaxCounts) {
+                "日志保留上限只允许 ${LogsPreferenceDefaults.allowedRetentionMaxCounts}：$maxCount"
+            }
+            updatePreferences { preferences -> preferences.copy(logsRetentionMaxCount = maxCount) }
+        }
+
+        /** 设置日志订阅时的服务端回放条数。 */
+        fun setLogsReplayCount(count: Int) {
+            require(count in LogsPreferenceDefaults.MIN_REPLAY_COUNT..LogsPreferenceDefaults.MAX_REPLAY_COUNT) {
+                "日志回放条数只允许 ${LogsPreferenceDefaults.MIN_REPLAY_COUNT}..${LogsPreferenceDefaults.MAX_REPLAY_COUNT}：$count"
+            }
+            updatePreferences { preferences -> preferences.copy(logsReplayCount = count) }
+        }
+
         private fun applyPreferences(preferences: AppPreferences) {
             mutableState.update { current ->
                 current.copy(
@@ -117,6 +163,12 @@ internal class SettingsViewModel
                     dynamicColor = preferences.dynamicColor,
                     appLockEnabled = preferences.appLockEnabled,
                     appLockTimeout = preferences.appLockTimeout,
+                    realtimeBackgroundKeepAlive = preferences.realtimeBackgroundKeepAlive,
+                    logsKeepReceivingOutsidePage = preferences.logsKeepReceivingOutsidePage,
+                    logsErrorNotificationEnabled = preferences.logsErrorNotificationEnabled,
+                    logsRetentionDays = preferences.logsRetentionDays,
+                    logsRetentionMaxCount = preferences.logsRetentionMaxCount,
+                    logsReplayCount = preferences.logsReplayCount,
                 )
             }
         }
