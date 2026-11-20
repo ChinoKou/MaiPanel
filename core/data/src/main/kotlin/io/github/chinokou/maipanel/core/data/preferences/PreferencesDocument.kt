@@ -28,6 +28,18 @@ internal data class PreferencesDocument(
     val hiddenCardIds: Set<String> = EmptyFileDefaults.hiddenCardIds,
     val navModuleIds: List<String> = EmptyFileDefaults.navModuleIds,
     val navModulesCustomized: Boolean = EmptyFileDefaults.navModulesCustomized,
+    val realtimeBackgroundKeepAlive: Boolean = EmptyFileDefaults.realtimeBackgroundKeepAlive,
+    val logsKeepReceivingOutsidePage: Boolean = EmptyFileDefaults.logsKeepReceivingOutsidePage,
+    val logsErrorNotificationEnabled: Boolean = EmptyFileDefaults.logsErrorNotificationEnabled,
+    val logsRetentionDays: Int = EmptyFileDefaults.logsRetentionDays,
+    val logsRetentionMaxCount: Int = EmptyFileDefaults.logsRetentionMaxCount,
+    val logsReplayCount: Int = EmptyFileDefaults.logsReplayCount,
+    val logsBackgroundGapHintDismissed: Boolean = EmptyFileDefaults.logsBackgroundGapHintDismissed,
+    val logsMinLevel: String = EmptyFileDefaults.logsMinLevel,
+    val logsHiddenModules: Set<String> = EmptyFileDefaults.logsHiddenModules,
+    val logsFontSizeSp: Int = EmptyFileDefaults.logsFontSizeSp,
+    val logsLineSpacingDp: Int = EmptyFileDefaults.logsLineSpacingDp,
+    val logsWrapMode: String = EmptyFileDefaults.logsWrapMode.name.lowercase(),
 )
 
 /** 空文件落到的设置；各字段的默认值来自 [AppPreferences]。 */
@@ -66,6 +78,38 @@ internal fun PreferencesDocument.toPreferences(): PreferencesRead {
     if (!timeoutAllowed) {
         invalidFields += FIELD_APP_LOCK_TIMEOUT
     }
+    val retentionDaysValid: Boolean = logsRetentionDays in LogsPreferenceDefaults.allowedRetentionDays
+    if (!retentionDaysValid) {
+        invalidFields += FIELD_LOGS_RETENTION_DAYS
+    }
+    val retentionMaxCountValid: Boolean = logsRetentionMaxCount in LogsPreferenceDefaults.allowedRetentionMaxCounts
+    if (!retentionMaxCountValid) {
+        invalidFields += FIELD_LOGS_RETENTION_MAX_COUNT
+    }
+    val replayCountValid: Boolean =
+        logsReplayCount in LogsPreferenceDefaults.MIN_REPLAY_COUNT..LogsPreferenceDefaults.MAX_REPLAY_COUNT
+    if (!replayCountValid) {
+        invalidFields += FIELD_LOGS_REPLAY_COUNT
+    }
+    val normalizedMinLevel: String? = LogsPreferenceDefaults.normalizeLevel(logsMinLevel)
+    if (normalizedMinLevel == null) {
+        invalidFields += FIELD_LOGS_MIN_LEVEL
+    }
+    val fontSizeValid: Boolean =
+        logsFontSizeSp in LogsPreferenceDefaults.MIN_FONT_SIZE_SP..LogsPreferenceDefaults.MAX_FONT_SIZE_SP
+    if (!fontSizeValid) {
+        invalidFields += FIELD_LOGS_FONT_SIZE_SP
+    }
+    val lineSpacingValid: Boolean =
+        logsLineSpacingDp in LogsPreferenceDefaults.MIN_LINE_SPACING_DP..LogsPreferenceDefaults.MAX_LINE_SPACING_DP
+    if (!lineSpacingValid) {
+        invalidFields += FIELD_LOGS_LINE_SPACING_DP
+    }
+    val wrapMode: LogWrapMode? =
+        LogWrapMode.entries.firstOrNull { candidate -> candidate.name.equals(logsWrapMode, ignoreCase = true) }
+    if (wrapMode == null) {
+        invalidFields += FIELD_LOGS_WRAP_MODE
+    }
     return PreferencesRead(
         preferences =
             AppPreferences(
@@ -80,15 +124,47 @@ internal fun PreferencesDocument.toPreferences(): PreferencesRead {
                 hiddenCardIds = hiddenCardIds,
                 navModuleIds = navModuleIds,
                 navModulesCustomized = navModulesCustomized,
+                realtimeBackgroundKeepAlive = realtimeBackgroundKeepAlive,
+                logsKeepReceivingOutsidePage = logsKeepReceivingOutsidePage,
+                logsErrorNotificationEnabled = logsErrorNotificationEnabled,
+                logsRetentionDays = if (retentionDaysValid) logsRetentionDays else EmptyFileDefaults.logsRetentionDays,
+                logsRetentionMaxCount =
+                    if (retentionMaxCountValid) logsRetentionMaxCount else EmptyFileDefaults.logsRetentionMaxCount,
+                logsReplayCount = if (replayCountValid) logsReplayCount else EmptyFileDefaults.logsReplayCount,
+                logsBackgroundGapHintDismissed = logsBackgroundGapHintDismissed,
+                logsMinLevel = normalizedMinLevel ?: EmptyFileDefaults.logsMinLevel,
+                logsHiddenModules = logsHiddenModules,
+                logsFontSizeSp = if (fontSizeValid) logsFontSizeSp else EmptyFileDefaults.logsFontSizeSp,
+                logsLineSpacingDp = if (lineSpacingValid) logsLineSpacingDp else EmptyFileDefaults.logsLineSpacingDp,
+                logsWrapMode = wrapMode ?: EmptyFileDefaults.logsWrapMode,
             ),
         invalidFields = invalidFields,
     )
 }
 
-/** 把设置写成文件内容；纯函数，超时不在允许取值时抛出 [IllegalArgumentException]。 */
+/** 把设置写成文件内容；纯函数，受约束字段不在允许取值时抛出 [IllegalArgumentException]。 */
 internal fun AppPreferences.toDocument(): PreferencesDocument {
     require(appLockTimeout in AppLockTimeouts.allowed) {
         "应用锁超时只允许 ${AppLockTimeouts.allowed}：$appLockTimeout"
+    }
+    require(logsRetentionDays in LogsPreferenceDefaults.allowedRetentionDays) {
+        "日志保留天数只允许 ${LogsPreferenceDefaults.allowedRetentionDays}：$logsRetentionDays"
+    }
+    require(logsRetentionMaxCount in LogsPreferenceDefaults.allowedRetentionMaxCounts) {
+        "日志保留上限只允许 ${LogsPreferenceDefaults.allowedRetentionMaxCounts}：$logsRetentionMaxCount"
+    }
+    require(logsReplayCount in LogsPreferenceDefaults.MIN_REPLAY_COUNT..LogsPreferenceDefaults.MAX_REPLAY_COUNT) {
+        "日志回放条数只允许 ${LogsPreferenceDefaults.MIN_REPLAY_COUNT}..${LogsPreferenceDefaults.MAX_REPLAY_COUNT}：$logsReplayCount"
+    }
+    val normalizedLevel: String =
+        requireNotNull(LogsPreferenceDefaults.normalizeLevel(logsMinLevel)) {
+            "日志最小等级只允许 ${LogsPreferenceDefaults.allowedLevels}：$logsMinLevel"
+        }
+    require(logsFontSizeSp in LogsPreferenceDefaults.MIN_FONT_SIZE_SP..LogsPreferenceDefaults.MAX_FONT_SIZE_SP) {
+        "日志字号只允许 ${LogsPreferenceDefaults.MIN_FONT_SIZE_SP}..${LogsPreferenceDefaults.MAX_FONT_SIZE_SP}：$logsFontSizeSp"
+    }
+    require(logsLineSpacingDp in LogsPreferenceDefaults.MIN_LINE_SPACING_DP..LogsPreferenceDefaults.MAX_LINE_SPACING_DP) {
+        "日志行距只允许 ${LogsPreferenceDefaults.MIN_LINE_SPACING_DP}..${LogsPreferenceDefaults.MAX_LINE_SPACING_DP}：$logsLineSpacingDp"
     }
     return PreferencesDocument(
         version = PREFERENCES_DOCUMENT_VERSION,
@@ -103,6 +179,18 @@ internal fun AppPreferences.toDocument(): PreferencesDocument {
         hiddenCardIds = hiddenCardIds,
         navModuleIds = navModuleIds,
         navModulesCustomized = navModulesCustomized,
+        realtimeBackgroundKeepAlive = realtimeBackgroundKeepAlive,
+        logsKeepReceivingOutsidePage = logsKeepReceivingOutsidePage,
+        logsErrorNotificationEnabled = logsErrorNotificationEnabled,
+        logsRetentionDays = logsRetentionDays,
+        logsRetentionMaxCount = logsRetentionMaxCount,
+        logsReplayCount = logsReplayCount,
+        logsBackgroundGapHintDismissed = logsBackgroundGapHintDismissed,
+        logsMinLevel = normalizedLevel,
+        logsHiddenModules = logsHiddenModules,
+        logsFontSizeSp = logsFontSizeSp,
+        logsLineSpacingDp = logsLineSpacingDp,
+        logsWrapMode = logsWrapMode.name.lowercase(),
     )
 }
 
@@ -111,3 +199,17 @@ private const val FIELD_THEME_MODE: String = "themeMode"
 private const val FIELD_THEME_STYLE: String = "themeStyle"
 
 private const val FIELD_APP_LOCK_TIMEOUT: String = "appLockTimeout"
+
+private const val FIELD_LOGS_RETENTION_DAYS: String = "logsRetentionDays"
+
+private const val FIELD_LOGS_RETENTION_MAX_COUNT: String = "logsRetentionMaxCount"
+
+private const val FIELD_LOGS_REPLAY_COUNT: String = "logsReplayCount"
+
+private const val FIELD_LOGS_MIN_LEVEL: String = "logsMinLevel"
+
+private const val FIELD_LOGS_FONT_SIZE_SP: String = "logsFontSizeSp"
+
+private const val FIELD_LOGS_LINE_SPACING_DP: String = "logsLineSpacingDp"
+
+private const val FIELD_LOGS_WRAP_MODE: String = "logsWrapMode"

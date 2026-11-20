@@ -39,7 +39,7 @@ class PreferencesDocumentTest {
         assertEquals(ThemeMode.Light, read.preferences.themeMode, "其余字段照常读取")
         assertEquals(true, read.preferences.appLockEnabled)
         assertEquals(Duration.ofSeconds(300), read.preferences.appLockTimeout)
-        assertEquals(listOf("chat", "journal"), read.preferences.navModuleIds)
+        assertEquals(listOf("chat", "logs"), read.preferences.navModuleIds)
     }
 
     @Test
@@ -84,6 +84,50 @@ class PreferencesDocumentTest {
         assertEquals(3, (migrated["version"] as kotlinx.serialization.json.JsonPrimitive).content.toInt())
     }
 
+    @Test
+    fun realtimeAndLogsFieldsRoundTripAndValidateInvalidValues() {
+        val customized =
+            AppPreferences(
+                realtimeBackgroundKeepAlive = true,
+                logsKeepReceivingOutsidePage = false,
+                logsErrorNotificationEnabled = true,
+                logsRetentionDays = 14,
+                logsRetentionMaxCount = 10_000,
+                logsReplayCount = 500,
+                logsBackgroundGapHintDismissed = true,
+                logsMinLevel = "WARNING",
+                logsHiddenModules = setOf("core", "api"),
+                logsFontSizeSp = 15,
+                logsLineSpacingDp = 8,
+                logsWrapMode = LogWrapMode.SingleLineScroll,
+            )
+        val roundTripped: PreferencesRead = customized.toDocument().toPreferences()
+        assertEquals(emptyList(), roundTripped.invalidFields)
+        assertEquals(customized, roundTripped.preferences)
+
+        val invalidRead: PreferencesRead = decode(DOCUMENT_WITH_INVALID_LOGS_FIELDS).toPreferences()
+        assertEquals(
+            setOf(
+                "logsRetentionDays",
+                "logsRetentionMaxCount",
+                "logsReplayCount",
+                "logsMinLevel",
+                "logsFontSizeSp",
+                "logsLineSpacingDp",
+                "logsWrapMode",
+            ),
+            invalidRead.invalidFields.toSet(),
+        )
+        assertEquals(LogsPreferenceDefaults.DEFAULT_RETENTION_DAYS, invalidRead.preferences.logsRetentionDays)
+        assertEquals(LogsPreferenceDefaults.DEFAULT_RETENTION_MAX_COUNT, invalidRead.preferences.logsRetentionMaxCount)
+        assertEquals(LogsPreferenceDefaults.DEFAULT_REPLAY_COUNT, invalidRead.preferences.logsReplayCount)
+        assertEquals(LogsPreferenceDefaults.DEFAULT_MIN_LEVEL, invalidRead.preferences.logsMinLevel)
+        assertEquals(LogsPreferenceDefaults.DEFAULT_FONT_SIZE_SP, invalidRead.preferences.logsFontSizeSp)
+        assertEquals(LogsPreferenceDefaults.DEFAULT_LINE_SPACING_DP, invalidRead.preferences.logsLineSpacingDp)
+        assertEquals(LogsPreferenceDefaults.DEFAULT_WRAP_MODE, invalidRead.preferences.logsWrapMode)
+        assertTrue(invalidRead.preferences.realtimeBackgroundKeepAlive, "有效字段照常读取")
+    }
+
     private fun decode(text: String): PreferencesDocument =
         LocalJson.decodeFromJsonElement(PreferencesDocument.serializer(), LocalJson.parseToJsonElement(text).jsonObject)
 
@@ -106,7 +150,7 @@ class PreferencesDocumentTest {
               "themeStyle": "neon",
               "appLockEnabled": true,
               "appLockTimeoutSeconds": 300,
-              "navModuleIds": ["chat", "journal"]
+              "navModuleIds": ["chat", "logs"]
             }
             """.trimIndent()
 
@@ -134,6 +178,21 @@ class PreferencesDocumentTest {
               "version": 3,
               "themeMode": "system",
               "themeStyle": "original"
+            }
+            """.trimIndent()
+
+        private val DOCUMENT_WITH_INVALID_LOGS_FIELDS: String =
+            """
+            {
+              "version": 3,
+              "realtimeBackgroundKeepAlive": true,
+              "logsRetentionDays": 999,
+              "logsRetentionMaxCount": 42,
+              "logsReplayCount": 9000,
+              "logsMinLevel": "TRACE",
+              "logsFontSizeSp": 99,
+              "logsLineSpacingDp": -5,
+              "logsWrapMode": "unknown_mode"
             }
             """.trimIndent()
     }
