@@ -56,4 +56,19 @@ internal object SettingsTestTags {
 
     /** 许可全文的正文。 */
     const val LICENSE_TEXT_BODY: String = "settings-license-text"
+
+    /** 设置页的实时连接与后台保活入口。 */
+    const val REALTIME_ROW: String = "settings-realtime"
+
+    /** 后台持续连接保活开关。 */
+    const val REALTIME_KEEPALIVE_SWITCH: String = "settings-realtime-keepalive-switch"
+
+    /** 离页持续接收日志开关。 */
+    const val LOGS_OUTSIDE_RECEIVING_SWITCH: String = "settings-logs-outside-switch"
+
+    /** 错误日志系统提醒开关。 */
+    const val LOGS_ERROR_NOTIFY_SWITCH: String = "settings-logs-error-notify-switch"
+
+    /** 检查后台保活权限按钮。 */
+    const val REALTIME_READINESS_BUTTON: String = "settings-realtime-readiness-button"
 }

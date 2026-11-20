@@ -18,6 +18,7 @@ import io.github.chinokou.maipanel.core.navigation.settings.AppLockSettings
 import io.github.chinokou.maipanel.core.navigation.settings.AppearanceSettings
 import io.github.chinokou.maipanel.core.navigation.settings.DeveloperTools
 import io.github.chinokou.maipanel.core.navigation.settings.LanguageSettings
+import io.github.chinokou.maipanel.core.navigation.settings.RealtimeSettings
 import io.github.chinokou.maipanel.core.ui.diagnostics.BenchmarkData
 import io.github.chinokou.maipanel.core.ui.diagnostics.BenchmarkLazyListAction
 import io.github.chinokou.maipanel.core.ui.template.MaiCollectionTemplate
@@ -49,7 +50,7 @@ internal fun SettingsScreen(
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
-    BenchmarkData("settings", "settings", true, mapOf("sectionCount" to "4", "input" to "production-settings"))
+    BenchmarkData("settings", "settings", true, mapOf("sectionCount" to "5", "input" to "production-settings"))
     BenchmarkLazyListAction(actionId = "settings.scroll", targetId = "settings", state = listState)
     MaiCollectionTemplate(
         title = stringResource(R.string.settings_title),
@@ -94,6 +95,22 @@ internal fun SettingsScreen(
                     icon = MaiIcons.Domain.lock,
                     tag = SettingsTestTags.APP_LOCK_ROW,
                     onClick = { callbacks.onNavigate(AppLockSettings) },
+                )
+            }
+            item(key = "realtime") {
+                SettingsEntryRow(
+                    title = stringResource(R.string.settings_section_realtime),
+                    subtitle =
+                        stringResource(
+                            if (state.realtimeBackgroundKeepAlive) {
+                                R.string.settings_realtime_subtitle_on
+                            } else {
+                                R.string.settings_realtime_subtitle_off
+                            },
+                        ),
+                    icon = MaiIcons.Domain.connection,
+                    tag = SettingsTestTags.REALTIME_ROW,
+                    onClick = { callbacks.onNavigate(RealtimeSettings) },
                 )
             }
             item(key = "developer-tools") {

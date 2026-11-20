@@ -12,6 +12,7 @@ import io.github.chinokou.maipanel.core.navigation.settings.DeveloperTools
 import io.github.chinokou.maipanel.core.navigation.settings.LanguageSettings
 import io.github.chinokou.maipanel.core.navigation.settings.License
 import io.github.chinokou.maipanel.core.navigation.settings.LicenseText
+import io.github.chinokou.maipanel.core.navigation.settings.RealtimeSettings
 import io.github.chinokou.maipanel.core.navigation.settings.Settings
 import io.github.chinokou.maipanel.feature.settings.di.SettingsModule
 import org.junit.Test
@@ -45,6 +46,7 @@ class SettingsEntryTest {
         assertTrue(provider(AppearanceSettings).metadata.isEmpty())
         assertTrue(provider(LanguageSettings).metadata.isEmpty())
         assertTrue(provider(AppLockSettings).metadata.isEmpty())
+        assertTrue(provider(RealtimeSettings).metadata.isEmpty())
     }
 
     @Test

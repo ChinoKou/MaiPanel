@@ -252,4 +252,27 @@
     <string name="benchmark_status_cancelled">Cancelled</string>
     <string name="benchmark_status_interrupted">Interrupted</string>
     <string name="benchmark_status_external">External driver required</string>
+
+    <string name="settings_section_realtime">Realtime and background</string>
+    <string name="settings_realtime_subtitle_on">Background keep-alive on · ongoing notification</string>
+    <string name="settings_realtime_subtitle_off">Power saving in background · reconnects on return</string>
+    <string name="settings_realtime_section_connection">Background connection</string>
+    <string name="settings_realtime_keepalive_switch">Keep WebSocket connected in background</string>
+    <string name="settings_realtime_keepalive_hint">When off, the connection pauses cleanly when you leave the app and resumes on return. When on, a silent foreground service keeps realtime reception active.</string>
+    <string name="settings_realtime_readiness_ready">Notification permission and battery exemption are ready</string>
+    <string name="settings_realtime_readiness_incomplete">System notification or battery settings still need attention</string>
+    <string name="settings_realtime_readiness_service_active">Keep-alive service is currently running</string>
+    <string name="settings_realtime_readiness_button">Check permissions and battery</string>
+    <string name="settings_realtime_section_logs">Log collection and alerts</string>
+    <string name="settings_logs_outside_switch">Continue receiving logs off-screen</string>
+    <string name="settings_logs_outside_hint">While signed in, append incoming logs to local history even when another page is open.</string>
+    <string name="settings_logs_error_notify_switch">Notify on ERROR and CRITICAL logs</string>
+    <string name="settings_logs_error_notify_hint">Send throttled system notifications when severe log entries arrive.</string>
+    <string name="settings_realtime_section_storage">Log replay and retention</string>
+    <string name="settings_logs_replay_label">Replay count on connect</string>
+    <string name="settings_logs_replay_option">%1$d entries</string>
+    <string name="settings_logs_retention_days_label">Local history retention days</string>
+    <string name="settings_logs_retention_days_option">Last %1$d days</string>
+    <string name="settings_logs_retention_count_label">Max entries per instance</string>
+    <string name="settings_logs_retention_count_option">%1$d entries</string>
 </resources>

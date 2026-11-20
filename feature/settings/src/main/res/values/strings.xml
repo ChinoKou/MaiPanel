@@ -252,4 +252,27 @@
     <string name="benchmark_status_cancelled">已取消</string>
     <string name="benchmark_status_interrupted">运行已中断</string>
     <string name="benchmark_status_external">需要外部驱动</string>
+
+    <string name="settings_section_realtime">实时连接与后台保活</string>
+    <string name="settings_realtime_subtitle_on">后台保活已启用 · 通知栏常驻保护</string>
+    <string name="settings_realtime_subtitle_off">后台默认自动省电 · 回到前台自动重连</string>
+    <string name="settings_realtime_section_connection">后台连接策略</string>
+    <string name="settings_realtime_keepalive_switch">后台持续保持 WebSocket 连接</string>
+    <string name="settings_realtime_keepalive_hint">关闭时应用退到后台会自动暂停 WebSocket 以省电，回到应用时立即重连。开启后会运行一条静默常驻通知以持续接收数据。</string>
+    <string name="settings_realtime_readiness_ready">后台保活权限与省电白名单已就绪</string>
+    <string name="settings_realtime_readiness_incomplete">尚有系统权限或电池优化限制未配置</string>
+    <string name="settings_realtime_readiness_service_active">后台保活服务当前正在运行</string>
+    <string name="settings_realtime_readiness_button">检查系统权限与省电设置</string>
+    <string name="settings_realtime_section_logs">日志采集与提醒</string>
+    <string name="settings_logs_outside_switch">离开日志页后继续后台接收</string>
+    <string name="settings_logs_outside_hint">登录状态下无论是否打开日志页面，持续写入最新运行日志到本地历史；关闭后仅在查看日志页面时拉取。</string>
+    <string name="settings_logs_error_notify_switch">严重错误日志发送通知提醒</string>
+    <string name="settings_logs_error_notify_hint">收到 ERROR 或 CRITICAL 级别日志时，经过节流聚合发送系统通知（不会对同一故障刷屏）。</string>
+    <string name="settings_realtime_section_storage">日志回放与本地留存</string>
+    <string name="settings_logs_replay_label">重连拉取回放条数</string>
+    <string name="settings_logs_replay_option">%1$d 条</string>
+    <string name="settings_logs_retention_days_label">本地历史保留天数</string>
+    <string name="settings_logs_retention_days_option">最近 %1$d 天</string>
+    <string name="settings_logs_retention_count_label">单实例最多保留条数</string>
+    <string name="settings_logs_retention_count_option">%1$d 条</string>
 </resources>

@@ -225,6 +225,40 @@ class SettingsViewModelTest {
             assertEquals(false, viewModel.state.value.appLockEnabled, "刷新后的可用性参与开关守卫")
         }
 
+    @Test
+    fun realtimeAndLogsSettingsArePersistedAndValidated() =
+        runTest {
+            val store: InMemoryPreferencesStore = InMemoryPreferencesStore()
+            val viewModel: SettingsViewModel = newViewModel(store = store)
+
+            viewModel.setRealtimeBackgroundKeepAlive(true)
+            viewModel.setLogsKeepReceivingOutsidePage(false)
+            viewModel.setLogsErrorNotificationEnabled(true)
+            viewModel.setLogsRetentionDays(14)
+            viewModel.setLogsRetentionMaxCount(10_000)
+            viewModel.setLogsReplayCount(500)
+
+            val state: SettingsUiState = viewModel.state.value
+            assertTrue(state.realtimeBackgroundKeepAlive)
+            assertEquals(false, state.logsKeepReceivingOutsidePage)
+            assertTrue(state.logsErrorNotificationEnabled)
+            assertEquals(14, state.logsRetentionDays)
+            assertEquals(10_000, state.logsRetentionMaxCount)
+            assertEquals(500, state.logsReplayCount)
+
+            val saved: AppPreferences = store.preferences.first()
+            assertTrue(saved.realtimeBackgroundKeepAlive)
+            assertEquals(false, saved.logsKeepReceivingOutsidePage)
+            assertTrue(saved.logsErrorNotificationEnabled)
+            assertEquals(14, saved.logsRetentionDays)
+            assertEquals(10_000, saved.logsRetentionMaxCount)
+            assertEquals(500, saved.logsReplayCount)
+
+            assertFailsWith<IllegalArgumentException> { viewModel.setLogsReplayCount(0) }
+            assertFailsWith<IllegalArgumentException> { viewModel.setLogsRetentionDays(99) }
+            assertFailsWith<IllegalArgumentException> { viewModel.setLogsRetentionMaxCount(99) }
+        }
+
     private fun newViewModel(
         store: InMemoryPreferencesStore = InMemoryPreferencesStore(),
         localeController: FakeLocaleController = FakeLocaleController(),
