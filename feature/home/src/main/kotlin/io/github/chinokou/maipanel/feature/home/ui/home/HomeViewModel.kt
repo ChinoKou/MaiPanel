@@ -6,6 +6,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.chinokou.maipanel.core.contract.compat.CoreSupport
 import io.github.chinokou.maipanel.core.data.profile.BackendProfile
 import io.github.chinokou.maipanel.core.data.profile.ProfileStore
+import io.github.chinokou.maipanel.core.network.realtime.RealtimeConnectionStatus
+import io.github.chinokou.maipanel.core.session.RealtimeCoordinator
 import io.github.chinokou.maipanel.core.session.SessionController
 import io.github.chinokou.maipanel.core.session.SessionState
 import io.github.chinokou.maipanel.core.ui.state.ContentState
@@ -53,6 +55,7 @@ internal class HomeViewModel
         private val updateNoticeRepository: UpdateNoticeRepository,
         private val profileStore: ProfileStore,
         private val sessionController: SessionController,
+        private val realtimeCoordinator: RealtimeCoordinator,
     ) : ViewModel() {
         private val mutableState: MutableStateFlow<HomeUiState> = MutableStateFlow(HomeUiState())
         private var pulseJob: Job? = null
@@ -95,7 +98,23 @@ internal class HomeViewModel
                     mutableState.update { state -> state.copy(instanceName = profile?.displayName.orEmpty()) }
                 }
             }
+            viewModelScope.launch {
+                realtimeCoordinator.connectionState.collect { rt ->
+                    mutableState.update { state ->
+                        state.copy(
+                            realtimeStatus = rt.status.toHomeRealtimeStatus(),
+                            realtimeReconnectAttempt = rt.reconnectAttempt,
+                            realtimeLastInboundEpochMillis = rt.lastInboundEpochMillis,
+                        )
+                    }
+                }
+            }
             updateNoticeRepository.refresh()
+        }
+
+        /** 手动立即触发一次实时 WebSocket 重连。 */
+        fun reconnectRealtime() {
+            realtimeCoordinator.reconnectNow()
         }
 
         /** 读取运行信息；读取节奏由页面在可见时驱动，重复调用由共享来源合并。 */
@@ -135,7 +154,7 @@ internal class HomeViewModel
         /**
          * 开始实例链路心跳；首页可见且会话就绪时由页面调用，重复调用不叠加循环。
          *
-         * 每次探测的结果决定下一次等待时间：可达 3 秒，失败逐次退避，身份不符 6 秒。
+         * 每次探测的结果决定下一次等待时间：可达与身份不符保持 3 秒，失败按 1、2、3 秒快速重试。
          */
         fun startPulse() {
             if (pulseJob?.isActive == true) {
@@ -188,4 +207,14 @@ private fun CoreSupport?.toHomeCompatibility(): HomeCompatibility =
         CoreSupport.Supported -> HomeCompatibility.Supported
         CoreSupport.Unverified -> HomeCompatibility.Unverified
         CoreSupport.BelowMinimum, null -> HomeCompatibility.Unknown
+    }
+
+private fun RealtimeConnectionStatus.toHomeRealtimeStatus(): HomeRealtimeStatus =
+    when (this) {
+        RealtimeConnectionStatus.Idle -> HomeRealtimeStatus.Idle
+        RealtimeConnectionStatus.Connecting -> HomeRealtimeStatus.Connecting
+        RealtimeConnectionStatus.Connected -> HomeRealtimeStatus.Connected
+        RealtimeConnectionStatus.Reconnecting -> HomeRealtimeStatus.Reconnecting
+        RealtimeConnectionStatus.Paused -> HomeRealtimeStatus.Paused
+        RealtimeConnectionStatus.Unauthorized -> HomeRealtimeStatus.Unauthorized
     }

@@ -36,6 +36,15 @@
     <string name="home_instance_pulse_checking">Checking</string>
     <string name="home_instance_pulse_unreachable">Unreachable</string>
     <string name="home_instance_pulse_wrong_service">Unexpected service</string>
+    <string name="home_instance_http_title">HTTP</string>
+    <string name="home_instance_ws_title">WebSocket</string>
+    <string name="home_instance_ws_badge_connected">Connected</string>
+    <string name="home_instance_ws_badge_connecting">Connecting</string>
+    <string name="home_instance_ws_badge_reconnecting">Retry #%1$d</string>
+    <string name="home_instance_ws_badge_paused">Paused</string>
+    <string name="home_instance_ws_badge_unauthorized">Unauthorized</string>
+    <string name="home_instance_ws_badge_idle">Offline</string>
+    <string name="home_instance_ws_reconnect">Reconnect</string>
     <string name="home_instance_version">Core %1$s</string>
     <string name="home_instance_support_single">Supports %1$s</string>
     <string name="home_instance_support_range">Supports %1$s – %2$s</string>
