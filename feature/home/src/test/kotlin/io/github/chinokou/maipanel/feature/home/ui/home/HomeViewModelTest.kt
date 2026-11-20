@@ -3,7 +3,10 @@ package io.github.chinokou.maipanel.feature.home.ui.home
 import io.github.chinokou.maipanel.core.common.coroutines.DefaultAppDispatchers
 import io.github.chinokou.maipanel.core.data.preferences.AppPreferences
 import io.github.chinokou.maipanel.core.navigation.module.ModuleDescriptor
+import io.github.chinokou.maipanel.core.network.realtime.RealtimeTiming
+import io.github.chinokou.maipanel.core.session.RealtimeCoordinator
 import io.github.chinokou.maipanel.core.testing.FakeMonotonicClock
+import io.github.chinokou.maipanel.core.testing.FakeResponse
 import io.github.chinokou.maipanel.core.testing.Fixtures
 import io.github.chinokou.maipanel.core.testing.InMemoryPreferencesStore
 import io.github.chinokou.maipanel.core.testing.MainDispatcherRule
@@ -20,12 +23,16 @@ import io.github.chinokou.maipanel.feature.home.testCards
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import okhttp3.WebSocket
+import okhttp3.WebSocketListener
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
+import java.time.Duration
 import java.util.Locale
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 
 /** 首页的 ViewModel（docs/ARCHITECTURE.md §11.1、§11.2）。 */
 class HomeViewModelTest {
@@ -33,9 +40,11 @@ class HomeViewModelTest {
     val mainDispatcherRule: MainDispatcherRule = MainDispatcherRule()
 
     private var environment: TestSessionEnvironment? = null
+    private var coordinator: RealtimeCoordinator? = null
 
     @After
     fun tearDown() {
+        coordinator?.close()
         environment?.close()
     }
 
@@ -113,6 +122,48 @@ class HomeViewModelTest {
             assertFalse(state.hasNoticeBadge)
         }
 
+    @Test
+    fun realtimeConnectionStateUpdatesHomeUiStateAndReconnectTriggersImmediateConnect(): Unit =
+        runBlocking {
+            val sessionEnvironment: TestSessionEnvironment = readyEnvironment()
+            var allowWsToken: Boolean = false
+            sessionEnvironment.server.on("GET", "/api/webui/ws-token") {
+                if (allowWsToken) {
+                    FakeResponse(body = """{"success":true,"token":"tok","expires_in":60}""")
+                } else {
+                    FakeResponse(status = 503, body = """{"detail":"down"}""")
+                }
+            }
+            sessionEnvironment.server.on("GET", "/api/webui/ws") {
+                FakeResponse(
+                    webSocketListener =
+                        object : WebSocketListener() {
+                            override fun onClosing(
+                                webSocket: WebSocket,
+                                code: Int,
+                                reason: String,
+                            ) {
+                                webSocket.close(code, null)
+                            }
+                        },
+                )
+            }
+            val viewModel: HomeViewModel = newViewModel(sessionEnvironment)
+            coordinator?.start()
+
+            val reconnecting: HomeUiState =
+                viewModel.awaitState { current -> current.realtimeStatus == HomeRealtimeStatus.Reconnecting }
+            assertEquals(HomeRealtimeStatus.Reconnecting, reconnecting.realtimeStatus)
+
+            allowWsToken = true
+            viewModel.reconnectRealtime()
+
+            val connected: HomeUiState =
+                viewModel.awaitState { current -> current.realtimeStatus == HomeRealtimeStatus.Connected }
+            assertEquals(HomeRealtimeStatus.Connected, connected.realtimeStatus)
+            assertNotNull(connected.realtimeLastInboundEpochMillis)
+        }
+
     private suspend fun readyEnvironment(): TestSessionEnvironment {
         val created = TestSessionEnvironment()
         environment = created
@@ -143,6 +194,16 @@ class HomeViewModelTest {
                 homeCards = cards.toSet(),
                 dispatchers = DefaultAppDispatchers,
             )
+        val rtCoordinator =
+            RealtimeCoordinator(
+                sessionController = environment.controller,
+                preferencesStore = store,
+                backgroundKeepAliveController = environment.backgroundKeepAliveController,
+                profileStore = environment.profileStore,
+                dispatchers = DefaultAppDispatchers,
+                logger = environment.logger,
+                realtimeTiming = RealtimeTiming(backoffBase = Duration.ofSeconds(20), backoffMax = Duration.ofSeconds(20)),
+            ).also { created -> coordinator = created }
         return HomeViewModel(
             layoutRepository = layoutRepository,
             runtimeRepository =
@@ -154,6 +215,7 @@ class HomeViewModelTest {
             updateNoticeRepository = noticeRepository,
             profileStore = environment.profileStore,
             sessionController = environment.controller,
+            realtimeCoordinator = rtCoordinator,
         )
     }
 

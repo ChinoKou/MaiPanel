@@ -17,6 +17,9 @@ internal object HomeTestTags {
     /** 实例卡的心跳点。 */
     const val INSTANCE_PULSE_DOT: String = "home-instance-pulse"
 
+    /** 实例卡的 WS 实时通道重连按钮。 */
+    const val INSTANCE_WS_RECONNECT: String = "home-instance-ws-reconnect"
+
     /** 固定抽屉卡。 */
     const val DRAWER_CARD: String = "home-drawer-card"
 

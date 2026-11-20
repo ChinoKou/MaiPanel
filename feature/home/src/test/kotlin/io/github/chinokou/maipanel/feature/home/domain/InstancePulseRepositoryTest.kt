@@ -10,8 +10,9 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import java.time.Duration
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
-/** 实例链路心跳的探测结果、阈值与间隔（docs/ARCHITECTURE.md §11.2）。 */
+/** 实例链路心跳的探测结果、快速失败与退避间隔（docs/ARCHITECTURE.md §11.2）。 */
 class InstancePulseRepositoryTest {
     @Test
     fun reachableProbeReportsLatencyAndThreeSeconds() =
@@ -37,7 +38,7 @@ class InstancePulseRepositoryTest {
         }
 
     @Test
-    fun singleFailureKeepsTheLastStateAndTheSecondMarksUnreachable() =
+    fun singleFailureMarksUnreachableImmediatelyAndRetriesFast() =
         runTest {
             val environment = FakePulseEnvironment()
             try {
@@ -46,15 +47,22 @@ class InstancePulseRepositoryTest {
                 assertEquals(InstancePulseStatus.Reachable, repository.pulse.value.status)
 
                 environment.health = { FakeResponse(status = 503, body = """{"detail": "服务不可用"}""") }
-                assertEquals(Duration.ofSeconds(3), repository.probe())
-                assertEquals(InstancePulseStatus.Reachable, repository.pulse.value.status, "单次失败保持上一次状态")
+                assertEquals(Duration.ofSeconds(1), repository.probe(), "首次失败即刻重试")
+                assertEquals(InstancePulseStatus.Unreachable, repository.pulse.value.status, "单次失败即判定不可达")
+                assertNull(repository.pulse.value.latencyMillis, "失败后清除旧时延")
                 assertEquals(1, repository.pulse.value.consecutiveFailures)
 
-                assertEquals(Duration.ofSeconds(3), repository.probe())
+                assertEquals(Duration.ofSeconds(2), repository.probe())
                 assertEquals(InstancePulseStatus.Unreachable, repository.pulse.value.status)
                 assertEquals(2, repository.pulse.value.consecutiveFailures)
 
-                assertEquals(Duration.ofSeconds(6), repository.probe(), "连续失败按倍数退避")
+                assertEquals(Duration.ofSeconds(3), repository.probe())
+                assertEquals(Duration.ofSeconds(3), repository.probe(), "退避上限保持 3 秒以快速感知恢复")
+
+                environment.health = { FakeResponse(body = Fixtures.read("auth", "health-ok")) }
+                assertEquals(Duration.ofSeconds(3), repository.probe())
+                assertEquals(InstancePulseStatus.Reachable, repository.pulse.value.status)
+                assertEquals(0, repository.pulse.value.consecutiveFailures)
             } finally {
                 environment.close()
             }
@@ -72,8 +80,9 @@ class InstancePulseRepositoryTest {
                 val interval: Duration = repository.probe()
 
                 assertEquals(InstancePulseStatus.WrongService, repository.pulse.value.status)
+                assertNull(repository.pulse.value.latencyMillis)
                 assertEquals(0, repository.pulse.value.consecutiveFailures)
-                assertEquals(Duration.ofSeconds(6), interval)
+                assertEquals(Duration.ofSeconds(3), interval)
             } finally {
                 environment.close()
             }
@@ -89,7 +98,7 @@ class InstancePulseRepositoryTest {
                 val interval: Duration = repository.probe()
 
                 assertEquals(InstancePulseStatus.Unreachable, repository.pulse.value.status)
-                assertEquals(Duration.ofSeconds(24), interval)
+                assertEquals(Duration.ofSeconds(2), interval)
             } finally {
                 environment.close()
             }

@@ -26,6 +26,9 @@ internal data class HomeUiState(
     val instanceName: String = "",
     val connection: HomeConnection = HomeConnection.Connecting,
     val pulse: InstancePulse = InstancePulse(),
+    val realtimeStatus: HomeRealtimeStatus = HomeRealtimeStatus.Idle,
+    val realtimeReconnectAttempt: Int = 0,
+    val realtimeLastInboundEpochMillis: Long? = null,
     val runtime: ContentState<HomeRuntime> = ContentState.Loading,
     val compatibility: HomeCompatibility = HomeCompatibility.Unknown,
     val hasNoticeBadge: Boolean = false,
@@ -55,4 +58,25 @@ internal enum class HomeConnection {
 
     /** 正在连接或尚未就绪。 */
     Connecting,
+}
+
+/** 首页展示的 WebSocket 实时通道状态；与底层网络类型隔离。 */
+internal enum class HomeRealtimeStatus {
+    /** 未启动或空闲。 */
+    Idle,
+
+    /** 正在握手或建连。 */
+    Connecting,
+
+    /** 已连接并持续收发。 */
+    Connected,
+
+    /** 已断开，等待退避重连。 */
+    Reconnecting,
+
+    /** 应用退后台非保活暂停，保留订阅待恢复。 */
+    Paused,
+
+    /** 鉴权拒绝（401 / WS 4001），等待重新登录。 */
+    Unauthorized,
 }

@@ -86,6 +86,7 @@ internal fun HomeRoute(
                 onOpenCards = onOpenCards,
                 onOpenProfileSwitcher = onOpenProfileSwitcher,
                 onRefresh = { refreshScope.launch { viewModel.pullRefresh() } },
+                onReconnectRealtime = viewModel::reconnectRealtime,
             ),
         modifier = modifier,
     )
