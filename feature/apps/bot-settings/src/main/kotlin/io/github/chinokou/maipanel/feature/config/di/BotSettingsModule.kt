@@ -39,5 +39,6 @@ private val botSettingsApplication =
             keywords = R.array.config_bot_keywords,
             entry = ConfigDestination.BotSettings,
             defaultHomeVisible = true,
+            defaultNavPinned = false,
         ),
     ) { onBack -> BotSettingsRoute(onBack = onBack) }

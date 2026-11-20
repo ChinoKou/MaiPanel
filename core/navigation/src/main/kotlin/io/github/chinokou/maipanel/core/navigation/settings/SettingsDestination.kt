@@ -24,6 +24,10 @@ public data object LanguageSettings : Destination
 @Serializable
 public data object AppLockSettings : Destination
 
+/** 实时连接与后台保活设置页：保活策略、权限就绪状态、日志持续接收与本地保留配额。 */
+@Serializable
+public data object RealtimeSettings : Destination
+
 /** 关于页：应用版本、支持的 Core 版本范围与项目文档入口（docs/ARCHITECTURE.md §10.2）。 */
 @Serializable
 public data object About : Destination
