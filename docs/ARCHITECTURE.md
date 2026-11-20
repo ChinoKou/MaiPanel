@@ -87,7 +87,8 @@ Gradle 模块与目录一一对应：模块路径 `:a:b` 对应目录 `a/b/`，�
     - `platform/security/`：基于 Android Keystore 的 TokenVault 实现
     - `platform/lock/`：应用锁的解锁对话与可用性探测（生物识别与设备凭据）
     - `platform/webview/`：沙箱网页宿主，WebView 的唯一位置
-    - `platform/network/`：本地网络访问判定与权限状态
+    - `platform/network/`：本地网络访问判定、权限状态与网络恢复监听
+    - `platform/background/`：实时通道后台保活前台服务（`remoteMessaging`）、通知渠道、错误通知提醒与系统权限引导
     - `platform/transfer/`：长时传输的后台执行与通知
     - `platform/image/`：按会话构建的图片加载器
     - `platform/logging/`：`Logger` 实现
@@ -99,7 +100,7 @@ Gradle 模块与目录一一对应：模块路径 `:a:b` 对应目录 `a/b/`，�
   - `common/`、`contract/`、`security/`、`network/`、`data/`、`session/`、`liveinstance/`：JVM 模块
   - `designsystem/`、`ui/`、`form/`、`navigation/`：Android 模块
   - `testing/`：测试替身与 fixtures
-- `feature/`：`connection/`、`home/`、`statistics/`、`system/`、`expert/`、`settings/`。独立应用位于 `feature/apps/`，麦麦设置与模型管理分别对应 `bot-settings/`、`model-manager/`。
+- `feature/`：`connection/`、`home/`、`statistics/`、`system/`、`expert/`、`settings/`。独立应用位于 `feature/apps/`，麦麦设置、模型管理与实时日志分别对应 `bot-settings/`、`model-manager/`、`logs/`。
 - `.local/`：不入 Git 的本机资料。调研与计划、契约快照、上游源码、实例和导出结果各有自己的子目录。只有 `maibot-instance/` 是可清理的运行实例。
 - `tools/contract-extract/`：`:tools:contract-extract`
 - `tools/gen-icons/`：`:tools:gen-icons`
@@ -117,12 +118,12 @@ Gradle 模块与目录一一对应：模块路径 `:a:b` 对应目录 `a/b/`，�
 | 模块 | 目录 | 类型 | 职责 |
 |---|---|---|---|
 | `:app` | `app/` | Android 应用 | 应用外壳、平台适配实现（`platform/*`）、依赖注入装配、运行时依赖清单生成（§11.5）；唯一依赖全部 feature 的模块 |
-| `:core:common` | `core/common/` | JVM | `ApiResult` 家族、`Logger` 接口、协程调度器与 `Clock` 抽象、通用值类型、图标的稳定标识 `MaiIconRef`、应用锁的锁定判定、单调时钟与应用版本值类型；界面使用的平台能力接口（`platform` 包：解锁、应用锁可用性、应用语言），由 `:app` 的 `platform/*` 实现；`LinkOpener` 的接口也在这里定义，实现放在 `core:ui`；`diagnostics` 定义基准场景、事件、报告与控制接口 |
+| `:core:common` | `core/common/` | JVM | `ApiResult` 家族、`Logger` 接口、协程调度器与 `Clock` 抽象、通用值类型、图标的稳定标识 `MaiIconRef`、应用锁的锁定判定、单调时钟与应用版本值类型；界面使用的平台能力接口（`platform` 包：解锁、应用锁可用性、应用语言、后台保活控制器、实时告警通知器、纯文本文件导出器），由 `:app` 的 `platform/*` 或 `core:ui` 实现；`LinkOpener` 的接口也在这里定义，实现放在 `core:ui`；`diagnostics` 定义基准场景、事件、报告与控制接口 |
 | `:core:contract` | `core/contract/` | JVM | 按服务端领域分包的 DTO、Parser 与类型化声明（Api 接口可带 Retrofit 注解；`RealtimeEndpoint`、`StreamEndpoint`、`TransferEndpoint`、`ImageEndpoint`）、WebSocket 帧与事件类型、请求参数的客户端预设（如模型提供商模板）；`generated/Endpoints.kt`、`EndpointDispositions.kt`、`compat/CoreCompatibility.kt` |
 | `:core:security` | `core/security/` | JVM | `Secret`（含 `@ExposedSecretApi` 准入注解与 JSON 序列化器）、`CredentialRef`、`TokenVault` 接口、`VaultKeyProvider`（密钥来源的可注入接口） |
 | `:core:network` | `core/network/` | JVM | 连接值类型（`ServerEndpoint`、`TrustPolicy`）、`BackendSession` 与其工厂、请求管线、实时通道 `RealtimeChannel`、NDJSON 流读取 `StreamReader`、文件传输通道 `TransferChannel`、原始请求 `RawRequests`、错误建模、`AuthEvents` |
-| `:core:data` | `core/data/` | JVM | 本机持久化：实例档案、应用设置、编辑器草稿、传输记录；DataStore + kotlinx.serialization（§8） |
-| `:core:session` | `core/session/` | JVM | 当前实例、握手、登录与登出、实例切换、会话状态机；向 feature 提供当前 BackendSession |
+| `:core:data` | `core/data/` | JVM | 本机持久化：实例档案、应用设置、编辑器草稿、传输记录与分段历史存储（`history` 包：`SegmentedRecordStore`、`FileLogHistoryStore`、`HistoryStorageRoot`、`ProfileHistoryCleanup`）；DataStore 与分日 JSONL 分片使用 kotlinx.serialization（§8） |
+| `:core:session` | `core/session/` | JVM | 当前实例、握手、登录与登出、实例切换、会话状态机；`RealtimeCoordinator` 与 `SessionBackgroundCollector` 统一实时连接与后台采集生命周期；向 feature 提供当前 BackendSession |
 | `:core:liveinstance` | `core/liveinstance/` | JVM | 本机 MaiBot 实例的统一访问接口 `LiveMaiBot`（端点、凭证、会话、Api 实现），实例目录校验、清理与凭证读写，`startLiveInstance` 与 `stopLiveInstance` 任务（§13 第 3 条） |
 | `:core:designsystem` | `core/designsystem/` | Android | 主题装配与设计令牌（颜色、间距、深度、纹理、排版、动效、反馈）、五种承载面与按压反馈、图标集与字体、字体与图标的许可数据、基础组件（`Mai*`） |
 | `:core:ui` | `core/ui/` | Android | 与业务无关的复合界面能力（§11.5）、页面模板与首页卡片宿主（§11.2）、`MediaSource`（§6.6）；第三方界面库只在本模块内部使用 |
@@ -376,9 +377,9 @@ flowchart LR
 
 1. 每个会话一条 WebSocket（`/api/webui/ws`，以 `RealtimeEndpoint` 声明），复用于全部实时域；帧信封（`op`、`domain`、`event`、`topic`）的类型定义在 `core:contract`。
 2. 鉴权：每次建立连接前向 ws-token 换取一次性 token，以查询参数携带，同时携带 Cookie。关闭码 4001 经 `AuthEvents` 发出，不重连。
-3. 生命周期按订阅计数：第一个订阅或调用时建立连接，最后一个订阅结束后经过宽限期关闭。页面按生命周期收集，应用进入后台时连接随之关闭。
-4. 服务端不主动发心跳。客户端定时发送 ping，超时未收到 pong 即判定断开，按有上限的退避重连；重连后自动恢复全部订阅，并向订阅方发出"已重连"事件。
-5. 对外 API 是 `RealtimeChannel` 的 `subscribe(domain, topic): Flow<Event>` 与 `call(domain, method, payload, session): ApiResult<Response>`；`session` 是帧顶层字段，`chat` 域必需。`Event` 包含 contract 定义的域事件、"已重连"事件与 `Undecodable` 事件；应答是 contract 类型。
+3. 生命周期同时支持按需建连与持久会话两种模式：直接订阅未调用 `start()` 时按第一个订阅或调用建连、最后一个订阅结束后经过宽限期关闭；`core:session` 的 `RealtimeCoordinator` 在会话进入 `Ready` 且存在有效实例时调用 `start()` 保持持久连接，并启动已登记的 `SessionBackgroundCollector`。应用退入后台时按 `realtimeBackgroundKeepAlive` 偏好决定维持前台保活服务，或由协调器调用 `suspendConnection()` 暂停连接并在返回前台时通过 `resumeConnection()` 自动恢复订阅（同时提示用户曾出现后台数据缺口）。系统网络恢复可用或用户点击重连操作时通过 `reconnectNow()` 解除退避或暂停状态立即重连。
+4. 服务端不主动发心跳。客户端定时发送 ping，超时未收到 pong 即判定断开，按有上限的退避重连；重连后自动恢复全部订阅，并向订阅方发出"已重连"事件。通道对外暴露 `StateFlow<RealtimeConnectionState>`（包含连接阶段、重连次数、建立时刻与暂停标记），并能正确消化 `subscribe` / `unsubscribe` 控制应答帧。
+5. 对外 API 是 `RealtimeChannel` 的 `subscribe(domain, topic, data): Flow<Event>`、`call(domain, method, payload, session): ApiResult<Response>` 以及生命周期控制方法 `start()`、`reconnectNow()`、`suspendConnection()`、`resumeConnection()`；`session` 是帧顶层字段，`chat` 域必需。`Event` 包含 contract 定义的域事件、"已重连"事件与 `Undecodable` 事件；应答是 contract 类型。`logs` 域取消订阅时向服务端发送 `op=unsubscribe`。
 6. 订阅域先收到快照，再收到增量事件。`maisaka_monitor` 的增量编码由 `core:network` 的域解码器还原为完整快照，feature 只接收完整状态。
 7. 断线后服务端清理该连接下的全部聊天逻辑会话；`feature:chat` 收到"已重连"事件后重新打开会话。语义恢复属于领域，通道只负责连接与订阅。
 8. 单个帧解码失败时，订阅方收到携带原始帧的 `Undecodable` 事件，订阅继续；feature 把它显示为可查看原始内容的条目，原始帧不写入日志。增量编码损坏时服务端主动关闭连接，按断线重连处理。
@@ -439,12 +440,12 @@ flowchart LR
 |---|---|---|
 | `system` | 连接建立时下发 `ready` | `core:network`（诊断事件；连接就绪以 WebSocket 建立为准） |
 | `chat` | `call`：打开与关闭会话、发送消息、修改昵称；事件推送 | `feature:chat` |
-| `logs` | 订阅：快照 + 日志条目 | `feature:journal` |
+| `logs` | 订阅：快照 + 日志条目 | `feature:apps:logs` |
 | `plugin_progress` | 订阅：安装与更新进度 | `feature:plugins` |
 | `plugin_runtime` | 订阅：插件装载状态变更信号 | `feature:plugins`（刷新运行时信息与扩展页面注册表） |
 | `maisaka_monitor` | 订阅 + `call`（历史加载），增量编码 | `feature:monitor` |
 
-监控页保留运行过程视图（推理过程与回放、推理监控），日志页展示原始输出（实时日志、筛选与跟随）。
+监控页保留运行过程视图（推理过程与回放、推理监控），日志页（`:feature:apps:logs`）承载原始日志尾随、本地分段历史回顾、级别/模块/关键词/时间筛选、仅清屏与彻底清空、SAF 纯文本导出及错误通知提醒。
 
 ### 7.3 插件扩展
 
@@ -467,14 +468,15 @@ flowchart LR
 | Store | 内容 | 写入时机 | 备份 |
 |---|---|---|---|
 | `ProfileStore` | 实例档案列表、当前实例 id | 用户编辑实例或切换实例 | 参与 |
-| `PreferencesStore` | 主题模式与主题风格、动态色彩、应用锁开关与超时、首页模块与卡片的顺序和可见性、底栏挂载的模块标识与是否自定义 | 用户修改设置 | 参与 |
+| `PreferencesStore` | 主题模式与主题风格、动态色彩、应用锁开关与超时、首页模块与卡片的顺序和可见性、底栏挂载的模块标识与是否自定义、后台保活开关以及日志接收、通知、回放与排版偏好 | 用户修改设置或调整日志过滤与排版 | 参与 |
 | `DraftStore` | 编辑器草稿（§11.6）；麦麦设置不使用 | 输入停顿、离开页面、应用进入后台；保存成功后删除 | 不参与 |
 | `TransferStore` | 后台传输记录：方向、目标、本机文件位置、ETag、状态与结果 | 状态变化：创建、开始、暂停、失败、完成、取消 | 不参与 |
+| `LogHistoryStore` | 按实例隔离的本地日志历史，分日 JSONL 分片存放在 `noBackupFilesDir/history/<profileId>/logs/` | 收到实时日志条目、合并快照回放或调整保留策略 | 不参与 |
 
 1. 传输进度只在内存中发布，供传输页面与通知显示，不写入 `TransferStore`；续传位置来自实际数据（§6.6）。
 2. 界面语言由系统的按应用语言设置保存，不进入 `PreferencesStore`。
-3. 服务端业务数据不保存本地副本：页面数据只在 ViewModel 内存中持有，随会话结束丢弃。图片使用图片加载器的磁盘缓存，按实例档案分目录。
-4. 删除实例档案时，同时删除它的 TokenVault 条目、草稿、图片缓存目录与传输记录。
+3. 服务端业务数据除日志历史等按用户明确启用的本地记录外，不保存本地副本：常规页面数据只在 ViewModel 内存中持有，随会话结束丢弃。图片使用图片加载器的磁盘缓存，按实例档案分目录；统一分段历史存储（`SegmentedRecordStore`）放在 `core:data/history`，按 `yyyy-MM-dd` 与单分片记录上限追加写入并按保留天数（默认 7 天）和条数上限（默认 5000 条）自动清理。
+4. 删除实例档案时，同时删除它的 TokenVault 条目、草稿、图片缓存目录、传输记录以及 `history/` 下的本实例全部历史目录（经 `ProfileHistoryCleanup` 执行）。
 5. 草稿按实例 id 与编辑目标区分：同一实例的同一个目标至多一份草稿，值为修改过的字段路径与提交形态；首次配置的编辑目标是 `setup/bot`、`setup/personality` 与 `setup/models`。
 6. TokenVault 数据、草稿、传输记录与全部缓存不参与备份。恢复到新设备后，实例档案还在、凭证不在，会话按"无凭证"进入 `NeedsLogin`。
 7. DataStore 文件的位置由 `app/platform/storage` 提供。
@@ -517,11 +519,11 @@ flowchart LR
 
 首页（`feature:home`）是主界面的起始目的地。顶层目的地由首页与已固定到导航栏的应用组成：首页固定在最前，其他入口按保存顺序排列在后。未挂载的应用按普通页面打开，系统返回与顶部返回遵循同一离场确认流程；已挂载的应用作为顶层根页面切换，根部不显示顶栏返回箭头，只在内部二级页显示页内返回。首页提供应用菜单、全局搜索与通知入口。
 
-首页的顶部行（菜单、搜索、通知）在网格之外；网格里依次是实例卡、固定抽屉卡、可动小组件与底部的"编辑小组件"入口，随该网格滚动；内容区在宽窗口居中，单列时最宽 840dp、双列时最宽 1200dp。底部的"编辑小组件"入口是内容区居中一行文字，文字前有一个小图标，没有卡片外框与说明文字，可点击区域不小于 48dp。实例卡在卡内直接展示实例名称、连接状态、Core 版本与兼容结论，实例主体点击打开实例切换；版本与兼容结论没有二级页面、没有下拉图标，也不新增返回记录。小组件在网格之外准备，由宿主统一外框，详见本节末尾的小组件注册表。抽屉卡是固定卡片，内部用非惰性的行与列排布应用格：可见应用取容量内的前若干项，末尾是"更多"格；抽屉卡不进入小组件顺序与显示配置，不能隐藏或移动。容量是"列数乘二减一"，只计应用格，"更多"格不计入容量；5 列时 9 个应用加"更多"正好两行，4 列时 7 个应用加"更多"正好两行。列数按窗口宽度与字号缩放（宽度不小于 360dp 且字号缩放不超过 1.3 时 5 列，否则 4 列）。列数装不下的应用在"全部应用"页标为"未显示在首页"，"更多"格打开该页。实例卡下方一行是链路心跳：首页可见且会话就绪时每 3 秒用 `health` 探测一次，连续两次失败判定不可达，失败按 3、6、12、24 秒退避，身份不是 MaiBot WebUI 时单独标明。可达时绿点在心跳位置呼吸；不可达时停止呼吸并变红，身份不符时停止呼吸并变黄；卡片同时显示时延或状态文字。
+首页的顶部行（菜单、搜索、通知）在网格之外；网格里依次是实例卡、固定抽屉卡、可动小组件与底部的"编辑小组件"入口，随该网格滚动；内容区在宽窗口居中，单列时最宽 840dp、双列时最宽 1200dp。底部的"编辑小组件"入口是内容区居中一行文字，文字前有一个小图标，没有卡片外框与说明文字，可点击区域不小于 48dp。实例卡在卡内直接展示实例名称、连接状态、Core 版本与兼容结论，实例主体点击打开实例切换；版本与兼容结论没有二级页面、没有下拉图标，也不新增返回记录。小组件在网格之外准备，由宿主统一外框，详见本节末尾的小组件注册表。抽屉卡是固定卡片，内部用非惰性的行与列排布应用格：可见应用取容量内的前若干项，末尾是"更多"格；抽屉卡不进入小组件顺序与显示配置，不能隐藏或移动。容量是"列数乘二减一"，只计应用格，"更多"格不计入容量；5 列时 9 个应用加"更多"正好两行，4 列时 7 个应用加"更多"正好两行。列数按窗口宽度与字号缩放（宽度不小于 360dp 且字号缩放不超过 1.3 时 5 列，否则 4 列）。列数装不下的应用在"全部应用"页标为"未显示在首页"，"更多"格打开该页。实例卡下方以两行紧凑遥测展示 HTTP 健康探测脉冲与统一 WebSocket 通道状态，两条胶囊轨道左右起止宽度一致：第一行 HTTP 在首页可见且会话就绪时每 3 秒用 `health` 探测一次，单次超时上限 3 秒，任意一次失败即判定不可达并清除旧时延，失败按 1、2、3 秒快速重试，身份不是 MaiBot WebUI 时单独标明；可达时在轨道起点闪烁并发出向右衰减的脉冲光带与往返时延读数，不可达与身份不符时停止脉冲并分别以红、黄色静止标记提示。第二行 WebSocket 展示 `RealtimeCoordinator` 的连接阶段（已连接、连接中、重连中、已暂停、未授权或未连接）：已连接时整条轨道常亮并呈现去程与返程两道相反方向的连续循环光束，收到推送入站帧时轨道亮度轻微上浮，握手或重连时转为往返扫描光带，并在断开、重连或暂停时提供独立的键帽重连按钮。
 
-各 feature 通过 Hilt 提供 `PanelApplication`。`panelApplication` 将带有稳定标识、标题、图标、关键词和入口的 `ModuleDescriptor` 与页面内容一起注册。应用外壳据此安装页面并向首页、目录、导航和搜索提供同一集合，并根据当前入口是否属于顶层目的地决定向应用根页面传入可空 `onBack` 回调（顶层根页面传入空值，未挂载打开时传入 `goBack`）。应用标识与入口均须唯一。首页由 `HomeModule` 描述。
+各 feature 通过 Hilt 提供 `PanelApplication`。`panelApplication` 将带有稳定标识、标题、图标、关键词和入口的 `ModuleDescriptor`（含 `defaultNavPinned` 标记）与页面内容一起注册。应用外壳据此安装页面并向首页、目录、导航和搜索提供同一集合，并根据当前入口是否属于顶层目的地决定向应用根页面传入可空 `onBack` 回调（顶层根页面传入空值，未挂载打开时传入 `goBack`）。应用标识与入口均须唯一。首页由 `HomeModule` 描述。
 
-导航快捷入口按稳定应用标识保存，首页固定，其他入口最多四项。未自定义时按 `core:navigation` 的 `AppDefaultOrder` 顺序自动挂载可固定应用，自定义后按保存顺序读取有效标识并去重。手机底栏在顶层根页面常驻，展示首页与固定应用并高亮当前顶层；宽屏侧栏在内容区左侧常驻，依次列出首页、固定应用与“全部应用”入口，普通二级页面在右侧内容区切换、侧栏保持原位。
+导航快捷入口按稳定应用标识保存，首页固定，其他入口最多四项。未自定义时按 `core:navigation` 的 `AppDefaultOrder` 顺序自动挂载 `defaultNavPinned = true` 的可固定应用（当前默认顺序为 `maibot-settings`、`model-config`、`logs`，前两项默认不固定在导航栏，第 3 位 `logs` 默认固定），自定义后按保存顺序读取有效标识并去重。手机底栏在顶层根页面常驻，展示首页与固定应用并高亮当前顶层；宽屏侧栏在内容区左侧常驻，依次列出首页、固定应用与“全部应用”入口，普通二级页面在右侧内容区切换、侧栏保持原位。
 
 首页小组件以 Hilt multibinding 提供：每张小组件有稳定标识、标题、可选的图标、默认顺序、默认添加状态与一个准备函数，准备函数接收首页可交互状态与该卡片是否在视口内，返回是否可见、标题行动作槽、状态槽与正文槽（`HomeCard`、`HomeCardScope`、`HomeCardPresentation`）。外框、标题行与内边距由 `core:ui` 的 `HomeCardHost` 统一创建，提供方只给内容槽；单列时小组件占内容区整行，双列时按保存顺序流入两列，宽度由宿主统一。首页在惰性网格之外逐张执行准备函数（`rememberPreparedHomeCards`），只有可见的项目成为网格项，条件不满足时没有空外框与额外行距。注册表固定为运行状态、统计总览、服务端存储、请求趋势、Token 趋势、公告、更新提示、Prompt 缓存、费用趋势、模型分布、模型明细与按日统计，共十二项；默认添加前七项，其余可在"编辑小组件"面板加入。运行状态、统计总览、服务端存储、请求趋势、Token 趋势、公告与更新提示默认显示；顺序与添加状态在"编辑小组件"面板调整，写入立即生效，面板不出现应用条目。应用的管理入口是"全部应用"页，由首页"更多"格与 wide 宽度侧导航的末行打开；两类入口互不复用。顶部实例卡显示实例名称、连接状态、Core 版本与兼容结论，实例主体打开实例切换；兼容说明不注册为独立小组件。
 
@@ -533,7 +535,7 @@ flowchart LR
 |---|---|---|
 | 运行 | `feature:system` | 运行状态、重启与重载配置、自更新与更新历史、本地缓存清理、AI 文档搜索 |
 | 运行 | `feature:monitor` | 推理过程与回放、推理监控 |
-| 运行 | `feature:journal` | 实时日志、筛选与跟随 |
+| 运行 | `feature:apps:logs` | 实时日志、筛选与跟随、本地历史回看与导出 |
 | 运行 | `feature:statistics` | 统计看板、详细统计、模型用量、任务用量 |
 | 配置 | `feature:apps:bot-settings` | Bot 配置、共享组与源文件编辑 |
 | 配置 | `feature:apps:model-manager` | 模型提供商与模型、任务模型分配、模型配置版本与联网服务 |
@@ -545,9 +547,9 @@ flowchart LR
 | 交互 | `feature:agent` | Agent 对话、远程电脑桌面 |
 | 工具 | `feature:expert` | 端点目录、原始请求、实时域控制台 |
 
-“全部应用”提供全部、首页排序与导航排序三个页签，共享同一份草稿与右上角保存状态胶囊。全部应用页默认顺序、未自定义首页抽屉顺序与默认导航栏顺序统一由 `AppDefaultOrder` 给出（当前顺序为麦麦设置先于模型管理），未列入该表的后续新应用按分组与本地化标题接续。在全部页点击条目卡片打开对应应用，卡片开关直接调整首页显示与导航栏固定，调整与排序均在点击右上角保存后生效，切换页签不触发保存提示，离开应用目录前对未保存改动走统一离场确认。
+“全部应用”提供全部、首页排序与导航排序三个页签，共享同一份草稿与右上角保存状态胶囊。全部应用页默认顺序、未自定义首页抽屉顺序与默认导航栏候选顺序统一由 `AppDefaultOrder` 给出（当前顺序为麦麦设置、模型管理、实时日志），其中 `defaultNavPinned = true` 的条目构成默认底栏固定集合，未列入该表的后续新应用按分组与本地化标题接续。在全部页点击条目卡片打开对应应用，卡片开关直接调整首页显示与导航栏固定，调整与排序均在点击右上角保存后生效，切换页签不触发保存提示，离开应用目录前对未保存改动走统一离场确认。
 
-`feature:home` 提供首页、应用目录、小组件管理与通知。`feature:settings` 提供外观、语言、应用锁与开发者工具。`feature:connection` 提供连接、登录、配置向导与服务器维护。麦麦设置与模型管理各自在所属模块注册 `PanelApplication`，应用标识分别为 `maibot-settings` 与 `model-config`。
+`feature:home` 提供首页、应用目录、小组件管理与通知。`feature:settings` 提供外观、语言、应用锁、实时连接与后台保活以及开发者工具。`feature:connection` 提供连接、登录、配置向导与服务器维护。麦麦设置、模型管理与实时日志各自在所属模块注册 `PanelApplication`，应用标识分别为 `maibot-settings`、`model-config` 与 `logs`。
 
 应用菜单由外壳的左侧抽屉提供，三个条目固定为应用设置、实例管理（实例列表）与关于 MaiPanel；主界面在抽屉底部另有退出登录。抽屉从内容区左侧推入，宽度取 `min(280dp, 窗口宽度的 3/4)`，外部遮罩区域始终保留并可点击关闭；应用锁定时菜单不可打开，菜单打开时系统返回只关闭菜单。抽屉不响应滑动手势，只能经根页面顶部行的菜单按钮打开；首页顶部行最左是菜单按钮，连接流程根页面的顶栏同样提供入口。设置页与关于页不再重复实例管理与关于入口。compact 宽度的普通二级页面占满内容区域，只提供返回，不显示底栏与抽屉；wide 宽度侧导航常驻，二级页面在右侧内容区切换。顶层根页面显示主导航。未经验证提示条在兼容结论为未经验证时出现在内容区上方并消费状态栏间距，结论恢复后消失。
 
@@ -636,7 +638,8 @@ flowchart LR
 | 首页模板与小组件宿主 | `core:ui` 的 `home` 包（`MaiHomeTemplate`、`HomeCard`、`HomeCardHost`、`rememberPreparedHomeCards`、`homeCards`、`LocalGlobalSearch`） | `feature:home` 与各卡片提供方 |
 | 首页抽屉卡与编辑小组件面板 | `feature:home` 的 `ui/home` 与 `ui/cards`（`HomeDrawerCard`、`HomeCardsSheet`）；只由首页使用，不向其他模块开放 | `feature:home` |
 | 集合 | `core:ui` 的 `collection` 包 | home、system、resources、memory、plugins、chat、transfer |
-| 日志查看器 | `core:ui` 的 `log` 包 | monitor、plugins |
+| 日志查看器 | `core:ui` 的 `log` 包（`MaiLogViewer`、`LogContrastColor`、`LogDisplayModel`） | `logs`、monitor、plugins |
+| 文本导出与后台就绪引导 | `core:ui` 的 `export` 包（`rememberTextDocumentExporter`、`LocalTextDocumentExporter`）与 `platform` 包（`BackgroundReadinessSheet`、`LocalBackgroundKeepAliveController`） | `logs`、`settings` |
 | 图表 | `core:ui` 的 `chart` 包（`MaiTimeSeriesChart`、`MaiRankedBarChart`）；Vico 是唯一图表库，只在 `core:ui` 内部使用，feature 不接触第三方图表类型；坐标轴文字取 `MaiColor` 的次要文字色，轴线、刻度与辅助线取分隔色，不依赖图表库默认配色；纵轴刻度小于一千保留最多两位小数，小于十万按整数显示，更大的取值用 K、M、B 缩写；请求趋势用折线，Token 趋势与按日统计用柱状，Token 的输入与输出在同一根柱上堆叠 | statistics、memory、plugins |
 | 关系图 | `core:ui` 的 `graph` 包 | memory |
 | 文本与代码编辑器 | `core:ui` 的 `editor` 包 | config、plugins、memory、expert |
@@ -738,7 +741,8 @@ flowchart LR
 | `platform/security` | Keystore 实现的 TokenVault（§9.1） |
 | `platform/lock` | 应用锁的解锁对话与可用性探测：生物识别与设备凭据作为备选（§12 第 3 条） |
 | `platform/webview` | 沙箱网页宿主（§9.3） |
-| `platform/network` | `LocalNetworkGate` 实现（§6.7） |
+| `platform/network` | `LocalNetworkGate` 与网络可用回调实现（§6.7） |
+| `platform/background` | `RealtimeKeepAliveService`（前台服务类型 `remoteMessaging`）、通知渠道、`BackgroundKeepAliveController` 与 `RealtimeAlertNotifier` |
 | `platform/transfer` | 长时传输的后台执行：Android 14 及以上用 JobScheduler 的用户发起数据传输作业，Android 13 及以下用 WorkManager 长时 Worker（前台服务类型 `dataSync`）；进度在内存中发布并以通知显示，状态变化写入 `TransferStore`（§8） |
 | `platform/image` | 按会话构建的 Coil ImageLoader：执行 `ImageEndpoint`，把会话路径形式的 `MediaSource` 解析为当前会话端点上的地址，网络请求使用当前会话的 HTTP 客户端；处理服务端"无头像"与"缩略图生成中"响应；磁盘缓存按实例档案分目录 |
 | `platform/logging` | `Logger` 实现 |
