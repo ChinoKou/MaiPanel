@@ -27,6 +27,7 @@ import io.github.chinokou.maipanel.core.contract.compat.CoreSupport
 import io.github.chinokou.maipanel.core.contract.compat.CoreVersion
 import io.github.chinokou.maipanel.core.contract.compat.classify
 import io.github.chinokou.maipanel.core.contract.envelope.MessageResponseDto
+import io.github.chinokou.maipanel.core.data.history.ProfileHistoryCleanup
 import io.github.chinokou.maipanel.core.data.profile.BackendProfile
 import io.github.chinokou.maipanel.core.data.profile.ProfileId
 import io.github.chinokou.maipanel.core.data.profile.ProfileStore
@@ -138,6 +139,7 @@ public class SessionController(
     private val dispatchers: AppDispatchers,
     private val logger: Logger,
     private val clock: Clock,
+    private val profileHistoryCleanup: ProfileHistoryCleanup = ProfileHistoryCleanup { },
 ) : AutoCloseable {
     private val mutex: Mutex = Mutex()
 
@@ -920,10 +922,11 @@ public class SessionController(
         ephemeralCredentialProfile = null
         deleteStoredCredential(profile.credential)
         profileStore.delete(profile.id)
+        profileHistoryCleanup.deleteProfileHistory(profile.id)
         handshake()
     }
 
-    /** 删除其他实例：只删除凭证与档案，当前会话与状态不变。 */
+    /** 删除其他实例：只删除凭证、档案与本地历史记录，当前会话与状态不变。 */
     private suspend fun deleteOtherProfile(id: ProfileId) {
         if (ephemeralCredentialProfile == id) {
             ephemeralCredentialProfile = null
@@ -939,6 +942,7 @@ public class SessionController(
         }
         deleteStoredCredential(profile.credential)
         profileStore.delete(id)
+        profileHistoryCleanup.deleteProfileHistory(id)
     }
 
     private fun handleAuthEvent(event: AuthEvent) {

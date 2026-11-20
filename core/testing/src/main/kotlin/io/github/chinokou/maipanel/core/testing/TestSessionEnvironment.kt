@@ -3,6 +3,7 @@ package io.github.chinokou.maipanel.core.testing
 import io.github.chinokou.maipanel.core.common.coroutines.AppDispatchers
 import io.github.chinokou.maipanel.core.common.coroutines.DefaultAppDispatchers
 import io.github.chinokou.maipanel.core.contract.compat.CoreCompatibility
+import io.github.chinokou.maipanel.core.data.history.ProfileHistoryCleanup
 import io.github.chinokou.maipanel.core.data.profile.BackendProfile
 import io.github.chinokou.maipanel.core.data.profile.ProfileId
 import io.github.chinokou.maipanel.core.network.auth.AuthEvents
@@ -32,7 +33,7 @@ import java.time.Instant
  */
 @OptIn(ExperimentalCoroutinesApi::class) // StandardTestDispatcher 是协程库的实验 API，测试注入它以使用虚拟时间。
 public class TestSessionEnvironment private constructor(
-    private val dispatchers: AppDispatchers,
+    public val dispatchers: AppDispatchers,
 ) : AutoCloseable {
     /**
      * 虚拟时间版本：控制器与会话工厂使用 [scope] 的测试调度器，测试用 `TestScope` 推进时间。
@@ -74,6 +75,19 @@ public class TestSessionEnvironment private constructor(
     /** 内存凭证缓存；同时作为工厂的凭证来源与签发凭证接收方。 */
     public val credentialCache: SessionCredentialCache = SessionCredentialCache()
 
+    /** 内存日志历史存储替身。 */
+    public val logHistoryStore: InMemoryLogHistoryStore = InMemoryLogHistoryStore()
+
+    /** 实例历史清理替身。 */
+    public val profileHistoryCleanup: ProfileHistoryCleanup =
+        ProfileHistoryCleanup { profileId -> logHistoryStore.clearProfileLogs(profileId) }
+
+    /** 应用设置替身。 */
+    public val preferencesStore: InMemoryPreferencesStore = InMemoryPreferencesStore()
+
+    /** 后台保活控制器替身。 */
+    public val backgroundKeepAliveController: FakeBackgroundKeepAliveController = FakeBackgroundKeepAliveController()
+
     /** 会话工厂。 */
     public val sessionFactory: BackendSessionFactory
 
@@ -101,6 +115,7 @@ public class TestSessionEnvironment private constructor(
                 dispatchers = dispatchers,
                 logger = logger,
                 clock = clock,
+                profileHistoryCleanup = profileHistoryCleanup,
             )
     }
 
