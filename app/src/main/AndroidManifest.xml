@@ -6,6 +6,9 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Android 17 起访问局域网地址需要该权限；降低 targetSdk 时同时删除（docs/ARCHITECTURE.md §6.7 第 1 条）。 -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_REMOTE_MESSAGING" />
 
     <queries>
         <intent>
@@ -44,6 +47,11 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/diagnostics_file_paths" />
         </provider>
+
+        <service
+            android:name=".platform.background.RealtimeKeepAliveService"
+            android:exported="false"
+            android:foregroundServiceType="remoteMessaging" />
 
         <!-- Android 12 及以下的按应用语言需要由 AppCompat 保存（docs/ARCHITECTURE.md §12 第 2 条）。 -->
         <service

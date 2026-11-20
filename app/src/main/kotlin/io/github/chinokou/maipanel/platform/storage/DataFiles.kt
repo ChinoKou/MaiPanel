@@ -21,4 +21,7 @@ internal object DataFiles {
 
     /** TokenVault 文件。 */
     fun vault(context: Context): File = File(context.noBackupFilesDir, "vault.bin")
+
+    /** 本机历史记录根目录（不参与云备份）。 */
+    fun historyDir(context: Context): File = File(context.noBackupFilesDir, "history")
 }

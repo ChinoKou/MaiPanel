@@ -228,9 +228,9 @@ class BenchmarkRunnerTest {
             Dispatchers.setMain(StandardTestDispatcher(testScheduler))
             val platform = FakeBenchmarkPlatform()
             val store = InMemoryBenchmarkReportStore()
-            val runner = runner(platform, store, listOf("top-level:home,chat,journal"))
+            val runner = runner(platform, store, listOf("top-level:home,chat,logs"))
             val navigation = FakeBenchmarkNavigationBinding()
-            navigation.unavailablePreconditions = mapOf("top-level:home,chat,journal" to "聊天没有挂载到主导航")
+            navigation.unavailablePreconditions = mapOf("top-level:home,chat,logs" to "聊天没有挂载到主导航")
             runner.bindNavigation(navigation) { emptyMap() }
             runner.updateEnvironment("Original", "zh-CN", true)
             runner.actions.register("nav.home") { _, invocation -> invocation.accept() }

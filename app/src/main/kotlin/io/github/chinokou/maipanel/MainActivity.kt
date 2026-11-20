@@ -1,22 +1,31 @@
 package io.github.chinokou.maipanel
 
+import android.Manifest
 import android.app.Activity
 import android.app.KeyguardManager
+import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.chinokou.maipanel.core.common.lock.AppLockState
 import io.github.chinokou.maipanel.core.common.lock.LockState
+import io.github.chinokou.maipanel.core.common.platform.BackgroundKeepAliveController
 import io.github.chinokou.maipanel.core.common.platform.LockAvailabilityProbe
 import io.github.chinokou.maipanel.core.ui.diagnostics.BenchmarkWorkload
 import io.github.chinokou.maipanel.diagnostics.BenchmarkApplicationHost
 import io.github.chinokou.maipanel.diagnostics.BenchmarkRunner
+import io.github.chinokou.maipanel.platform.background.AndroidBackgroundKeepAliveController
+import io.github.chinokou.maipanel.platform.background.NotificationChannels
 import io.github.chinokou.maipanel.platform.diagnostics.AndroidBenchmarkPlatform
 import io.github.chinokou.maipanel.platform.lock.BiometricUnlockGate
 import io.github.chinokou.maipanel.shell.AppViewModel
@@ -50,11 +59,24 @@ public class MainActivity : AppCompatActivity() {
     @Inject
     internal lateinit var benchmarkWorkloads: Set<@JvmSuppressWildcards BenchmarkWorkload>
 
+    @Inject
+    public lateinit var backgroundKeepAliveController: BackgroundKeepAliveController
+
+    @Inject
+    internal lateinit var androidBackgroundKeepAliveController: AndroidBackgroundKeepAliveController
+
     private val shellViewModel: ShellViewModel by viewModels()
 
     private val appViewModel: AppViewModel by viewModels()
 
     private var credentialResult: CompletableDeferred<Boolean>? = null
+
+    private var pendingNotificationTarget by mutableStateOf<String?>(null)
+
+    private val notificationPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { _ ->
+            androidBackgroundKeepAliveController.refreshReadiness()
+        }
 
     private val credentialLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -65,6 +87,12 @@ public class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         benchmarkPlatform.attach(this)
+        androidBackgroundKeepAliveController.attachNotificationPermissionRequester {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+        pendingNotificationTarget = intent?.getStringExtra(NotificationChannels.EXTRA_NAV_DESTINATION)
         lifecycleScope.launch {
             appLockState.state.collect { state ->
                 if (state == LockState.Locked) benchmarkRunner.cancel("应用已锁定")
@@ -85,8 +113,19 @@ public class MainActivity : AppCompatActivity() {
                     shellViewModel = shellViewModel,
                     appViewModel = appViewModel,
                     unlockGate = unlockGate,
+                    backgroundKeepAliveController = backgroundKeepAliveController,
+                    pendingNotificationTarget = pendingNotificationTarget,
+                    onNotificationNavHandled = { pendingNotificationTarget = null },
                 )
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        intent.getStringExtra(NotificationChannels.EXTRA_NAV_DESTINATION)?.let { target ->
+            pendingNotificationTarget = target
         }
     }
 
@@ -98,6 +137,7 @@ public class MainActivity : AppCompatActivity() {
     override fun onDestroy() {
         benchmarkRunner.cancel(if (isChangingConfigurations) "窗口配置变化" else "界面已关闭")
         benchmarkPlatform.detach(this)
+        androidBackgroundKeepAliveController.detachNotificationPermissionRequester()
         super.onDestroy()
     }
 

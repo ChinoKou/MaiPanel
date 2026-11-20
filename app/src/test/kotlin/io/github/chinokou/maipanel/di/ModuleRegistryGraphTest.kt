@@ -50,7 +50,7 @@ class ModuleRegistryGraphTest {
 
     @Test
     fun productionModuleSetMatchesFeatureModules() {
-        assertTrue(moduleDescriptors.map { it.id }.containsAll(listOf("maibot-settings", "model-config")))
+        assertTrue(moduleDescriptors.map { it.id }.containsAll(listOf("maibot-settings", "model-config", "logs")))
         assertEquals(moduleDescriptors.size, moduleDescriptors.distinctBy { it.entry }.size)
     }
 
@@ -63,7 +63,7 @@ class ModuleRegistryGraphTest {
                 customized = false,
             )
 
-        val eligible = moduleDescriptors.filter { it.mountable }
+        val eligible = moduleDescriptors.filter { it.mountable && it.defaultNavPinned }
         assertEquals(minOf(NAV_MODULE_LIMIT, eligible.size), defaultNavModules.size)
         assertTrue(defaultNavModules.all { it in eligible })
         assertEquals(defaultNavModules.size, defaultNavModules.distinctBy { it.id }.size)

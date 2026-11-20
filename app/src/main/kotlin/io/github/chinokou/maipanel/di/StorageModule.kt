@@ -8,8 +8,14 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import io.github.chinokou.maipanel.core.common.coroutines.AppDispatchers
 import io.github.chinokou.maipanel.core.common.logging.Logger
+import io.github.chinokou.maipanel.core.common.time.Clock
 import io.github.chinokou.maipanel.core.data.draft.DataStoreDraftStore
 import io.github.chinokou.maipanel.core.data.draft.DraftStore
+import io.github.chinokou.maipanel.core.data.history.FileLogHistoryStore
+import io.github.chinokou.maipanel.core.data.history.FileProfileHistoryCleanup
+import io.github.chinokou.maipanel.core.data.history.HistoryStorageRoot
+import io.github.chinokou.maipanel.core.data.history.LogHistoryStore
+import io.github.chinokou.maipanel.core.data.history.ProfileHistoryCleanup
 import io.github.chinokou.maipanel.core.data.preferences.DataStorePreferencesStore
 import io.github.chinokou.maipanel.core.data.preferences.PreferencesStore
 import io.github.chinokou.maipanel.core.data.profile.DataStoreProfileStore
@@ -52,4 +58,35 @@ internal object StorageModule {
         dispatchers: AppDispatchers,
         logger: Logger,
     ): DraftStore = DataStoreDraftStore(file = DataFiles.drafts(context), dispatchers = dispatchers, logger = logger)
+
+    /** 本机多域历史记录分目录根。 */
+    @Provides
+    @Singleton
+    fun historyStorageRoot(
+        @ApplicationContext context: Context,
+    ): HistoryStorageRoot = HistoryStorageRoot(baseDir = DataFiles.historyDir(context).toPath())
+
+    /** 本地日志持久化仓库。 */
+    @Provides
+    @Singleton
+    fun logHistoryStore(
+        storageRoot: HistoryStorageRoot,
+        clock: Clock,
+        dispatchers: AppDispatchers,
+        logger: Logger,
+    ): LogHistoryStore =
+        FileLogHistoryStore(
+            storageRoot = storageRoot,
+            clock = clock,
+            dispatchers = dispatchers,
+            logger = logger,
+        )
+
+    /** 删除实例时触发的本地历史清理器。 */
+    @Provides
+    @Singleton
+    fun profileHistoryCleanup(
+        storageRoot: HistoryStorageRoot,
+        logHistoryStore: LogHistoryStore,
+    ): ProfileHistoryCleanup = FileProfileHistoryCleanup(storageRoot = storageRoot, logHistoryStore = logHistoryStore)
 }

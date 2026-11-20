@@ -28,4 +28,14 @@
     <string name="shell_open_app_menu">打开应用菜单</string>
     <string name="benchmark_report_label">性能基准报告</string>
     <string name="benchmark_report_share">分享性能基准报告</string>
+    <string name="notification_channel_keepalive_name">后台实时连接</string>
+    <string name="notification_channel_keepalive_desc">用于保持与 MaiBot 的后台 WebSocket 实时连接。</string>
+    <string name="notification_channel_logs_alert_name">日志错误提醒</string>
+    <string name="notification_channel_logs_alert_desc">运行日志中出现严重错误时推送提醒。</string>
+    <string name="notification_channel_chat_name">麦麦聊天消息</string>
+    <string name="notification_channel_chat_desc">麦麦聊天消息与新会话通知。</string>
+    <string name="keepalive_notification_title">MaiPanel 后台实时连接中</string>
+    <string name="keepalive_notification_body_instance">正在接收实例「%1$s」的实时数据</string>
+    <string name="keepalive_notification_body_generic">正在保持实时通道连接</string>
+    <string name="keepalive_notification_stop_action">停止保活</string>
 </resources>

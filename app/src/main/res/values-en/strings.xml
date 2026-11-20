@@ -28,4 +28,14 @@
     <string name="shell_open_app_menu">Open app menu</string>
     <string name="benchmark_report_label">Benchmark report</string>
     <string name="benchmark_report_share">Share benchmark report</string>
+    <string name="notification_channel_keepalive_name">Background connection</string>
+    <string name="notification_channel_keepalive_desc">Maintains the background WebSocket connection with MaiBot.</string>
+    <string name="notification_channel_logs_alert_name">Log error alerts</string>
+    <string name="notification_channel_logs_alert_desc">Alerts when ERROR or CRITICAL log entries are received.</string>
+    <string name="notification_channel_chat_name">MaiChat messages</string>
+    <string name="notification_channel_chat_desc">Incoming messages and conversation updates.</string>
+    <string name="keepalive_notification_title">MaiPanel background connection active</string>
+    <string name="keepalive_notification_body_instance">Receiving realtime updates from %1$s</string>
+    <string name="keepalive_notification_body_generic">Maintaining realtime WebSocket connection</string>
+    <string name="keepalive_notification_stop_action">Stop</string>
 </resources>
