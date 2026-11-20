@@ -23,6 +23,7 @@ class MaiIconsTest {
             MaiIcons.Navigation.collapse to "collapse",
             MaiIcons.Navigation.home to "home",
             MaiIcons.Navigation.settings to "settings",
+            MaiIcons.Navigation.scrollToBottom to "scroll-to-bottom",
             MaiIcons.Action.add to "add",
             MaiIcons.Action.edit to "edit",
             MaiIcons.Action.delete to "delete",
@@ -37,17 +38,21 @@ class MaiIconsTest {
             MaiIcons.Action.show to "eye",
             MaiIcons.Action.hide to "eye-off",
             MaiIcons.Action.test to "test",
+            MaiIcons.Action.download to "download",
+            MaiIcons.Action.pause to "pause",
+            MaiIcons.Action.play to "play",
             MaiIcons.Status.success to "check",
             MaiIcons.Status.warning to "warning",
             MaiIcons.Status.error to "error",
             MaiIcons.Status.info to "info",
             MaiIcons.Status.loading to "refresh",
             MaiIcons.Domain.connection to "connection",
+            MaiIcons.Domain.server to "server",
             MaiIcons.Domain.chat to "chat",
             MaiIcons.Domain.memory to "memory",
             MaiIcons.Domain.plugins to "plugins",
             MaiIcons.Domain.monitor to "monitor",
-            MaiIcons.Domain.journal to "journal",
+            MaiIcons.Domain.logs to "logs",
             MaiIcons.Domain.statistics to "stats",
             MaiIcons.Domain.expert to "expert",
             MaiIcons.Domain.lock to "lock",
@@ -95,7 +100,7 @@ class MaiIconsTest {
 
     @Test
     fun everyPropertyMapsToTheExpectedIdentifier() {
-        assertEquals(76, mapping.size)
+        assertEquals(81, mapping.size)
         mapping.forEach { (ref, expectedId) -> assertEquals(expectedId, ref.id) }
     }
 

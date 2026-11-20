@@ -34,6 +34,9 @@ public object MaiIcons {
 
         /** 设置。 */
         public val settings: MaiIconRef = MaiIconRef("settings")
+
+        /** 快速回到底部。 */
+        public val scrollToBottom: MaiIconRef = MaiIconRef("scroll-to-bottom")
     }
 
     /** 操作：常见的增删改与查询动作。 */
@@ -79,6 +82,15 @@ public object MaiIcons {
 
         /** 触发连接或能力测试。 */
         public val test: MaiIconRef = MaiIconRef("test")
+
+        /** 导出或下载文件。 */
+        public val download: MaiIconRef = MaiIconRef("download")
+
+        /** 暂停实时更新。 */
+        public val pause: MaiIconRef = MaiIconRef("pause")
+
+        /** 恢复实时更新。 */
+        public val play: MaiIconRef = MaiIconRef("play")
     }
 
     /** 状态：与文字一起表达结果，颜色之外另有图标。 */
@@ -104,6 +116,9 @@ public object MaiIcons {
         /** 连接与实例。 */
         public val connection: MaiIconRef = MaiIconRef("connection")
 
+        /** 服务器与运行实例。 */
+        public val server: MaiIconRef = MaiIconRef("server")
+
         /** 聊天与消息。 */
         public val chat: MaiIconRef = MaiIconRef("chat")
 
@@ -117,7 +132,7 @@ public object MaiIcons {
         public val monitor: MaiIconRef = MaiIconRef("monitor")
 
         /** 日志与运行输出。 */
-        public val journal: MaiIconRef = MaiIconRef("journal")
+        public val logs: MaiIconRef = MaiIconRef("logs")
 
         /** 统计与概览。 */
         public val statistics: MaiIconRef = MaiIconRef("stats")

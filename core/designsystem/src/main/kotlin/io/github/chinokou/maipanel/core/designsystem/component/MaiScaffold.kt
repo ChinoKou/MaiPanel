@@ -9,8 +9,11 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,6 +29,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -104,6 +108,7 @@ public val LocalMaiTopBarLeading: ProvidableCompositionLocal<(@Composable () -> 
  * @param leading 没有返回按钮时放在同一位置的内容，默认取 [LocalMaiTopBarLeading]。
  * @param actions 右侧操作槽，放一至两个操作。
  * @param animateTitle 标题切换时是否播放纵向过渡动画。
+ * @param titleSuffix 紧贴标题右侧的附加槽（例如条目计数与同步状态图标）。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -115,11 +120,48 @@ public fun MaiTopBar(
     leading: (@Composable () -> Unit)? = LocalMaiTopBarLeading.current,
     actions: @Composable RowScope.() -> Unit = {},
     animateTitle: Boolean = false,
+    titleSuffix: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val dividerWidth: Dp = LocalMaiThemeTokens.current.depth.lineWidth
     val dividerColor = MaiColor.divider
     val motionShort: Int = MaiMotion.short
     val shortEasing = MaiMotion.shortEasing
+    val renderTitle: @Composable () -> Unit = {
+        if (animateTitle) {
+            AnimatedContent(
+                targetState = title,
+                transitionSpec = {
+                    val origin = TransformOrigin(0f, 0.5f)
+                    val enter =
+                        fadeIn(tween(durationMillis = motionShort, easing = shortEasing)) +
+                            slideInVertically(tween(durationMillis = motionShort, easing = shortEasing)) { height ->
+                                height / 3
+                            } +
+                            scaleIn(
+                                initialScale = 0.90f,
+                                transformOrigin = origin,
+                                animationSpec = tween(durationMillis = motionShort, easing = shortEasing),
+                            )
+                    val exit =
+                        fadeOut(tween(durationMillis = motionShort, easing = shortEasing)) +
+                            slideOutVertically(tween(durationMillis = motionShort, easing = shortEasing)) { height ->
+                                -height / 3
+                            } +
+                            scaleOut(
+                                targetScale = 0.90f,
+                                transformOrigin = origin,
+                                animationSpec = tween(durationMillis = motionShort, easing = shortEasing),
+                            )
+                    enter togetherWith exit
+                },
+                label = "maiTopBarTitle",
+            ) { targetTitle ->
+                TopBarTitleText(title = targetTitle)
+            }
+        } else {
+            TopBarTitleText(title = title)
+        }
+    }
     TopAppBar(
         modifier =
             modifier.drawBehind {
@@ -130,39 +172,18 @@ public fun MaiTopBar(
                 )
             },
         title = {
-            if (animateTitle) {
-                AnimatedContent(
-                    targetState = title,
-                    transitionSpec = {
-                        val origin = TransformOrigin(0f, 0.5f)
-                        val enter =
-                            fadeIn(tween(durationMillis = motionShort, easing = shortEasing)) +
-                                slideInVertically(tween(durationMillis = motionShort, easing = shortEasing)) { height ->
-                                    height / 3
-                                } +
-                                scaleIn(
-                                    initialScale = 0.90f,
-                                    transformOrigin = origin,
-                                    animationSpec = tween(durationMillis = motionShort, easing = shortEasing),
-                                )
-                        val exit =
-                            fadeOut(tween(durationMillis = motionShort, easing = shortEasing)) +
-                                slideOutVertically(tween(durationMillis = motionShort, easing = shortEasing)) { height ->
-                                    -height / 3
-                                } +
-                                scaleOut(
-                                    targetScale = 0.90f,
-                                    transformOrigin = origin,
-                                    animationSpec = tween(durationMillis = motionShort, easing = shortEasing),
-                                )
-                        enter togetherWith exit
-                    },
-                    label = "maiTopBarTitle",
-                ) { targetTitle ->
-                    TopBarTitleText(title = targetTitle)
-                }
+            if (titleSuffix == null) {
+                renderTitle()
             } else {
-                TopBarTitleText(title = title)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
+                ) {
+                    Box(modifier = Modifier.weight(1f, fill = false)) {
+                        renderTitle()
+                    }
+                    titleSuffix()
+                }
             }
         },
         navigationIcon = {

@@ -237,7 +237,7 @@ private val previewItems: List<MaiNavigationItem> =
     listOf(
         MaiNavigationItem(id = "home", label = "首页", icon = MaiIcons.Navigation.home),
         MaiNavigationItem(id = "chat", label = "麦麦聊天", icon = MaiIcons.Domain.chat),
-        MaiNavigationItem(id = "journal", label = "麦麦日志", icon = MaiIcons.Domain.journal),
+        MaiNavigationItem(id = "logs", label = "麦麦日志", icon = MaiIcons.Domain.logs),
     )
 
 @MaiPreviews
