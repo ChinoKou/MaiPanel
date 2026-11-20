@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="logs_title">Realtime Logs</string>
+    <string name="logs_short_title">Logs</string>
+    <string-array name="logs_keywords">
+        <item>logs</item>
+        <item>realtime logs</item>
+        <item>console</item>
+        <item>error</item>
+        <item>output</item>
+    </string-array>
+
+    <string name="logs_count_single">%1$d</string>
+    <string name="logs_sync_desc_syncing">Syncing logs</string>
+    <string name="logs_sync_desc_idle">Logs up to date</string>
+    <string name="logs_sync_desc_reconnecting">Reconnecting channel, tap to retry</string>
+    <string name="logs_sync_desc_error">Channel unauthorized or disconnected, tap to reconnect</string>
+    <string name="logs_sync_desc_paused">Log reception paused, tap to reconnect</string>
+
+    <string name="logs_search_placeholder">Search message or module…</string>
+    <string name="logs_search_toggle">Search</string>
+    <string name="logs_search_clear">Clear search</string>
+    <string name="logs_filter_toggle">Filters, layout and background</string>
+    <string name="logs_more_actions">Search and actions</string>
+
+    <string name="logs_level_all">All</string>
+    <string name="logs_level_desc_all">Show entries from every severity level</string>
+    <string name="logs_level_desc_debug">Includes DEBUG, INFO, WARNING, and errors</string>
+    <string name="logs_level_desc_info">Hide DEBUG noise and keep standard runtime logs</string>
+    <string name="logs_level_desc_warning">Only WARNING, ERROR, and CRITICAL entries</string>
+    <string name="logs_level_desc_error">Only ERROR and CRITICAL entries</string>
+    <string name="logs_level_desc_critical">Only CRITICAL entries</string>
+
+    <string name="logs_time_all">All time</string>
+    <string name="logs_time_tab_minute">Minutes</string>
+    <string name="logs_time_tab_hour">Hours</string>
+    <string name="logs_time_tab_day">Days</string>
+    <string name="logs_time_tab_month">Months</string>
+    <string name="logs_time_preset_minutes">Last %1$dm</string>
+    <string name="logs_time_preset_hours">Last %1$dh</string>
+    <string name="logs_time_preset_days">Last %1$dd</string>
+    <string name="logs_time_preset_today">Today</string>
+    <string name="logs_time_preset_this_month">This month</string>
+    <string name="logs_time_custom">Custom</string>
+    <string name="logs_time_start_label">Start time</string>
+    <string name="logs_time_end_label">End time</string>
+    <string name="logs_time_unbounded">Any</string>
+    <string name="logs_time_hms_title">Exact time (HH:mm:ss)</string>
+    <string name="logs_time_action_start_of_day">00:00:00</string>
+    <string name="logs_time_action_now">Now</string>
+    <string name="logs_time_action_end_of_day">23:59:59</string>
+    <string name="logs_time_action_clear_bound">Clear bound</string>
+    <string name="logs_time_month_header">%1$d-%2$02d</string>
+
+    <string name="logs_menu_pull_replay">Pull latest</string>
+    <string name="logs_menu_export">Export</string>
+    <string name="logs_menu_clear_screen">Clear</string>
+    <string name="logs_menu_restore_screen">Restore (%1$d)</string>
+    <string name="logs_menu_clear_history">Delete all</string>
+
+    <string name="logs_empty_no_data">No logs yet. Entries appear here automatically while connected.</string>
+    <string name="logs_empty_filtered">No log entries match the active filters.</string>
+    <string name="logs_view_hidden_banner">%1$d earlier entries hidden from view</string>
+    <string name="logs_view_hidden_restore">Restore</string>
+
+    <string name="logs_gap_banner_title">Paused in background</string>
+    <string name="logs_gap_banner_message">Reception paused for battery saving while in the background. Pull the latest 500 entries or enable keep-alive.</string>
+    <string name="logs_gap_action_pull">Pull latest</string>
+    <string name="logs_gap_action_keepalive">Keep-alive</string>
+    <string name="logs_gap_action_dismiss">Dismiss</string>
+    <string name="logs_gap_action_never">Don\'t remind</string>
+
+    <string name="logs_sheet_title">Filters, layout and background</string>
+    <string name="logs_sheet_card_filters">Filters</string>
+    <string name="logs_sheet_card_modules">Module filter</string>
+    <string name="logs_sheet_card_modules_subtitle">All modules are checked by default; uncheck to hide from display without affecting storage</string>
+    <string name="logs_sheet_card_modules_summary">Showing %1$d / %2$d modules (does not affect reception or storage)</string>
+    <string name="logs_sheet_section_level">Minimum level</string>
+    <string name="logs_sheet_section_time">Time range</string>
+    <string name="logs_sheet_module_empty">No modules seen yet</string>
+
+    <string name="logs_sheet_section_typography">Console layout</string>
+    <string name="logs_sheet_wrap_mode_title">Text wrapping</string>
+    <string name="logs_sheet_wrap_mode_wrap">Auto wrap</string>
+    <string name="logs_sheet_wrap_mode_wrap_desc">Wrap full messages cleanly to screen width</string>
+    <string name="logs_sheet_wrap_mode_compact">Compact 3-line preview</string>
+    <string name="logs_sheet_wrap_mode_compact_desc">Truncate each message to 3 lines; tap for details</string>
+    <string name="logs_sheet_wrap_mode_single_line">No auto-wrap</string>
+    <string name="logs_sheet_wrap_mode_single_line_desc">Keep original line breaks and scroll wide lines horizontally</string>
+    <string name="logs_sheet_font_size">Font size: %1$d sp</string>
+    <string name="logs_sheet_line_spacing">Line spacing: %1$d dp</string>
+
+    <string name="logs_sheet_section_reception">Reception and alerts</string>
+    <string name="logs_sheet_outside_receiving">Continue receiving off-screen</string>
+    <string name="logs_sheet_outside_receiving_desc">Keep subscribing and persisting logs while browsing other screens</string>
+    <string name="logs_sheet_background_keepalive">Enable background keep-alive</string>
+    <string name="logs_sheet_background_keepalive_desc">Keep the realtime channel alive in background via foreground service</string>
+    <string name="logs_sheet_error_notify">Notify on ERROR / CRITICAL logs</string>
+    <string name="logs_sheet_error_notify_desc">Deliver system notifications when severe errors arrive</string>
+    <string name="logs_sheet_readiness_button">Check permissions &amp; battery settings</string>
+    <string name="logs_sheet_close">Done</string>
+
+    <string name="logs_detail_title">Log entry details</string>
+    <string name="logs_detail_time">Timestamp</string>
+    <string name="logs_detail_level">Level</string>
+    <string name="logs_detail_module">Module</string>
+    <string name="logs_detail_module_raw">Raw logger</string>
+    <string name="logs_detail_action_close">Close</string>
+
+    <string name="logs_clear_confirm_title">Delete local log history?</string>
+    <string name="logs_clear_confirm_message">Removes all persisted logs stored on this device for the current instance. This cannot be undone.</string>
+    <string name="logs_clear_confirm_action">Delete</string>
+
+    <string name="logs_feedback_exported">Logs exported</string>
+    <string name="logs_feedback_export_cancelled">Export cancelled</string>
+    <string name="logs_feedback_export_failed">Failed to export logs</string>
+    <string name="logs_feedback_pulled">Synced snapshot: %1$d new entries</string>
+    <string name="logs_feedback_pull_failed">Failed to pull snapshot; check connection</string>
+    <string name="logs_feedback_pull_in_progress">Pulling latest 500 entries…</string>
+    <string name="logs_feedback_history_cleared">Local log history cleared</string>
+    <string name="logs_no_instance">No active MaiBot instance. Logs will appear once connected.</string>
+    <string name="logs_action_reset_filters">Reset</string>
+    <string name="logs_alert_error_title">MaiBot log alert: %1$s</string>
+    <string name="logs_alert_error_single">[%1$s] %2$s: %3$s</string>
+    <string name="logs_alert_error_summary">[%1$s] %2$s: %3$s (+%4$d more errors)</string>
+</resources>
