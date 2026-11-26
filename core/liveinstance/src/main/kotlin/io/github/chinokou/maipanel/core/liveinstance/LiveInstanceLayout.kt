@@ -1,8 +1,8 @@
 package io.github.chinokou.maipanel.core.liveinstance
 
+import io.github.chinokou.maipanel.core.common.security.Secret
 import io.github.chinokou.maipanel.core.network.endpoint.Scheme
 import io.github.chinokou.maipanel.core.network.endpoint.ServerEndpoint
-import io.github.chinokou.maipanel.core.security.Secret
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
