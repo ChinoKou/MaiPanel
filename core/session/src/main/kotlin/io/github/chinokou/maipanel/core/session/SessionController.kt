@@ -6,6 +6,7 @@ import io.github.chinokou.maipanel.core.common.result.ApiError
 import io.github.chinokou.maipanel.core.common.result.ApiResult
 import io.github.chinokou.maipanel.core.common.result.RequestSummary
 import io.github.chinokou.maipanel.core.common.result.isCredentialRejection
+import io.github.chinokou.maipanel.core.common.security.Secret
 import io.github.chinokou.maipanel.core.common.time.Clock
 import io.github.chinokou.maipanel.core.contract.auth.AuthApi
 import io.github.chinokou.maipanel.core.contract.auth.AuthCheckDto
@@ -27,10 +28,9 @@ import io.github.chinokou.maipanel.core.contract.compat.CoreSupport
 import io.github.chinokou.maipanel.core.contract.compat.CoreVersion
 import io.github.chinokou.maipanel.core.contract.compat.classify
 import io.github.chinokou.maipanel.core.contract.envelope.MessageResponseDto
-import io.github.chinokou.maipanel.core.data.history.ProfileHistoryCleanup
-import io.github.chinokou.maipanel.core.data.profile.BackendProfile
-import io.github.chinokou.maipanel.core.data.profile.ProfileId
-import io.github.chinokou.maipanel.core.data.profile.ProfileStore
+import io.github.chinokou.maipanel.core.data.panel.connection.BackendProfile
+import io.github.chinokou.maipanel.core.data.panel.connection.ProfileId
+import io.github.chinokou.maipanel.core.data.panel.connection.ProfileStore
 import io.github.chinokou.maipanel.core.network.auth.AuthEvent
 import io.github.chinokou.maipanel.core.network.auth.AuthEvents
 import io.github.chinokou.maipanel.core.network.endpoint.ServerEndpoint
@@ -39,9 +39,6 @@ import io.github.chinokou.maipanel.core.network.session.BackendSession
 import io.github.chinokou.maipanel.core.network.session.BackendSessionFactory
 import io.github.chinokou.maipanel.core.network.session.IssuedSecretSink
 import io.github.chinokou.maipanel.core.network.session.SecretProvider
-import io.github.chinokou.maipanel.core.security.CredentialRef
-import io.github.chinokou.maipanel.core.security.Secret
-import io.github.chinokou.maipanel.core.security.TokenVault
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.SupervisorJob
@@ -54,7 +51,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.IOException
-import java.security.GeneralSecurityException
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
@@ -64,8 +60,8 @@ import java.util.concurrent.atomic.AtomicReference
 /**
  * 当前凭证的内存缓存（docs/ARCHITECTURE.md §6.1 第 1 条、§9.1）。
  *
- * `SessionController` 是唯一的写者；请求管线经 [SecretProvider] 在每次请求时读取它。缓存与
- * `TokenVault` 是凭证仅有的保存处，凭证不进入日志与状态。
+ * `SessionController` 是唯一的写者；请求管线经 [SecretProvider] 在每次请求时读取它。内存缓存与
+ * `profiles` 表是凭证仅有的保存处，凭证不进入日志与界面状态。
  *
  * 装配方把它同时交给 `BackendSessionFactory`（作为 `SecretProvider` 与 [IssuedSecretSink]）与
  * `SessionController`（作为缓存），两者因此引用同一份凭证。平时 [accept] 忽略服务端签发的值；
@@ -131,7 +127,6 @@ public class SessionCredentialCache :
  */
 public class SessionController(
     private val profileStore: ProfileStore,
-    private val tokenVault: TokenVault,
     private val credentialCache: SessionCredentialCache,
     private val sessionFactory: BackendSessionFactory,
     private val authEvents: AuthEvents,
@@ -139,7 +134,6 @@ public class SessionController(
     private val dispatchers: AppDispatchers,
     private val logger: Logger,
     private val clock: Clock,
-    private val profileHistoryCleanup: ProfileHistoryCleanup = ProfileHistoryCleanup { },
 ) : AutoCloseable {
     private val mutex: Mutex = Mutex()
 
@@ -151,6 +145,9 @@ public class SessionController(
 
     /** 会话状态；状态转移只由本类执行（docs/ARCHITECTURE.md §6.2 第 4 条）。 */
     public val state: StateFlow<SessionState> = mutableState.asStateFlow()
+
+    private val mutableReadyTarget = MutableStateFlow<ReadyTarget?>(null)
+    internal val readyTarget: StateFlow<ReadyTarget?> = mutableReadyTarget.asStateFlow()
 
     private val mutableActiveSession: MutableStateFlow<BackendSession?> = MutableStateFlow<BackendSession?>(null)
 
@@ -202,9 +199,8 @@ public class SessionController(
      * 提交用户输入的原始 Token（docs/ARCHITECTURE.md §6.3 第 2 条）。
      *
      * 前置条件：状态为 [SessionState.NeedsLogin] 且存在活动会话；不满足时抛出 [IllegalStateException]。
-     * 成功后把凭证写入 `TokenVault` 并重新握手：`setup/status` 需要 Cookie，只有新会话才带上凭证。
-     * [rememberToken] 为 false 时令牌只留在内存缓存，不写入本机存储。记住令牌时本机写入失败返回
-     * 业务失败并保留内存缓存，会话停在 [SessionState.NeedsLogin]，登录页提示重试。
+     * 成功后把凭证写入当前实例档案并重新握手：`setup/status` 需要 Cookie，只有新会话才带上凭证。
+     * [rememberToken] 为 false 时令牌只留在内存缓存，不写入档案。
      */
     public suspend fun login(
         token: Secret,
@@ -292,7 +288,12 @@ public class SessionController(
                 profileId?.let { id -> profileStore.profiles.first().firstOrNull { profile -> profile.id == id } }
             require(profileId == null || existing != null) { "编辑的实例不存在：${profileId?.value}" }
             val id: ProfileId = existing?.id ?: ProfileId(UUID.randomUUID().toString())
-            val credential: CredentialRef = existing?.credential ?: CredentialRef("credential-" + id.value)
+            val storedToken: Secret? =
+                when {
+                    !rememberToken -> null
+                    connectionToken != null -> connectionToken
+                    else -> existing?.accessToken
+                }
             val profile: BackendProfile =
                 BackendProfile(
                     id = id,
@@ -300,20 +301,15 @@ public class SessionController(
                     endpoint = endpoint,
                     trustPolicy = trustPolicy,
                     cleartextAcknowledged = cleartextAcknowledged,
-                    credential = credential,
+                    accessToken = storedToken,
                     autoLogin = autoLogin,
                 )
             profileStore.upsert(profile)
-            var credentialSaveFailed: Boolean = false
             if (connectionToken != null) {
                 credentialCache.replace(connectionToken)
-                if (rememberToken) {
-                    credentialSaveFailed = !writeStoredCredential(ref = credential, secret = connectionToken)
-                    ephemeralCredentialProfile = null
-                } else {
-                    deleteStoredCredential(credential)
-                    ephemeralCredentialProfile = id
-                }
+                ephemeralCredentialProfile = if (rememberToken) null else id
+            } else if (!rememberToken) {
+                ephemeralCredentialProfile = id
             }
             var sessionState: SessionState? = null
             when {
@@ -324,7 +320,6 @@ public class SessionController(
                 }
 
                 isCurrentProfile(id) -> {
-                    // 连接参数变化、换了凭证或当前会话尚未就绪时重新握手；只改名称只更新显示。
                     val reconnect: Boolean =
                         connectionChanged(existing = existing, profile = profile, token = connectionToken) ||
                             mutableState.value !is SessionState.Ready
@@ -336,13 +331,8 @@ public class SessionController(
 
                 else -> {}
             }
-            if (connectionToken != null && credentialSaveFailed) {
-                // 握手会按 vault 重置内存凭证；本机保存失败时重新放回用户输入的令牌，供重试保存。
-                credentialCache.replace(connectionToken)
-            }
             ProfileSaveOutcome(
                 profile = profile,
-                credentialSaveFailed = credentialSaveFailed,
                 sessionState = sessionState,
             )
         }
@@ -350,13 +340,7 @@ public class SessionController(
     /**
      * 修改访问令牌（docs/ARCHITECTURE.md §6.3 第 5 条）。
      *
-     * 目标实例是 [targetProfileId]：取得互斥量后与当前实例不一致时返回
-     * [MaintenanceOutcome.TargetChanged]，不发送请求。前置条件仍为 [SessionState.Ready] 或
-     * [SessionState.SetupRequired] 且有活动会话；调用前状态已改变时按业务失败返回。
-     *
-     * 成功后服务端立即清除 Cookie 并让旧令牌失效，因此先写内存缓存（新令牌立即生效）再写 `TokenVault`，
-     * 随后重新握手。本机写入失败只记日志并作为 [MaintenanceOutcome.Completed.localSaveFailed] 返回，缓存
-     * 保留新值供重试保存；握手失败只改变 [state]。
+     * 成功后先更新内存缓存与本地档案中的访问令牌，再重新握手。
      */
     public suspend fun changeToken(
         targetProfileId: ProfileId,
@@ -372,11 +356,10 @@ public class SessionController(
                 is ApiResult.Success -> {
                     credentialCache.replace(newToken)
                     ephemeralCredentialProfile = null
-                    val saved: Boolean = saveStoredCredential(newToken)
-                    handshake(preserveCachedCredential = !saved)
+                    profileStore.updateAccessToken(targetProfileId, newToken)
+                    handshake()
                     MaintenanceOutcome.Completed(
                         value = Unit,
-                        localSaveFailed = !saved,
                         sessionState = mutableState.value,
                     )
                 }
@@ -389,9 +372,6 @@ public class SessionController(
 
     /**
      * 重新生成访问令牌（docs/ARCHITECTURE.md §6.3 第 5 条）。
-     *
-     * 目标与前置条件同 [changeToken]。新令牌只出现在响应体中：写入内存缓存后交给 [issuedCredential] 供
-     * 凭证展示，再写 `TokenVault` 并重新握手。
      */
     public suspend fun regenerateToken(targetProfileId: ProfileId): MaintenanceOutcome<Secret> =
         mutex.withLock {
@@ -406,11 +386,10 @@ public class SessionController(
                     credentialCache.replace(newToken)
                     ephemeralCredentialProfile = null
                     mutableIssuedCredential.value = newToken
-                    val saved: Boolean = saveStoredCredential(newToken)
-                    handshake(preserveCachedCredential = !saved)
+                    profileStore.updateAccessToken(targetProfileId, newToken)
+                    handshake()
                     MaintenanceOutcome.Completed(
                         value = newToken,
-                        localSaveFailed = !saved,
                         sessionState = mutableState.value,
                     )
                 }
@@ -422,38 +401,7 @@ public class SessionController(
         }
 
     /**
-     * 只把内存中已经生效的凭证写入本机存储，不发送服务器请求（docs/ARCHITECTURE.md §6.3 第 5 条）。
-     *
-     * 服务器已改令牌而本机保存失败后，界面用这个动作重试保存。没有内存凭证时按业务失败返回。
-     */
-    public suspend fun saveCachedCredential(targetProfileId: ProfileId): ApiResult<Unit> =
-        mutex.withLock {
-            check(!closed) { "控制器已关闭，不能保存凭证" }
-            if (!isCurrentProfile(targetProfileId)) {
-                return@withLock ApiResult.Failure(
-                    ApiError.Business(CREDENTIAL_STORE_SUMMARY, TARGET_CHANGED_MESSAGE),
-                )
-            }
-            val cached: Secret? = credentialCache.currentSecret()
-            if (cached == null) {
-                return@withLock ApiResult.Failure(
-                    ApiError.Business(CREDENTIAL_STORE_SUMMARY, "内存中没有待保存的凭证"),
-                )
-            }
-            if (saveStoredCredential(cached)) {
-                ephemeralCredentialProfile = null
-                ApiResult.Success(Unit)
-            } else {
-                ApiResult.Failure(ApiError.Business(CREDENTIAL_STORE_SUMMARY, "凭证写入本机存储失败"))
-            }
-        }
-
-    /**
      * 标记首次配置已完成（docs/ARCHITECTURE.md §6.2、§6.3）。
-     *
-     * 前置条件：状态为 [SessionState.SetupRequired] 且 `customTokenRequired` 为 false；不满足时抛出
-     * [IllegalStateException]。成功后重新握手：首次配置已完成而令牌仍是临时值时进入
-     * `customTokenRequired = true` 的 [SessionState.SetupRequired]，仍是临时令牌的实例不能进入 `Ready`。
      */
     public suspend fun completeSetup(): ApiResult<Unit> =
         mutex.withLock {
@@ -478,10 +426,6 @@ public class SessionController(
 
     /**
      * 重置首次配置状态（docs/ARCHITECTURE.md §6.3 第 5 条）。
-     *
-     * 目标与前置条件同 [changeToken]。[resetToken] 为 true 时服务端同时换新临时令牌，新令牌只在响应的
-     * `Set-Cookie` 中下发：请求期间进入接收状态，请求结束后取出并先写内存缓存再写 `TokenVault`，
-     * 随后重新握手（进入 [SessionState.SetupRequired]）。返回值只反映重置请求、凭证接收与本地写入。
      */
     public suspend fun resetSetup(
         targetProfileId: ProfileId,
@@ -496,7 +440,6 @@ public class SessionController(
             if (resetToken) {
                 credentialCache.beginReceiving()
             }
-            // 请求结束就退出接收状态：其他请求（含 auth/verify 成功时下发的同值 Cookie）不再被记录。
             var received: Secret? = null
             val result: ApiResult<MessageResponseDto> =
                 try {
@@ -511,20 +454,19 @@ public class SessionController(
             }
             val issued: Secret? = received
             if (resetToken && issued == null) {
-                // 服务端已换新令牌但没有下发凭证：本地无法继续使用该实例。
                 transitionTo(SessionState.NeedsLogin())
                 return@withLock MaintenanceOutcome.Failed(
                     ApiError.Contract(RESET_SETUP_SUMMARY, "重置成功但响应没有下发新令牌"),
                 )
             }
-            val saved: Boolean = issued == null || saveStoredCredential(issued)
-            if (saved) {
+            if (issued != null) {
+                credentialCache.replace(issued)
                 ephemeralCredentialProfile = null
+                profileStore.updateAccessToken(targetProfileId, issued)
             }
-            handshake(preserveCachedCredential = !saved)
+            handshake()
             MaintenanceOutcome.Completed(
                 value = Unit,
-                localSaveFailed = !saved,
                 sessionState = mutableState.value,
             )
         }
@@ -590,22 +532,10 @@ public class SessionController(
             return
         }
         if (!preserveCachedCredential && ephemeralCredentialProfile != profile.id) {
-            val storedCredential: Secret? =
-                try {
-                    tokenVault.read(profile.credential)
-                } catch (error: IOException) {
-                    logger.error("读取本机凭证失败，按无凭证继续", error)
-                    null
-                } catch (error: GeneralSecurityException) {
-                    logger.error("读取本机凭证失败，按无凭证继续", error)
-                    null
-                }
-            // 读取期间可能已关闭：关闭会清空缓存，读取结果不能再写回。
             if (closed) {
                 return
             }
-            credentialCache.replace(storedCredential)
-            // 写入与关闭并发时，关闭的清空可能先于这里的写入；关闭后再清一次，避免留下过期凭证。
+            credentialCache.replace(profile.accessToken)
             if (closed) {
                 credentialCache.replace(null)
             }
@@ -734,7 +664,7 @@ public class SessionController(
                 ),
             )
         } else {
-            transitionTo(SessionState.Ready(compatibility = support))
+            transitionTo(SessionState.Ready(compatibility = support), ReadyTarget(profile, session))
         }
     }
 
@@ -784,19 +714,13 @@ public class SessionController(
     ): ApiResult<Unit> {
         val profile: BackendProfile = profileStore.currentProfile() ?: error("没有当前实例档案，不能保存凭证")
         if (rememberToken) {
-            val stored: Boolean = writeStoredCredential(ref = profile.credential, secret = token)
-            if (!stored) {
-                ephemeralCredentialProfile = profile.id
-                credentialCache.replace(token)
-                return ApiResult.Failure(ApiError.Business(CREDENTIAL_STORE_SUMMARY, "凭证写入本机存储失败"))
-            }
+            profileStore.updateAccessToken(id = profile.id, accessToken = token)
             ephemeralCredentialProfile = null
         } else {
-            deleteStoredCredential(profile.credential)
+            profileStore.updateAccessToken(id = profile.id, accessToken = null)
             ephemeralCredentialProfile = profile.id
         }
         credentialCache.replace(token)
-        // 登录成功后重新握手：新会话在请求时才能带上 Cookie（docs/ARCHITECTURE.md §6.3 第 2 条）。
         handshake(preserveCachedCredential = !rememberToken)
         return ApiResult.Success(Unit)
     }
@@ -840,20 +764,6 @@ public class SessionController(
         transitionTo(SessionState.NeedsLogin())
     }
 
-    /**
-     * 删除本地凭证。删除失败只记日志：实例删除已经完成，不能因为 vault 故障而中止
-     * （`TokenVault.delete` 的可靠性约定见该接口的 KDoc）。
-     */
-    private suspend fun deleteStoredCredential(ref: CredentialRef) {
-        try {
-            tokenVault.delete(ref)
-        } catch (error: IOException) {
-            logger.error("删除本地凭证失败", error)
-        } catch (error: GeneralSecurityException) {
-            logger.error("删除本地凭证失败", error)
-        }
-    }
-
     /** 令牌管理与首次配置完成共用前置条件：状态为 Ready 或 SetupRequired 且存在活动会话。 */
     private fun maintenanceApi(): AuthApi {
         check(!closed) { "控制器已关闭，不能管理访问令牌" }
@@ -880,34 +790,7 @@ public class SessionController(
             existing.cleartextAcknowledged != profile.cleartextAcknowledged
 
     /**
-     * 把已经生效的令牌写入 `TokenVault`（docs/ARCHITECTURE.md §6.3 第 5 条）。
-     *
-     * 写入失败只记日志并返回 false，调用方保留内存缓存中的新令牌并提示重试保存：服务端已让旧令牌失效，
-     * 清掉新令牌会让本机彻底失去访问权限。
-     */
-    private suspend fun saveStoredCredential(secret: Secret): Boolean {
-        val profile: BackendProfile = profileStore.currentProfile() ?: error("保存凭证要求存在当前实例档案")
-        return writeStoredCredential(ref = profile.credential, secret = secret)
-    }
-
-    /** 按凭证引用写入本机存储；写入失败只记日志并返回 false。 */
-    private suspend fun writeStoredCredential(
-        ref: CredentialRef,
-        secret: Secret,
-    ): Boolean =
-        try {
-            tokenVault.write(ref = ref, secret = secret)
-            true
-        } catch (error: IOException) {
-            logger.error("保存凭证失败", error)
-            false
-        } catch (error: GeneralSecurityException) {
-            logger.error("保存凭证失败", error)
-            false
-        }
-
-    /**
-     * 删除当前实例：有活动会话先做不发状态事件的内部登出，随后删除凭证与档案，由 [handshake] 发布
+     * 删除当前实例：有活动会话先做不发状态事件的内部登出，随后删除档案，由 [handshake] 发布
      * [SessionState.NoProfile]（docs/ARCHITECTURE.md §6.2 第 6 条）。
      */
     private suspend fun deleteCurrentProfile(profile: BackendProfile) {
@@ -920,13 +803,11 @@ public class SessionController(
             credentialCache.replace(null)
         }
         ephemeralCredentialProfile = null
-        deleteStoredCredential(profile.credential)
         profileStore.delete(profile.id)
-        profileHistoryCleanup.deleteProfileHistory(profile.id)
         handshake()
     }
 
-    /** 删除其他实例：只删除凭证、档案与本地历史记录，当前会话与状态不变。 */
+    /** 删除其他实例：删除档案，外键级联清理关联数据，当前会话与状态不变。 */
     private suspend fun deleteOtherProfile(id: ProfileId) {
         if (ephemeralCredentialProfile == id) {
             ephemeralCredentialProfile = null
@@ -940,9 +821,7 @@ public class SessionController(
             logger.warn("要删除的实例不在档案列表中：${id.value}")
             return
         }
-        deleteStoredCredential(profile.credential)
         profileStore.delete(id)
-        profileHistoryCleanup.deleteProfileHistory(id)
     }
 
     private fun handleAuthEvent(event: AuthEvent) {
@@ -964,6 +843,7 @@ public class SessionController(
      * 负责，`NeedsLogin` 期间重复的事件不产生新的转移。比较并交换保证事件与握手并发时状态不会
      * 回退到旧值。
      */
+    @Synchronized
     private fun transitionFromAuthenticatedSession(next: SessionState) {
         // 关闭后到达的鉴权事件不再发布状态（事件处理函数可能在 close 之前已开始执行）。
         if (closed) {
@@ -975,6 +855,7 @@ public class SessionController(
                 return
             }
             if (mutableState.compareAndSet(current, next)) {
+                mutableReadyTarget.value = null
                 return
             }
         }
@@ -1001,7 +882,11 @@ public class SessionController(
      *
      * 控制器已关闭时不再发布状态：已有会话直接关闭，避免关闭之后进行中的握手继续改状态。
      */
-    private fun transitionTo(next: SessionState) {
+    @Synchronized
+    private fun transitionTo(
+        next: SessionState,
+        target: ReadyTarget? = null,
+    ) {
         if (closed) {
             closeSession()
             return
@@ -1012,6 +897,7 @@ public class SessionController(
             closeSession()
         }
         mutableState.value = next
+        mutableReadyTarget.value = target
     }
 
     private fun SessionState.requiresSession(): Boolean =
@@ -1032,7 +918,9 @@ public class SessionController(
     private suspend fun isLocalNetworkBlocked(profile: BackendProfile): Boolean =
         localNetworkGate.check(profile.endpoint) == LocalNetworkAccess.PermissionRequired
 
+    @Synchronized
     private fun closeSession() {
+        mutableReadyTarget.value = null
         val session: BackendSession? = mutableActiveSession.value
         if (session != null) {
             mutableActiveSession.compareAndSet(session, null)
@@ -1041,15 +929,9 @@ public class SessionController(
     }
 }
 
-/** 维护请求的摘要；只在由客户端构造的失败（凭证未下发、本机写入失败、目标变化）中使用（§9.1 第 3 条）。 */
-private val AUTH_UPDATE_SUMMARY: RequestSummary = RequestSummary(method = "POST", pathTemplate = "/api/webui/auth/update")
-
-private val AUTH_REGENERATE_SUMMARY: RequestSummary = RequestSummary(method = "POST", pathTemplate = "/api/webui/auth/regenerate")
+internal data class ReadyTarget(
+    val profile: BackendProfile,
+    val session: BackendSession,
+)
 
 private val RESET_SETUP_SUMMARY: RequestSummary = RequestSummary(method = "POST", pathTemplate = "/api/webui/setup/reset")
-
-/** 本机凭证存储的摘要：这个动作没有请求，摘要只表达失败发生的环节。 */
-private val CREDENTIAL_STORE_SUMMARY: RequestSummary = RequestSummary(method = "LOCAL", pathTemplate = "token-vault")
-
-/** 目标实例已经切换时的业务失败说明。 */
-private const val TARGET_CHANGED_MESSAGE: String = "目标实例已切换，本次操作没有发送"

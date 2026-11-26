@@ -3,11 +3,12 @@ package io.github.chinokou.maipanel.core.session
 import io.github.chinokou.maipanel.core.common.coroutines.AppDispatchers
 import io.github.chinokou.maipanel.core.common.logging.Logger
 import io.github.chinokou.maipanel.core.common.platform.BackgroundKeepAliveController
+import io.github.chinokou.maipanel.core.common.platform.BackgroundReadinessStatus
 import io.github.chinokou.maipanel.core.contract.RealtimeEndpoint
 import io.github.chinokou.maipanel.core.contract.realtime.RealtimeWsEndpoint
-import io.github.chinokou.maipanel.core.data.preferences.PreferencesStore
-import io.github.chinokou.maipanel.core.data.profile.BackendProfile
-import io.github.chinokou.maipanel.core.data.profile.ProfileStore
+import io.github.chinokou.maipanel.core.data.panel.connection.BackendProfile
+import io.github.chinokou.maipanel.core.data.panel.settings.AppPreferences
+import io.github.chinokou.maipanel.core.data.panel.settings.PreferencesStore
 import io.github.chinokou.maipanel.core.network.realtime.RealtimeChannel
 import io.github.chinokou.maipanel.core.network.realtime.RealtimeConnectionState
 import io.github.chinokou.maipanel.core.network.realtime.RealtimeConnectionStatus
@@ -17,6 +18,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -30,24 +32,26 @@ import kotlinx.coroutines.launch
  * 统一 WebSocket 实时连接与后台保活协调器（docs/ARCHITECTURE.md §6.2、§6.5）。
  *
  * 在当前会话处于 [SessionState.Ready] 且存在有效实例时自动建立并保持统一 WebSocket，拉起已登记的
- * [SessionBackgroundCollector]；退入后台时按 `realtimeBackgroundKeepAlive` 偏好决定维持后台保活服务
- * 或主动挂起连接并在返回前台时自动恢复。
+ * [SessionBackgroundCollector]；退入后台时按系统后台就绪状态与 `realtimeBackgroundKeepAlive` 偏好
+ * 决定维持后台保活服务或主动挂起连接，并在返回前台时自动恢复。
  */
 public class RealtimeCoordinator(
     private val sessionController: SessionController,
     private val preferencesStore: PreferencesStore,
     private val backgroundKeepAliveController: BackgroundKeepAliveController,
-    private val profileStore: ProfileStore,
     private val dispatchers: AppDispatchers,
     private val logger: Logger,
     private val collectors: Set<SessionBackgroundCollector> = emptySet(),
     private val realtimeTiming: RealtimeTiming = RealtimeTiming(),
     private val realtimeEndpoint: RealtimeEndpoint = RealtimeWsEndpoint,
-) : AutoCloseable {
+) : RealtimeBackgroundPolicy,
+    AutoCloseable {
     private val lock: Any = Any()
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + dispatchers.default)
     private val isForegroundFlow: MutableStateFlow<Boolean> = MutableStateFlow(true)
     private val keepAliveEnabledFlow: MutableStateFlow<Boolean> = MutableStateFlow(false)
+    private val latestPreferencesFlow: MutableStateFlow<AppPreferences> = MutableStateFlow(AppPreferences())
+    private val mutableBackgroundKeepAliveEffective: MutableStateFlow<Boolean> = MutableStateFlow(false)
     private val mutableConnectionState: MutableStateFlow<RealtimeConnectionState> =
         MutableStateFlow(RealtimeConnectionState())
     private val mutableActiveChannel: MutableStateFlow<RealtimeChannel?> = MutableStateFlow(null)
@@ -60,6 +64,15 @@ public class RealtimeCoordinator(
     private var collectorsJob: Job? = null
     private var suspendedChannelInBackground: RealtimeChannel? = null
 
+    /** 当前应用是否处于前台。 */
+    override val isForeground: StateFlow<Boolean> = isForegroundFlow.asStateFlow()
+
+    /** 当前设备后台保活系统就绪状态。 */
+    public val backgroundReadiness: StateFlow<BackgroundReadinessStatus> = backgroundKeepAliveController.readiness
+
+    /** 系统后台就绪且通道保活前台服务当前正在生效。 */
+    override val backgroundKeepAliveEffective: StateFlow<Boolean> = mutableBackgroundKeepAliveEffective.asStateFlow()
+
     /** 当前活动会话下统一 WebSocket 的连接状态。 */
     public val connectionState: StateFlow<RealtimeConnectionState> = mutableConnectionState.asStateFlow()
 
@@ -68,6 +81,26 @@ public class RealtimeCoordinator(
 
     /** 本次应用会话是否曾因退后台暂停而出现过后台数据缺口。 */
     public val backgroundGapOccurred: StateFlow<Boolean> = mutableBackgroundGapOccurred.asStateFlow()
+
+    /** 查询协调器当前已同步的指定模块后台订阅偏好开关。 */
+    public fun isBackgroundSubscriptionConfigured(
+        subscriptionId: String,
+        defaultEnabled: Boolean = false,
+    ): Boolean = latestPreferencesFlow.value.isBackgroundSubscriptionEnabled(subscriptionId, defaultEnabled)
+
+    override fun observeSubscriptionActive(
+        subscriptionId: String,
+        defaultEnabled: Boolean,
+    ): Flow<Boolean> =
+        combine(
+            isForegroundFlow,
+            backgroundKeepAliveEffective,
+            latestPreferencesFlow
+                .map { prefs -> prefs.isBackgroundSubscriptionEnabled(subscriptionId, defaultEnabled) }
+                .distinctUntilChanged(),
+        ) { foreground, keepAliveEffective, subscriptionEnabled ->
+            foreground || (keepAliveEffective && subscriptionEnabled)
+        }.distinctUntilChanged()
 
     /** 启动协调器观察任务；重复调用不产生额外任务。 */
     public fun start() {
@@ -78,37 +111,22 @@ public class RealtimeCoordinator(
             started = true
         }
         scope.launch {
-            preferencesStore.preferences
-                .map { prefs -> prefs.realtimeBackgroundKeepAlive }
-                .distinctUntilChanged()
-                .collect { keepAlive ->
+            preferencesStore.preferences.collect { prefs ->
+                latestPreferencesFlow.value = prefs
+                val keepAlive: Boolean = prefs.realtimeBackgroundKeepAlive
+                if (keepAliveEnabledFlow.value != keepAlive) {
                     keepAliveEnabledFlow.value = keepAlive
                     applyLifecycleAndServicePolicy()
                 }
+            }
         }
         scope.launch {
-            combine(
-                sessionController.state,
-                sessionController.activeSession,
-                profileStore.profiles,
-                profileStore.currentProfileId,
-            ) { state, session, profiles, currentProfileId ->
-                if (state !is SessionState.Ready || session == null) {
-                    null
-                } else {
-                    val currentProfile: BackendProfile? =
-                        currentProfileId?.let { id ->
-                            profiles.firstOrNull { candidate -> candidate.id == id && candidate.endpoint == session.endpoint }
-                                ?: profiles.firstOrNull { candidate -> candidate.id == id }
-                        }
-                    currentProfile?.let { profile -> ActiveTarget(profile = profile, session = session) }
-                }
-            }.distinctUntilChanged { previous, next ->
-                previous?.session?.id == next?.session?.id && previous?.profile?.id == next?.profile?.id
-            }.collectLatest { target ->
+            sessionController.readyTarget.collectLatest { target ->
                 switchActiveTarget(target)
             }
         }
+        scope.launch { backgroundKeepAliveController.readiness.collect { applyLifecycleAndServicePolicy() } }
+        scope.launch { backgroundKeepAliveController.foregroundServiceRunning.collect { applyLifecycleAndServicePolicy() } }
     }
 
     /** 更新应用前后台状态；回到前台时刷新保活就绪检查并恢复此前在后台暂停的连接。 */
@@ -126,7 +144,7 @@ public class RealtimeCoordinator(
     /** 系统网络恢复可用时触发；若当前未连接且未处于鉴权失败或后台主动暂停状态，则立即重连。 */
     public fun onNetworkAvailable() {
         val channel: RealtimeChannel = synchronized(lock) { currentBinding?.channel } ?: return
-        val canRunNow: Boolean = isForegroundFlow.value || keepAliveEnabledFlow.value
+        val canRunNow: Boolean = isForegroundFlow.value || mutableBackgroundKeepAliveEffective.value
         if (!canRunNow) {
             return
         }
@@ -163,12 +181,13 @@ public class RealtimeCoordinator(
             suspendedChannelInBackground = null
         }
         mutableActiveChannel.value = null
+        mutableBackgroundKeepAliveEffective.value = false
         mutableConnectionState.value = RealtimeConnectionState()
         backgroundKeepAliveController.setKeepAliveActive(active = false, instanceName = null)
         scope.cancel()
     }
 
-    private fun switchActiveTarget(target: ActiveTarget?) {
+    private fun switchActiveTarget(target: ReadyTarget?) {
         val binding: ActiveBinding? =
             target?.let {
                 val channel: RealtimeChannel = it.session.realtime(realtimeEndpoint, realtimeTiming)
@@ -204,6 +223,7 @@ public class RealtimeCoordinator(
                                     profile = active.profile,
                                     session = active.session,
                                     channel = active.channel,
+                                    backgroundPolicy = this@RealtimeCoordinator,
                                 )
                             }
                         }
@@ -227,6 +247,9 @@ public class RealtimeCoordinator(
         val binding: ActiveBinding?
         val foreground: Boolean = isForegroundFlow.value
         val keepAlive: Boolean = keepAliveEnabledFlow.value
+        val systemReady: Boolean = backgroundKeepAliveController.readiness.value.isReady
+        val keepAlivePermitted: Boolean = keepAlive && systemReady
+        val serviceRunning: Boolean = backgroundKeepAliveController.foregroundServiceRunning.value
         val resumedGapChannel: RealtimeChannel?
         val shouldSuspendChannel: RealtimeChannel?
         val shouldResumeWithoutGapChannel: RealtimeChannel?
@@ -241,7 +264,7 @@ public class RealtimeCoordinator(
                 shouldSuspendChannel = null
                 shouldResumeWithoutGapChannel = null
                 suspendedChannelInBackground = null
-            } else if (!foreground && !keepAlive) {
+            } else if (!foreground && (!keepAlivePermitted || !serviceRunning)) {
                 resumedGapChannel = null
                 shouldResumeWithoutGapChannel = null
                 shouldSuspendChannel =
@@ -266,7 +289,7 @@ public class RealtimeCoordinator(
                     shouldResumeWithoutGapChannel = null
                 }
             } else {
-                // 后台保活开启中：若先前刚因未开保活被挂起且此时开启了保活，则解除挂起恢复连接。
+                // 后台保活满足系统就绪且前台服务运行中：解除先前挂起并恢复连接。
                 shouldSuspendChannel = null
                 resumedGapChannel = null
                 if (channel.connectionState.value.suspended) {
@@ -278,9 +301,11 @@ public class RealtimeCoordinator(
             }
         }
         backgroundKeepAliveController.setKeepAliveActive(
-            active = keepAlive && binding != null,
+            active = keepAlivePermitted && binding != null,
             instanceName = binding?.profile?.displayName,
         )
+        mutableBackgroundKeepAliveEffective.value =
+            keepAlivePermitted && backgroundKeepAliveController.foregroundServiceRunning.value && binding != null
         shouldSuspendChannel?.suspendConnection()
         if (resumedGapChannel != null) {
             mutableBackgroundGapOccurred.value = true
@@ -288,11 +313,6 @@ public class RealtimeCoordinator(
         }
         shouldResumeWithoutGapChannel?.resumeConnection()
     }
-
-    private data class ActiveTarget(
-        val profile: BackendProfile,
-        val session: BackendSession,
-    )
 
     private data class ActiveBinding(
         val profile: BackendProfile,
