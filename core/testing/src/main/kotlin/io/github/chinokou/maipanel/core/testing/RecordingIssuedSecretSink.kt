@@ -1,7 +1,7 @@
 package io.github.chinokou.maipanel.core.testing
 
+import io.github.chinokou.maipanel.core.common.security.Secret
 import io.github.chinokou.maipanel.core.network.session.IssuedSecretSink
-import io.github.chinokou.maipanel.core.security.Secret
 
 /**
  * 记录收到的签发凭证的 [IssuedSecretSink] 替身（docs/ARCHITECTURE.md §13 第 2 条）。

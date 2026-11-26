@@ -1,11 +1,11 @@
 package io.github.chinokou.maipanel.core.testing
 
-import io.github.chinokou.maipanel.core.data.profile.BackendProfile
-import io.github.chinokou.maipanel.core.data.profile.ProfileId
+import io.github.chinokou.maipanel.core.common.security.Secret
+import io.github.chinokou.maipanel.core.data.panel.connection.BackendProfile
+import io.github.chinokou.maipanel.core.data.panel.connection.ProfileId
 import io.github.chinokou.maipanel.core.network.endpoint.Scheme
 import io.github.chinokou.maipanel.core.network.endpoint.ServerEndpoint
 import io.github.chinokou.maipanel.core.network.endpoint.TrustPolicy
-import io.github.chinokou.maipanel.core.security.CredentialRef
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
@@ -13,7 +13,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 
-/** [InMemoryProfileStore] 与 DataStore 实现一致的行为（docs/ARCHITECTURE.md §13 第 2 条）。 */
+/** [InMemoryProfileStore] 与 SQLite 实现一致的行为（docs/ARCHITECTURE.md §13 第 2 条）。 */
 class InMemoryProfileStoreTest {
     @Test
     fun upsertAndCurrent() =
@@ -29,6 +29,9 @@ class InMemoryProfileStoreTest {
             store.setCurrent(second.id)
             assertEquals(second.id, store.currentProfileId.first(), "当前实例 id 与设置值不一致")
             assertEquals(second, store.currentProfile(), "当前实例档案与设置值不一致")
+
+            store.updateAccessToken(second.id, Secret.of("tok-2"))
+            assertEquals(Secret.of("tok-2"), store.currentProfile()?.accessToken, "更新访问令牌应写入档案")
 
             store.upsert(profile(id = "first", displayName = "新的名称"))
             assertEquals(listOf("新的名称", second.displayName), store.profiles.first().map { it.displayName }, "同一 id 应按 id 替换")
@@ -52,6 +55,5 @@ class InMemoryProfileStoreTest {
             endpoint = ServerEndpoint(Scheme.Https, "maibot.example", 8000, ""),
             trustPolicy = TrustPolicy.System,
             cleartextAcknowledged = false,
-            credential = CredentialRef("credential-$id"),
         )
 }

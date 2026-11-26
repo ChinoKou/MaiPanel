@@ -23,9 +23,9 @@ public class FakeTextDocumentExporter(
     override suspend fun exportText(
         suggestedFileName: String,
         mimeType: String,
-        content: String,
+        content: Sequence<String>,
     ): TextExportResult {
-        mutableCalls += ExportCall(suggestedFileName = suggestedFileName, mimeType = mimeType, content = content)
+        mutableCalls += ExportCall(suggestedFileName = suggestedFileName, mimeType = mimeType, content = content.joinToString("\n"))
         return nextResult
     }
 }

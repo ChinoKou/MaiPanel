@@ -2,17 +2,15 @@ package io.github.chinokou.maipanel.core.testing
 
 import io.github.chinokou.maipanel.core.common.coroutines.AppDispatchers
 import io.github.chinokou.maipanel.core.common.coroutines.DefaultAppDispatchers
+import io.github.chinokou.maipanel.core.common.security.Secret
 import io.github.chinokou.maipanel.core.contract.compat.CoreCompatibility
-import io.github.chinokou.maipanel.core.data.history.ProfileHistoryCleanup
-import io.github.chinokou.maipanel.core.data.profile.BackendProfile
-import io.github.chinokou.maipanel.core.data.profile.ProfileId
+import io.github.chinokou.maipanel.core.data.panel.connection.BackendProfile
+import io.github.chinokou.maipanel.core.data.panel.connection.ProfileId
 import io.github.chinokou.maipanel.core.network.auth.AuthEvents
 import io.github.chinokou.maipanel.core.network.endpoint.Scheme
 import io.github.chinokou.maipanel.core.network.endpoint.ServerEndpoint
 import io.github.chinokou.maipanel.core.network.endpoint.TrustPolicy
 import io.github.chinokou.maipanel.core.network.session.BackendSessionFactory
-import io.github.chinokou.maipanel.core.security.CredentialRef
-import io.github.chinokou.maipanel.core.security.Secret
 import io.github.chinokou.maipanel.core.session.SessionController
 import io.github.chinokou.maipanel.core.session.SessionCredentialCache
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -57,9 +55,6 @@ public class TestSessionEnvironment private constructor(
     /** 实例档案的替身。 */
     public val profileStore: InMemoryProfileStore = InMemoryProfileStore()
 
-    /** 凭证存储的替身。 */
-    public val tokenVault: FakeTokenVault = FakeTokenVault()
-
     /** 本地网络门禁的替身。 */
     public val localNetworkGate: FakeLocalNetworkGate = FakeLocalNetworkGate()
 
@@ -75,15 +70,20 @@ public class TestSessionEnvironment private constructor(
     /** 内存凭证缓存；同时作为工厂的凭证来源与签发凭证接收方。 */
     public val credentialCache: SessionCredentialCache = SessionCredentialCache()
 
-    /** 内存日志历史存储替身。 */
-    public val logHistoryStore: InMemoryLogHistoryStore = InMemoryLogHistoryStore()
+    /** 内存通知收件箱替身。 */
+    public val notificationInboxStore: InMemoryNotificationInboxStore = InMemoryNotificationInboxStore()
 
-    /** 实例历史清理替身。 */
-    public val profileHistoryCleanup: ProfileHistoryCleanup =
-        ProfileHistoryCleanup { profileId -> logHistoryStore.clearProfileLogs(profileId) }
+    /** 通知派发记录器。 */
+    public val alertNotifier: RecordingRealtimeAlertNotifier = RecordingRealtimeAlertNotifier()
 
     /** 应用设置替身。 */
     public val preferencesStore: InMemoryPreferencesStore = InMemoryPreferencesStore()
+
+    /** 面板日志配置替身。 */
+    public val panelLogsConfigStore: InMemoryPanelLogsConfigStore = InMemoryPanelLogsConfigStore()
+
+    /** 实时日志应用配置替身。 */
+    public val appLogsConfigStore: InMemoryAppLogsConfigStore = InMemoryAppLogsConfigStore()
 
     /** 后台保活控制器替身。 */
     public val backgroundKeepAliveController: FakeBackgroundKeepAliveController = FakeBackgroundKeepAliveController()
@@ -107,7 +107,6 @@ public class TestSessionEnvironment private constructor(
         controller =
             SessionController(
                 profileStore = profileStore,
-                tokenVault = tokenVault,
                 credentialCache = credentialCache,
                 sessionFactory = sessionFactory,
                 authEvents = authEvents,
@@ -115,7 +114,6 @@ public class TestSessionEnvironment private constructor(
                 dispatchers = dispatchers,
                 logger = logger,
                 clock = clock,
-                profileHistoryCleanup = profileHistoryCleanup,
             )
     }
 
@@ -124,6 +122,7 @@ public class TestSessionEnvironment private constructor(
         id: String = DEFAULT_PROFILE_ID,
         target: FakeMaiBotServer = server,
         current: Boolean = true,
+        accessToken: Secret? = null,
     ): BackendProfile {
         val profile: BackendProfile =
             BackendProfile(
@@ -132,7 +131,7 @@ public class TestSessionEnvironment private constructor(
                 endpoint = endpointOf(target),
                 trustPolicy = TrustPolicy.System,
                 cleartextAcknowledged = true,
-                credential = CredentialRef("credential-$id"),
+                accessToken = accessToken,
             )
         profileStore.upsert(profile)
         if (current) {

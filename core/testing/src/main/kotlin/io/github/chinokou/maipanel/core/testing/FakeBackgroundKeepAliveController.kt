@@ -8,7 +8,12 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /** 记录后台保活服务与权限申请调用的测试替身（docs/ARCHITECTURE.md §13 第 2 条）。 */
 public class FakeBackgroundKeepAliveController(
-    initialReadiness: BackgroundReadinessStatus = BackgroundReadinessStatus(),
+    initialReadiness: BackgroundReadinessStatus =
+        BackgroundReadinessStatus(
+            notificationPermissionGranted = true,
+            ignoringBatteryOptimizations = true,
+            backgroundRestricted = false,
+        ),
 ) : BackgroundKeepAliveController {
     private val mutableReadiness: MutableStateFlow<BackgroundReadinessStatus> =
         MutableStateFlow(initialReadiness)
@@ -25,6 +30,9 @@ public class FakeBackgroundKeepAliveController(
         private set
 
     public var batteryOptimizationRequests: Int = 0
+        private set
+
+    public var appBatterySettingsOpens: Int = 0
         private set
 
     public var lastInstanceName: String? = null
@@ -52,6 +60,10 @@ public class FakeBackgroundKeepAliveController(
 
     override fun requestIgnoreBatteryOptimizations() {
         batteryOptimizationRequests += 1
+    }
+
+    override fun openAppBatterySettings() {
+        appBatterySettingsOpens += 1
     }
 
     override fun setKeepAliveActive(

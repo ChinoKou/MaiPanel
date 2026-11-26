@@ -6,8 +6,6 @@ dependencies {
     api(project(":core:testing:fixtures"))
     // ApiMethod 的公开签名含 EnvelopeKind，因此用 api 暴露。
     api(project(":core:contract"))
-    // FakeTokenVault 的公开签名含 TokenVault、CredentialRef 与 Secret。
-    api(project(":core:security"))
     // InMemoryProfileStore 的公开签名含 ProfileStore、BackendProfile 与 ProfileId。
     api(project(":core:data"))
     // FakeLocalNetworkGate 的公开签名含 LocalNetworkGate、LocalNetworkAccess 与 ServerEndpoint。

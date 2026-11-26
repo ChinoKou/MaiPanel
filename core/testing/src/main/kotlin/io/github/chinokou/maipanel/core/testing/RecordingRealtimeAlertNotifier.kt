@@ -1,7 +1,6 @@
 package io.github.chinokou.maipanel.core.testing
 
 import io.github.chinokou.maipanel.core.common.platform.RealtimeAlert
-import io.github.chinokou.maipanel.core.common.platform.RealtimeAlertChannel
 import io.github.chinokou.maipanel.core.common.platform.RealtimeAlertNotifier
 import java.util.concurrent.CopyOnWriteArrayList
 
@@ -14,13 +13,13 @@ public class RecordingRealtimeAlertNotifier : RealtimeAlertNotifier {
         get() = mutableAlerts.toList()
 
     /** 记录调用 `clearChannel` 的渠道顺序。 */
-    public val clearedChannels: CopyOnWriteArrayList<RealtimeAlertChannel> = CopyOnWriteArrayList()
+    public val clearedChannels: CopyOnWriteArrayList<String> = CopyOnWriteArrayList()
 
     override fun notify(alert: RealtimeAlert) {
         mutableAlerts += alert
     }
 
-    override fun clearChannel(channel: RealtimeAlertChannel) {
-        clearedChannels += channel
+    override fun clearChannel(channelId: String) {
+        clearedChannels += channelId
     }
 }
