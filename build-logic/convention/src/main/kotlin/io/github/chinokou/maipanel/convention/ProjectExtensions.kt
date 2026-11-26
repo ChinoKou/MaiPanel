@@ -1,5 +1,6 @@
 package io.github.chinokou.maipanel.convention
 
+import com.android.build.api.dsl.CompileSdkSpec
 import org.gradle.api.Project
 import org.gradle.api.artifacts.MinimalExternalModuleDependency
 import org.gradle.api.artifacts.VersionCatalog
@@ -35,6 +36,16 @@ internal fun Project.library(alias: String): Provider<MinimalExternalModuleDepen
     libs
         .findLibrary(alias)
         .orElseThrow { IllegalStateException("版本目录缺少 libraries.$alias") }
+
+/** 读取版本目录的 `compileSdk` 与 `compileSdkMinor`，统一设置 Android 编译 SDK 级别（docs/ARCHITECTURE.md §5.3）。 */
+internal fun Project.configureCompileSdk(spec: CompileSdkSpec) {
+    val major: Int = catalogVersion("compileSdk").toInt()
+    val minor: Int = catalogVersion("compileSdkMinor").toInt()
+    spec.version =
+        spec.release(major) {
+            minorApiLevel = minor
+        }
+}
 
 /** Kotlin 字节码目标与 Java 编译目标取同一个值（docs/ARCHITECTURE.md §5.3 第 1 条）。 */
 internal fun Project.configureKotlinJvmTarget(options: KotlinJvmCompilerOptions) {

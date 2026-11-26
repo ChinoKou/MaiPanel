@@ -25,7 +25,6 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -94,10 +93,9 @@ public fun MaiSlider(
             SliderState(
                 value = clampedValue,
                 steps = safeSteps,
-                valueRange = range,
+                trackRange = range,
             )
         }
-    SideEffect { sliderState.onValueChange = onValueChange }
     LaunchedEffect(clampedValue, sliderState) {
         if (abs(sliderState.value - clampedValue) > STEP_EPSILON) {
             sliderState.value = clampedValue
@@ -182,6 +180,7 @@ public fun MaiSlider(
 
         Slider(
             state = sliderState,
+            onValueChange = onValueChange,
             modifier =
                 Modifier
                     .fillMaxWidth()

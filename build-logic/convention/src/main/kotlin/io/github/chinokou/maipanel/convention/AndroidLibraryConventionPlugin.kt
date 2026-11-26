@@ -23,7 +23,7 @@ class AndroidLibraryConventionPlugin : Plugin<Project> {
             extensions.configure<LibraryExtension> {
                 namespace = moduleNamespace()
                 compileSdk {
-                    version = release(catalogVersion("compileSdk").toInt())
+                    configureCompileSdk(this)
                 }
                 defaultConfig {
                     minSdk = catalogVersion("minSdk").toInt()

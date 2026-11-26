@@ -28,7 +28,7 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
             val javaVersion: JavaVersion = JavaVersion.toVersion(catalogVersion("javaVersion"))
             extensions.configure<ApplicationExtension> {
                 compileSdk {
-                    version = release(catalogVersion("compileSdk").toInt())
+                    configureCompileSdk(this)
                 }
                 defaultConfig {
                     minSdk = catalogVersion("minSdk").toInt()
