@@ -70,6 +70,7 @@ import kotlin.math.abs
  * @param enabled 是否可用。
  * @param minLabel 轨道左端可选范围文字。
  * @param maxLabel 轨道右端可选范围文字。
+ * @param framed 为 true 时绘制独立下沉边框容器；为 false 时省略独立外框以便多个滑块共用同一容器。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -84,6 +85,7 @@ public fun MaiSlider(
     enabled: Boolean = true,
     minLabel: String? = null,
     maxLabel: String? = null,
+    framed: Boolean = true,
 ) {
     val safeSteps: Int = steps.coerceAtLeast(0)
     val clampedValue: Float = value.coerceIn(range.start, range.endInclusive)
@@ -118,15 +120,23 @@ public fun MaiSlider(
             null
         }
 
-    Column(
-        modifier =
+    val containerModifier: Modifier =
+        if (framed) {
             modifier
                 .fillMaxWidth()
                 .clip(MaiShape.field)
                 .background(MaiColor.surfaceSunken.copy(alpha = SLIDER_CONTAINER_BG_ALPHA))
                 .border(width = containerBorderWidth, color = containerBorderColor, shape = MaiShape.field)
-                .padding(horizontal = MaiSpacing.card, vertical = SLIDER_CONTAINER_VERTICAL_PADDING),
-        verticalArrangement = Arrangement.spacedBy(MaiSpacing.inline / 2),
+                .padding(horizontal = MaiSpacing.field, vertical = SLIDER_CONTAINER_VERTICAL_PADDING)
+        } else {
+            modifier
+                .fillMaxWidth()
+                .padding(vertical = SLIDER_FRAMELESS_VERTICAL_PADDING)
+        }
+
+    Column(
+        modifier = containerModifier,
+        verticalArrangement = Arrangement.spacedBy(SLIDER_CONTENT_GAP),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -172,7 +182,11 @@ public fun MaiSlider(
 
         Slider(
             state = sliderState,
-            modifier = Modifier.fillMaxWidth().semantics { stateDescription = valueText },
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .height(SLIDER_TRACK_TOUCH_HEIGHT)
+                    .semantics { stateDescription = valueText },
             enabled = enabled,
             colors = SliderDefaults.colors(),
             thumb = { SliderThumb(enabled = enabled, isFlatTheme = isFlatTheme) },
@@ -446,14 +460,17 @@ private const val MILLENNIUM_TICK_ALPHA: Float = 0.35f
 private const val MAX_DOT_TICKS: Int = 24
 private const val STEP_EPSILON: Float = 0.0001f
 
-private val SLIDER_CONTAINER_VERTICAL_PADDING: Dp = 10.dp
+private val SLIDER_CONTAINER_VERTICAL_PADDING: Dp = 8.dp
+private val SLIDER_FRAMELESS_VERTICAL_PADDING: Dp = 4.dp
+private val SLIDER_CONTENT_GAP: Dp = 2.dp
+private val SLIDER_TRACK_TOUCH_HEIGHT: Dp = 30.dp
 private val STEPPER_GAP: Dp = 6.dp
-private val STEPPER_BUTTON_SIZE: Dp = 28.dp
+private val STEPPER_BUTTON_SIZE: Dp = 26.dp
 private val STEPPER_GLYPH_SIZE: Dp = 10.dp
 private val STEPPER_STROKE_WIDTH: Dp = 1.6.dp
 private val BADGE_MIN_WIDTH: Dp = 44.dp
-private val BADGE_HORIZONTAL_PADDING: Dp = 10.dp
-private val BADGE_VERTICAL_PADDING: Dp = 3.dp
+private val BADGE_HORIZONTAL_PADDING: Dp = 8.dp
+private val BADGE_VERTICAL_PADDING: Dp = 2.dp
 private val MILLENNIUM_TRACK_HEIGHT: Dp = 8.dp
 private val FLAT_THUMB_RING_WIDTH: Dp = 2.5.dp
 private val FLAT_THUMB_SHADOW: Dp = 2.dp

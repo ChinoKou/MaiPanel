@@ -47,11 +47,29 @@ internal object MaiComponentMetrics {
     /** 选中条目的额外底座厚度。 */
     val navSelectedExtraDepth = 2.dp
 
+    /** 导航条目图标的边长。 */
+    val navIconSize = 22.dp
+
     /** 导航条目中图标与标签的间距。 */
     val navIconLabelSpacing = 2.dp
 
     /** 底栏与侧栏标签的字号。 */
     val navLabelSize: TextUnit = 11.sp
+
+    /** 底栏与侧栏标签的行高，与字号紧密匹配以消除额外字体盒留白。 */
+    val navLabelLineHeight: TextUnit = 14.sp
+
+    /** 侧导航键帽标签的行高。 */
+    val navEntryLabelLineHeight: TextUnit = 16.sp
+
+    /** 列表项轻量水平分隔线的高度。 */
+    val subtleDividerHeight = 1.dp
+
+    /** 拟物主题结构刻槽每条刻线的高度（暗线加亮线共 2dp）。 */
+    val engravedDividerLineHeight = 1.dp
+
+    /** 抽屉选中条目的左侧指示条宽度。 */
+    val drawerSelectionBarWidth = 3.dp
 
     /** 开关轨道的宽度。 */
     val switchTrackWidth = 44.dp
@@ -129,10 +147,16 @@ internal object MaiComponentMetrics {
     val cardAccentStripeWidth = 3.dp
 
     /** 提示横幅左侧识别色带的宽度。 */
-    val bannerAccentStripeWidth = 4.dp
+    val bannerAccentStripeWidth = 3.dp
+
+    /** 提示横幅外框描边宽度。 */
+    val bannerBorderWidth = 1.dp
+
+    /** 提示横幅内部垂直留白。 */
+    val bannerVerticalPadding = 10.dp
 
     /** 提示横幅图标尺寸。 */
-    val bannerIconSize = 20.dp
+    val bannerIconSize = 18.dp
 
     /** 分段刻度指示条单格宽度。 */
     val meterSegmentWidth = 8.dp

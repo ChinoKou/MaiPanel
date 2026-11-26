@@ -2,7 +2,9 @@
 <resources>
     <string name="mai_action_back">Back</string>
     <string name="mai_action_cancel">Cancel</string>
+    <string name="mai_action_close">Close</string>
     <string name="mai_action_retry">Retry</string>
+    <string name="mai_select_placeholder">Not set</string>
     <string name="mai_secret_show">Show</string>
     <string name="mai_secret_hide">Hide</string>
     <string name="mai_confirm_type_hint">Type “%1$s” to confirm</string>

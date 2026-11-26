@@ -182,8 +182,8 @@ private fun millenniumLightColors(highContrast: Boolean): MaiColorTokens =
                 Color(0xFF3FAE72),
                 Color(0xFFD9A441),
                 Color(0xFF5B7FA6),
-                Color(0xFFB5AB94),
-                Color(0xFF8A8170),
+                Color(0xFF2E8F8F),
+                Color(0xFF8B67A8),
             ),
     )
 
@@ -236,8 +236,8 @@ private fun millenniumDarkColors(highContrast: Boolean): MaiColorTokens =
                 Color(0xFF8FD6A0),
                 Color(0xFFE8C36A),
                 Color(0xFF8FB4D9),
-                Color(0xFFD3CEC0),
-                Color(0xFFB5AD9A),
+                Color(0xFF6AC7C7),
+                Color(0xFFB99AD8),
             ),
     )
 

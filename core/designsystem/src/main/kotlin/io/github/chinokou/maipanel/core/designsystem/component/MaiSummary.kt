@@ -240,7 +240,7 @@ public fun MaiModuleCard(
             }
         }
         Spacer(modifier = Modifier.height(MaiSpacing.inline / 2))
-        MaiDivider()
+        MaiDivider(engraved = true)
         Spacer(modifier = Modifier.height(MaiSpacing.inline / 2))
         content()
     }

@@ -1,5 +1,15 @@
 package io.github.chinokou.maipanel.core.designsystem.component
 
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceDock
+import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceKind
+import io.github.chinokou.maipanel.core.designsystem.material.resolveKeycapFaceTopInset
+import io.github.chinokou.maipanel.core.designsystem.material.resolveSurfaceDepth
+import io.github.chinokou.maipanel.core.designsystem.theme.millenniumStaticTokens
 import io.github.chinokou.maipanel.core.designsystem.token.MaiDomain
 import io.github.chinokou.maipanel.core.designsystem.token.normalizeDomainIndex
 import org.junit.Assert.assertEquals
@@ -89,5 +99,105 @@ class MaiDesignComponentsUnitTest {
     fun `foldChevronRotation matches expanded and collapsed orientation`() {
         assertEquals(0f, foldChevronRotation(expanded = false), 0.001f)
         assertEquals(180f, foldChevronRotation(expanded = true), 0.001f)
+    }
+
+    @Test
+    fun `resolveSurfaceDepth applies floatDepth only to floating panels`() {
+        val tokens = millenniumStaticTokens(darkTheme = false, contrast = 0f)
+        assertEquals(
+            tokens.depth.floatDepth,
+            resolveSurfaceDepth(
+                kind = MaiSurfaceKind.Panel,
+                dock = MaiSurfaceDock.Floating,
+                tokens = tokens,
+                pressed = false,
+            ),
+        )
+        assertEquals(
+            0.dp,
+            resolveSurfaceDepth(
+                kind = MaiSurfaceKind.Panel,
+                dock = MaiSurfaceDock.Bottom,
+                tokens = tokens,
+                pressed = false,
+            ),
+        )
+        assertEquals(
+            0.dp,
+            resolveSurfaceDepth(
+                kind = MaiSurfaceKind.Panel,
+                dock = MaiSurfaceDock.Start,
+                tokens = tokens,
+                pressed = false,
+            ),
+        )
+        assertEquals(
+            0.dp,
+            resolveSurfaceDepth(
+                kind = MaiSurfaceKind.Panel,
+                dock = MaiSurfaceDock.End,
+                tokens = tokens,
+                pressed = false,
+            ),
+        )
+        assertEquals(
+            tokens.depth.keycapDepth,
+            resolveSurfaceDepth(
+                kind = MaiSurfaceKind.Keycap,
+                dock = MaiSurfaceDock.Floating,
+                tokens = tokens,
+                pressed = false,
+            ),
+        )
+        assertEquals(
+            tokens.depth.keycapPressedDepth,
+            resolveSurfaceDepth(
+                kind = MaiSurfaceKind.Keycap,
+                dock = MaiSurfaceDock.Floating,
+                tokens = tokens,
+                pressed = true,
+            ),
+        )
+    }
+
+    @Test
+    fun `resolveNavigationExtraDepth gates selected depth by physical keycap thickness`() {
+        assertEquals(2.dp, resolveNavigationExtraDepth(selected = true, keycapDepth = 5.dp, selectedExtraDepth = 2.dp))
+        assertEquals(0.dp, resolveNavigationExtraDepth(selected = false, keycapDepth = 5.dp, selectedExtraDepth = 2.dp))
+        assertEquals(0.dp, resolveNavigationExtraDepth(selected = true, keycapDepth = 0.dp, selectedExtraDepth = 2.dp))
+    }
+
+    @Test
+    fun `resolveKeycapFaceTopInset compensates border width only on textured theme`() {
+        assertEquals(2.dp, resolveKeycapFaceTopInset(hasTexture = true, lineWidth = 2.dp))
+        assertEquals(0.dp, resolveKeycapFaceTopInset(hasTexture = false, lineWidth = 1.dp))
+    }
+
+    @Test
+    fun `resolveSegmentedScreenPadding balances right and bottom bevel on textured theme`() {
+        val textured = resolveSegmentedScreenPadding(hasTexture = true, lineWidth = 2.dp)
+        assertEquals(0.dp, textured.calculateStartPadding(LayoutDirection.Ltr))
+        assertEquals(0.dp, textured.calculateTopPadding())
+        assertEquals(2.dp, textured.calculateEndPadding(LayoutDirection.Ltr))
+        assertEquals(2.dp, textured.calculateBottomPadding())
+
+        val flat = resolveSegmentedScreenPadding(hasTexture = false, lineWidth = 1.dp)
+        assertEquals(0.dp, flat.calculateStartPadding(LayoutDirection.Ltr))
+        assertEquals(0.dp, flat.calculateTopPadding())
+        assertEquals(0.dp, flat.calculateEndPadding(LayoutDirection.Ltr))
+        assertEquals(0.dp, flat.calculateBottomPadding())
+    }
+
+    @Test
+    fun `millennium monitor and statistics domains use chromatic hues in light and dark themes`() {
+        val lightDomains = millenniumStaticTokens(darkTheme = false, contrast = 0f).color.domains
+        val darkDomains = millenniumStaticTokens(darkTheme = true, contrast = 0f).color.domains
+
+        assertEquals(Color(0xFF2E8F8F), lightDomains[MaiDomain.Monitor.index])
+        assertEquals(Color(0xFF8B67A8), lightDomains[MaiDomain.Statistics.index])
+        assertEquals(Color(0xFF6AC7C7), darkDomains[MaiDomain.Monitor.index])
+        assertEquals(Color(0xFFB99AD8), darkDomains[MaiDomain.Statistics.index])
+        assertEquals(6, lightDomains.toSet().size)
+        assertEquals(6, darkDomains.toSet().size)
     }
 }

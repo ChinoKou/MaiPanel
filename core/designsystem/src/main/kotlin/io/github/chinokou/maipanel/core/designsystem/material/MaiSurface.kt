@@ -25,17 +25,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.ImageShader
-import androidx.compose.ui.graphics.Shader
-import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
@@ -48,16 +45,15 @@ import androidx.compose.ui.unit.dp
 import io.github.chinokou.maipanel.core.designsystem.token.LocalMaiThemeTokens
 import io.github.chinokou.maipanel.core.designsystem.token.MaiMotion
 import io.github.chinokou.maipanel.core.designsystem.token.MaiShape
-import io.github.chinokou.maipanel.core.designsystem.token.MaiSize
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextureTokens
 import io.github.chinokou.maipanel.core.designsystem.token.MaiThemeTokens
 
-/** 承载面的种类（docs/ARCHITECTURE.md §11.4 第 2 条）。 */
+/** 承载面的种类（docs/ARCHITECTURE.md §11.4 第 3 条）。 */
 public enum class MaiSurfaceKind {
     /** 机壳：页面最底层，直角，可带点阵。 */
     Shell,
 
-    /** 凸起面板：卡片、浮层与底栏的承载面。 */
+    /** 凸起面板：卡片、浮层与导航停靠容器的承载面。 */
     Panel,
 
     /** 下沉屏幕：输入类控件与内容区。 */
@@ -71,29 +67,52 @@ public enum class MaiSurfaceKind {
 }
 
 /**
- * 承载面（docs/ARCHITECTURE.md §11.4 第 2 条）。
+ * 面板承载面的停靠方式（docs/ARCHITECTURE.md §11.4 第 3 条）。
  *
- * 按种类画底色、纹理、结构线、斜面与厚度。厚度参与布局：键帽厚度记入控件高度，面板与浮层的
- * 厚度作为底部内边距，屏幕的外沿与内容内边距作为四周留白；底色画在内容之下，父级裁剪不参与。
+ * 卡片与对话框悬浮在内容之上，使用 [Floating]；底栏、底部面板、侧栏与抽屉紧贴窗口边缘，使用对应的停靠方向，
+ * 取消底部悬空厚度带并只在与内容区相接的边绘制分界线。
+ */
+public enum class MaiSurfaceDock {
+    /** 悬浮形态：四边封闭结构线、卡片圆角与底部浮层厚度（原版为卡片投影）。 */
+    Floating,
+
+    /** 贴底停靠：铺满至窗口底沿与左右边缘，只绘制顶边分界线与顶边亮斜面。 */
+    Bottom,
+
+    /** 贴左停靠：铺满至窗口上、左、底三边，只绘制右侧分界线与右侧暗斜面。 */
+    Start,
+
+    /** 贴右停靠：铺满至窗口上、右、底三边，只绘制左侧分界线与左侧亮斜面。 */
+    End,
+}
+
+/**
+ * 承载面（docs/ARCHITECTURE.md §11.4 第 3 条）。
+ *
+ * 按种类画底色、纹理、结构线、斜面与厚度。厚度参与布局：键帽厚度记入控件高度，悬浮面板的
+ * 厚度作为底部内边距，贴边停靠面板不计底部浮层厚度，屏幕的外沿与内容内边距作为四周留白；
+ * 底色与内斜面画在内容之下，面板与键帽的外沿结构线画在内容之上，防止内部通栏子元素切破外框。
  *
  * [onClick] 非空时整块承载面可点击，按下时键帽的底座高度与内容位置一起变化，并由
- * [LocalIndication] 给出反馈。原版的厚度与纹理为空，只是平面加描边。
+ * [LocalIndication] 给出反馈。原版的厚度与纹理为空，只是平面加描边或投影。
  *
  * @param kind 承载面种类。
  * @param modifier 修饰符。
- * @param shape 形状，默认按种类取 [MaiShape.surface]。
+ * @param dock 面板停靠方式，默认 [MaiSurfaceDock.Floating]；仅对 [MaiSurfaceKind.Panel] 生效。
+ * @param shape 形状，默认按种类与停靠方式决定。
  * @param onClick 点击回调；为空表示静态承载面。
  * @param enabled 是否可点击。
  * @param interactionSource 按压与反馈的交互来源。
  * @param contentPadding 内容的额外内边距。
- * @param contentAlignment 内容在承载面内的对齐方式。
+ * @param contentAlignment 内容在承载面内的排布位置。
  * @param content 内容。
  */
 @Composable
 public fun MaiSurface(
     kind: MaiSurfaceKind,
     modifier: Modifier = Modifier,
-    shape: Shape = MaiShape.surface(kind),
+    dock: MaiSurfaceDock = MaiSurfaceDock.Floating,
+    shape: Shape = defaultSurfaceShape(kind = kind, dock = dock),
     onClick: (() -> Unit)? = null,
     enabled: Boolean = true,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
@@ -104,6 +123,7 @@ public fun MaiSurface(
     MaiSurfaceStyled(
         kind = kind,
         modifier = modifier,
+        dock = dock,
         shape = shape,
         onClick = onClick,
         enabled = enabled,
@@ -120,19 +140,21 @@ public fun MaiSurface(
  *
  * 覆盖只表达组件自身的语义状态（选中键帽、选中芯片），公开的 [MaiSurface] 不暴露颜色与厚度参数。
  *
+ * @param dock 面板停靠方式，默认 [MaiSurfaceDock.Floating]。
  * @param fillColor 顶面底色，为空时按种类取 token。
  * @param sideColor 底座颜色，为空时按种类取 token。
  * @param extraDepth 额外底座厚度，加到 token 厚度上。
  * @param interactive 是否收集按压状态；点击由调用方的修饰符负责时仍能驱动键帽位移。
  * @param showIndication 点击由外层承载时，是否在承载面形状内绘制触控与焦点反馈。
- * @param contentAlignment 内容在承载面内的对齐方式。
+ * @param contentAlignment 内容在承载面内的排布位置。
  * @param screenContentPaddingOverride 屏幕内容内边距的替换值；输入框等控件用它让内容垂直居中。
  */
 @Composable
 internal fun MaiSurfaceStyled(
     kind: MaiSurfaceKind,
     modifier: Modifier = Modifier,
-    shape: Shape = MaiShape.surface(kind),
+    dock: MaiSurfaceDock = MaiSurfaceDock.Floating,
+    shape: Shape = defaultSurfaceShape(kind = kind, dock = dock),
     onClick: (() -> Unit)? = null,
     enabled: Boolean = true,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
@@ -159,7 +181,7 @@ internal fun MaiSurfaceStyled(
     val pressSpec = tween<Dp>(durationMillis = shortMillis, easing = shortEasing)
     val depth: Dp by
         animateDpAsState(
-            targetValue = surfaceDepth(kind = kind, tokens = tokens, pressed = pressed) + extraDepth,
+            targetValue = resolveSurfaceDepth(kind = kind, dock = dock, tokens = tokens, pressed = pressed) + extraDepth,
             animationSpec = pressSpec,
             label = "surfaceDepth",
         )
@@ -203,16 +225,24 @@ internal fun MaiSurfaceStyled(
                 )
         }
     val elevationModifier: Modifier =
-        if (kind == MaiSurfaceKind.Panel && tokens.depth.floatDepth == 0.dp) {
-            Modifier.shadow(elevation = tokens.depth.elevationCard, shape = shape, clip = false)
-        } else {
-            Modifier
+        when {
+            kind == MaiSurfaceKind.Panel && tokens.depth.floatDepth == 0.dp && dock == MaiSurfaceDock.Floating -> {
+                Modifier.shadow(elevation = tokens.depth.elevationCard, shape = shape, clip = false)
+            }
+
+            kind == MaiSurfaceKind.Panel && tokens.depth.floatDepth == 0.dp && shape != RectangleShape -> {
+                Modifier.shadow(elevation = tokens.depth.elevationSheet, shape = shape, clip = false)
+            }
+
+            else -> {
+                Modifier
+            }
         }
     // 纹理相位只由带纹理的主题写入；无纹理主题不安装这次状态写入。
     val textured: Boolean = tokens.texture != null
     val outlineModifier: Modifier =
         if (!textured && (kind == MaiSurfaceKind.Screen || kind == MaiSurfaceKind.Scope)) {
-            // 外沿描边与底色、裁剪使用同一个 Shape：线宽整体落在形状内部，不被裁剪层削薄。
+            // 外沿描边与底色、裁剪使用同一个 Shape：线宽整体位于形状内部，不被裁剪层削薄。
             Modifier.maiInsetOutline(width = tokens.depth.lineWidth, color = tokens.color.border, shape = shape)
         } else {
             Modifier
@@ -235,13 +265,23 @@ internal fun MaiSurfaceStyled(
                 ).then(clickModifier)
                 .then(outlineModifier)
                 .drawBehind {
-                    drawMaiSurface(
+                    drawMaiSurfaceBackground(
                         kind = kind,
+                        dock = dock,
                         tokens = tokens,
                         depth = depth,
                         windowOrigin = windowOrigin,
                         fillColor = fillColor,
                         sideColor = sideColor,
+                    )
+                }.drawWithContent {
+                    drawContent()
+                    drawMaiSurfaceForeground(
+                        kind = kind,
+                        dock = dock,
+                        shape = shape,
+                        tokens = tokens,
+                        depth = depth,
                     )
                 }.padding(inset)
                 .padding(screenContentPadding)
@@ -254,9 +294,22 @@ internal fun MaiSurfaceStyled(
     }
 }
 
-/** 承载面计入布局的厚度：键帽取当前按压状态，面板取浮层厚度，其余为零。 */
-private fun surfaceDepth(
+/** 根据承载面种类与停靠方式决定默认形状；停靠面板默认直角贴合窗口边缘。 */
+@Composable
+private fun defaultSurfaceShape(
     kind: MaiSurfaceKind,
+    dock: MaiSurfaceDock,
+): Shape =
+    if (kind == MaiSurfaceKind.Panel && dock != MaiSurfaceDock.Floating) {
+        RectangleShape
+    } else {
+        MaiShape.surface(kind)
+    }
+
+/** 承载面计入布局的厚度：键帽取当前按压状态，悬浮面板取浮层厚度，贴边停靠面板与其他种类为零。 */
+internal fun resolveSurfaceDepth(
+    kind: MaiSurfaceKind,
+    dock: MaiSurfaceDock,
     tokens: MaiThemeTokens,
     pressed: Boolean,
 ): Dp =
@@ -266,7 +319,7 @@ private fun surfaceDepth(
         }
 
         MaiSurfaceKind.Panel -> {
-            tokens.depth.floatDepth
+            if (dock == MaiSurfaceDock.Floating) tokens.depth.floatDepth else 0.dp
         }
 
         MaiSurfaceKind.Shell, MaiSurfaceKind.Screen, MaiSurfaceKind.Scope -> {
@@ -274,9 +327,16 @@ private fun surfaceDepth(
         }
     }
 
-/** 按种类画底色、纹理、结构线、斜面与厚度。 */
-private fun DrawScope.drawMaiSurface(
+/** 键帽顶面可视区的顶部外框补偿：带结构线与高光的主题补足顶部线宽，使内容在可见顶面内对称居中。 */
+internal fun resolveKeycapFaceTopInset(
+    hasTexture: Boolean,
+    lineWidth: Dp,
+): Dp = if (hasTexture) lineWidth else 0.dp
+
+/** 按种类与停靠方式绘制底色、纹理、底部厚度带、内斜面与屏幕内凹阴影。 */
+private fun DrawScope.drawMaiSurfaceBackground(
     kind: MaiSurfaceKind,
+    dock: MaiSurfaceDock,
     tokens: MaiThemeTokens,
     depth: Dp,
     windowOrigin: Offset,
@@ -311,8 +371,6 @@ private fun DrawScope.drawMaiSurface(
         drawScreenRecess(texture = texture, faceHeight = faceHeight)
         if (texture != null && lineWidth > 0f) {
             drawStructureLine(color = colors.border, lineWidth = lineWidth, height = faceHeight)
-        }
-        if (texture != null && lineWidth > 0f) {
             drawScreenBevels(tokens = tokens, lineWidth = lineWidth, faceHeight = faceHeight)
         }
     }
@@ -323,16 +381,94 @@ private fun DrawScope.drawMaiSurface(
             size = Size(size.width, bandPx),
         )
     }
-    if (kind == MaiSurfaceKind.Panel) {
-        if (texture != null && lineWidth > 0f) {
-            drawStructureLine(color = colors.border, lineWidth = lineWidth, height = faceHeight)
-            drawPanelBevels(tokens = tokens, lineWidth = lineWidth, faceHeight = faceHeight)
+    if (kind == MaiSurfaceKind.Panel && texture != null && lineWidth > 0f) {
+        drawPanelBevels(dock = dock, tokens = tokens, lineWidth = lineWidth, faceHeight = faceHeight)
+    }
+    if (kind == MaiSurfaceKind.Keycap && texture != null && lineWidth > 0f) {
+        drawKeycapHighlight(tokens = tokens, lineWidth = lineWidth)
+    }
+}
+
+/** 绘制位于内容之上的外沿结构线与停靠单边分界线，确保子元素不会切破容器外框。 */
+private fun DrawScope.drawMaiSurfaceForeground(
+    kind: MaiSurfaceKind,
+    dock: MaiSurfaceDock,
+    shape: Shape,
+    tokens: MaiThemeTokens,
+    depth: Dp,
+) {
+    val lineWidth: Float = tokens.depth.lineWidth.toPx()
+    if (lineWidth <= 0f) {
+        return
+    }
+    val textured: Boolean = tokens.texture != null
+    val bandPx: Float = depth.toPx()
+    val faceHeight: Float = (size.height - bandPx).coerceAtLeast(0f)
+    when (kind) {
+        MaiSurfaceKind.Panel -> {
+            if (textured) {
+                drawPanelStructureEdges(
+                    dock = dock,
+                    color = tokens.color.border,
+                    lineWidth = lineWidth,
+                    faceHeight = faceHeight,
+                )
+            } else if (dock != MaiSurfaceDock.Floating && shape == RectangleShape) {
+                drawPanelStructureEdges(
+                    dock = dock,
+                    color = tokens.color.divider,
+                    lineWidth = lineWidth,
+                    faceHeight = size.height,
+                )
+            }
+        }
+
+        MaiSurfaceKind.Keycap -> {
+            if (textured) {
+                drawStructureLine(color = tokens.color.border, lineWidth = lineWidth, height = size.height)
+            }
+        }
+
+        MaiSurfaceKind.Shell, MaiSurfaceKind.Screen, MaiSurfaceKind.Scope -> {
+            // 机壳无外框；屏幕与示波屏外框由背景层或 maiInsetOutline 绘制。
         }
     }
-    if (kind == MaiSurfaceKind.Keycap) {
-        if (texture != null && lineWidth > 0f) {
-            drawStructureLine(color = colors.border, lineWidth = lineWidth, height = size.height)
-            drawKeycapHighlight(tokens = tokens, lineWidth = lineWidth)
+}
+
+/** 面板外框或停靠单边结构线。 */
+private fun DrawScope.drawPanelStructureEdges(
+    dock: MaiSurfaceDock,
+    color: Color,
+    lineWidth: Float,
+    faceHeight: Float,
+) {
+    when (dock) {
+        MaiSurfaceDock.Floating -> {
+            drawStructureLine(color = color, lineWidth = lineWidth, height = faceHeight)
+        }
+
+        MaiSurfaceDock.Bottom -> {
+            drawRect(
+                color = color,
+                topLeft = Offset.Zero,
+                size = Size(size.width, lineWidth),
+            )
+        }
+
+        MaiSurfaceDock.Start -> {
+            drawRect(
+                color = color,
+                topLeft = Offset((size.width - lineWidth).coerceAtLeast(0f), 0f),
+                size = Size(lineWidth, size.height),
+            )
+        }
+
+        MaiSurfaceDock.End -> {
+            drawRect(
+                color = color,
+                topLeft = Offset.Zero,
+                size = Size(lineWidth, size.height),
+            )
         }
     }
 }
@@ -376,34 +512,63 @@ private fun DrawScope.drawStructureLine(
     )
 }
 
-/** 面板的斜面：左上亮边、右下暗边，按线宽内缩。 */
+/** 面板的斜面：悬浮面板画左上亮边与右下暗边；停靠面板只在与内容区相接的边内侧画对应斜面。 */
 private fun DrawScope.drawPanelBevels(
+    dock: MaiSurfaceDock,
     tokens: MaiThemeTokens,
     lineWidth: Float,
     faceHeight: Float,
 ) {
     val bevel: Float = lineWidth
-    val innerWidth: Float = (size.width - 2 * lineWidth).coerceAtLeast(0f)
-    drawRect(
-        color = tokens.color.bevelBright,
-        topLeft = Offset(lineWidth, lineWidth),
-        size = Size(innerWidth, bevel),
-    )
-    drawRect(
-        color = tokens.color.bevelBright,
-        topLeft = Offset(lineWidth, lineWidth),
-        size = Size(bevel, (faceHeight - 2 * lineWidth).coerceAtLeast(0f)),
-    )
-    drawRect(
-        color = tokens.color.bevelDark,
-        topLeft = Offset(lineWidth, (faceHeight - 2 * lineWidth).coerceAtLeast(0f)),
-        size = Size(innerWidth, bevel),
-    )
-    drawRect(
-        color = tokens.color.bevelDark,
-        topLeft = Offset((size.width - 2 * lineWidth).coerceAtLeast(0f), lineWidth),
-        size = Size(bevel, (faceHeight - 2 * lineWidth).coerceAtLeast(0f)),
-    )
+    when (dock) {
+        MaiSurfaceDock.Floating -> {
+            val innerWidth: Float = (size.width - 2 * lineWidth).coerceAtLeast(0f)
+            drawRect(
+                color = tokens.color.bevelBright,
+                topLeft = Offset(lineWidth, lineWidth),
+                size = Size(innerWidth, bevel),
+            )
+            drawRect(
+                color = tokens.color.bevelBright,
+                topLeft = Offset(lineWidth, lineWidth),
+                size = Size(bevel, (faceHeight - 2 * lineWidth).coerceAtLeast(0f)),
+            )
+            drawRect(
+                color = tokens.color.bevelDark,
+                topLeft = Offset(lineWidth, (faceHeight - 2 * lineWidth).coerceAtLeast(0f)),
+                size = Size(innerWidth, bevel),
+            )
+            drawRect(
+                color = tokens.color.bevelDark,
+                topLeft = Offset((size.width - 2 * lineWidth).coerceAtLeast(0f), lineWidth),
+                size = Size(bevel, (faceHeight - 2 * lineWidth).coerceAtLeast(0f)),
+            )
+        }
+
+        MaiSurfaceDock.Bottom -> {
+            drawRect(
+                color = tokens.color.bevelBright,
+                topLeft = Offset(0f, lineWidth),
+                size = Size(size.width, bevel),
+            )
+        }
+
+        MaiSurfaceDock.Start -> {
+            drawRect(
+                color = tokens.color.bevelDark,
+                topLeft = Offset((size.width - 2 * lineWidth).coerceAtLeast(0f), 0f),
+                size = Size(bevel, size.height),
+            )
+        }
+
+        MaiSurfaceDock.End -> {
+            drawRect(
+                color = tokens.color.bevelBright,
+                topLeft = Offset(lineWidth, 0f),
+                size = Size(bevel, size.height),
+            )
+        }
+    }
 }
 
 /** 屏幕的内凹阴影：上边 40% 黑、左边 16% 黑，向内 3dp 渐隐。 */

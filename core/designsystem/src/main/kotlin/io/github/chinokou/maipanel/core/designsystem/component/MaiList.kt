@@ -19,21 +19,21 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
 import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceKind
 import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceStyled
+import io.github.chinokou.maipanel.core.designsystem.material.resolveKeycapFaceTopInset
 import io.github.chinokou.maipanel.core.designsystem.token.LocalMaiThemeTokens
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSize
@@ -41,9 +41,19 @@ import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
 
 /**
+ * [MaiListRow] 的默认内边距环境值。
+ *
+ * 为空时自动取当前主题的 `PaddingValues(horizontal = MaiSpacing.page, vertical = MaiSpacing.listItem)`；
+ * 进入自带水平内边距的 [MaiCard] 时由卡片自动提供水平 `0dp`，使卡片内列表行与卡片标题、分隔线和键值对行保持同一左右边缘。
+ */
+public val LocalMaiListRowContentPadding: ProvidableCompositionLocal<PaddingValues?> =
+    compositionLocalOf { null }
+
+/**
  * 列表行：主文字、副文字、前导与尾随槽。
  *
- * 整行可点击时合并语义，读屏软件把一行当作一个节点播报。
+ * 整行可点击时合并语义，读屏软件把一行当作一个节点播报。行本身不绘制底部分隔线，行间分隔统一由外层列表
+ * 或容器通过 [MaiDivider] 控制。
  *
  * @param title 主文字。
  * @param modifier 修饰符。
@@ -51,6 +61,7 @@ import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
  * @param leading 前导槽。
  * @param trailing 尾随槽。
  * @param onClick 点击回调；为空表示静态行。
+ * @param contentPadding 行内部边距；默认读取 [LocalMaiListRowContentPadding]，为空时取页面与列表项默认间距。
  */
 @Composable
 public fun MaiListRow(
@@ -60,6 +71,9 @@ public fun MaiListRow(
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null,
+    contentPadding: PaddingValues =
+        LocalMaiListRowContentPadding.current
+            ?: PaddingValues(horizontal = MaiSpacing.page, vertical = MaiSpacing.listItem),
 ) {
     val clickable: Boolean = onClick != null
     // 可点击行把 48dp 触摸目标放在自己的可点击节点上，调用方的标记与尺寸修饰符排在其后；
@@ -74,26 +88,11 @@ public fun MaiListRow(
                 .then(modifier)
                 .clickable(onClick = onClick, role = Role.Button)
         }
-    val tokens = LocalMaiThemeTokens.current
-    val dashedDivider: Boolean = tokens.texture != null
     Row(
         modifier =
             rowModifier
                 .semantics(mergeDescendants = clickable) {}
-                .drawBehind {
-                    if (!dashedDivider) {
-                        return@drawBehind
-                    }
-                    val lineWidth: Float = tokens.depth.lineWidth.toPx()
-                    val dash: Float = tokens.spacing.inline.toPx()
-                    drawLine(
-                        color = tokens.color.divider,
-                        start = Offset(0f, size.height - lineWidth / 2f),
-                        end = Offset(size.width, size.height - lineWidth / 2f),
-                        strokeWidth = lineWidth,
-                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash / 2f)),
-                    )
-                }.padding(horizontal = MaiSpacing.page, vertical = MaiSpacing.listItem),
+                .padding(contentPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (leading != null) {
@@ -196,6 +195,9 @@ public fun MaiFilterKeycap(
                 .minimumInteractiveComponentSize()
                 .heightIn(min = 32.dp)
         }
+    val tokens = LocalMaiThemeTokens.current
+    val topInset: Dp = resolveKeycapFaceTopInset(hasTexture = tokens.texture != null, lineWidth = tokens.depth.lineWidth)
+    val horizontalPadding: Dp = if (compact) MaiSpacing.inline else MaiSpacing.card
     MaiSurfaceStyled(
         kind = MaiSurfaceKind.Keycap,
         modifier =
@@ -211,11 +213,13 @@ public fun MaiFilterKeycap(
         fillColor = if (selected) MaiColor.accent else null,
         sideColor = if (selected) MaiColor.accentSide else null,
         contentPadding =
-            if (compact) {
-                PaddingValues(horizontal = MaiSpacing.inline, vertical = 4.dp)
-            } else {
-                PaddingValues(horizontal = MaiSpacing.card, vertical = 4.dp)
-            },
+            PaddingValues(
+                start = horizontalPadding,
+                top = 4.dp + topInset,
+                end = horizontalPadding,
+                bottom = 4.dp,
+            ),
+        contentAlignment = Alignment.Center,
     ) {
         MaiText(
             text = label,

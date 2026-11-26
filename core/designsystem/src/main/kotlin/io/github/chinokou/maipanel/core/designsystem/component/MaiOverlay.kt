@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -24,6 +25,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -32,13 +35,17 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import io.github.chinokou.maipanel.core.designsystem.R
 import io.github.chinokou.maipanel.core.designsystem.material.MaiSurface
+import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceDock
 import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceKind
 import io.github.chinokou.maipanel.core.designsystem.safe.MaiRiskLevel
 import io.github.chinokou.maipanel.core.designsystem.safe.requiresConfirmationText
+import io.github.chinokou.maipanel.core.designsystem.token.LocalMaiThemeTokens
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
 import io.github.chinokou.maipanel.core.designsystem.token.MaiShape
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
@@ -291,6 +298,8 @@ public fun MaiBottomSheet(
         )
     MaiSurface(
         kind = MaiSurfaceKind.Panel,
+        dock = MaiSurfaceDock.Bottom,
+        shape = bottomSheetShape(),
         modifier = modifier.fillMaxWidth().fillMaxHeight(if (expanded) 1f else 0.5f),
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -315,6 +324,17 @@ public fun MaiBottomSheet(
                 content = content,
             )
         }
+    }
+}
+
+/** 底部面板顶部圆角；令牌角值为零时保持直角，底部始终贴紧窗口边缘不留圆角缝隙。 */
+@Composable
+private fun bottomSheetShape(): Shape {
+    val corner: Dp = LocalMaiThemeTokens.current.depth.cornerExtraLarge
+    return if (corner == 0.dp) {
+        RectangleShape
+    } else {
+        RoundedCornerShape(topStart = corner, topEnd = corner, bottomEnd = 0.dp, bottomStart = 0.dp)
     }
 }
 
@@ -355,8 +375,8 @@ private fun MaiConfirmPanelReversiblePreview() {
     MaiPreviewSurface {
         MaiConfirmPanel(
             riskLevel = MaiRiskLevel.Reversible,
-            title = "切换自动保存",
-            summary = "关闭后不会自动保存草稿。",
+            title = "关闭自动采集",
+            summary = "关闭后停止向磁盘追加新的本机记录。",
             confirmLabel = "关闭",
             onConfirm = {},
             onDismiss = {},
@@ -388,7 +408,7 @@ private fun MaiConfirmPanelDestructivePreview() {
         MaiConfirmPanel(
             riskLevel = MaiRiskLevel.Destructive,
             title = "清空本机数据",
-            summary = "将删除全部实例档案、设置与草稿。服务端数据不受影响。",
+            summary = "将删除全部实例档案与本地设置。服务端数据不受影响。",
             confirmLabel = "清空",
             onConfirm = {},
             onDismiss = {},
