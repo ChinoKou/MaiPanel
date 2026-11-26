@@ -18,7 +18,9 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -46,13 +48,13 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import io.github.chinokou.maipanel.core.data.preferences.LogsPreferenceDefaults
+import io.github.chinokou.maipanel.core.common.time.TimeRangeFilter
 import io.github.chinokou.maipanel.core.designsystem.component.MaiBanner
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonSize
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonStyle
 import io.github.chinokou.maipanel.core.designsystem.component.MaiCard
-import io.github.chinokou.maipanel.core.designsystem.component.MaiDialog
+import io.github.chinokou.maipanel.core.designsystem.component.MaiCompactActionButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiDivider
 import io.github.chinokou.maipanel.core.designsystem.component.MaiEmptyState
 import io.github.chinokou.maipanel.core.designsystem.component.MaiIconButton
@@ -74,14 +76,14 @@ import io.github.chinokou.maipanel.core.ui.template.MaiMonitorTemplate
 import io.github.chinokou.maipanel.core.ui.template.MaiWidthClass
 import io.github.chinokou.maipanel.core.ui.template.currentMaiWindowClass
 import io.github.chinokou.maipanel.feature.apps.logs.R
-import io.github.chinokou.maipanel.feature.apps.logs.domain.LogsTimeRangeFilter
+import io.github.chinokou.maipanel.feature.apps.logs.data.LogsPreferenceDefaults
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 internal data class LogsScreenCallbacks(
     val onSearchQueryChange: (String) -> Unit,
     val onSetMinLevel: (String) -> Unit,
-    val onSetTimeRange: (LogsTimeRangeFilter) -> Unit,
+    val onSetTimeRange: (TimeRangeFilter) -> Unit,
     val onToggleModuleVisible: (String) -> Unit,
     val onResetAllFilters: () -> Unit,
     val onUpdateFontSizeSp: (Int) -> Unit,
@@ -89,21 +91,19 @@ internal data class LogsScreenCallbacks(
     val onUpdateWrapMode: (LogTextWrapMode) -> Unit,
     val onSetAutoScroll: (Boolean) -> Unit,
     val onJumpToBottom: () -> Unit,
-    val onSetKeepReceivingOutsidePage: (Boolean) -> Unit,
-    val onSetBackgroundKeepAlive: (Boolean) -> Unit,
-    val onSetErrorNotificationEnabled: (Boolean) -> Unit,
+    val onOpenConnection: () -> Unit,
+    val onSetReplayCount: (Int) -> Unit,
+    val onOpenNotifications: () -> Unit,
     val onClearScreenOnly: () -> Unit,
     val onRestoreScreenCleared: () -> Unit,
-    val onClearLocalHistoryPermanently: () -> Unit,
     val onPullLatestReplay: () -> Unit,
     val onReconnectRealtime: () -> Unit,
-    val onExportVisibleLogs: () -> Unit,
+    val onManageStorage: () -> Unit,
     val onSelectLogItem: (LogRenderItem) -> Unit,
     val onClearSelectedDetail: () -> Unit,
     val onDismissFeedback: () -> Unit,
     val onDismissGapForSession: () -> Unit,
     val onDismissGapForever: () -> Unit,
-    val onOpenReadinessSheet: () -> Unit,
 )
 
 @Composable
@@ -119,7 +119,6 @@ internal fun LogsScreen(
 
     var moreDrawerExpanded by rememberSaveable { mutableStateOf(false) }
     var filterSheetVisible by rememberSaveable { mutableStateOf(false) }
-    var clearConfirmVisible by rememberSaveable { mutableStateOf(false) }
     var isProgrammaticScroll by remember { mutableStateOf(false) }
     var is2dUserScrolling by remember { mutableStateOf(false) }
     var activeSyncPulse by remember { mutableStateOf(false) }
@@ -233,10 +232,10 @@ internal fun LogsScreen(
                             hiddenScreenCount = state.hiddenScreenCount,
                             onSearchQueryChange = callbacks.onSearchQueryChange,
                             onPullLatestReplay = callbacks.onPullLatestReplay,
-                            onExportVisibleLogs = callbacks.onExportVisibleLogs,
+                            onManageStorage = callbacks.onManageStorage,
+                            onOpenNotifications = callbacks.onOpenNotifications,
                             onClearScreenOnly = callbacks.onClearScreenOnly,
                             onRestoreScreenCleared = callbacks.onRestoreScreenCleared,
-                            onRequestClearHistory = { clearConfirmVisible = true },
                         )
                     }
 
@@ -265,9 +264,7 @@ internal fun LogsScreen(
                             if (state.showBackgroundGapBanner) {
                                 LogsBackgroundGapCard(
                                     onPullLatestReplay = callbacks.onPullLatestReplay,
-                                    onEnableKeepAlive = {
-                                        callbacks.onSetBackgroundKeepAlive(true)
-                                    },
+                                    onEnableKeepAlive = callbacks.onOpenConnection,
                                     onDismissForSession = callbacks.onDismissGapForSession,
                                     onDismissForever = callbacks.onDismissGapForever,
                                 )
@@ -334,21 +331,6 @@ internal fun LogsScreen(
         callbacks = callbacks,
         onDismiss = { filterSheetVisible = false },
     )
-
-    if (clearConfirmVisible) {
-        MaiDialog(
-            title = stringResource(R.string.logs_clear_confirm_title),
-            text = stringResource(R.string.logs_clear_confirm_message),
-            confirmLabel = stringResource(R.string.logs_clear_confirm_action),
-            dismissLabel = stringResource(R.string.logs_detail_action_close),
-            onConfirm = {
-                clearConfirmVisible = false
-                callbacks.onClearLocalHistoryPermanently()
-            },
-            onDismiss = { clearConfirmVisible = false },
-            modifier = Modifier.testTag(LogsTestTags.CLEAR_CONFIRM_DIALOG),
-        )
-    }
 }
 
 /**
@@ -505,7 +487,7 @@ private fun LogsStatusCapsule(
 
 /**
  * 点击右上角「更多」按钮后向下展开的紧凑顶栏：
- * 内置搜索输入框与四个核心操作按钮（手动补拉、导出、清空、彻底清空）。
+ * 内置搜索输入框以及手动补拉、本地日志存储管理、通知设置和清屏操作。
  */
 @Composable
 private fun LogsUtilityDrawerBar(
@@ -513,10 +495,10 @@ private fun LogsUtilityDrawerBar(
     hiddenScreenCount: Int,
     onSearchQueryChange: (String) -> Unit,
     onPullLatestReplay: () -> Unit,
-    onExportVisibleLogs: () -> Unit,
+    onManageStorage: () -> Unit,
+    onOpenNotifications: () -> Unit,
     onClearScreenOnly: () -> Unit,
     onRestoreScreenCleared: () -> Unit,
-    onRequestClearHistory: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -578,11 +560,18 @@ private fun LogsUtilityDrawerBar(
                     icon = MaiIcons.Action.refresh,
                 )
                 MaiButton(
-                    text = stringResource(R.string.logs_menu_export),
-                    onClick = onExportVisibleLogs,
+                    text = stringResource(R.string.logs_manage_storage),
+                    onClick = onManageStorage,
                     style = MaiButtonStyle.Secondary,
                     size = MaiButtonSize.Small,
-                    icon = MaiIcons.Action.download,
+                    icon = MaiIcons.BotSettings.files,
+                )
+                MaiButton(
+                    text = stringResource(R.string.logs_notification_settings),
+                    onClick = onOpenNotifications,
+                    style = MaiButtonStyle.Secondary,
+                    size = MaiButtonSize.Small,
+                    icon = MaiIcons.Action.notifications,
                 )
                 MaiButton(
                     text = stringResource(R.string.logs_menu_clear_screen),
@@ -599,13 +588,6 @@ private fun LogsUtilityDrawerBar(
                         size = MaiButtonSize.Small,
                     )
                 }
-                MaiButton(
-                    text = stringResource(R.string.logs_menu_clear_history),
-                    onClick = onRequestClearHistory,
-                    style = MaiButtonStyle.Danger,
-                    size = MaiButtonSize.Small,
-                    icon = MaiIcons.Action.delete,
-                )
             }
         }
         MaiDivider(engraved = false)
@@ -724,28 +706,12 @@ private fun LogsFeedbackBanner(
 ) {
     val (message, status) =
         when (feedback) {
-            LogsFeedbackUi.ExportSuccess -> {
-                stringResource(R.string.logs_feedback_exported) to MaiStatus.Success
-            }
-
-            LogsFeedbackUi.ExportCancelled -> {
-                stringResource(R.string.logs_feedback_export_cancelled) to MaiStatus.Info
-            }
-
-            LogsFeedbackUi.ExportFailed -> {
-                stringResource(R.string.logs_feedback_export_failed) to MaiStatus.Danger
-            }
-
             is LogsFeedbackUi.PullSucceeded -> {
                 stringResource(R.string.logs_feedback_pulled, feedback.addedCount) to MaiStatus.Success
             }
 
             LogsFeedbackUi.PullFailed -> {
                 stringResource(R.string.logs_feedback_pull_failed) to MaiStatus.Danger
-            }
-
-            LogsFeedbackUi.HistoryCleared -> {
-                stringResource(R.string.logs_feedback_history_cleared) to MaiStatus.Info
             }
         }
 
@@ -780,15 +746,19 @@ private fun LogsBackgroundGapCard(
     onDismissForever: () -> Unit,
 ) {
     MaiCard(
+        accentColor = MaiColor.warning,
+        contentPadding = PaddingValues(horizontal = MaiSpacing.field, vertical = 10.dp),
         modifier =
             Modifier
                 .fillMaxWidth()
                 .testTag(LogsTestTags.GAP_BANNER),
     ) {
         Column(
+            modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
         ) {
             Row(
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
             ) {
@@ -796,11 +766,18 @@ private fun LogsBackgroundGapCard(
                     ref = MaiIcons.Status.warning,
                     contentDescription = null,
                     tint = MaiColor.warning,
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(16.dp),
                 )
                 MaiText(
                     text = stringResource(R.string.logs_gap_banner_title),
-                    role = MaiTextRole.Title,
+                    role = MaiTextRole.Label,
+                    modifier = Modifier.weight(1f),
+                )
+                MaiCompactActionButton(
+                    icon = MaiIcons.Navigation.close,
+                    contentDescription = stringResource(R.string.logs_gap_action_dismiss),
+                    onClick = onDismissForSession,
+                    tint = MaiColor.contentSecondary,
                 )
             }
             MaiText(
@@ -809,10 +786,8 @@ private fun LogsBackgroundGapCard(
                 tone = MaiTextTone.Secondary,
             )
             Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
             ) {
                 MaiButton(
@@ -827,12 +802,7 @@ private fun LogsBackgroundGapCard(
                     style = MaiButtonStyle.Secondary,
                     size = MaiButtonSize.Small,
                 )
-                MaiButton(
-                    text = stringResource(R.string.logs_gap_action_dismiss),
-                    onClick = onDismissForSession,
-                    style = MaiButtonStyle.Text,
-                    size = MaiButtonSize.Small,
-                )
+                Spacer(modifier = Modifier.weight(1f))
                 MaiButton(
                     text = stringResource(R.string.logs_gap_action_never),
                     onClick = onDismissForever,
@@ -847,5 +817,5 @@ private fun LogsBackgroundGapCard(
 internal fun hasActiveFilters(state: LogsUiState): Boolean =
     state.searchQuery.isNotBlank() ||
         state.hiddenModules.isNotEmpty() ||
-        state.timeRange != LogsTimeRangeFilter.All ||
+        state.timeRange != TimeRangeFilter.All ||
         state.minLevel != LogsPreferenceDefaults.DEFAULT_MIN_LEVEL

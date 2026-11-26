@@ -5,7 +5,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.github.chinokou.maipanel.core.ui.export.LocalTextDocumentExporter
+import io.github.chinokou.maipanel.core.navigation.Destination
+import io.github.chinokou.maipanel.core.navigation.settings.NotificationSettings
+import io.github.chinokou.maipanel.core.navigation.settings.RealtimeSettings
 
 /**
  * 实时日志模块的 Route（docs/ARCHITECTURE.md §11.1）。
@@ -13,13 +15,13 @@ import io.github.chinokou.maipanel.core.ui.export.LocalTextDocumentExporter
 @Composable
 internal fun LogsRoute(
     onBack: (() -> Unit)?,
+    onNavigate: (Destination) -> Unit,
     viewModel: LogsViewModel = hiltViewModel(),
 ) {
     val state: LogsUiState by viewModel.state.collectAsStateWithLifecycle()
-    val documentExporter = LocalTextDocumentExporter.current
 
     val callbacks: LogsScreenCallbacks =
-        remember(viewModel, documentExporter) {
+        remember(viewModel, onNavigate) {
             LogsScreenCallbacks(
                 onSearchQueryChange = viewModel::updateSearchQuery,
                 onSetMinLevel = viewModel::setMinLevel,
@@ -31,21 +33,19 @@ internal fun LogsRoute(
                 onUpdateWrapMode = viewModel::updateWrapMode,
                 onSetAutoScroll = viewModel::setAutoScroll,
                 onJumpToBottom = viewModel::jumpToBottom,
-                onSetKeepReceivingOutsidePage = viewModel::setKeepReceivingOutsidePage,
-                onSetBackgroundKeepAlive = viewModel::setBackgroundKeepAlive,
-                onSetErrorNotificationEnabled = viewModel::setErrorNotificationEnabled,
+                onOpenConnection = { onNavigate(RealtimeSettings) },
+                onSetReplayCount = viewModel::setReplayCount,
+                onOpenNotifications = { onNavigate(NotificationSettings) },
                 onClearScreenOnly = viewModel::clearScreenOnly,
                 onRestoreScreenCleared = viewModel::restoreScreenCleared,
-                onClearLocalHistoryPermanently = viewModel::clearLocalHistoryPermanently,
                 onPullLatestReplay = viewModel::pullLatestReplay,
                 onReconnectRealtime = viewModel::reconnectRealtime,
-                onExportVisibleLogs = { viewModel.exportVisibleLogs(documentExporter) },
+                onManageStorage = { viewModel.storageDestination()?.let(onNavigate) },
                 onSelectLogItem = viewModel::selectRenderItem,
                 onClearSelectedDetail = viewModel::clearSelectedDetail,
                 onDismissFeedback = viewModel::dismissFeedback,
                 onDismissGapForSession = viewModel::dismissBackgroundGapForSession,
                 onDismissGapForever = viewModel::dismissBackgroundGapForever,
-                onOpenReadinessSheet = {},
             )
         }
 

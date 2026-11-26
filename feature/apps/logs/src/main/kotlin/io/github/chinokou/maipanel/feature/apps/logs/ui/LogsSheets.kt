@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -23,12 +24,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import io.github.chinokou.maipanel.core.data.preferences.LogsPreferenceDefaults
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonSize
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonStyle
 import io.github.chinokou.maipanel.core.designsystem.component.MaiCard
 import io.github.chinokou.maipanel.core.designsystem.component.MaiCompactCheckbox
+import io.github.chinokou.maipanel.core.designsystem.component.MaiDivider
+import io.github.chinokou.maipanel.core.designsystem.component.MaiRecessedCard
 import io.github.chinokou.maipanel.core.designsystem.component.MaiSelectOption
 import io.github.chinokou.maipanel.core.designsystem.component.MaiSlider
 import io.github.chinokou.maipanel.core.designsystem.component.MaiText
@@ -42,16 +44,17 @@ import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTypography
 import io.github.chinokou.maipanel.core.form.ui.MaiExpandableSelect
-import io.github.chinokou.maipanel.core.form.ui.MaiSwitchField
 import io.github.chinokou.maipanel.core.ui.log.LogTextWrapMode
 import io.github.chinokou.maipanel.core.ui.template.MaiEditorSheet
+import io.github.chinokou.maipanel.core.ui.time.MaiTimeRangeField
 import io.github.chinokou.maipanel.feature.apps.logs.R
+import io.github.chinokou.maipanel.feature.apps.logs.data.LogsPreferenceDefaults
 import kotlin.math.roundToInt
 
 /**
- * 底部抽屉或宽屏侧面板形式的日志筛选、排版与后台设置表单。
+ * 底部抽屉或宽屏侧面板形式的日志筛选与排版表单。
  *
- * 卡片顺序依次为：筛选条件 -> 示波屏排版 -> 模块筛选 -> 接收与提醒。
+ * 卡片顺序依次为：筛选与回放 -> 示波屏排版 -> 模块筛选。
  */
 @Composable
 internal fun LogsFilterAndSettingsSheet(
@@ -61,6 +64,7 @@ internal fun LogsFilterAndSettingsSheet(
     onDismiss: () -> Unit,
 ) {
     val levelOptions: List<MaiSelectOption> = buildLevelSelectOptions()
+    val replayOptions: List<MaiSelectOption> = buildReplaySelectOptions()
     val wrapModeOptions: List<MaiSelectOption> = buildWrapModeSelectOptions()
 
     MaiEditorSheet(
@@ -75,7 +79,7 @@ internal fun LogsFilterAndSettingsSheet(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(MaiSpacing.field),
         ) {
-            // 1. 筛选条件分组卡片
+            // 1. 筛选与回放分组卡片
             LogsSettingsGroupCard(
                 title = stringResource(R.string.logs_sheet_card_filters),
                 trailing =
@@ -100,13 +104,22 @@ internal fun LogsFilterAndSettingsSheet(
                     modified = state.minLevel != LogsPreferenceDefaults.DEFAULT_MIN_LEVEL,
                     stateKey = "logs_sheet_min_level",
                 )
-                LogsTimeRangeExpandableField(
+                MaiTimeRangeField(
                     timeRange = state.timeRange,
                     onSelectTimeRange = callbacks.onSetTimeRange,
                 )
+                MaiExpandableSelect(
+                    title = stringResource(R.string.logs_replay_limit),
+                    options = replayOptions,
+                    selectedId = state.replayCount.toString(),
+                    onSelect = { selected ->
+                        selected.toIntOrNull()?.let(callbacks.onSetReplayCount)
+                    },
+                    stateKey = "logs_sheet_replay_limit",
+                )
             }
 
-            // 2. 示波屏排版分组卡片（位于筛选条件卡片下方、模块筛选卡片上方）
+            // 2. 示波屏排版分组卡片
             LogsSettingsGroupCard(
                 title = stringResource(R.string.logs_sheet_section_typography),
             ) {
@@ -121,24 +134,32 @@ internal fun LogsFilterAndSettingsSheet(
                     },
                     stateKey = "logs_sheet_wrap_mode",
                 )
-                MaiSlider(
-                    value = state.typography.fontSizeSp.toFloat(),
-                    onValueChange = { raw -> callbacks.onUpdateFontSizeSp(raw.roundToInt()) },
-                    range =
-                        LogsPreferenceDefaults.MIN_FONT_SIZE_SP.toFloat()..LogsPreferenceDefaults.MAX_FONT_SIZE_SP.toFloat(),
-                    steps = LogsPreferenceDefaults.MAX_FONT_SIZE_SP - LogsPreferenceDefaults.MIN_FONT_SIZE_SP - 1,
-                    label = stringResource(R.string.logs_sheet_font_size, state.typography.fontSizeSp),
-                    valueText = "${state.typography.fontSizeSp} sp",
-                )
-                MaiSlider(
-                    value = state.typography.lineSpacingDp.toFloat(),
-                    onValueChange = { raw -> callbacks.onUpdateLineSpacingDp(raw.roundToInt()) },
-                    range =
-                        LogsPreferenceDefaults.MIN_LINE_SPACING_DP.toFloat()..LogsPreferenceDefaults.MAX_LINE_SPACING_DP.toFloat(),
-                    steps = LogsPreferenceDefaults.MAX_LINE_SPACING_DP - LogsPreferenceDefaults.MIN_LINE_SPACING_DP - 1,
-                    label = stringResource(R.string.logs_sheet_line_spacing, state.typography.lineSpacingDp),
-                    valueText = "${state.typography.lineSpacingDp} dp",
-                )
+                MaiRecessedCard(
+                    surfaceColor = MaiColor.surfaceSunken.copy(alpha = 0.35f),
+                    contentPadding = PaddingValues(horizontal = MaiSpacing.field, vertical = 6.dp),
+                ) {
+                    MaiSlider(
+                        value = state.typography.fontSizeSp.toFloat(),
+                        onValueChange = { raw -> callbacks.onUpdateFontSizeSp(raw.roundToInt()) },
+                        range =
+                            LogsPreferenceDefaults.MIN_FONT_SIZE_SP.toFloat()..LogsPreferenceDefaults.MAX_FONT_SIZE_SP.toFloat(),
+                        steps = LogsPreferenceDefaults.MAX_FONT_SIZE_SP - LogsPreferenceDefaults.MIN_FONT_SIZE_SP - 1,
+                        label = stringResource(R.string.logs_sheet_font_size),
+                        valueText = "${state.typography.fontSizeSp} sp",
+                        framed = false,
+                    )
+                    MaiDivider()
+                    MaiSlider(
+                        value = state.typography.lineSpacingDp.toFloat(),
+                        onValueChange = { raw -> callbacks.onUpdateLineSpacingDp(raw.roundToInt()) },
+                        range =
+                            LogsPreferenceDefaults.MIN_LINE_SPACING_DP.toFloat()..LogsPreferenceDefaults.MAX_LINE_SPACING_DP.toFloat(),
+                        steps = LogsPreferenceDefaults.MAX_LINE_SPACING_DP - LogsPreferenceDefaults.MIN_LINE_SPACING_DP - 1,
+                        label = stringResource(R.string.logs_sheet_line_spacing),
+                        valueText = "${state.typography.lineSpacingDp} dp",
+                        framed = false,
+                    )
+                }
             }
 
             // 3. 模块筛选分组卡片（默认全部勾选，取消勾选即隐藏展示，无搜索框与屏蔽按钮）
@@ -174,39 +195,6 @@ internal fun LogsFilterAndSettingsSheet(
                         }
                     }
                 }
-            }
-
-            // 4. 接收与提醒分组卡片
-            LogsSettingsGroupCard(
-                title = stringResource(R.string.logs_sheet_section_reception),
-            ) {
-                MaiSwitchField(
-                    title = stringResource(R.string.logs_sheet_outside_receiving),
-                    subtitle = stringResource(R.string.logs_sheet_outside_receiving_desc),
-                    checked = state.keepReceivingOutsidePage,
-                    onCheckedChange = callbacks.onSetKeepReceivingOutsidePage,
-                    stateKey = "logs_sheet_outside_receiving",
-                )
-                MaiSwitchField(
-                    title = stringResource(R.string.logs_sheet_background_keepalive),
-                    subtitle = stringResource(R.string.logs_sheet_background_keepalive_desc),
-                    checked = state.backgroundKeepAlive,
-                    onCheckedChange = callbacks.onSetBackgroundKeepAlive,
-                    stateKey = "logs_sheet_background_keepalive",
-                )
-                MaiSwitchField(
-                    title = stringResource(R.string.logs_sheet_error_notify),
-                    subtitle = stringResource(R.string.logs_sheet_error_notify_desc),
-                    checked = state.errorNotificationEnabled,
-                    onCheckedChange = callbacks.onSetErrorNotificationEnabled,
-                    stateKey = "logs_sheet_error_notify",
-                )
-                MaiButton(
-                    text = stringResource(R.string.logs_sheet_readiness_button),
-                    onClick = callbacks.onOpenReadinessSheet,
-                    style = MaiButtonStyle.Secondary,
-                    modifier = Modifier.fillMaxWidth(),
-                )
             }
 
             Spacer(modifier = Modifier.height(MaiSpacing.inline))
@@ -369,6 +357,16 @@ private fun buildLevelSelectOptions(): List<MaiSelectOption> =
             id = level,
             label = levelDisplayLabel(level),
             description = levelDescription(level),
+        )
+    }
+
+@Composable
+private fun buildReplaySelectOptions(): List<MaiSelectOption> =
+    LogsPreferenceDefaults.replayChoices.map { count ->
+        MaiSelectOption(
+            id = count.toString(),
+            label = stringResource(R.string.logs_replay_option_label, count),
+            description = stringResource(R.string.logs_replay_option_desc, count),
         )
     }
 

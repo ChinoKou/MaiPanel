@@ -1,6 +1,8 @@
 package io.github.chinokou.maipanel.feature.apps.logs.domain
 
-import io.github.chinokou.maipanel.core.data.history.StoredLogEntry
+import io.github.chinokou.maipanel.core.common.time.TimeFilterGranularity
+import io.github.chinokou.maipanel.core.common.time.TimeRangeFilter
+import io.github.chinokou.maipanel.feature.apps.logs.data.StoredLogEntry
 import org.junit.Test
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -55,7 +57,7 @@ class LogsFilterTest {
                         searchQuery = "hello",
                         hiddenModules = setOf("plugin_system"),
                         timeRange =
-                            LogsTimeRangeFilter.Relative(
+                            TimeRangeFilter.Relative(
                                 granularity = TimeFilterGranularity.Minute,
                                 amount = 15,
                             ),
@@ -144,7 +146,7 @@ class LogsFilterTest {
                 criteria =
                     LogsFilterCriteria(
                         timeRange =
-                            LogsTimeRangeFilter.Custom(
+                            TimeRangeFilter.Custom(
                                 startEpochMillis = startMillis,
                                 endEpochMillis = endMillis,
                             ),
@@ -216,7 +218,7 @@ class LogsFilterTest {
                 entries = entries,
                 criteria =
                     LogsFilterCriteria(
-                        timeRange = LogsTimeRangeFilter.CalendarPeriod(TimeFilterGranularity.Day),
+                        timeRange = TimeRangeFilter.CalendarPeriod(TimeFilterGranularity.Day),
                     ),
                 nowEpochMillis = nowMillis,
                 zoneId = fixedZone,
@@ -228,7 +230,7 @@ class LogsFilterTest {
                 entries = entries,
                 criteria =
                     LogsFilterCriteria(
-                        timeRange = LogsTimeRangeFilter.CalendarPeriod(TimeFilterGranularity.Month),
+                        timeRange = TimeRangeFilter.CalendarPeriod(TimeFilterGranularity.Month),
                     ),
                 nowEpochMillis = nowMillis,
                 zoneId = fixedZone,

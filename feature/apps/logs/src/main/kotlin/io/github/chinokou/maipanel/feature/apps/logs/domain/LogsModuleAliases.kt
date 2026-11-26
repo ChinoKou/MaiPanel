@@ -1,6 +1,6 @@
 package io.github.chinokou.maipanel.feature.apps.logs.domain
 
-import io.github.chinokou.maipanel.core.data.history.StoredLogEntry
+import io.github.chinokou.maipanel.feature.apps.logs.data.StoredLogEntry
 
 /**
  * 兜底的模块颜色与加粗预设（取自后端 `logger_color_and_mapping.py`）。
@@ -368,15 +368,16 @@ internal object LogsModuleAliases {
     fun extractTimeOnly(timestamp: String): String = timePartRegex.find(timestamp)?.groupValues?.get(1) ?: timestamp.trim()
 
     /** 将日志集合格式化为与前端导出一致的纯文本内容。 */
-    fun formatExportText(entries: List<StoredLogEntry>): String =
-        entries.joinToString(separator = "\n") { entry ->
-            val paddedLevel: String =
-                entry.level
-                    .trim()
-                    .uppercase()
-                    .padEnd(EXPORT_LEVEL_PAD_WIDTH)
-            "${entry.timestamp} [$paddedLevel] [${entry.module}] ${entry.message}"
-        }
+    fun formatExportText(entries: List<StoredLogEntry>): String = entries.joinToString(separator = "\n", transform = ::formatExportLine)
+
+    fun formatExportLine(entry: StoredLogEntry): String {
+        val level =
+            entry.level
+                .trim()
+                .uppercase()
+                .padEnd(EXPORT_LEVEL_PAD_WIDTH)
+        return "${entry.timestamp} [$level] [${entry.module}] ${entry.message}"
+    }
 
     /** 格式化单条日志用于详情复制。 */
     fun formatSingleEntryForCopy(

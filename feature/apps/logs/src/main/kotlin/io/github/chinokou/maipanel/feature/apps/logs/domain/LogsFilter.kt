@@ -1,64 +1,26 @@
 package io.github.chinokou.maipanel.feature.apps.logs.domain
 
-import io.github.chinokou.maipanel.core.data.history.StoredLogEntry
-import io.github.chinokou.maipanel.core.data.preferences.LogsPreferenceDefaults
+import io.github.chinokou.maipanel.core.common.time.TimeRangeBounds
+import io.github.chinokou.maipanel.core.common.time.TimeRangeFilter
+import io.github.chinokou.maipanel.core.common.time.resolveBounds
 import io.github.chinokou.maipanel.core.ui.log.LogLevelDisplay
 import io.github.chinokou.maipanel.core.ui.log.LogRenderItem
+import io.github.chinokou.maipanel.feature.apps.logs.data.LogsPreferenceDefaults
+import io.github.chinokou.maipanel.feature.apps.logs.data.StoredLogEntry
 import java.text.Collator
-import java.time.Instant
 import java.time.LocalDateTime
 import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
 import java.util.Locale
-import kotlin.math.max
-import kotlin.math.min
-
-/** 时间范围筛选的粒度分类。 */
-public enum class TimeFilterGranularity {
-    /** 按分钟。 */
-    Minute,
-
-    /** 按小时。 */
-    Hour,
-
-    /** 按天。 */
-    Day,
-
-    /** 按月。 */
-    Month,
-}
-
-/** 支持分钟、小时、天、月快捷范围及精确到年月日时分秒的自定义时间范围。 */
-public sealed interface LogsTimeRangeFilter {
-    /** 不限制时间范围。 */
-    public data object All : LogsTimeRangeFilter
-
-    /** 相对当前时刻回溯最近 [amount] 个 [granularity] 单位。 */
-    public data class Relative(
-        public val granularity: TimeFilterGranularity,
-        public val amount: Int,
-    ) : LogsTimeRangeFilter
-
-    /** 当前自然周期（今天或本月起点至今）。 */
-    public data class CalendarPeriod(
-        public val granularity: TimeFilterGranularity,
-    ) : LogsTimeRangeFilter
-
-    /** 自定义精确起止毫秒时间戳（闭区间，任一端为空表示该端不限）。 */
-    public data class Custom(
-        public val startEpochMillis: Long? = null,
-        public val endEpochMillis: Long? = null,
-    ) : LogsTimeRangeFilter
-}
 
 /** 当前激活的日志过滤条件。 */
 internal data class LogsFilterCriteria(
     val minLevel: String = LogsPreferenceDefaults.DEFAULT_MIN_LEVEL,
     val hiddenModules: Set<String> = emptySet(),
     val searchQuery: String = "",
-    val timeRange: LogsTimeRangeFilter = LogsTimeRangeFilter.All,
+    val timeRange: TimeRangeFilter = TimeRangeFilter.All,
 )
 
 /** 模块筛选列表中的单条模块汇总信息（[visible] 为 true 表示勾选展示）。 */
@@ -107,12 +69,6 @@ internal data class ScreenCutoffResult(
     val hiddenCount: Int,
 )
 
-/** 解析后的起止毫秒时间窗（闭区间）。 */
-internal data class EpochMillisBounds(
-    val startInclusive: Long?,
-    val endInclusive: Long?,
-)
-
 /** 纯函数日志过滤、统计与渲染项转换引擎。 */
 internal object LogsFilterEngine {
     private val spaceDateTimeFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
@@ -125,9 +81,6 @@ internal object LogsFilterEngine {
     private const val LEVEL_PRIORITY_WARNING: Int = 30
     private const val LEVEL_PRIORITY_ERROR: Int = 40
     private const val LEVEL_PRIORITY_CRITICAL: Int = 50
-    private const val ONE_MINUTE_MILLIS: Long = 60L * 1000L
-    private const val ONE_HOUR_MILLIS: Long = 60L * ONE_MINUTE_MILLIS
-    private const val ONE_DAY_MILLIS: Long = 24L * ONE_HOUR_MILLIS
 
     fun levelPriority(level: String): Int =
         when (level.trim().uppercase()) {
@@ -181,7 +134,7 @@ internal object LogsFilterEngine {
                 LogsPreferenceDefaults.LEVEL_ALL -> LEVEL_PRIORITY_UNKNOWN
                 else -> levelPriority(criteria.minLevel)
             }
-        val bounds: EpochMillisBounds = resolveTimeBounds(criteria.timeRange, nowEpochMillis, zoneId)
+        val bounds: TimeRangeBounds = criteria.timeRange.resolveBounds(nowEpochMillis, zoneId)
         val trimmedQuery: String = criteria.searchQuery.trim().lowercase()
         return entries.filter { entry ->
             matchesCriteria(
@@ -306,105 +259,12 @@ internal object LogsFilterEngine {
         return recordedAtEpochMillis.takeIf { value -> value > 0L }
     }
 
-    internal fun resolveTimeBounds(
-        timeRange: LogsTimeRangeFilter,
-        nowEpochMillis: Long,
-        zoneId: ZoneId,
-    ): EpochMillisBounds =
-        when (timeRange) {
-            LogsTimeRangeFilter.All -> {
-                EpochMillisBounds(startInclusive = null, endInclusive = null)
-            }
-
-            is LogsTimeRangeFilter.Relative -> {
-                val safeAmount: Long = timeRange.amount.coerceAtLeast(1).toLong()
-                val startMillis: Long =
-                    when (timeRange.granularity) {
-                        TimeFilterGranularity.Minute -> {
-                            nowEpochMillis - safeAmount * ONE_MINUTE_MILLIS
-                        }
-
-                        TimeFilterGranularity.Hour -> {
-                            nowEpochMillis - safeAmount * ONE_HOUR_MILLIS
-                        }
-
-                        TimeFilterGranularity.Day -> {
-                            nowEpochMillis - safeAmount * ONE_DAY_MILLIS
-                        }
-
-                        TimeFilterGranularity.Month -> {
-                            Instant
-                                .ofEpochMilli(nowEpochMillis)
-                                .atZone(zoneId)
-                                .minusMonths(safeAmount)
-                                .toInstant()
-                                .toEpochMilli()
-                        }
-                    }
-                EpochMillisBounds(startInclusive = startMillis, endInclusive = null)
-            }
-
-            is LogsTimeRangeFilter.CalendarPeriod -> {
-                val nowZoned = Instant.ofEpochMilli(nowEpochMillis).atZone(zoneId)
-                val startMillis: Long =
-                    when (timeRange.granularity) {
-                        TimeFilterGranularity.Minute -> {
-                            nowZoned
-                                .withSecond(0)
-                                .withNano(0)
-                                .toInstant()
-                                .toEpochMilli()
-                        }
-
-                        TimeFilterGranularity.Hour -> {
-                            nowZoned
-                                .withMinute(0)
-                                .withSecond(0)
-                                .withNano(0)
-                                .toInstant()
-                                .toEpochMilli()
-                        }
-
-                        TimeFilterGranularity.Day -> {
-                            nowZoned
-                                .toLocalDate()
-                                .atStartOfDay(zoneId)
-                                .toInstant()
-                                .toEpochMilli()
-                        }
-
-                        TimeFilterGranularity.Month -> {
-                            nowZoned
-                                .toLocalDate()
-                                .withDayOfMonth(1)
-                                .atStartOfDay(zoneId)
-                                .toInstant()
-                                .toEpochMilli()
-                        }
-                    }
-                EpochMillisBounds(startInclusive = startMillis, endInclusive = null)
-            }
-
-            is LogsTimeRangeFilter.Custom -> {
-                val start = timeRange.startEpochMillis
-                val end = timeRange.endEpochMillis
-                if (start != null && end != null) {
-                    EpochMillisBounds(
-                        startInclusive = min(start, end),
-                        endInclusive = max(start, end),
-                    )
-                } else {
-                    EpochMillisBounds(startInclusive = start, endInclusive = end)
-                }
-            }
-        }
-
     private fun matchesCriteria(
         entry: StoredLogEntry,
         minPriority: Int,
         criteria: LogsFilterCriteria,
         trimmedQuery: String,
-        bounds: EpochMillisBounds,
+        bounds: TimeRangeBounds,
         zoneId: ZoneId,
     ): Boolean {
         if (levelPriority(entry.level) < minPriority) {
@@ -414,14 +274,11 @@ internal object LogsFilterEngine {
         if (moduleKey in criteria.hiddenModules) {
             return false
         }
-        if (bounds.startInclusive != null || bounds.endInclusive != null) {
+        if (!bounds.isUnbounded) {
             val epochMillis: Long =
                 parseTimestampEpochMillis(entry.timestamp, entry.recordedAtEpochMillis, zoneId)
                     ?: return false
-            if (bounds.startInclusive != null && epochMillis < bounds.startInclusive) {
-                return false
-            }
-            if (bounds.endInclusive != null && epochMillis > bounds.endInclusive) {
+            if (!bounds.contains(epochMillis)) {
                 return false
             }
         }
