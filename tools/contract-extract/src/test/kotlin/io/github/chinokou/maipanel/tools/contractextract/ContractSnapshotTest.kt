@@ -10,13 +10,19 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class ContractSnapshotTest {
+    @get:Rule
+    val tempFolder: TemporaryFolder = TemporaryFolder()
+
     @Test
     fun derivesCatalogFromRegisteredRoutesIncludingWebSockets() {
         val registry =
@@ -101,5 +107,22 @@ class ContractSnapshotTest {
         )
         assertEquals(listOf(releases[2]), range(Verdict.PASSED, Verdict.UNVERIFIED, Verdict.PASSED))
         assertTrue(range(Verdict.UNVERIFIED, Verdict.INCOMPATIBLE).isEmpty())
+    }
+
+    @Test
+    fun resolvesFixedLocalPathsWithoutLocalPropertiesAndRequiresBaselineFile() {
+        val root: Path = tempFolder.newFolder("workspace").toPath()
+        val baseline: Path = baselineContractPath(root)
+        val output: Path = verificationOutputDir(root)
+
+        assertEquals(root.resolve(".local/api-contract/contract.json"), baseline)
+        assertEquals(root.resolve(".local/core-verification"), output)
+
+        val missingError = assertFailsWith<IllegalStateException> { requireBaselineContract(baseline) }
+        assertTrue("acceptContract" in missingError.message.orEmpty())
+
+        Files.createDirectories(baseline.parent)
+        Files.writeString(baseline, """{"endpoints":{}}""")
+        assertEquals(0, requireBaselineContract(baseline).getValue("endpoints").jsonObject.size)
     }
 }
