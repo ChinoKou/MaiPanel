@@ -12,24 +12,18 @@ import io.github.chinokou.maipanel.core.common.logging.Logger
 import io.github.chinokou.maipanel.core.common.platform.AppVersion
 import io.github.chinokou.maipanel.core.common.platform.BackgroundKeepAliveController
 import io.github.chinokou.maipanel.core.common.time.Clock
-import io.github.chinokou.maipanel.core.data.history.ProfileHistoryCleanup
-import io.github.chinokou.maipanel.core.data.preferences.PreferencesStore
-import io.github.chinokou.maipanel.core.data.profile.ProfileStore
+import io.github.chinokou.maipanel.core.data.panel.connection.ProfileStore
+import io.github.chinokou.maipanel.core.data.panel.settings.PreferencesStore
 import io.github.chinokou.maipanel.core.network.auth.AuthEvents
-import io.github.chinokou.maipanel.core.network.diagnostics.RequestDiagnostics
 import io.github.chinokou.maipanel.core.network.session.BackendSessionFactory
 import io.github.chinokou.maipanel.core.network.session.IssuedSecretSink
 import io.github.chinokou.maipanel.core.network.session.SecretProvider
-import io.github.chinokou.maipanel.core.security.TokenVault
 import io.github.chinokou.maipanel.core.session.LocalNetworkGate
 import io.github.chinokou.maipanel.core.session.RealtimeCoordinator
 import io.github.chinokou.maipanel.core.session.SessionBackgroundCollector
 import io.github.chinokou.maipanel.core.session.SessionController
 import io.github.chinokou.maipanel.core.session.SessionCredentialCache
 import io.github.chinokou.maipanel.platform.network.AndroidLocalNetworkGate
-import io.github.chinokou.maipanel.platform.security.AndroidKeystoreKeyProvider
-import io.github.chinokou.maipanel.platform.security.KeystoreTokenVault
-import io.github.chinokou.maipanel.platform.storage.DataFiles
 import javax.inject.Singleton
 
 /**
@@ -68,7 +62,6 @@ internal object SessionModule {
         secretProvider: SecretProvider,
         issuedSecretSink: IssuedSecretSink,
         dispatchers: AppDispatchers,
-        requestDiagnostics: RequestDiagnostics,
     ): BackendSessionFactory =
         BackendSessionFactory(
             logger = logger,
@@ -78,22 +71,6 @@ internal object SessionModule {
             secretProvider = secretProvider,
             issuedSecretSink = issuedSecretSink,
             dispatchers = dispatchers,
-            requestDiagnostics = requestDiagnostics,
-        )
-
-    /** Keystore 加密的 vault；密钥由 AndroidKeystore 提供。 */
-    @Provides
-    @Singleton
-    fun tokenVault(
-        @ApplicationContext context: Context,
-        dispatchers: AppDispatchers,
-        logger: Logger,
-    ): TokenVault =
-        KeystoreTokenVault(
-            file = DataFiles.vault(context),
-            keyProvider = AndroidKeystoreKeyProvider(logger = logger),
-            dispatchers = dispatchers,
-            logger = logger,
         )
 
     /** 本地网络授权门禁。 */
@@ -110,7 +87,6 @@ internal object SessionModule {
     @Singleton
     fun sessionController(
         profileStore: ProfileStore,
-        tokenVault: TokenVault,
         credentialCache: SessionCredentialCache,
         sessionFactory: BackendSessionFactory,
         authEvents: AuthEvents,
@@ -118,11 +94,9 @@ internal object SessionModule {
         dispatchers: AppDispatchers,
         logger: Logger,
         clock: Clock,
-        profileHistoryCleanup: ProfileHistoryCleanup,
     ): SessionController =
         SessionController(
             profileStore = profileStore,
-            tokenVault = tokenVault,
             credentialCache = credentialCache,
             sessionFactory = sessionFactory,
             authEvents = authEvents,
@@ -130,7 +104,6 @@ internal object SessionModule {
             dispatchers = dispatchers,
             logger = logger,
             clock = clock,
-            profileHistoryCleanup = profileHistoryCleanup,
         )
 
     /** 统一实时连接与后台保活协调器。 */
@@ -140,7 +113,6 @@ internal object SessionModule {
         sessionController: SessionController,
         preferencesStore: PreferencesStore,
         backgroundKeepAliveController: BackgroundKeepAliveController,
-        profileStore: ProfileStore,
         dispatchers: AppDispatchers,
         logger: Logger,
         collectors: Set<@JvmSuppressWildcards SessionBackgroundCollector>,
@@ -149,7 +121,6 @@ internal object SessionModule {
             sessionController = sessionController,
             preferencesStore = preferencesStore,
             backgroundKeepAliveController = backgroundKeepAliveController,
-            profileStore = profileStore,
             dispatchers = dispatchers,
             logger = logger,
             collectors = collectors,

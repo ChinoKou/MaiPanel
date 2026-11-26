@@ -4,17 +4,19 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import io.github.chinokou.maipanel.core.session.RealtimeCoordinator
+import io.github.chinokou.maipanel.platform.background.AppForegroundTracker
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * 进程前后台切换观察者：向 [RealtimeCoordinator] 报告前后台可见状态（docs/ARCHITECTURE.md §6.5）。
+ * 进程前后台切换观察者：同时同步给 [RealtimeCoordinator] 与 [AppForegroundTracker]（docs/ARCHITECTURE.md §6.5、§12）。
  */
 @Singleton
 public class RealtimeLifecycleObserver
     @Inject
-    constructor(
+    internal constructor(
         private val realtimeCoordinator: RealtimeCoordinator,
+        private val foregroundTracker: AppForegroundTracker,
     ) : DefaultLifecycleObserver {
         private var started: Boolean = false
 
@@ -28,10 +30,12 @@ public class RealtimeLifecycleObserver
         }
 
         override fun onStart(owner: LifecycleOwner) {
+            foregroundTracker.setForeground(true)
             realtimeCoordinator.setForeground(true)
         }
 
         override fun onStop(owner: LifecycleOwner) {
+            foregroundTracker.setForeground(false)
             realtimeCoordinator.setForeground(false)
         }
     }

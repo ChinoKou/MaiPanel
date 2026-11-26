@@ -15,23 +15,38 @@ import io.github.chinokou.maipanel.MainActivity
 import io.github.chinokou.maipanel.R
 import io.github.chinokou.maipanel.core.common.coroutines.AppDispatchers
 import io.github.chinokou.maipanel.core.common.logging.Logger
-import io.github.chinokou.maipanel.core.data.preferences.PreferencesStore
+import io.github.chinokou.maipanel.core.data.panel.connection.BackendProfile
+import io.github.chinokou.maipanel.core.data.panel.connection.ProfileStore
+import io.github.chinokou.maipanel.core.data.panel.settings.PreferencesStore
+import io.github.chinokou.maipanel.core.session.SessionController
+import io.github.chinokou.maipanel.core.session.SessionState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * 后台 WebSocket 保活前台服务（`remoteMessaging`，docs/ARCHITECTURE.md §12）。
+ * 用户开启的实例监控前台服务（docs/ARCHITECTURE.md §12）。
  *
- * 仅在用户主动开启后台保活且存在就绪实例会话时启动；关闭保活开关、退出登录或点通知栏“停止保活”按钮后
- * 立即撤除前台通知并退出服务。
+ * 仅在系统后台就绪、用户主动开启后台保活且存在就绪实例会话时启动；采用 `START_STICKY` 允许系统在内存
+ * 回收后重建服务，并在重建时核对保活偏好与系统就绪状态；关闭保活开关、退出登录、系统权限撤销或点击
+ * 通知栏“停止”按钮后立即撤除前台通知并退出服务。
  */
 @AndroidEntryPoint
 internal class RealtimeKeepAliveService : Service() {
     @Inject
+    lateinit var controller: AndroidBackgroundKeepAliveController
+
+    @Inject
     lateinit var preferencesStore: PreferencesStore
+
+    @Inject
+    lateinit var profileStore: ProfileStore
+
+    @Inject
+    lateinit var sessionController: SessionController
 
     @Inject
     lateinit var dispatchers: AppDispatchers
@@ -69,17 +84,35 @@ internal class RealtimeKeepAliveService : Service() {
                 return START_NOT_STICKY
             }
 
-            else -> {
-                val instanceName: String? = intent?.getStringExtra(EXTRA_INSTANCE_NAME)
-                NotificationChannels.ensureCreated(this)
-                val notification: Notification = buildNotification(instanceName)
-                val serviceType: Int =
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                        ServiceInfo.FOREGROUND_SERVICE_TYPE_REMOTE_MESSAGING
-                    } else {
-                        0
+            null -> {
+                // 系统在内存压力回收后经 START_STICKY 重建服务：立即绑定前台通知再核对偏好与会话状态。
+                startForegroundWithNotification(instanceName = null)
+                serviceScope.launch {
+                    controller.refreshReadiness()
+                    val keepAliveEnabled: Boolean = preferencesStore.preferences.first().realtimeBackgroundKeepAlive
+                    if (!keepAliveEnabled || !controller.readiness.value.isReady) {
+                        stopForegroundService()
+                        return@launch
                     }
-                ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, serviceType)
+                    val profile: BackendProfile? = profileStore.currentProfile()
+                    if (profile == null) {
+                        stopForegroundService()
+                        return@launch
+                    }
+                    startForegroundWithNotification(instanceName = profile.displayName)
+                    controller.reportRunning(true)
+                    logger.info("后台保活前台服务已随系统重建恢复运行")
+                    if (profile.autoLogin && sessionController.state.value is SessionState.NoProfile) {
+                        sessionController.connect()
+                    }
+                }
+                return START_STICKY
+            }
+
+            else -> {
+                val instanceName: String? = intent.getStringExtra(EXTRA_INSTANCE_NAME)
+                startForegroundWithNotification(instanceName = instanceName)
+                controller.reportRunning(true)
                 logger.info("后台保活前台服务已进入运行状态")
                 return START_STICKY
             }
@@ -87,8 +120,21 @@ internal class RealtimeKeepAliveService : Service() {
     }
 
     override fun onDestroy() {
+        controller.reportRunning(false)
         serviceScope.cancel()
         super.onDestroy()
+    }
+
+    private fun startForegroundWithNotification(instanceName: String?) {
+        NotificationChannels.ensureCreated(this)
+        val notification: Notification = buildNotification(instanceName)
+        val serviceType: Int =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+            } else {
+                0
+            }
+        ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, serviceType)
     }
 
     private fun stopForegroundService() {

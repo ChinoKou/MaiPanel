@@ -15,7 +15,13 @@ internal object SourceFiles {
     internal val retrofit2Reference: Regex = Regex("\\bretrofit2\\.")
 
     /** 凭证类型 Secret 的完整限定名。 */
-    internal val secretReference: Regex = Regex("\\bcore\\.security\\.Secret\\b")
+    internal val secretReference: Regex = Regex("\\bcore\\.common\\.security\\.Secret\\b")
+
+    /** SQLite 驱动与连接类型引用的完整限定名。 */
+    internal val sqliteReference: Regex = Regex("\\bandroidx\\.sqlite\\.")
+
+    /** Room 3 注解与运行时类型引用的完整限定名。 */
+    internal val room3Reference: Regex = Regex("\\bandroidx\\.room3\\.")
 
     /** Material 主题入口的引用；设计系统与 core:ui 只能读 token，不能直接引用它。 */
     internal val materialThemeReference: Regex = Regex("\\bMaterialTheme\\b")
@@ -37,7 +43,7 @@ internal object SourceFiles {
             .replace(Regex("//[^\\n]*"), "")
 
     private val checkedSourceSets: Set<String> =
-        setOf("main", "debug", "release", "share", "diagnostic", "fixedWorkload", "liveWorkload")
+        setOf("main", "debug", "release", "share", "commonMain", "jvmCommonMain", "androidMain", "jvmMain")
 
     private val topLevelModules: Set<String> = setOf("app", "benchmark")
 
@@ -65,9 +71,14 @@ internal object SourceFiles {
             val segments: List<String> = modulePath.split('/')
             return when {
                 segments.size == 1 && segments.first() in topLevelModules -> segments.first()
+
                 segments.size == 2 && segments.first() in layeredModuleRoots -> modulePath
-                segments.size == 3 && modulePath.startsWith("feature/apps/") -> modulePath
+
+                segments.size == 3 &&
+                    (modulePath.startsWith("feature/apps/") || modulePath.startsWith("feature/panel/")) -> modulePath
+
                 modulePath == "core/testing/fixtures" -> modulePath
+
                 else -> null
             }
         }

@@ -6,87 +6,156 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import dagger.multibindings.IntoSet
+import dagger.multibindings.Multibinds
+import io.github.chinokou.maipanel.R
 import io.github.chinokou.maipanel.core.common.coroutines.AppDispatchers
-import io.github.chinokou.maipanel.core.common.logging.Logger
+import io.github.chinokou.maipanel.core.common.platform.AlertImportance
+import io.github.chinokou.maipanel.core.common.platform.CoreAlertChannels
 import io.github.chinokou.maipanel.core.common.time.Clock
-import io.github.chinokou.maipanel.core.data.draft.DataStoreDraftStore
-import io.github.chinokou.maipanel.core.data.draft.DraftStore
-import io.github.chinokou.maipanel.core.data.history.FileLogHistoryStore
-import io.github.chinokou.maipanel.core.data.history.FileProfileHistoryCleanup
-import io.github.chinokou.maipanel.core.data.history.HistoryStorageRoot
-import io.github.chinokou.maipanel.core.data.history.LogHistoryStore
-import io.github.chinokou.maipanel.core.data.history.ProfileHistoryCleanup
-import io.github.chinokou.maipanel.core.data.preferences.DataStorePreferencesStore
-import io.github.chinokou.maipanel.core.data.preferences.PreferencesStore
-import io.github.chinokou.maipanel.core.data.profile.DataStoreProfileStore
-import io.github.chinokou.maipanel.core.data.profile.ProfileStore
-import io.github.chinokou.maipanel.platform.storage.DataFiles
+import io.github.chinokou.maipanel.core.data.apps.logs.AppLogStore
+import io.github.chinokou.maipanel.core.data.apps.logs.AppLogsConfigStore
+import io.github.chinokou.maipanel.core.data.apps.logs.RoomAppLogStore
+import io.github.chinokou.maipanel.core.data.apps.logs.RoomAppLogsConfigStore
+import io.github.chinokou.maipanel.core.data.database.MaiPanelDatabase
+import io.github.chinokou.maipanel.core.data.panel.connection.ProfileStore
+import io.github.chinokou.maipanel.core.data.panel.connection.RoomProfileStore
+import io.github.chinokou.maipanel.core.data.panel.home.NotificationInboxStorageDomainHandler
+import io.github.chinokou.maipanel.core.data.panel.home.NotificationInboxStore
+import io.github.chinokou.maipanel.core.data.panel.home.RoomNotificationInboxStore
+import io.github.chinokou.maipanel.core.data.panel.logs.PanelLogStorageDomainHandler
+import io.github.chinokou.maipanel.core.data.panel.logs.PanelLogStore
+import io.github.chinokou.maipanel.core.data.panel.logs.PanelLogsConfigStore
+import io.github.chinokou.maipanel.core.data.panel.logs.RoomPanelLogsConfigStore
+import io.github.chinokou.maipanel.core.data.panel.settings.PreferencesStore
+import io.github.chinokou.maipanel.core.data.panel.settings.RoomPreferencesStore
+import io.github.chinokou.maipanel.core.data.storage.StorageDomainHandler
+import io.github.chinokou.maipanel.core.data.storage.StorageDomainRegistry
+import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
+import io.github.chinokou.maipanel.core.navigation.search.GlobalSearchSource
+import io.github.chinokou.maipanel.core.ui.notifications.NotificationChannelUiSpec
+import io.github.chinokou.maipanel.core.ui.platform.BackgroundSubscriptionUiSpec
+import io.github.chinokou.maipanel.core.ui.storage.StorageDomainUiSpec
+import io.github.chinokou.maipanel.maiPanelDatabase
 import javax.inject.Singleton
 
 /**
- * 本机存储的装配（docs/ARCHITECTURE.md §8）。
+ * 本机持久化仓储与可插拔存储域的 Hilt 装配（docs/ARCHITECTURE.md §8）。
  *
- * 每个 Store 对应一个 DataStore 文件，文件位置来自 `platform/storage`；Store 与控制器是进程级单例，
- * 进程结束时不显式关闭（DataStore 的 scope 随进程结束）。
+ * 全部持久化表统一存放在单库 [MaiPanelDatabase]（`maipanel.db`）中，各数据域按需向
+ * [StorageDomainHandler]、[StorageDomainUiSpec] 与 [NotificationChannelUiSpec] 注册。
  */
 @Module
 @InstallIn(SingletonComponent::class)
 internal object StorageModule {
-    /** 实例档案与当前实例。 */
+    @Provides
+    @Singleton
+    fun database(
+        @ApplicationContext context: Context,
+    ): MaiPanelDatabase = maiPanelDatabase(context)
+
     @Provides
     @Singleton
     fun profileStore(
-        @ApplicationContext context: Context,
-        dispatchers: AppDispatchers,
-        logger: Logger,
-    ): ProfileStore = DataStoreProfileStore(file = DataFiles.profiles(context), dispatchers = dispatchers, logger = logger)
+        database: MaiPanelDatabase,
+        clock: Clock,
+    ): ProfileStore = RoomProfileStore(database = database, clock = clock)
 
-    /** 应用设置。 */
     @Provides
     @Singleton
-    fun preferencesStore(
-        @ApplicationContext context: Context,
-        dispatchers: AppDispatchers,
-        logger: Logger,
-    ): PreferencesStore = DataStorePreferencesStore(file = DataFiles.preferences(context), dispatchers = dispatchers, logger = logger)
+    fun preferencesStore(database: MaiPanelDatabase): PreferencesStore = RoomPreferencesStore(database = database)
 
-    /** 编辑器草稿。 */
     @Provides
     @Singleton
-    fun draftStore(
-        @ApplicationContext context: Context,
-        dispatchers: AppDispatchers,
-        logger: Logger,
-    ): DraftStore = DataStoreDraftStore(file = DataFiles.drafts(context), dispatchers = dispatchers, logger = logger)
+    fun panelLogsConfigStore(database: MaiPanelDatabase): PanelLogsConfigStore = RoomPanelLogsConfigStore(database = database)
 
-    /** 本机多域历史记录分目录根。 */
     @Provides
     @Singleton
-    fun historyStorageRoot(
-        @ApplicationContext context: Context,
-    ): HistoryStorageRoot = HistoryStorageRoot(baseDir = DataFiles.historyDir(context).toPath())
+    fun roomNotificationInboxStore(database: MaiPanelDatabase): RoomNotificationInboxStore = RoomNotificationInboxStore(database = database)
 
-    /** 本地日志持久化仓库。 */
     @Provides
     @Singleton
-    fun logHistoryStore(
-        storageRoot: HistoryStorageRoot,
+    fun notificationInboxStore(store: RoomNotificationInboxStore): NotificationInboxStore = store
+
+    @Provides
+    @Singleton
+    fun appLogStore(
+        database: MaiPanelDatabase,
         clock: Clock,
         dispatchers: AppDispatchers,
-        logger: Logger,
-    ): LogHistoryStore =
-        FileLogHistoryStore(
-            storageRoot = storageRoot,
-            clock = clock,
-            dispatchers = dispatchers,
-            logger = logger,
-        )
+    ): AppLogStore = RoomAppLogStore(database = database, clock = clock, dispatchers = dispatchers)
 
-    /** 删除实例时触发的本地历史清理器。 */
     @Provides
     @Singleton
-    fun profileHistoryCleanup(
-        storageRoot: HistoryStorageRoot,
-        logHistoryStore: LogHistoryStore,
-    ): ProfileHistoryCleanup = FileProfileHistoryCleanup(storageRoot = storageRoot, logHistoryStore = logHistoryStore)
+    fun appLogsConfigStore(database: MaiPanelDatabase): AppLogsConfigStore = RoomAppLogsConfigStore(database = database)
+
+    @Provides
+    @Singleton
+    fun storageDomainRegistry(
+        database: MaiPanelDatabase,
+        handlers: Set<@JvmSuppressWildcards StorageDomainHandler>,
+    ): StorageDomainRegistry = StorageDomainRegistry(database = database, handlers = handlers)
+
+    @Provides
+    @IntoSet
+    fun panelLogStorageDomainHandler(store: PanelLogStore): StorageDomainHandler = PanelLogStorageDomainHandler(store = store)
+
+    @Provides
+    @IntoSet
+    fun notificationInboxStorageDomainHandler(store: RoomNotificationInboxStore): StorageDomainHandler =
+        NotificationInboxStorageDomainHandler(store = store)
+
+    @Provides
+    @IntoSet
+    fun panelLogUiSpec(): StorageDomainUiSpec =
+        StorageDomainUiSpec(
+            domainId = PanelLogStore.DOMAIN_ID,
+            titleRes = R.string.storage_domain_panel_logs_title,
+            summaryRes = R.string.storage_domain_panel_logs_summary,
+            icon = MaiIcons.BotSettings.debug,
+            order = 10,
+        )
+
+    @Provides
+    @IntoSet
+    fun notificationInboxUiSpec(): StorageDomainUiSpec =
+        StorageDomainUiSpec(
+            domainId = NotificationInboxStore.DOMAIN_ID,
+            titleRes = R.string.storage_domain_inbox_title,
+            summaryRes = R.string.storage_domain_inbox_summary,
+            icon = MaiIcons.Action.notifications,
+            order = 20,
+        )
+
+    @Provides
+    @IntoSet
+    fun systemCrashChannelUiSpec(): NotificationChannelUiSpec =
+        NotificationChannelUiSpec(
+            channelId = CoreAlertChannels.SYSTEM_CRASH,
+            titleRes = R.string.notification_channel_crash_name,
+            descriptionRes = R.string.notification_channel_crash_desc,
+            icon = MaiIcons.BotSettings.debug,
+            importance = AlertImportance.High,
+            defaultEnabled = true,
+            order = 10,
+        )
+}
+
+@Module
+@InstallIn(SingletonComponent::class)
+internal abstract class CoreCatalogMultibindingsModule {
+    @Multibinds
+    abstract fun storageDomainHandlers(): Set<StorageDomainHandler>
+
+    @Multibinds
+    abstract fun storageDomainUiSpecs(): Set<StorageDomainUiSpec>
+
+    @Multibinds
+    abstract fun notificationChannelUiSpecs(): Set<NotificationChannelUiSpec>
+
+    @Multibinds
+    abstract fun backgroundSubscriptionUiSpecs(): Set<BackgroundSubscriptionUiSpec>
+
+    @Multibinds
+    abstract fun globalSearchSources(): Set<GlobalSearchSource>
 }

@@ -4,13 +4,18 @@ import android.content.res.Resources
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Surface
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -22,173 +27,246 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import io.github.chinokou.maipanel.R
 import io.github.chinokou.maipanel.core.common.coroutines.AppDispatchers
-import io.github.chinokou.maipanel.core.contract.generated.Endpoints
-import io.github.chinokou.maipanel.core.contract.isWebSocket
-import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonSize
-import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonStyle
-import io.github.chinokou.maipanel.core.designsystem.component.MaiIconButton
+import io.github.chinokou.maipanel.core.common.icon.MaiIconRef
+import io.github.chinokou.maipanel.core.data.panel.connection.BackendProfile
+import io.github.chinokou.maipanel.core.data.panel.connection.ProfileId
+import io.github.chinokou.maipanel.core.designsystem.component.MaiCard
+import io.github.chinokou.maipanel.core.designsystem.component.MaiEmptyState
 import io.github.chinokou.maipanel.core.designsystem.component.MaiListRow
-import io.github.chinokou.maipanel.core.designsystem.component.MaiText
+import io.github.chinokou.maipanel.core.designsystem.component.MaiTag
+import io.github.chinokou.maipanel.core.designsystem.component.MaiTagTone
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTextField
-import io.github.chinokou.maipanel.core.designsystem.component.MaiTextTone
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
-import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
-import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
 import io.github.chinokou.maipanel.core.navigation.Destination
-import io.github.chinokou.maipanel.core.navigation.expert.rawDataPrefill
-import io.github.chinokou.maipanel.core.navigation.module.ModuleDescriptor
+import io.github.chinokou.maipanel.core.navigation.apps.ModuleDescriptor
+import io.github.chinokou.maipanel.core.navigation.connection.ConnectionDestination
+import io.github.chinokou.maipanel.core.navigation.search.GlobalSearchSource
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-/** 全局搜索的一条候选：标题、关键词与目的地。 */
+/**
+ * 全局搜索的点击行为（docs/ARCHITECTURE.md §10.1）。
+ */
+internal sealed interface GlobalSearchAction {
+    data class Navigate(
+        val destination: Destination,
+    ) : GlobalSearchAction
+
+    data class SwitchProfile(
+        val profileId: ProfileId,
+    ) : GlobalSearchAction
+}
+
+/**
+ * 全局搜索的候选条目（docs/ARCHITECTURE.md §10.2）。
+ *
+ * 收录已装配应用模块、设置及可插拔 [GlobalSearchSource]、以及当前保存的实例档案。
+ */
 internal data class GlobalSearchCandidate(
     val id: String,
     val title: String,
+    val subtitle: String,
+    val groupLabel: String,
+    val icon: MaiIconRef,
     val keywords: List<String>,
-    val destination: Destination,
+    val action: GlobalSearchAction,
 )
 
-/**
- * 由模块描述构造搜索候选（docs/ARCHITECTURE.md §10.2）。
- *
- * 标题与关键词取模块的资源。
- */
 internal fun moduleSearchCandidates(
     modules: List<ModuleDescriptor>,
     resources: Resources,
-): List<GlobalSearchCandidate> =
-    modules.map { module ->
+): List<GlobalSearchCandidate> {
+    val group: String = resources.getString(R.string.shell_search_group_apps)
+    return modules.map { module ->
+        val keywords: List<String> =
+            if (module.keywords != 0) resources.getStringArray(module.keywords).toList() else emptyList()
         GlobalSearchCandidate(
             id = "module:${module.id}",
             title = resources.getString(module.title),
-            keywords = resources.getStringArray(module.keywords).toList(),
-            destination = module.entry,
+            subtitle = resources.getString(module.shortTitle),
+            groupLabel = group,
+            icon = module.icon,
+            keywords = keywords,
+            action = GlobalSearchAction.Navigate(module.entry),
         )
     }
+}
 
-/**
- * 由端点索引构造搜索候选（docs/ARCHITECTURE.md §7.4 第 2 条、§10.2）。
- *
- * 每个端点一行“方法 路径”，选中后打开预填的请求编辑器；Websocket 端点由实时通道执行，不进入候选。
- */
-internal fun endpointSearchCandidates(): List<GlobalSearchCandidate> =
-    Endpoints.all
-        .filter { endpoint -> !endpoint.method.isWebSocket() }
-        .map { endpoint ->
-            GlobalSearchCandidate(
-                id = "endpoint:${endpoint.method.name} ${endpoint.pathTemplate}",
-                title = "${endpoint.method.name} ${endpoint.pathTemplate}",
-                keywords = listOf(endpoint.method.name, endpoint.pathTemplate),
-                destination = rawDataPrefill(method = endpoint.method.name, pathTemplate = endpoint.pathTemplate),
-            )
-        }
+internal fun sourceSearchCandidates(
+    sources: Collection<GlobalSearchSource>,
+    resources: Resources,
+): List<GlobalSearchCandidate> {
+    val defaultGroup: String = resources.getString(R.string.shell_search_group_settings)
+    return sources.map { source ->
+        val keywords: List<String> =
+            if (source.keywordsRes != 0) resources.getStringArray(source.keywordsRes).toList() else emptyList()
+        val subtitle: String =
+            if (source.subtitleRes != 0) resources.getString(source.subtitleRes) else defaultGroup
+        val groupLabel: String =
+            if (source.groupLabelRes != 0) resources.getString(source.groupLabelRes) else defaultGroup
+        GlobalSearchCandidate(
+            id = "source:${source.id}",
+            title = resources.getString(source.titleRes),
+            subtitle = subtitle,
+            groupLabel = groupLabel,
+            icon = source.icon,
+            keywords = keywords,
+            action = GlobalSearchAction.Navigate(source.destination),
+        )
+    }
+}
 
-/** 按标题与关键词过滤候选；空查询返回全部候选。 */
+internal fun profileSearchCandidates(
+    profiles: List<BackendProfile>,
+    currentProfileId: ProfileId?,
+    resources: Resources,
+): List<GlobalSearchCandidate> {
+    val group: String = resources.getString(R.string.shell_search_group_profiles)
+    val switchSubtitle: String = resources.getString(R.string.shell_search_profile_switch)
+    val currentSubtitle: String = resources.getString(R.string.shell_search_profile_current)
+    return profiles.map { profile ->
+        val isCurrent: Boolean = profile.id == currentProfileId
+        val address: String = "${profile.endpoint.scheme.name.lowercase()}://${profile.endpoint.host}:${profile.endpoint.port}"
+        val action: GlobalSearchAction =
+            if (isCurrent) {
+                GlobalSearchAction.Navigate(ConnectionDestination.ProfileEditor(profile.id.value))
+            } else {
+                GlobalSearchAction.SwitchProfile(profile.id)
+            }
+        GlobalSearchCandidate(
+            id = "profile:${profile.id.value}",
+            title = profile.displayName,
+            subtitle = "${if (isCurrent) currentSubtitle else switchSubtitle} · $address",
+            groupLabel = group,
+            icon = MaiIcons.Domain.server,
+            keywords = listOf(profile.displayName, profile.endpoint.host, profile.id.value),
+            action = action,
+        )
+    }
+}
+
 internal fun filterSearchCandidates(
     candidates: List<GlobalSearchCandidate>,
     query: String,
 ): List<GlobalSearchCandidate> {
     val trimmed: String = query.trim()
-    if (trimmed.isEmpty()) {
-        return candidates
-    }
+    if (trimmed.isEmpty()) return candidates
     return candidates.filter { candidate ->
         candidate.title.contains(trimmed, ignoreCase = true) ||
+            candidate.subtitle.contains(trimmed, ignoreCase = true) ||
+            candidate.groupLabel.contains(trimmed, ignoreCase = true) ||
             candidate.keywords.any { keyword -> keyword.contains(trimmed, ignoreCase = true) }
     }
 }
 
-/**
- * 全局搜索的覆盖层（docs/ARCHITECTURE.md §10.2）。
- *
- * 搜索覆盖功能目录的模块标题与关键词、端点索引的方法与路径；输入停顿 [SEARCH_DEBOUNCE_MILLIS]
- * 毫秒后在计算调度器上计算，选中后经回调打开对应模块或预填的请求编辑器。
- *
- * @param modules 模块描述。
- * @param dispatchers 协程调度器。
- * @param onDismiss 关闭搜索。
- * @param onSelect 选中候选的目的地。
- * @param modifier 修饰符。
- */
+/** 全局搜索覆盖层：汇聚应用模块、核心设置快捷入口与实例档案切换。 */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun GlobalSearchOverlay(
     modules: List<ModuleDescriptor>,
     dispatchers: AppDispatchers,
     onDismiss: () -> Unit,
     onSelect: (Destination) -> Unit,
-    modifier: Modifier = Modifier,
+    searchSources: Set<GlobalSearchSource> = emptySet(),
+    profiles: List<BackendProfile> = emptyList(),
+    currentProfileId: ProfileId? = null,
+    onSwitchProfile: (ProfileId) -> Unit = {},
 ) {
     val resources: Resources = LocalResources.current
     val candidates: List<GlobalSearchCandidate> =
-        remember(modules, resources) {
-            moduleSearchCandidates(modules = modules, resources = resources) + endpointSearchCandidates()
+        remember(modules, searchSources, profiles, currentProfileId, resources) {
+            moduleSearchCandidates(modules = modules, resources = resources) +
+                sourceSearchCandidates(sources = searchSources, resources = resources) +
+                profileSearchCandidates(profiles = profiles, currentProfileId = currentProfileId, resources = resources)
         }
     var query: String by rememberSaveable { mutableStateOf("") }
     var results: List<GlobalSearchCandidate> by remember(candidates) { mutableStateOf(candidates) }
     LaunchedEffect(query, candidates) {
-        if (query.isBlank()) {
+        val currentQuery: String = query
+        if (currentQuery.isBlank()) {
             results = candidates
             return@LaunchedEffect
         }
-        // 停顿在计算调度器上等待，输入变化时这一次计算随之取消。
+        delay(SEARCH_DEBOUNCE_MILLIS)
         results =
             withContext(dispatchers.default) {
-                delay(SEARCH_DEBOUNCE_MILLIS)
-                filterSearchCandidates(candidates = candidates, query = query)
+                filterSearchCandidates(candidates = candidates, query = currentQuery)
             }
     }
-    Surface(
-        modifier = modifier.fillMaxSize(),
-        color = MaiColor.background,
-        contentColor = MaiColor.content,
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(top = MaiSpacing.field),
+        ) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(MaiSpacing.page),
-                horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = MaiSpacing.page),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
             ) {
-                MaiTextField(
-                    value = query,
-                    onValueChange = { value -> query = value },
-                    label = stringResource(R.string.shell_search_hint),
-                    modifier = Modifier.weight(1f),
-                )
-                MaiIconButton(
-                    icon = MaiIcons.Navigation.close,
-                    contentDescription = stringResource(R.string.shell_search_close),
-                    onClick = onDismiss,
-                    size = MaiButtonSize.Medium,
-                    style = MaiButtonStyle.Text,
-                )
+                Box(modifier = Modifier.weight(1f)) {
+                    MaiTextField(
+                        value = query,
+                        onValueChange = { updated: String -> query = updated },
+                        label = stringResource(R.string.shell_search_hint),
+                        placeholder = stringResource(R.string.shell_search_hint),
+                    )
+                }
+                IconButton(onClick = onDismiss) {
+                    MaiIcon(
+                        ref = MaiIcons.Navigation.close,
+                        contentDescription = stringResource(R.string.shell_search_close),
+                    )
+                }
             }
             if (results.isEmpty()) {
-                Box(
-                    modifier = Modifier.fillMaxSize().padding(MaiSpacing.page),
-                    contentAlignment = Alignment.TopCenter,
-                ) {
-                    MaiText(
-                        text = stringResource(R.string.shell_search_empty),
-                        role = MaiTextRole.Body,
-                        tone = MaiTextTone.Secondary,
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    MaiEmptyState(
+                        title = stringResource(R.string.shell_search_empty),
+                        description = stringResource(R.string.shell_search_empty_desc),
+                        icon = MaiIcons.Action.search,
                     )
                 }
             } else {
-                LazyColumn(modifier = Modifier.fillMaxSize()) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(horizontal = MaiSpacing.page, vertical = MaiSpacing.field),
+                    verticalArrangement = Arrangement.spacedBy(MaiSpacing.field),
+                ) {
                     items(items = results, key = { candidate -> candidate.id }) { candidate ->
-                        MaiListRow(
-                            title = candidate.title,
-                            leading = { MaiIcon(ref = MaiIcons.Action.search, contentDescription = null) },
-                            onClick = { onSelect(candidate.destination) },
-                        )
+                        MaiCard(modifier = Modifier.fillMaxWidth()) {
+                            MaiListRow(
+                                title = candidate.title,
+                                subtitle = candidate.subtitle,
+                                leading = {
+                                    MaiIcon(
+                                        ref = candidate.icon,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(22.dp),
+                                    )
+                                },
+                                trailing = {
+                                    MaiTag(
+                                        text = candidate.groupLabel,
+                                        tone = MaiTagTone.Neutral,
+                                    )
+                                },
+                                onClick = {
+                                    onDismiss()
+                                    when (val action = candidate.action) {
+                                        is GlobalSearchAction.Navigate -> onSelect(action.destination)
+                                        is GlobalSearchAction.SwitchProfile -> onSwitchProfile(action.profileId)
+                                    }
+                                },
+                            )
+                        }
                     }
                 }
             }
@@ -196,5 +274,4 @@ internal fun GlobalSearchOverlay(
     }
 }
 
-/** 输入停顿多久后才计算搜索结果。 */
-private const val SEARCH_DEBOUNCE_MILLIS: Long = 200L
+private const val SEARCH_DEBOUNCE_MILLIS: Long = 160L

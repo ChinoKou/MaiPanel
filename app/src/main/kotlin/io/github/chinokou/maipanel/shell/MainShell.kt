@@ -45,12 +45,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
-import androidx.navigation3.ui.NavDisplay
 import io.github.chinokou.maipanel.R
 import io.github.chinokou.maipanel.core.common.coroutines.AppDispatchers
 import io.github.chinokou.maipanel.core.common.icon.MaiIconRef
-import io.github.chinokou.maipanel.core.common.lock.LockState
-import io.github.chinokou.maipanel.core.data.profile.BackendProfile
+import io.github.chinokou.maipanel.core.common.platform.ApplicationNotificationTarget
+import io.github.chinokou.maipanel.core.common.platform.InAppAlertBus
+import io.github.chinokou.maipanel.core.common.platform.SystemNotificationRoutes
+import io.github.chinokou.maipanel.core.data.panel.connection.BackendProfile
+import io.github.chinokou.maipanel.core.data.panel.connection.ProfileId
 import io.github.chinokou.maipanel.core.designsystem.component.MaiNavigationEntry
 import io.github.chinokou.maipanel.core.designsystem.component.MaiNavigationItem
 import io.github.chinokou.maipanel.core.designsystem.component.MaiNavigationLayout
@@ -60,6 +62,7 @@ import io.github.chinokou.maipanel.core.designsystem.component.MaiText
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTextTone
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
 import io.github.chinokou.maipanel.core.designsystem.material.MaiSurface
+import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceDock
 import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceKind
 import io.github.chinokou.maipanel.core.designsystem.theme.MaiThemeStyle
 import io.github.chinokou.maipanel.core.designsystem.token.LocalMaiThemeTokens
@@ -67,41 +70,45 @@ import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
 import io.github.chinokou.maipanel.core.designsystem.token.MaiShape
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
-import io.github.chinokou.maipanel.core.navigation.AreaGroup
 import io.github.chinokou.maipanel.core.navigation.BottomSheetAppearance
 import io.github.chinokou.maipanel.core.navigation.Destination
 import io.github.chinokou.maipanel.core.navigation.EntryInstaller
 import io.github.chinokou.maipanel.core.navigation.LocalBottomSheetAppearance
 import io.github.chinokou.maipanel.core.navigation.LocalMaiNavigator
 import io.github.chinokou.maipanel.core.navigation.LocalSidePanelAppearance
+import io.github.chinokou.maipanel.core.navigation.MaiNavDisplay
 import io.github.chinokou.maipanel.core.navigation.SidePanelAppearance
 import io.github.chinokou.maipanel.core.navigation.TopLevelNavigation
+import io.github.chinokou.maipanel.core.navigation.apps.AreaGroup
+import io.github.chinokou.maipanel.core.navigation.apps.ModuleDescriptor
+import io.github.chinokou.maipanel.core.navigation.apps.resolveNotification
+import io.github.chinokou.maipanel.core.navigation.apps.titleRes
 import io.github.chinokou.maipanel.core.navigation.connection.ConnectionDestination
 import io.github.chinokou.maipanel.core.navigation.decoratedEntries
 import io.github.chinokou.maipanel.core.navigation.home.Home
 import io.github.chinokou.maipanel.core.navigation.home.HomeModule
 import io.github.chinokou.maipanel.core.navigation.home.ModuleCatalog
-import io.github.chinokou.maipanel.core.navigation.logs.LogsDestination
-import io.github.chinokou.maipanel.core.navigation.module.ModuleDescriptor
+import io.github.chinokou.maipanel.core.navigation.home.notifications.Notifications
 import io.github.chinokou.maipanel.core.navigation.rememberMaiSceneStrategies
 import io.github.chinokou.maipanel.core.navigation.rememberTopLevelNavigation
+import io.github.chinokou.maipanel.core.navigation.search.GlobalSearchSource
 import io.github.chinokou.maipanel.core.navigation.settings.About
-import io.github.chinokou.maipanel.core.navigation.settings.Benchmarks
+import io.github.chinokou.maipanel.core.navigation.settings.AppearanceSettings
+import io.github.chinokou.maipanel.core.navigation.settings.CrashLab
 import io.github.chinokou.maipanel.core.navigation.settings.DeveloperTools
+import io.github.chinokou.maipanel.core.navigation.settings.LanguageSettings
 import io.github.chinokou.maipanel.core.navigation.settings.License
 import io.github.chinokou.maipanel.core.navigation.settings.LicenseText
+import io.github.chinokou.maipanel.core.navigation.settings.LocalStorage
+import io.github.chinokou.maipanel.core.navigation.settings.NotificationSettings
+import io.github.chinokou.maipanel.core.navigation.settings.PanelLogs
+import io.github.chinokou.maipanel.core.navigation.settings.RealtimeSettings
 import io.github.chinokou.maipanel.core.navigation.settings.Settings
-import io.github.chinokou.maipanel.core.navigation.titleRes
 import io.github.chinokou.maipanel.core.ui.home.GlobalSearchController
 import io.github.chinokou.maipanel.core.ui.home.LocalGlobalSearch
 import io.github.chinokou.maipanel.core.ui.template.MaiWidthClass
 import io.github.chinokou.maipanel.core.ui.template.currentMaiWindowClass
-import io.github.chinokou.maipanel.diagnostics.BenchmarkNavigationActions
-import io.github.chinokou.maipanel.diagnostics.LocalBenchmarkRunner
-import io.github.chinokou.maipanel.diagnostics.benchmarkEntry
-import io.github.chinokou.maipanel.feature.connection.ui.maintenance.ConnectionMaintenanceController
-import io.github.chinokou.maipanel.feature.connection.ui.maintenance.ConnectionMaintenanceState
-import io.github.chinokou.maipanel.platform.background.NotificationChannels
+import io.github.chinokou.maipanel.platform.background.NotificationTapAction
 import androidx.lifecycle.viewmodel.ViewModelStoreOwner as viewModelStoreOwnerOf
 
 /**
@@ -123,7 +130,6 @@ import androidx.lifecycle.viewmodel.ViewModelStoreOwner as viewModelStoreOwnerOf
  * @param unverified 服务端版本未经验证；显示全局提示条。
  * @param appViewModel Activity 级的会话存储持有者。
  * @param dispatchers 协程调度器。
- * @param lockState 应用锁状态；锁定时关闭应用菜单。
  * @param wizardReturnProfileId 配置向导完成后要恢复到编辑页的实例 id；为空表示没有待恢复的目标。
  * @param onWizardReturnHandled 编辑页恢复之后清除待恢复目标。
  * @param onLogout 退出当前实例的登录。
@@ -140,14 +146,19 @@ internal fun MainShell(
     unverified: Boolean,
     appViewModel: AppViewModel,
     dispatchers: AppDispatchers,
-    lockState: LockState = LockState.Unlocked,
     wizardReturnProfileId: String? = null,
     onWizardReturnHandled: () -> Unit = {},
-    pendingNotificationTarget: String? = null,
+    pendingNotificationTarget: ApplicationNotificationTarget? = null,
     onNotificationNavHandled: () -> Unit = {},
     onLogout: () -> Unit = {},
     modifier: Modifier = Modifier,
     themeStyle: MaiThemeStyle = MaiThemeStyle.Millennium,
+    pendingNotificationTap: NotificationTapAction? = null,
+    searchSources: Set<GlobalSearchSource> = emptySet(),
+    savedProfiles: List<BackendProfile> = emptyList(),
+    onSelectProfile: (ProfileId) -> Unit = {},
+    inAppAlertBus: InAppAlertBus? = null,
+    onMarkNotificationRead: (String) -> Unit = {},
 ) {
     val topLevels: List<Destination> =
         remember(navModules) {
@@ -164,25 +175,43 @@ internal fun MainShell(
         navigator.navigate(ConnectionDestination.ProfileEditor(target))
         onWizardReturnHandled()
     }
-    LaunchedEffect(pendingNotificationTarget) {
-        val target: String = pendingNotificationTarget ?: return@LaunchedEffect
-        if (target == NotificationChannels.NAV_TARGET_LOGS) {
-            navigator.selectRoot(LogsDestination.Console)
-        }
+    LaunchedEffect(pendingNotificationTarget, pendingNotificationTap, navigator) {
+        val tap: NotificationTapAction =
+            pendingNotificationTap
+                ?: pendingNotificationTarget?.let { target -> NotificationTapAction(appTarget = target) }
+                ?: return@LaunchedEffect
+        tap.alertId?.let(onMarkNotificationRead)
+        val destination: Destination? =
+            resolveNotificationDestination(
+                appTarget = tap.appTarget,
+                systemRoute = tap.systemRoute,
+                modules = modules,
+                currentProfileId = profile.id.value,
+            )
+        (destination ?: Notifications()).let(navigator::selectRoot)
         onNotificationNavHandled()
     }
     val navItems: List<ShellNavItem> = remember(navModules) { shellNavItems(navModules = navModules) }
-    val currentNavigatorState: State<TopLevelNavigation> = rememberUpdatedState(navigator)
     val provider =
         remember(installers) {
             val production: (NavKey) -> NavEntry<NavKey> =
-                entryProvider<NavKey> {
+                entryProvider<NavKey>(
+                    fallback = { key ->
+                        NavEntry(key) {
+                            val currentNav = LocalMaiNavigator.current
+                            UnavailableModuleScreen(
+                                moduleId = key.toString(),
+                                onBack = {
+                                    if (currentNav.canGoBack()) currentNav.goBack() else currentNav.select(Home)
+                                },
+                            )
+                        }
+                    },
+                ) {
                     installers.forEach { installer -> installer.install(this) }
                 }
             val decorated: (NavKey) -> NavEntry<NavKey> = { key ->
-                val productionEntry: NavEntry<NavKey> = production(key)
-                val sceneEntry: NavEntry<NavKey> =
-                    benchmarkEntry(key, productionEntry) { currentNavigatorState.value.currentEntry }
+                val sceneEntry: NavEntry<NavKey> = production(key)
                 NavEntry(key = key, contentKey = sceneEntry.contentKey, metadata = sceneEntry.metadata) { currentKey ->
                     // 经 CompositionLocal 动态读取当前导航器与底栏顺序，防止被缓存的 NavEntry 沿用旧顺序。
                     val liveNavigator: TopLevelNavigation = LocalMaiNavigator.current as TopLevelNavigation
@@ -198,7 +227,6 @@ internal fun MainShell(
             }
             decorated
         }
-    LocalBenchmarkRunner.current?.let { runner -> BenchmarkNavigationActions(runner, navigator) }
     val storeOwner: ViewModelStoreOwner =
         remember(sessionId) { viewModelStoreOwnerOf(appViewModel.storeFor(sessionId)) }
     val entries =
@@ -233,9 +261,9 @@ internal fun MainShell(
                 }
                 AppMenuHost(
                     selectedItem = appMenuItemFor(navigator.currentEntry),
-                    menuEnabled = lockState == LockState.Unlocked,
                     onOpenSettings = { navigator.navigate(Settings) },
                     onOpenProfiles = { navigator.navigate(ConnectionDestination.ProfileList) },
+                    onOpenStorage = { navigator.navigate(LocalStorage()) },
                     onOpenAbout = { navigator.navigate(About) },
                     onLogout = { navigator.requestLeave(onLogout) },
                     modifier =
@@ -271,19 +299,72 @@ internal fun MainShell(
                         searchVisible = false
                         navigator.navigate(destination)
                     },
+                    searchSources = searchSources,
+                    profiles = savedProfiles,
+                    currentProfileId = profile.id,
+                    onSwitchProfile = { profileId ->
+                        searchVisible = false
+                        onSelectProfile(profileId)
+                    },
                 )
             }
+            InAppAlertBannerHost(
+                bus = inAppAlertBus,
+                onOpenAlert = { event ->
+                    onMarkNotificationRead(event.id)
+                    val targetDestination: Destination? =
+                        resolveNotificationDestination(
+                            appTarget = event.target,
+                            systemRoute = event.systemRoute,
+                            modules = modules,
+                            currentProfileId = profile.id.value,
+                        )
+                    (targetDestination ?: Notifications()).let(navigator::selectRoot)
+                },
+                modifier = Modifier.align(Alignment.TopCenter),
+            )
         }
+    }
+}
+
+private fun resolveNotificationDestination(
+    appTarget: ApplicationNotificationTarget?,
+    systemRoute: String?,
+    modules: List<ModuleDescriptor>,
+    currentProfileId: String,
+): Destination? {
+    appTarget?.let { target ->
+        modules.resolveNotification(target, currentProfileId)?.let { resolved -> return resolved }
+    }
+    return when (systemRoute) {
+        SystemNotificationRoutes.PANEL_LOGS -> PanelLogs
+        SystemNotificationRoutes.STORAGE -> LocalStorage(profileId = currentProfileId)
+        else -> null
     }
 }
 
 /** 当前页面对应的菜单条目；普通页面保持没有对应条目。 */
 internal fun appMenuItemFor(destination: Destination?): AppMenuItem? =
     when (destination) {
-        Settings, DeveloperTools, Benchmarks, License, LicenseText -> AppMenuItem.Settings
-        About -> AppMenuItem.About
-        ConnectionDestination.ProfileList, is ConnectionDestination.ProfileEditor -> AppMenuItem.Profiles
-        else -> null
+        Settings, AppearanceSettings, LanguageSettings, RealtimeSettings, NotificationSettings -> {
+            AppMenuItem.Settings
+        }
+
+        is LocalStorage -> {
+            AppMenuItem.Storage
+        }
+
+        About, License, LicenseText, DeveloperTools, CrashLab, PanelLogs -> {
+            AppMenuItem.About
+        }
+
+        ConnectionDestination.ProfileList, is ConnectionDestination.ProfileEditor -> {
+            AppMenuItem.Profiles
+        }
+
+        else -> {
+            null
+        }
     }
 
 /**
@@ -339,6 +420,7 @@ private fun ShellSideNavigation(
     val homeItem: ShellNavItem? = navItems.firstOrNull()
     MaiSurface(
         kind = MaiSurfaceKind.Panel,
+        dock = MaiSurfaceDock.Start,
         modifier =
             Modifier
                 .width(SIDE_NAV_WIDTH)
@@ -557,13 +639,10 @@ private fun ShellNavDisplay(
     modifier: Modifier,
 ) {
     val sceneStrategies = rememberMaiSceneStrategies(onOverlayRemoved = navigator::onOverlaySceneRemoved)
-    val sceneTransition = instantSceneTransition<NavKey>()
-    NavDisplay(
+    MaiNavDisplay(
         entries = entries,
         onBack = { navigator.goBack() },
         sceneStrategies = sceneStrategies,
-        transitionSpec = sceneTransition,
-        popTransitionSpec = sceneTransition,
         modifier = modifier.background(MaiColor.background),
     )
 }

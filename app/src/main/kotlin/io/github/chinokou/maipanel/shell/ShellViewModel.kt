@@ -4,25 +4,26 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.chinokou.maipanel.core.common.coroutines.AppDispatchers
-import io.github.chinokou.maipanel.core.common.lock.AppLockState
-import io.github.chinokou.maipanel.core.common.lock.LockState
 import io.github.chinokou.maipanel.core.common.logging.Logger
-import io.github.chinokou.maipanel.core.common.platform.LockAvailability
-import io.github.chinokou.maipanel.core.common.platform.LockAvailabilityProbe
-import io.github.chinokou.maipanel.core.data.preferences.AppPreferences
-import io.github.chinokou.maipanel.core.data.preferences.PreferencesStore
-import io.github.chinokou.maipanel.core.data.preferences.ThemeStyle
-import io.github.chinokou.maipanel.core.data.profile.BackendProfile
-import io.github.chinokou.maipanel.core.data.profile.ProfileId
-import io.github.chinokou.maipanel.core.data.profile.ProfileStore
+import io.github.chinokou.maipanel.core.common.platform.InAppAlertBannerEvent
+import io.github.chinokou.maipanel.core.common.platform.InAppAlertBus
+import io.github.chinokou.maipanel.core.data.panel.connection.BackendProfile
+import io.github.chinokou.maipanel.core.data.panel.connection.ProfileId
+import io.github.chinokou.maipanel.core.data.panel.connection.ProfileStore
+import io.github.chinokou.maipanel.core.data.panel.home.NotificationInboxStore
+import io.github.chinokou.maipanel.core.data.panel.home.StoredNotificationEntry
+import io.github.chinokou.maipanel.core.data.panel.settings.AppPreferences
+import io.github.chinokou.maipanel.core.data.panel.settings.PreferencesStore
+import io.github.chinokou.maipanel.core.data.panel.settings.ThemeStyle
 import io.github.chinokou.maipanel.core.designsystem.theme.MaiThemeStyle
 import io.github.chinokou.maipanel.core.navigation.EntryInstaller
-import io.github.chinokou.maipanel.core.navigation.module.AppDefaultOrder
-import io.github.chinokou.maipanel.core.navigation.module.ModuleDescriptor
-import io.github.chinokou.maipanel.core.navigation.module.resolveNavModules
+import io.github.chinokou.maipanel.core.navigation.apps.AppDefaultOrder
+import io.github.chinokou.maipanel.core.navigation.apps.ModuleDescriptor
+import io.github.chinokou.maipanel.core.navigation.apps.resolveNavModules
+import io.github.chinokou.maipanel.core.navigation.search.GlobalSearchSource
 import io.github.chinokou.maipanel.core.session.SessionController
 import io.github.chinokou.maipanel.core.session.SessionState
-import io.github.chinokou.maipanel.feature.connection.ui.maintenance.ConnectionMaintenanceController
+import io.github.chinokou.maipanel.feature.panel.connection.ui.maintenance.ConnectionMaintenanceController
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,6 +32,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -43,15 +45,12 @@ import javax.inject.Inject
  * 应用外壳的状态来源（docs/ARCHITECTURE.md §10.1、§10.3 第 5 条）。
  *
  * 由 `MainActivity` 以 `by viewModels()` 取得并传给 `MaiPanelApp`：外壳不依赖 `hiltViewModel()`
- * 的 entry 装饰器，多绑定集合经构造参数注入。会话状态、会话 id、当前实例、偏好与锁定状态都是
+ * 的 entry 装饰器，多绑定集合经构造参数注入。会话状态、会话 id、当前实例与偏好都是
  * 只读的 `StateFlow`；冷启动连接在 `init` 中执行一次，Activity 重建时同一实例被复用。
  *
  * @param sessionController 会话状态机。
  * @param profileStore 实例档案。
  * @param preferencesStore 应用设置。
- * @param appLockState 应用锁状态。
- * @param appLockObserver 应用锁观察者；提供启动失败状态与重试。
- * @param lockAvailabilityProbe 设备解锁能力探测。
  * @param installers 各 feature 的条目注册。
  * @param moduleDescriptors 全部模块的稳定描述。
  */
@@ -62,18 +61,57 @@ internal class ShellViewModel
         private val sessionController: SessionController,
         private val profileStore: ProfileStore,
         private val preferencesStore: PreferencesStore,
-        private val appLockState: AppLockState,
-        private val appLockObserver: AppLockObserver,
-        private val lockAvailabilityProbe: LockAvailabilityProbe,
         installers: Set<@JvmSuppressWildcards EntryInstaller>,
         moduleDescriptors: Set<@JvmSuppressWildcards ModuleDescriptor>,
         private val logger: Logger,
         val dispatchers: AppDispatchers,
         /** 服务器维护的稳定执行者，由应用内容根交给维护宿主（docs/ARCHITECTURE.md §6.3）。 */
         val connectionMaintenance: ConnectionMaintenanceController,
+        searchSources: Set<@JvmSuppressWildcards GlobalSearchSource>,
+        val inAppAlertBus: InAppAlertBus,
+        private val notificationInboxStore: NotificationInboxStore,
     ) : ViewModel() {
-        /** 各 feature 的条目注册。 */
+        internal constructor(
+            sessionController: SessionController,
+            profileStore: ProfileStore,
+            preferencesStore: PreferencesStore,
+            installers: Set<EntryInstaller>,
+            moduleDescriptors: Set<ModuleDescriptor>,
+            logger: Logger,
+            dispatchers: AppDispatchers,
+            connectionMaintenance: ConnectionMaintenanceController,
+        ) : this(
+            sessionController = sessionController,
+            profileStore = profileStore,
+            preferencesStore = preferencesStore,
+            installers = installers,
+            moduleDescriptors = moduleDescriptors,
+            logger = logger,
+            dispatchers = dispatchers,
+            connectionMaintenance = connectionMaintenance,
+            searchSources = emptySet(),
+            inAppAlertBus =
+                object : InAppAlertBus {
+                    override val events: Flow<InAppAlertBannerEvent> = emptyFlow()
+                },
+            notificationInboxStore = NoopNotificationInboxStore,
+        )
+
+        /** 各 feature 与宿主分发的条目注册。 */
         val entryInstallers: Set<EntryInstaller> = installers
+
+        /** 供全局搜索聚合的可导航设置及模块入口。 */
+        val globalSearchSources: Set<GlobalSearchSource> = searchSources
+
+        /** 当前全部已保存的实例档案，用于全局搜索切换实例。 */
+        val savedProfiles: StateFlow<List<BackendProfile>> =
+            profileStore.profiles
+                .catch { emit(emptyList()) }
+                .stateIn(
+                    scope = viewModelScope,
+                    started = SharingStarted.Eagerly,
+                    initialValue = emptyList(),
+                )
 
         /** 全部模块描述；顺序统一优先遵循 [AppDefaultOrder]。 */
         val modules: List<ModuleDescriptor> =
@@ -144,15 +182,6 @@ internal class ShellViewModel
 
         private var preferencesJob: Job? = null
 
-        /** 应用锁状态。 */
-        val lockState: StateFlow<LockState> = appLockState.state
-
-        /** 构造时探测到的设备解锁能力；锁定页据此显示 `NoCredential` 分支。 */
-        val lockAvailability: LockAvailability = lockAvailabilityProbe.availability()
-
-        /** 偏好读取失败；外壳显示可重试的启动错误。 */
-        val lockStartupFailed: StateFlow<Boolean> = appLockObserver.startupFailure
-
         init {
             readPreferences()
             viewModelScope.launch {
@@ -163,28 +192,29 @@ internal class ShellViewModel
             }
         }
 
-        /** 关闭应用锁；锁定页在没有可用凭据时提供这个操作。 */
-        fun disableLock() {
-            viewModelScope.launch {
-                preferencesStore.update { preferences -> preferences.copy(appLockEnabled = false) }
-            }
-        }
-
-        /** 偏好读取失败后重试：重新读取设置，同时重试应用锁的启动读取。 */
+        /** 偏好读取失败后重试：重新读取设置。 */
         fun retryPreferences() {
             readPreferences()
-            appLockObserver.retryStartup()
         }
 
-        /** 偏好读取失败后重试应用锁的启动读取。 */
-        fun retryLockStartup() {
-            appLockObserver.retryStartup()
-        }
-
-        /** 退出当前实例的登录：清空内存凭证，TokenVault 条目保留，会话回到 `NeedsLogin`，外壳显示登录页。 */
+        /** 退出当前实例的登录：清空内存凭证，本地档案中的令牌保留，会话回到 `NeedsLogin`，外壳显示登录页。 */
         fun logout() {
             viewModelScope.launch {
                 sessionController.logout()
+            }
+        }
+
+        fun selectProfile(profileId: ProfileId) {
+            viewModelScope.launch(dispatchers.io) {
+                runCatching { sessionController.selectProfile(profileId) }
+                    .onFailure { error -> logger.warn("全局搜索切换实例失败", error) }
+            }
+        }
+
+        fun markNotificationRead(entryId: String) {
+            viewModelScope.launch(dispatchers.io) {
+                runCatching { notificationInboxStore.markRead(entryId) }
+                    .onFailure { error -> logger.warn("标记通知已读失败", error) }
             }
         }
 
@@ -232,7 +262,7 @@ internal sealed interface PreferencesReadState {
         val preferences: AppPreferences,
     ) : PreferencesReadState
 
-    /** 读取失败；界面显示可重试的启动错误与应用锁门禁。 */
+    /** 读取失败；界面显示可重试的启动错误。 */
     data object Failed : PreferencesReadState
 }
 
@@ -249,3 +279,21 @@ internal fun themeStyleOf(style: ThemeStyle): MaiThemeStyle =
         ThemeStyle.Original -> MaiThemeStyle.Original
         ThemeStyle.Millennium -> MaiThemeStyle.Millennium
     }
+
+private object NoopNotificationInboxStore : NotificationInboxStore {
+    override fun observeAll(): Flow<List<StoredNotificationEntry>> = emptyFlow()
+
+    override fun observeUnreadCount(): Flow<Int> = emptyFlow()
+
+    override suspend fun record(entry: StoredNotificationEntry) {}
+
+    override suspend fun markRead(id: String) {}
+
+    override suspend fun markAllRead() {}
+
+    override suspend fun delete(id: String) {}
+
+    override suspend fun clearRead() {}
+
+    override suspend fun clearAll() {}
+}
