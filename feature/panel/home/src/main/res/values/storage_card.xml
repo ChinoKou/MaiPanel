@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="system_card_storage_title">服务端存储</string>
+    <string name="system_metric_size">大小</string>
+    <string name="system_metric_count">数量</string>
+    <string name="system_label_total">已统计占用：%1$s</string>
+    <string name="system_label_total_files">已统计文件数：%1$s</string>
+    <string name="system_label_directory_files">%1$s：%2$s 个文件</string>
+    <string name="system_label_directory_detail">%1$s：%2$s 个文件 · %3$s 条记录</string>
+    <string name="system_label_directory_missing">%1$s：目录不存在</string>
+    <string name="system_database_title">数据库文件</string>
+    <string name="system_label_database_files">数据库文件：%1$s</string>
+    <string name="system_label_database_pages">页数 %1$s，空闲页 %2$s（%3$s）</string>
+    <string name="system_empty">没有存储数据</string>
+    <string name="system_unit_files">%1$s 个文件</string>
+    <string name="system_unit_bytes">%1$s B</string>
+    <string name="system_unit_kib">%1$s KiB</string>
+    <string name="system_unit_mib">%1$s MiB</string>
+    <string name="system_unit_gib">%1$s GiB</string>
+    <string name="system_metric_total_size">总占用</string>
+    <string name="system_metric_total_files">文件总数</string>
+    <string name="system_metric_database_pages">数据库页</string>
+    <string name="system_directory_missing_short">目录不存在</string>
+    <string name="system_directory_files_and_records">%1$s 个文件 · %2$s 条记录</string>
+</resources>

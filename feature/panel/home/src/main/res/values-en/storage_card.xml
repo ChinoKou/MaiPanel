@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="system_card_storage_title">Server storage</string>
+    <string name="system_metric_size">Size</string>
+    <string name="system_metric_count">Count</string>
+    <string name="system_label_total">Counted size: %1$s</string>
+    <string name="system_label_total_files">Counted files: %1$s</string>
+    <string name="system_label_directory_files">%1$s: %2$s files</string>
+    <string name="system_label_directory_detail">%1$s: %2$s files · %3$s records</string>
+    <string name="system_label_directory_missing">%1$s: directory missing</string>
+    <string name="system_database_title">Database files</string>
+    <string name="system_label_database_files">Database files: %1$s</string>
+    <string name="system_label_database_pages">Pages %1$s, free pages %2$s (%3$s)</string>
+    <string name="system_empty">No storage data</string>
+    <string name="system_unit_files">%1$s files</string>
+    <string name="system_unit_bytes">%1$s B</string>
+    <string name="system_unit_kib">%1$s KiB</string>
+    <string name="system_unit_mib">%1$s MiB</string>
+    <string name="system_unit_gib">%1$s GiB</string>
+    <string name="system_metric_total_size">Total size</string>
+    <string name="system_metric_total_files">Total files</string>
+    <string name="system_metric_database_pages">Database pages</string>
+    <string name="system_directory_missing_short">Missing</string>
+    <string name="system_directory_files_and_records">%1$s files · %2$s records</string>
+</resources>
