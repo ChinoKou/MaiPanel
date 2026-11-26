@@ -240,23 +240,6 @@ class FormStateTest {
     }
 
     @Test
-    fun restoreDraftAppliesKnownPaths() {
-        val field: FormField = FormField(path = nicknamePath, label = "昵称", control = FormControl.Text)
-        val state: FormState = FormState(baseline = baseline(nickname = "麦麦", platform = "qq"), fields = listOf(field))
-
-        val restored: FormState =
-            state.restoreDraft(
-                mapOf(
-                    nicknamePath.toString() to JsonPrimitive("草稿"),
-                    "unknown.path" to JsonPrimitive("x"),
-                ),
-            )
-
-        assertEquals("草稿", restored.fieldState(nicknamePath)?.current?.textValue())
-        assertTrue(restored.isModified(nicknamePath))
-    }
-
-    @Test
     fun commaListSubmitsStringForStringSchema() {
         val field: FormField =
             FormField(

@@ -9,8 +9,6 @@ dependencies {
     api(project(":core:contract"))
     api(project(":core:designsystem"))
     api(project(":core:ui"))
-    // 密码字段的输入以 Secret 持有，提交时才编码。
-    implementation(project(":core:security"))
     implementation(libs.androidx.compose.material3)
     testImplementation(project(":core:testing"))
 }

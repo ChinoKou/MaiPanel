@@ -1,9 +1,9 @@
 package io.github.chinokou.maipanel.core.form.model
 
 import io.github.chinokou.maipanel.core.common.result.FieldError
+import io.github.chinokou.maipanel.core.common.security.Secret
+import io.github.chinokou.maipanel.core.common.security.SecretSerializer
 import io.github.chinokou.maipanel.core.contract.ContractJson
-import io.github.chinokou.maipanel.core.security.Secret
-import io.github.chinokou.maipanel.core.security.SecretSerializer
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -188,36 +188,6 @@ public class FormState private constructor(
                     secret = field.control == FormControl.Password,
                 )
             }
-
-    /**
-     * 用草稿的值恢复字段（docs/ARCHITECTURE.md §11.6 第 7 条）。
-     *
-     * 草稿里不认识的路径跳过；密码字段的值不恢复（草稿不保存密码）。
-     */
-    public fun restoreDraft(values: Map<String, JsonElement>): FormState {
-        var nextStates: Map<FieldPath, FieldState> = states
-        var nextRawTexts: Map<FieldPath, String> = rawTexts
-        values.forEach { (key, element) ->
-            val path: FieldPath =
-                try {
-                    FieldPath.parse(key)
-                } catch (_: IllegalArgumentException) {
-                    return@forEach
-                }
-            val field: FormField = fieldsByPath[path] ?: return@forEach
-            if (field.control == FormControl.Password) {
-                return@forEach
-            }
-            nextStates = nextStates + (path to nextStates.getValue(path).copy(current = element, serverError = null))
-            if (field.control == FormControl.RawJson) {
-                nextRawTexts = nextRawTexts + (path to element.toString())
-            }
-        }
-        return copy(
-            states = validatedStates(baseline = baseline, fields = fields, initial = nextStates),
-            rawTexts = nextRawTexts,
-        )
-    }
 
     private fun applyValue(
         field: FormField,

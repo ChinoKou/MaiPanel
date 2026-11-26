@@ -1,11 +1,11 @@
 package io.github.chinokou.maipanel.core.form.ui
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import io.github.chinokou.maipanel.core.designsystem.component.MaiDivider
 import io.github.chinokou.maipanel.core.designsystem.component.MaiListRow
 import io.github.chinokou.maipanel.core.designsystem.component.MaiPreviewSurface
 import io.github.chinokou.maipanel.core.designsystem.component.MaiPreviews
@@ -31,9 +31,8 @@ public fun MaiFieldDiff(
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(MaiSpacing.field),
     ) {
-        entries.forEach { entry ->
+        entries.forEachIndexed { index, entry ->
             val title: String = entry.labelRes?.let { res -> stringResource(res) } ?: entry.label
             if (entry.secret) {
                 MaiListRow(title = title, subtitle = stringResource(R.string.form_password_modified))
@@ -51,6 +50,9 @@ public fun MaiFieldDiff(
                     title = title,
                     subtitle = diffText(entry),
                 )
+            }
+            if (index < entries.lastIndex) {
+                MaiDivider(horizontalInset = MaiSpacing.page)
             }
         }
     }
