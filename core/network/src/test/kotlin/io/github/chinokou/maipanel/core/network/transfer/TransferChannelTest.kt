@@ -3,6 +3,7 @@ package io.github.chinokou.maipanel.core.network.transfer
 import io.github.chinokou.maipanel.core.common.coroutines.DefaultAppDispatchers
 import io.github.chinokou.maipanel.core.common.result.ApiError
 import io.github.chinokou.maipanel.core.common.result.ApiResult
+import io.github.chinokou.maipanel.core.common.security.Secret
 import io.github.chinokou.maipanel.core.contract.EnvelopeKind
 import io.github.chinokou.maipanel.core.contract.TokenUsage
 import io.github.chinokou.maipanel.core.contract.TransferEndpoint
@@ -12,12 +13,10 @@ import io.github.chinokou.maipanel.core.network.auth.AuthEvents
 import io.github.chinokou.maipanel.core.network.endpoint.Scheme
 import io.github.chinokou.maipanel.core.network.endpoint.ServerEndpoint
 import io.github.chinokou.maipanel.core.network.endpoint.TrustPolicy
-import io.github.chinokou.maipanel.core.network.raw.RawRequest
 import io.github.chinokou.maipanel.core.network.session.BackendSession
 import io.github.chinokou.maipanel.core.network.session.BackendSessionFactory
 import io.github.chinokou.maipanel.core.network.session.IssuedSecretSink
 import io.github.chinokou.maipanel.core.network.session.SecretProvider
-import io.github.chinokou.maipanel.core.security.Secret
 import io.github.chinokou.maipanel.core.testing.FakeClock
 import io.github.chinokou.maipanel.core.testing.FakeMaiBotServer
 import io.github.chinokou.maipanel.core.testing.FakeResponse
@@ -33,7 +32,6 @@ import java.io.File
 import java.time.Instant
 import java.util.UUID
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -308,27 +306,6 @@ class TransferChannelTest {
 
         val metadata = assertIs<ApiResult.Success<TransferDownload>>(result).value
         assertEquals("\"etag-5\"", metadata.etag)
-    }
-
-    @Test
-    fun rawRequestCannotReachTokenPath() {
-        val failure: IllegalArgumentException =
-            assertFailsWith<IllegalArgumentException> {
-                runBlocking {
-                    session.raw.execute(
-                        RawRequest(
-                            method = "GET",
-                            path = "/api/files/transfers/token-6",
-                            query = emptyList(),
-                            headers = emptyList(),
-                            body = null,
-                            contentType = null,
-                        ),
-                    )
-                }
-            }
-
-        assertTrue(failure.message.orEmpty().contains("文件传输令牌路径"))
     }
 
     private fun decodeResponse(text: String): TransferResponseDto =

@@ -1,14 +1,11 @@
 package io.github.chinokou.maipanel.core.network.pipeline
 
+import io.github.chinokou.maipanel.core.common.security.Secret
 import io.github.chinokou.maipanel.core.network.endpoint.ServerEndpoint
 import io.github.chinokou.maipanel.core.network.endpoint.wireName
-import io.github.chinokou.maipanel.core.network.raw.RawRequestMarker
 import io.github.chinokou.maipanel.core.network.session.CookieToken
 import io.github.chinokou.maipanel.core.network.session.SecretProvider
-import io.github.chinokou.maipanel.core.network.transfer.TransferTokenGuard
 import io.github.chinokou.maipanel.core.network.transfer.TransferTokenMarker
-import io.github.chinokou.maipanel.core.security.ExposedSecretApi
-import io.github.chinokou.maipanel.core.security.Secret
 import okhttp3.HttpUrl
 import okhttp3.Interceptor
 import okhttp3.Request
@@ -21,8 +18,7 @@ import okhttp3.Response
  * 同源检查在改写路径之前：请求的目标会话端点不一致属于编程错误，就地抛出。
  * 路径拼接作用在编码后的路径上，百分号编码片段与末尾斜杠原样保留。
  *
- * 原始请求（带 [RawRequestMarker]）在拼接 basePath 之后的最终路径上做安全检查，规则见
- * [TransferTokenGuard]。文件传输令牌请求（带 [TransferTokenMarker]）不注入 Cookie：令牌处于
+ * 文件传输令牌请求（带 [TransferTokenMarker]）不注入 Cookie：令牌处于
  * Cookie 鉴权之外（§6.6 第 3 条）。
  */
 internal class SessionHeadersInterceptor(
@@ -30,7 +26,6 @@ internal class SessionHeadersInterceptor(
     private val userAgent: String,
     private val secretProvider: SecretProvider,
 ) : Interceptor {
-    @ExposedSecretApi
     override fun intercept(chain: Interceptor.Chain): Response {
         val request: Request = chain.request()
         val url: HttpUrl = request.url
@@ -43,9 +38,6 @@ internal class SessionHeadersInterceptor(
         }
 
         val path: String = endpoint.basePath + url.encodedPath
-        if (request.tag(RawRequestMarker::class) != null) {
-            TransferTokenGuard.requireRawPathAllowed(finalPath = path)
-        }
         val requestBuilder: Request.Builder =
             request
                 .newBuilder()

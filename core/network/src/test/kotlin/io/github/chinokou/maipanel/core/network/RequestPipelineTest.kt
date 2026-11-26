@@ -5,6 +5,7 @@ import io.github.chinokou.maipanel.core.common.result.ApiError
 import io.github.chinokou.maipanel.core.common.result.ApiResult
 import io.github.chinokou.maipanel.core.common.result.NetworkFailure
 import io.github.chinokou.maipanel.core.common.result.RequestSummary
+import io.github.chinokou.maipanel.core.common.security.Secret
 import io.github.chinokou.maipanel.core.contract.EnvelopeKind
 import io.github.chinokou.maipanel.core.contract.ResponseEnvelope
 import io.github.chinokou.maipanel.core.contract.auth.AuthApi
@@ -20,7 +21,6 @@ import io.github.chinokou.maipanel.core.network.pipeline.SessionHeadersIntercept
 import io.github.chinokou.maipanel.core.network.session.BackendSession
 import io.github.chinokou.maipanel.core.network.session.BackendSessionFactory
 import io.github.chinokou.maipanel.core.network.session.SecretProvider
-import io.github.chinokou.maipanel.core.security.Secret
 import io.github.chinokou.maipanel.core.testing.FakeClock
 import io.github.chinokou.maipanel.core.testing.FakeMaiBotServer
 import io.github.chinokou.maipanel.core.testing.FakeResponse

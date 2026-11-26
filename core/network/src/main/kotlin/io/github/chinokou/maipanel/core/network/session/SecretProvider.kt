@@ -1,6 +1,6 @@
 package io.github.chinokou.maipanel.core.network.session
 
-import io.github.chinokou.maipanel.core.security.Secret
+import io.github.chinokou.maipanel.core.common.security.Secret
 
 /**
  * 当前会话的凭证来源（docs/ARCHITECTURE.md §6.1、§6.3）。

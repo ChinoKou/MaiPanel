@@ -5,14 +5,13 @@ import io.github.chinokou.maipanel.core.common.logging.Logger
 import io.github.chinokou.maipanel.core.common.result.ApiError
 import io.github.chinokou.maipanel.core.common.result.ApiResult
 import io.github.chinokou.maipanel.core.common.result.RequestSummary
+import io.github.chinokou.maipanel.core.common.security.Secret
 import io.github.chinokou.maipanel.core.common.time.Clock
 import io.github.chinokou.maipanel.core.contract.RealtimeEndpoint
 import io.github.chinokou.maipanel.core.contract.auth.AuthApi
 import io.github.chinokou.maipanel.core.contract.auth.WsTokenDto
 import io.github.chinokou.maipanel.core.network.auth.AuthEvents
 import io.github.chinokou.maipanel.core.network.endpoint.ServerEndpoint
-import io.github.chinokou.maipanel.core.network.raw.RawRequests
-import io.github.chinokou.maipanel.core.network.raw.RawRequestsImpl
 import io.github.chinokou.maipanel.core.network.realtime.OkHttpRealtimeChannel
 import io.github.chinokou.maipanel.core.network.realtime.RealtimeChannel
 import io.github.chinokou.maipanel.core.network.realtime.RealtimeTiming
@@ -21,7 +20,6 @@ import io.github.chinokou.maipanel.core.network.stream.OkHttpStreamReader
 import io.github.chinokou.maipanel.core.network.stream.StreamReader
 import io.github.chinokou.maipanel.core.network.transfer.OkHttpTransferChannel
 import io.github.chinokou.maipanel.core.network.transfer.TransferChannel
-import io.github.chinokou.maipanel.core.security.Secret
 import okhttp3.ConnectionPool
 import okhttp3.Dispatcher
 import okhttp3.OkHttpClient
@@ -35,7 +33,7 @@ private const val CLOSE_TIMEOUT_MILLIS: Long = 200
 /**
  * 会话的实现（docs/ARCHITECTURE.md §6.1、§6.5、§6.6）。
  *
- * Retrofit、原始请求、流、传输与实时通道共用同一个 OkHttp 客户端；[close] 先关闭实时通道，再取消
+ * Retrofit、流、传输与实时通道共用同一个 OkHttp 客户端；[close] 先关闭实时通道，再取消
  * 全部调用并释放连接池与调度器。
  */
 internal class BackendSessionImpl(
@@ -57,9 +55,6 @@ internal class BackendSessionImpl(
     private var realtimeEndpoint: RealtimeEndpoint? = null
     private var realtimeTokenSource: WsTokenSource? = null
     private var realtimeTiming: RealtimeTiming? = null
-
-    override val raw: RawRequests =
-        RawRequestsImpl(client = client, endpoint = endpoint, logger = logger, dispatchers = dispatchers)
 
     override val streams: StreamReader =
         OkHttpStreamReader(

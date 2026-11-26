@@ -1,6 +1,6 @@
 package io.github.chinokou.maipanel.core.network.session
 
-import io.github.chinokou.maipanel.core.security.Secret
+import io.github.chinokou.maipanel.core.common.security.Secret
 
 /**
  * 接收服务端在响应中签发的新凭证（docs/ARCHITECTURE.md §6.3）。

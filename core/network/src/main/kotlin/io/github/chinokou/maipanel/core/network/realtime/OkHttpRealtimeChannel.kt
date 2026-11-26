@@ -6,6 +6,7 @@ import io.github.chinokou.maipanel.core.common.result.ApiError
 import io.github.chinokou.maipanel.core.common.result.ApiResult
 import io.github.chinokou.maipanel.core.common.result.NetworkFailure
 import io.github.chinokou.maipanel.core.common.result.RequestSummary
+import io.github.chinokou.maipanel.core.common.security.Secret
 import io.github.chinokou.maipanel.core.contract.ContractJson
 import io.github.chinokou.maipanel.core.contract.RealtimeEndpoint
 import io.github.chinokou.maipanel.core.contract.realtime.RealtimeRequest
@@ -15,8 +16,6 @@ import io.github.chinokou.maipanel.core.network.auth.AuthEvents
 import io.github.chinokou.maipanel.core.network.endpoint.ServerEndpoint
 import io.github.chinokou.maipanel.core.network.endpoint.wireName
 import io.github.chinokou.maipanel.core.network.pipeline.decodeFailureReason
-import io.github.chinokou.maipanel.core.security.ExposedSecretApi
-import io.github.chinokou.maipanel.core.security.Secret
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -380,7 +379,6 @@ internal class OkHttpRealtimeChannel(
         }
     }
 
-    @ExposedSecretApi
     private suspend fun connect(generation: Long) {
         val tokenResult: ApiResult<Secret> = tokenSource.fetch()
         val token: String =
@@ -462,7 +460,6 @@ internal class OkHttpRealtimeChannel(
         }
     }
 
-    @ExposedSecretApi
     private fun webSocketUrl(token: String): HttpUrl {
         val builder: HttpUrl.Builder =
             HttpUrl
