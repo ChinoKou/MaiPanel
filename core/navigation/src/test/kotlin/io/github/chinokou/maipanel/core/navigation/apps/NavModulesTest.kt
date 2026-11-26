@@ -1,7 +1,6 @@
-package io.github.chinokou.maipanel.core.navigation.module
+package io.github.chinokou.maipanel.core.navigation.apps
 
 import io.github.chinokou.maipanel.core.common.icon.MaiIconRef
-import io.github.chinokou.maipanel.core.navigation.AreaGroup
 import io.github.chinokou.maipanel.core.navigation.Destination
 import kotlinx.serialization.Serializable
 import org.junit.Assert.assertEquals
@@ -10,6 +9,24 @@ import org.junit.Test
 
 /** 底栏挂载清单的读取校验（docs/ARCHITECTURE.md §10.2）。 */
 class NavModulesTest {
+    @Test
+    fun routesNotificationsByApplicationAndSourceInstance() {
+        val logApp = logs.copy(entry = AppDestination("logs"), storageDomainId = "logs")
+        val apps = listOf(chat, logApp)
+        val target =
+            io.github.chinokou.maipanel.core.common.platform
+                .ApplicationNotificationTarget(logApp.id, "instance-a")
+        assertEquals(logApp.entry, apps.resolveNotification(target, "instance-a"))
+        assertEquals(
+            io.github.chinokou.maipanel.core.navigation.settings
+                .LocalStorage(profileId = "instance-a", domainId = "logs"),
+            apps.resolveNotification(target, "instance-b"),
+        )
+        assertEquals(chat.entry, apps.resolveNotification(target.copy(appId = chat.id), "instance-a"))
+        assertEquals(null, apps.resolveNotification(target.copy(appId = chat.id), "instance-b"))
+        assertEquals(null, apps.resolveNotification(target.copy(appId = "unknown"), "instance-a"))
+    }
+
     @Test
     fun keepsRegisteredMountableModulesInTheGivenOrder() {
         val modules: List<ModuleDescriptor> = listOf(chat, logs, unmountable)
@@ -135,4 +152,4 @@ class NavModulesTest {
 @Serializable
 private data class TestNavModule(
     val id: String,
-) : Destination
+) : ApplicationRoot

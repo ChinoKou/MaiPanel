@@ -1,6 +1,7 @@
-package io.github.chinokou.maipanel.core.navigation
+package io.github.chinokou.maipanel.core.navigation.apps
 
 import androidx.annotation.StringRes
+import io.github.chinokou.maipanel.core.navigation.R
 
 /** 模块的分组，顺序即首页应用区与"全部应用"页中的排列顺序（docs/ARCHITECTURE.md §10.2）。 */
 public enum class AreaGroup {

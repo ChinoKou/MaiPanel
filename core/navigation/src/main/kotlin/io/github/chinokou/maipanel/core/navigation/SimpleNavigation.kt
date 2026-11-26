@@ -99,7 +99,7 @@ public fun rememberSimpleNavigation(
     start: Destination,
 ): SimpleNavigation {
     val backStack: NavBackStack<NavKey> =
-        key(profileKey) {
+        key(profileKey, APP_NAVIGATION_SCHEMA) {
             rememberNavBackStack(start)
         }
     return remember(profileKey, start) {

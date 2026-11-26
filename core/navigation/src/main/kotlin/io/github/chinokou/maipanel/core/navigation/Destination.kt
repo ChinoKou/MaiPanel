@@ -12,6 +12,8 @@ import androidx.navigation3.runtime.NavKey
  */
 public interface Destination : NavKey
 
+internal const val APP_NAVIGATION_SCHEMA: String = "application-roots"
+
 /**
  * 压在页面之上的浮层目的地（docs/ARCHITECTURE.md §10.2、§10.3）。
  *

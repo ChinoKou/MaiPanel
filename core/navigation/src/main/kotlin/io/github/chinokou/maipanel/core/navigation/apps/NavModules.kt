@@ -1,4 +1,4 @@
-package io.github.chinokou.maipanel.core.navigation.module
+package io.github.chinokou.maipanel.core.navigation.apps
 
 /**
  * 底栏挂载的模块数量上限，不含首页（docs/ARCHITECTURE.md §10.2）。
