@@ -1,6 +1,6 @@
 package io.github.chinokou.maipanel.core.session
 
-import io.github.chinokou.maipanel.core.security.Secret
+import io.github.chinokou.maipanel.core.common.security.Secret
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

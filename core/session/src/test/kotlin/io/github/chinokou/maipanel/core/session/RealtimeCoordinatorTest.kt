@@ -1,19 +1,19 @@
 package io.github.chinokou.maipanel.core.session
 
 import io.github.chinokou.maipanel.core.common.coroutines.DefaultAppDispatchers
-import io.github.chinokou.maipanel.core.data.history.LogRetentionPolicy
-import io.github.chinokou.maipanel.core.data.history.StoredLogEntry
-import io.github.chinokou.maipanel.core.data.profile.BackendProfile
-import io.github.chinokou.maipanel.core.data.profile.ProfileId
+import io.github.chinokou.maipanel.core.common.platform.BackgroundReadinessStatus
+import io.github.chinokou.maipanel.core.common.security.Secret
+import io.github.chinokou.maipanel.core.data.panel.connection.BackendProfile
+import io.github.chinokou.maipanel.core.data.panel.connection.ProfileId
 import io.github.chinokou.maipanel.core.network.realtime.RealtimeChannel
 import io.github.chinokou.maipanel.core.network.realtime.RealtimeConnectionStatus
 import io.github.chinokou.maipanel.core.network.realtime.RealtimeTiming
 import io.github.chinokou.maipanel.core.network.session.BackendSession
-import io.github.chinokou.maipanel.core.security.Secret
 import io.github.chinokou.maipanel.core.testing.FakeResponse
 import io.github.chinokou.maipanel.core.testing.TestSessionEnvironment
 import io.github.chinokou.maipanel.core.testing.await
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
@@ -79,6 +79,7 @@ class RealtimeCoordinatorTest {
                         profile: BackendProfile,
                         session: BackendSession,
                         channel: RealtimeChannel,
+                        backgroundPolicy: RealtimeBackgroundPolicy,
                     ) {
                         started.incrementAndGet()
                         try {
@@ -93,8 +94,7 @@ class RealtimeCoordinatorTest {
 
             environment.routeHandshake()
             environment.routeLogout()
-            val profile: BackendProfile = environment.seedProfile()
-            environment.tokenVault.write(profile.credential, Secret.of("session-tok"))
+            environment.seedProfile(accessToken = Secret.of("session-tok"))
             environment.controller.connect()
 
             awaitUntil { coordinator.connectionState.value.status == RealtimeConnectionStatus.Connected }
@@ -112,8 +112,7 @@ class RealtimeCoordinatorTest {
             val coordinator = newCoordinator()
             coordinator.start()
             environment.routeHandshake()
-            val profile: BackendProfile = environment.seedProfile()
-            environment.tokenVault.write(profile.credential, Secret.of("session-tok"))
+            environment.seedProfile(accessToken = Secret.of("session-tok"))
             environment.controller.connect()
 
             awaitUntil { coordinator.connectionState.value.status == RealtimeConnectionStatus.Connected }
@@ -144,30 +143,67 @@ class RealtimeCoordinatorTest {
         }
 
     @Test
-    fun deleteProfileCleansHistoryWithoutDisturbingOtherInstance() =
+    fun systemReadinessGatesKeepAliveAndSubscriptionPolicy() =
         runBlocking {
+            environment.backgroundKeepAliveController.setReadiness(
+                BackgroundReadinessStatus(
+                    notificationPermissionGranted = true,
+                    ignoringBatteryOptimizations = false,
+                    backgroundRestricted = false,
+                ),
+            )
+            val coordinator = newCoordinator()
+            coordinator.start()
             environment.routeHandshake()
-            environment.routeLogout()
-            val current: BackendProfile = environment.seedProfile(id = "p1")
-            val other: BackendProfile = environment.seedProfile(id = "p2", current = false)
-            environment.logHistoryStore.appendLive(
-                current.id,
-                StoredLogEntry(id = "1", timestamp = "2026-11-18 10:00:00", level = "INFO", module = "core", message = "one"),
-                LogRetentionPolicy(),
-            )
-            environment.logHistoryStore.appendLive(
-                other.id,
-                StoredLogEntry(id = "2", timestamp = "2026-11-18 10:00:00", level = "INFO", module = "core", message = "two"),
-                LogRetentionPolicy(),
-            )
+            environment.seedProfile(accessToken = Secret.of("session-tok"))
             environment.controller.connect()
+            awaitUntil { coordinator.connectionState.value.status == RealtimeConnectionStatus.Connected }
 
-            environment.controller.deleteProfile(other.id)
-            assertTrue(environment.logHistoryStore.currentEntries(other.id).isEmpty())
-            assertEquals(1, environment.logHistoryStore.currentEntries(ProfileId("p1")).size)
+            // 前台期间未开后台保活与后台订阅也默认保持活跃（跨页面接收为默认预期行为）。
+            assertTrue(coordinator.observeSubscriptionActive("app_logs").first())
 
-            environment.controller.deleteProfile(current.id)
-            assertTrue(environment.logHistoryStore.currentEntries(current.id).isEmpty())
+            // 系统未就绪时即使保活偏好为 true 也不拉起前台服务，退入后台仍挂起连接。
+            environment.preferencesStore.update { prefs ->
+                prefs
+                    .copy(realtimeBackgroundKeepAlive = true)
+                    .withBackgroundSubscription("app_logs", true)
+            }
+            coordinator.setForeground(false)
+            awaitUntil { coordinator.connectionState.value.status == RealtimeConnectionStatus.Paused }
+            assertFalse(environment.backgroundKeepAliveController.foregroundServiceRunning.value)
+            assertFalse(coordinator.observeSubscriptionActive("app_logs").first())
+
+            // 完成系统就绪后自动拉起前台服务并恢复连接与模块后台订阅。
+            environment.backgroundKeepAliveController.setReadiness(
+                BackgroundReadinessStatus(
+                    notificationPermissionGranted = true,
+                    ignoringBatteryOptimizations = true,
+                    backgroundRestricted = false,
+                ),
+            )
+            awaitUntil { environment.backgroundKeepAliveController.foregroundServiceRunning.value }
+            awaitUntil { coordinator.connectionState.value.status == RealtimeConnectionStatus.Connected }
+            awaitUntil { runBlocking { coordinator.observeSubscriptionActive("app_logs").first() } }
+
+            // 关闭该模块后台订阅后，底层通道保持连接，但模块订阅在后台停止；未勾选项也受限于此。
+            environment.preferencesStore.update { prefs ->
+                prefs.withBackgroundSubscription("app_logs", false)
+            }
+            awaitUntil { runBlocking { !coordinator.observeSubscriptionActive("app_logs").first() } }
+            assertEquals(RealtimeConnectionStatus.Connected, coordinator.connectionState.value.status)
+
+            // 系统将后台设为受限后立即停止保活服务并挂起连接。
+            environment.backgroundKeepAliveController.setReadiness(
+                BackgroundReadinessStatus(
+                    notificationPermissionGranted = true,
+                    ignoringBatteryOptimizations = true,
+                    backgroundRestricted = true,
+                ),
+            )
+            awaitUntil { !environment.backgroundKeepAliveController.foregroundServiceRunning.value }
+            awaitUntil { coordinator.connectionState.value.status == RealtimeConnectionStatus.Paused }
+
+            coordinator.close()
         }
 
     private fun awaitUntil(
@@ -182,7 +218,6 @@ class RealtimeCoordinatorTest {
             sessionController = environment.controller,
             preferencesStore = environment.preferencesStore,
             backgroundKeepAliveController = environment.backgroundKeepAliveController,
-            profileStore = environment.profileStore,
             dispatchers = DefaultAppDispatchers,
             logger = environment.logger,
             collectors = collectors,
