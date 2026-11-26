@@ -1,0 +1,255 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Panel settings</string>
+
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_appearance_subtitle">%1$s · %2$s</string>
+    <string name="settings_color_mode_label">Color mode</string>
+    <string name="settings_theme_system">Follow system</string>
+    <string name="settings_theme_system_desc">Switch light and dark appearance with system settings</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_light_desc">Always use light appearance</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_theme_dark_desc">Always use dark appearance</string>
+    <string name="settings_theme_style_label">Theme style</string>
+    <string name="settings_theme_style_original">Original</string>
+    <string name="settings_theme_style_millennium">Millennium</string>
+    <string name="settings_dynamic_color">Dynamic color</string>
+    <string name="settings_dynamic_color_millennium_hint">Millennium uses a fixed palette; switch to Original style to enable</string>
+    <string name="settings_high_contrast_hint">When Android high contrast is enabled, text, outlines, and focus rings automatically strengthen</string>
+    <string name="settings_selected">Selected</string>
+
+    <string name="settings_section_language">Language</string>
+<string name="settings_language_subtitle">Interface language</string>
+    <string name="settings_language_label">App language</string>
+    <string name="settings_language_system">Follow system</string>
+    <string name="settings_language_zh_cn">Simplified Chinese</string>
+    <string name="settings_language_en_us">English</string>
+
+    <string name="settings_section_about">About</string>
+    <string name="settings_about_title">About</string>
+    <string name="settings_about_subtitle">App version and project documentation</string>
+    <string name="settings_about_section_app">App information</string>
+    <string name="settings_about_version_label">App version</string>
+    <string name="settings_about_core_range_label">Supported Core versions</string>
+    <string name="settings_about_section_docs">Project documentation</string>
+    <string name="settings_about_docs_label">Project documentation</string>
+    <string name="settings_about_docs_subtitle">Open in browser</string>
+    <string name="settings_about_link_no_browser">No browser is available</string>
+    <string name="settings_about_link_unsupported">Unsupported link</string>
+    <string name="settings_about_section_legal">Open source licenses</string>
+    <string name="settings_about_license_label">Open source licenses</string>
+    <string name="settings_about_license_subtitle">Licenses of runtime libraries, fonts and icon sets</string>
+
+    <string name="settings_license_title">Open source licenses</string>
+    <string name="settings_license_load_failed">The runtime dependency list cannot be read.</string>
+    <string name="settings_license_section_runtime">Runtime libraries</string>
+    <string name="settings_license_section_fonts">Fonts</string>
+    <string name="settings_license_section_icons">Icon sets</string>
+    <string name="settings_license_runtime_count">%1$d artifacts</string>
+    <string name="settings_license_text_title">License text</string>
+    <string name="settings_license_text_missing">The license text file is missing</string>
+    <string name="settings_license_text_retry">Try again</string>
+
+    <string name="settings_overview_subtitle">Appearance, background keep-alive, notification channels and local storage</string>
+    <string name="settings_badge_keepalive_on">Keep-alive</string>
+    <string name="settings_badge_power_save">Power save</string>
+    <string name="settings_badge_banner_on">Banner on</string>
+    <string name="settings_storage_row_subtitle">%1$s across %2$d domains</string>
+
+    <string name="settings_section_realtime">Realtime and background</string>
+    <string name="settings_realtime_subtitle_on">Background keep-alive on · ongoing notification</string>
+    <string name="settings_realtime_subtitle_off">Power saving in background · reconnects on return</string>
+    <string name="settings_realtime_readiness_title">System readiness</string>
+    <string name="settings_realtime_readiness_ready_running">All %1$d / %2$d checks ready · Keep-alive running</string>
+    <string name="settings_realtime_readiness_ready_idle">All %1$d / %2$d checks ready</string>
+    <string name="settings_realtime_readiness_progress">%1$d / %2$d completed, finish all checks to unlock background toggles</string>
+    <string name="settings_realtime_badge_ready">Ready</string>
+    <string name="settings_realtime_badge_incomplete">Action needed</string>
+    <string name="settings_realtime_paused_by_system">System permissions or battery settings changed; background keep-alive is paused until restored</string>
+    <string name="settings_realtime_section_connection">Background connection</string>
+    <string name="settings_realtime_channel_subtitle">Controls whether the shared WebSocket stays open while the app is in the background</string>
+    <string name="settings_realtime_locked_by_readiness">Complete all system readiness checks above before enabling WebSocket keep-alive</string>
+    <string name="settings_realtime_keepalive_switch">Keep WebSocket connected in background</string>
+    <string name="settings_realtime_keepalive_hint">Pauses cleanly in background when off and reconnects on return; runs a quiet ongoing notification when on</string>
+    <string name="settings_realtime_subscriptions_title">Background subscriptions</string>
+    <string name="settings_realtime_subscriptions_subtitle">Cross-screen reception stays active in foreground by default; choose which modules keep subscribing in the background</string>
+    <string name="settings_realtime_subscriptions_locked_hint">Complete system readiness and enable WebSocket keep-alive to choose background module subscriptions</string>
+    <string name="settings_realtime_subscriptions_empty">No background subscription modules are registered in this build</string>
+
+    <string name="settings_notifications_summary_active">%1$d / %2$d alert channels enabled</string>
+    <string name="settings_notifications_summary_muted">All alert channels disabled</string>
+    <string name="settings_notifications_summary_system_only">System prompts and presentation</string>
+    <string name="settings_notifications_permission_title">System notification permission</string>
+    <string name="settings_notifications_permission_granted_desc">Allowed to post status bar alerts</string>
+    <string name="settings_notifications_permission_missing_desc">Disabled; status bar alerts cannot be posted in background</string>
+    <string name="settings_notifications_grant_permission">Grant</string>
+    <string name="settings_notifications_open_system">System settings</string>
+    <string name="settings_notifications_presentation_title">Foreground alerts</string>
+    <string name="settings_notifications_banner_title">In-app top alert banner</string>
+    <string name="settings_notifications_banner_desc">Show a non-blocking top banner when high-priority alerts arrive in foreground</string>
+    <string name="settings_notifications_channels_title">Notification channels</string>
+    <string name="settings_notifications_channels_subtitle">Registered dynamically by active modules and controlled per channel</string>
+    <string name="settings_notifications_channels_empty">No module alert channels are registered in this build</string>
+
+    <string name="settings_appearance_preview_title">Appearance preview</string>
+    <string name="settings_appearance_preview_badge">Active</string>
+    <string name="settings_appearance_theme_desc">Choose light, dark, or match device display mode</string>
+    <string name="settings_appearance_style_desc">Choose visual styling and palette character across all screens</string>
+    <string name="settings_theme_style_original_desc">Layered tactile surfaces with balanced contrast and adaptive palette</string>
+    <string name="settings_theme_style_millennium_desc">Retro digital instrument styling with a classic fixed contrast palette</string>
+    <string name="settings_appearance_palette_section">Palette and readability</string>
+    <string name="settings_dynamic_color_desc">Adapt accent colors from your system wallpaper palette</string>
+    <string name="settings_high_contrast_title">System high contrast</string>
+    <string name="settings_status_enabled">Enabled</string>
+    <string name="settings_status_disabled">Off</string>
+
+    <string name="settings_language_system_desc">Follow Android system language preferences</string>
+    <string name="settings_language_zh_cn_desc">Simplified Chinese copy with regional formatting</string>
+    <string name="settings_language_en_us_desc">English interface copy and international formatting</string>
+
+    <string name="settings_about_hero_desc">Native Android console for MaiBot operations and logs</string>
+    <string name="settings_about_build_tag">Build metadata</string>
+    <string name="settings_about_resources_title">Documentation and open source</string>
+    <string name="settings_about_diagnostics_title">Diagnostics and developer</string>
+
+    <string name="dev_tools_title">Developer tools</string>
+    <string name="dev_tools_entry_subtitle">Panel logs, diagnostics and crash triggers</string>
+    <string name="dev_section_diagnostics">Logs and alert diagnostics</string>
+    <string name="dev_section_diagnostics_desc">Inspect local panel logs and test alert delivery end to end</string>
+    <string name="dev_panel_logs_subtitle_count">%1$d local log entries recorded</string>
+    <string name="dev_panel_logs_subtitle_with_crashes">%1$d logs · %2$d crash records</string>
+    <string name="dev_crash_count_badge">%1$d crashes</string>
+    <string name="dev_send_test_notification">Send test notification</string>
+    <string name="dev_send_test_notification_desc">Deliver a real test alert to the inbox, top banner and system tray</string>
+    <string name="dev_test_notification_payload_title">Developer test alert</string>
+    <string name="dev_test_notification_payload_body">Triggered from Developer tools to verify the notification inbox, foreground banner, and system status bar alerts.</string>
+    <string name="dev_test_notification_payload_details">Source: Developer tools\nApp version: %1$s\nSystem: %2$s</string>
+    <string name="dev_test_notification_sent">Test notification dispatched · %1$s</string>
+    <string name="dev_record_error_log">Record handled ERROR log</string>
+    <string name="dev_record_error_log_desc">Write a handled ERROR entry with exception trace without terminating the app</string>
+    <string name="dev_record_error_payload">DeveloperTools: manual handled exception log test</string>
+    <string name="dev_record_error_done">ERROR log recorded · %1$s</string>
+    <string name="dev_section_fault_injection">Crash and exception triggers</string>
+    <string name="dev_section_fault_injection_desc">Trigger real uncaught exceptions to verify capture and restart reporting</string>
+    <string name="dev_crash_lab_title">Crash and exception triggers</string>
+    <string name="dev_crash_lab_entry_desc">Main-thread null pointer, dangling state, worker thread, coroutine and Compose triggers</string>
+    <string name="dev_section_environment">Runtime environment</string>
+    <string name="dev_env_copy_action">Copy environment info</string>
+    <string name="dev_env_copied">Environment info copied</string>
+    <string name="dev_env_build_label">Build</string>
+    <string name="dev_env_instance_label">Active instance</string>
+    <string name="dev_env_instance_none">Not connected</string>
+    <string name="dev_env_android_label">Android version</string>
+    <string name="dev_env_device_label">Device and ABI</string>
+    <string name="dev_env_display_label">Display and font scale</string>
+    <string name="dev_env_appearance_label">Language and theme</string>
+    <string name="dev_env_memory_label">Heap memory</string>
+    <string name="dev_env_database_label">Local database</string>
+    <string name="dev_env_database_value">%1$s · %2$d records</string>
+
+    <string name="dev_crash_group_main_title">Main thread fatal exceptions</string>
+    <string name="dev_crash_group_main_desc">Throw uncaught exceptions directly on the UI thread</string>
+    <string name="dev_crash_group_runtime_title">Concurrency and runtime faults</string>
+    <string name="dev_crash_group_runtime_desc">Trigger uncaught crashes on a worker thread, coroutine or unbounded recursion</string>
+    <string name="dev_crash_group_compose_title">Compose rendering crash</string>
+    <string name="dev_crash_group_compose_desc">Throw an uncaught exception during Jetpack Compose recomposition</string>
+    <string name="dev_crash_main_npe_title">Main thread NullPointerException</string>
+    <string name="dev_crash_main_npe_desc">Throw NullPointerException directly on the main thread</string>
+    <string name="dev_crash_main_state_title">Dangling state IllegalStateException</string>
+    <string name="dev_crash_main_state_desc">Violate a dangling state invariant on the main thread</string>
+    <string name="dev_crash_main_unsupported_title">Unimplemented path call</string>
+    <string name="dev_crash_main_unsupported_desc">Hit an unimplemented path throwing UnsupportedOperationException</string>
+    <string name="dev_crash_nested_cause_title">3-layer nested cause chain</string>
+    <string name="dev_crash_nested_cause_desc">Throw a 3-layer chained exception to verify cause-chain capture</string>
+    <string name="dev_crash_worker_thread_title">Background worker thread crash</string>
+    <string name="dev_crash_worker_thread_desc">Throw an uncaught exception inside a dedicated background Thread</string>
+    <string name="dev_crash_coroutine_title">Unsupervised coroutine crash</string>
+    <string name="dev_crash_coroutine_desc">Throw inside an unsupervised Dispatchers.Default CoroutineScope</string>
+    <string name="dev_crash_recursion_title">Unbounded recursion crash</string>
+    <string name="dev_crash_recursion_desc">Trigger a JVM StackOverflowError via unbounded recursion</string>
+    <string name="dev_crash_compose_title">Compose composition crash</string>
+    <string name="dev_crash_compose_desc">Recompose and throw directly inside a Composable function</string>
+    <string name="dev_crash_confirm_title">Confirm exception trigger</string>
+    <string name="dev_crash_confirm_body">This will immediately throw an uncaught exception and exit the app. Use only when you fully understand its purpose and consequences; improper use may lead to serious consequences such as loss of unsaved data, and this app bears no responsibility.</string>
+    <string name="dev_crash_confirm_action">Continue</string>
+    <string name="settings_license_hero_title">Third-party libraries, fonts, and icon licenses</string>
+    <string name="settings_license_hero_desc">Select any license entry below to read the full bundled license text.</string>
+    <string name="settings_license_section_runtime_desc">Bundled runtime dependencies grouped by license</string>
+    <string name="settings_license_section_fonts_desc">Bundled typography font licenses</string>
+    <string name="settings_license_section_icons_desc">Bundled vector icon set licenses</string>
+    <string name="settings_license_text_card_title">License document</string>
+
+    <string name="storage_meta_section_title">Domain metadata</string>
+    <string name="storage_records_section_title">Stored records</string>
+    <string name="storage_policy_section_hint">Configure automatic recording, retention window, and record cap</string>
+    <string name="storage_policy_days_desc">Records older than this window are pruned automatically</string>
+    <string name="storage_policy_count_desc">Oldest entries are trimmed first when record count exceeds limit</string>
+    <string name="storage_detail_action_bar_desc">Export matching records as text or wipe records stored in this domain</string>
+
+    <string-array name="settings_search_kw_root">
+        <item>panel settings</item>
+        <item>settings</item>
+        <item>preferences</item>
+        <item>options</item>
+    </string-array>
+    <string-array name="settings_search_kw_realtime">
+        <item>realtime</item>
+        <item>keepalive</item>
+        <item>background</item>
+        <item>connection</item>
+        <item>reconnect</item>
+        <item>websocket</item>
+    </string-array>
+    <string-array name="settings_search_kw_notifications">
+        <item>notifications</item>
+        <item>alerts</item>
+        <item>banner</item>
+        <item>crash</item>
+        <item>channel</item>
+        <item>inbox</item>
+    </string-array>
+    <string-array name="settings_search_kw_storage">
+        <item>storage</item>
+        <item>sqlite</item>
+        <item>clear</item>
+        <item>database</item>
+        <item>export</item>
+    </string-array>
+    <string-array name="settings_search_kw_panel_logs">
+        <item>panel logs</item>
+        <item>logs</item>
+        <item>crash</item>
+        <item>stacktrace</item>
+        <item>diagnostics</item>
+        <item>report</item>
+        <item>debug</item>
+    </string-array>
+    <string-array name="settings_search_kw_appearance">
+        <item>appearance</item>
+        <item>theme</item>
+        <item>dark</item>
+        <item>millennium</item>
+        <item>style</item>
+    </string-array>
+    <string-array name="settings_search_kw_language">
+        <item>language</item>
+        <item>locale</item>
+        <item>chinese</item>
+        <item>english</item>
+    </string-array>
+    <string-array name="settings_search_kw_about">
+        <item>about</item>
+        <item>version</item>
+        <item>license</item>
+        <item>oss</item>
+    </string-array>
+    <string-array name="settings_search_kw_dev_tools">
+        <item>developer tools</item>
+        <item>crash</item>
+        <item>exception</item>
+        <item>debug</item>
+        <item>diagnostics</item>
+        <item>fault</item>
+    </string-array>
+</resources>

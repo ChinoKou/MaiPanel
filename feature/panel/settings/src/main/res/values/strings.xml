@@ -1,0 +1,256 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">面板设置</string>
+
+    <string name="settings_section_appearance">外观</string>
+    <string name="settings_appearance_subtitle">%1$s · %2$s</string>
+    <string name="settings_color_mode_label">深浅模式</string>
+    <string name="settings_theme_system">跟随系统</string>
+    <string name="settings_theme_system_desc">随系统外观设置自动切换浅色与深色</string>
+    <string name="settings_theme_light">浅色</string>
+    <string name="settings_theme_light_desc">始终使用浅色界面呈现</string>
+    <string name="settings_theme_dark">深色</string>
+    <string name="settings_theme_dark_desc">始终使用深色界面呈现</string>
+    <string name="settings_theme_style_label">主题风格</string>
+    <string name="settings_theme_style_original">原版</string>
+    <string name="settings_theme_style_millennium">千禧</string>
+    <string name="settings_dynamic_color">动态色彩</string>
+    <string name="settings_dynamic_color_millennium_hint">千禧风格使用固定色板，切换为原版风格后可开启</string>
+    <string name="settings_high_contrast_hint">开启系统高对比度辅助后，面板会自动增强文字、结构线与焦点轮廓的对比度</string>
+    <string name="settings_selected">已选择</string>
+
+    <string name="settings_section_language">语言</string>
+<string name="settings_language_subtitle">界面语言</string>
+    <string name="settings_language_label">界面语言</string>
+    <string name="settings_language_system">跟随系统</string>
+    <string name="settings_language_zh_cn">简体中文</string>
+    <string name="settings_language_en_us">English</string>
+
+    <string name="settings_section_about">关于</string>
+    <string name="settings_about_title">关于</string>
+    <string name="settings_about_subtitle">应用版本与项目文档</string>
+    <string name="settings_about_section_app">应用信息</string>
+    <string name="settings_about_version_label">应用版本</string>
+    <string name="settings_about_core_range_label">支持的 Core 版本</string>
+    <string name="settings_about_section_docs">项目文档</string>
+    <string name="settings_about_docs_label">项目文档</string>
+    <string name="settings_about_docs_subtitle">在浏览器中打开</string>
+    <string name="settings_about_link_no_browser">没有可用的浏览器</string>
+    <string name="settings_about_link_unsupported">不支持的链接</string>
+    <string name="settings_about_section_legal">开源许可</string>
+    <string name="settings_about_license_label">开源许可</string>
+    <string name="settings_about_license_subtitle">运行时库、字体与图标集的授权</string>
+    <string name="settings_about_docs_url" translatable="false">https://github.com/ChinoKou/MaiPanel</string>
+
+    <string name="settings_license_title">开源许可</string>
+    <string name="settings_license_load_failed">运行时依赖清单无法读取。</string>
+    <string name="settings_license_section_runtime">运行时库</string>
+    <string name="settings_license_section_fonts">字体</string>
+    <string name="settings_license_section_icons">图标集</string>
+    <string name="settings_license_runtime_count">%1$d 个构件</string>
+    <string name="settings_license_text_title">许可全文</string>
+    <string name="settings_license_text_missing">找不到授权文本文件</string>
+    <string name="settings_license_text_retry">重新读取</string>
+
+    <string name="settings_overview_subtitle">集中管理外观、后台连接、通知渠道与本机持久化数据</string>
+    <string name="settings_badge_keepalive_on">保活运行</string>
+    <string name="settings_badge_power_save">智能省电</string>
+    <string name="settings_badge_banner_on">横幅开启</string>
+    <string name="settings_storage_row_subtitle">已用 %1$s · 共 %2$d 个存储域</string>
+
+    <string name="settings_section_realtime">实时连接与后台保活</string>
+    <string name="settings_realtime_subtitle_on">后台保活已启用 · 通知栏常驻保护</string>
+    <string name="settings_realtime_subtitle_off">后台默认自动省电 · 回到前台自动重连</string>
+    <string name="settings_realtime_readiness_title">系统后台准备</string>
+    <string name="settings_realtime_readiness_ready_running">全部 %1$d / %2$d 项已就绪 · 保活服务运行中</string>
+    <string name="settings_realtime_readiness_ready_idle">全部 %1$d / %2$d 项已就绪</string>
+    <string name="settings_realtime_readiness_progress">已完成 %1$d / %2$d 项，全部就绪后解锁下方开关</string>
+    <string name="settings_realtime_badge_ready">已就绪</string>
+    <string name="settings_realtime_badge_incomplete">待配置</string>
+    <string name="settings_realtime_paused_by_system">系统权限或省电限制已变动，后台保活已暂停，恢复授权后将自动继续</string>
+    <string name="settings_realtime_section_connection">后台连接保持</string>
+    <string name="settings_realtime_channel_subtitle">控制退入手机后台时是否维持底层 WebSocket 连接</string>
+    <string name="settings_realtime_locked_by_readiness">请先完成上方全部系统后台准备项，再开启 WebSocket 后台保持</string>
+    <string name="settings_realtime_keepalive_switch">后台保持 WebSocket 连接</string>
+    <string name="settings_realtime_keepalive_hint">关闭时应用退到后台会自动暂停 WebSocket 以省电，回到应用时立即重连；开启后会运行静默常驻通知维持连接</string>
+    <string name="settings_realtime_subscriptions_title">后台事件订阅</string>
+    <string name="settings_realtime_subscriptions_subtitle">应用在前台切换页面时默认持续接收；以下开关决定退入手机后台后是否继续订阅各模块事件</string>
+    <string name="settings_realtime_subscriptions_locked_hint">完成系统准备并开启“后台保持 WebSocket 连接”后，即可自由选择需要后台持续订阅的模块</string>
+    <string name="settings_realtime_subscriptions_empty">当前未装配提供后台持续订阅的应用模块</string>
+
+    <string name="settings_notifications_summary_active">已启用 %1$d / %2$d 个提醒渠道</string>
+    <string name="settings_notifications_summary_muted">全部通知渠道已关闭</string>
+    <string name="settings_notifications_summary_system_only">系统提示与展示偏好</string>
+    <string name="settings_notifications_permission_title">系统通知权限</string>
+    <string name="settings_notifications_permission_granted_desc">已允许推送系统状态栏通知</string>
+    <string name="settings_notifications_permission_missing_desc">未开启，后台将无法向系统状态栏推送提醒</string>
+    <string name="settings_notifications_grant_permission">授予权限</string>
+    <string name="settings_notifications_open_system">系统设置</string>
+    <string name="settings_notifications_presentation_title">前台提醒</string>
+    <string name="settings_notifications_banner_title">应用内顶部通知横幅</string>
+    <string name="settings_notifications_banner_desc">收到高优先级提醒时在屏幕顶部弹出不阻塞操作的轻提示条</string>
+    <string name="settings_notifications_channels_title">通知渠道</string>
+    <string name="settings_notifications_channels_subtitle">由已装配的功能模块按需注册，开关独立生效</string>
+    <string name="settings_notifications_channels_empty">当前未装配提供独立推送渠道的应用模块</string>
+
+    <string name="settings_appearance_preview_title">外观预览</string>
+    <string name="settings_appearance_preview_badge">已生效</string>
+    <string name="settings_appearance_theme_desc">决定面板使用浅色、深色或随系统自动切换</string>
+    <string name="settings_appearance_style_desc">选择界面呈现的整体视觉风格与色彩质感</string>
+    <string name="settings_theme_style_original_desc">标准拟物面板层次与自适应协调色板</string>
+    <string name="settings_theme_style_millennium_desc">怀旧数字屏显质感，内置经典高对比固定色板</string>
+    <string name="settings_appearance_palette_section">配色与可读性</string>
+    <string name="settings_dynamic_color_desc">依据系统壁纸主色调自动生成主题强调色</string>
+    <string name="settings_high_contrast_title">系统高对比度辅助</string>
+    <string name="settings_status_enabled">已开启</string>
+    <string name="settings_status_disabled">未开启</string>
+
+    <string name="settings_language_system_desc">遵循 Android 系统默认语言设定</string>
+    <string name="settings_language_zh_cn_desc">中文界面文案与本地时间显示</string>
+    <string name="settings_language_en_us_desc">English interface copy and international formatting</string>
+
+    <string name="settings_about_hero_desc">MaiBot 原生移动控制台 · 运行状态、配置与日志面板</string>
+    <string name="settings_about_build_tag">版本信息</string>
+    <string name="settings_about_resources_title">文档与开源协议</string>
+    <string name="settings_about_diagnostics_title">诊断与开发</string>
+
+    <string name="dev_tools_title">开发者工具</string>
+    <string name="dev_tools_entry_subtitle">面板日志、诊断测试与异常触发</string>
+    <string name="dev_section_diagnostics">日志与提醒诊断</string>
+    <string name="dev_section_diagnostics_desc">查阅本机面板运行日志，并即时验证提醒与错误记录链路</string>
+    <string name="dev_panel_logs_subtitle_count">已记录 %1$d 条面板运行日志</string>
+    <string name="dev_panel_logs_subtitle_with_crashes">共 %1$d 条日志 · 含 %2$d 条崩溃记录</string>
+    <string name="dev_crash_count_badge">%1$d 次崩溃</string>
+    <string name="dev_send_test_notification">发送测试通知</string>
+    <string name="dev_send_test_notification_desc">向通知中心与系统提醒通道投递一条实时测试消息</string>
+    <string name="dev_test_notification_payload_title">开发者测试通知</string>
+    <string name="dev_test_notification_payload_body">这条测试消息由开发者工具发出，用于检验通知中心收件箱、应用内横幅与系统状态栏提醒。</string>
+    <string name="dev_test_notification_payload_details">来源：开发者工具\n应用版本：%1$s\n系统环境：%2$s</string>
+    <string name="dev_test_notification_sent">已投递测试通知 · %1$s</string>
+    <string name="dev_record_error_log">写入已捕获错误日志</string>
+    <string name="dev_record_error_log_desc">记录一条带调用位置的常规 ERROR 异常日志，不终止应用进程</string>
+    <string name="dev_record_error_payload">DeveloperTools: 手动触发常规已捕获异常日志测试</string>
+    <string name="dev_record_error_done">已写入 ERROR 日志 · %1$s</string>
+    <string name="dev_section_fault_injection">崩溃与异常触发</string>
+    <string name="dev_section_fault_injection_desc">主动触发真实未捕获异常，用于核验异常捕获与重启后的报告归档</string>
+    <string name="dev_crash_lab_title">崩溃与异常触发</string>
+    <string name="dev_crash_lab_entry_desc">包含主线程空指针、悬空状态、后台线程、协程与组合阶段等异常触发入口</string>
+    <string name="dev_section_environment">当前运行环境</string>
+    <string name="dev_env_copy_action">复制环境信息</string>
+    <string name="dev_env_copied">已复制环境信息</string>
+    <string name="dev_env_build_label">构建信息</string>
+    <string name="dev_env_instance_label">当前实例</string>
+    <string name="dev_env_instance_none">未连接</string>
+    <string name="dev_env_android_label">系统版本</string>
+    <string name="dev_env_device_label">设备与架构</string>
+    <string name="dev_env_display_label">屏幕与字号</string>
+    <string name="dev_env_appearance_label">语言与主题</string>
+    <string name="dev_env_memory_label">运行内存</string>
+    <string name="dev_env_database_label">本机数据库</string>
+    <string name="dev_env_database_value">%1$s · %2$d 条记录</string>
+
+    <string name="dev_crash_group_main_title">主线程致命异常</string>
+    <string name="dev_crash_group_main_desc">在界面主线程直接抛出未捕获异常，立即终止当前进程</string>
+    <string name="dev_crash_group_runtime_title">并发与运行时故障</string>
+    <string name="dev_crash_group_runtime_desc">在独立线程、无监督协程或无限递归中触发未捕获崩溃</string>
+    <string name="dev_crash_group_compose_title">界面组合阶段崩溃</string>
+    <string name="dev_crash_group_compose_desc">在 Jetpack Compose 渲染重组过程中直接抛出未捕获异常</string>
+    <string name="dev_crash_main_npe_title">主线程空指针崩溃</string>
+    <string name="dev_crash_main_npe_desc">在主线程直接抛出 NullPointerException</string>
+    <string name="dev_crash_main_state_title">悬空状态不变量崩溃</string>
+    <string name="dev_crash_main_state_desc">在主线程触发悬空状态访问并抛出 IllegalStateException</string>
+    <string name="dev_crash_main_unsupported_title">未实现路径悬空调用</string>
+    <string name="dev_crash_main_unsupported_desc">在主线程命中未实现分支并抛出 UnsupportedOperationException</string>
+    <string name="dev_crash_nested_cause_title">三层嵌套原因链崩溃</string>
+    <string name="dev_crash_nested_cause_desc">构造三层嵌套 cause 异常链，验证异常链与调用位置脱敏记录</string>
+    <string name="dev_crash_worker_thread_title">后台原生线程崩溃</string>
+    <string name="dev_crash_worker_thread_desc">启动独立工作线程抛出未捕获异常，验证跨线程捕获与线程号记录</string>
+    <string name="dev_crash_coroutine_title">无监督协程崩溃</string>
+    <string name="dev_crash_coroutine_desc">在未设置异常处理器的默认调度器协程中抛出未捕获异常</string>
+    <string name="dev_crash_recursion_title">无限递归溢出崩溃</string>
+    <string name="dev_crash_recursion_desc">通过无限递归触发 JVM StackOverflowError，验证 Error 级崩溃捕获</string>
+    <string name="dev_crash_compose_title">Compose 组合期崩溃</string>
+    <string name="dev_crash_compose_desc">触发界面重组并在 Composable 函数内直接抛出未捕获异常</string>
+    <string name="dev_crash_confirm_title">确认触发异常</string>
+    <string name="dev_crash_confirm_body">此操作会立即向当前进程抛出未捕获异常并导致应用退出。请在充分了解其作用与后果的前提下使用，不当操作可能导致未保存数据丢失等严重后果，本程序不承担任何责任。</string>
+    <string name="dev_crash_confirm_action">继续触发</string>
+    <string name="settings_license_hero_title">第三方依赖与字体图标授权</string>
+    <string name="settings_license_hero_desc">点击任意条目的授权卡片，即可完整查阅随包携带的协议全文。</string>
+    <string name="settings_license_section_runtime_desc">内置运行时依赖库按授权类型分组展示</string>
+    <string name="settings_license_section_fonts_desc">应用内置字体资源授权声明</string>
+    <string name="settings_license_section_icons_desc">矢量图标集合授权声明</string>
+    <string name="settings_license_text_card_title">协议全文</string>
+
+    <string name="storage_meta_section_title">记录域元数据</string>
+    <string name="storage_records_section_title">本地持久化记录浏览</string>
+    <string name="storage_policy_section_hint">控制自动保存开关、保留天数上限以及最多保留条数</string>
+    <string name="storage_policy_days_desc">超出保留天数的历史记录将在维护或写入时自动清理</string>
+    <string name="storage_policy_count_desc">本地记录超出上限后优先裁减最早的旧记录</string>
+    <string name="storage_detail_action_bar_desc">可按当前检索条件导出文本或清空本域记录</string>
+
+    <string-array name="settings_search_kw_root">
+        <item>面板设置</item>
+        <item>设置</item>
+        <item>偏好</item>
+        <item>settings</item>
+    </string-array>
+    <string-array name="settings_search_kw_realtime">
+        <item>实时</item>
+        <item>保活</item>
+        <item>后台</item>
+        <item>连接</item>
+        <item>keepalive</item>
+        <item>websocket</item>
+    </string-array>
+    <string-array name="settings_search_kw_notifications">
+        <item>通知</item>
+        <item>提醒</item>
+        <item>横幅</item>
+        <item>崩溃</item>
+        <item>alerts</item>
+        <item>notification</item>
+    </string-array>
+    <string-array name="settings_search_kw_storage">
+        <item>存储</item>
+        <item>缓存</item>
+        <item>清理</item>
+        <item>数据库</item>
+        <item>storage</item>
+    </string-array>
+    <string-array name="settings_search_kw_panel_logs">
+        <item>面板日志</item>
+        <item>运行日志</item>
+        <item>崩溃</item>
+        <item>日志</item>
+        <item>诊断</item>
+        <item>panel logs</item>
+        <item>crash</item>
+    </string-array>
+    <string-array name="settings_search_kw_appearance">
+        <item>外观</item>
+        <item>主题</item>
+        <item>深色</item>
+        <item>千禧</item>
+        <item>theme</item>
+    </string-array>
+    <string-array name="settings_search_kw_language">
+        <item>语言</item>
+        <item>中文</item>
+        <item>english</item>
+        <item>language</item>
+    </string-array>
+    <string-array name="settings_search_kw_about">
+        <item>关于</item>
+        <item>版本</item>
+        <item>许可</item>
+        <item>about</item>
+    </string-array>
+    <string-array name="settings_search_kw_dev_tools">
+        <item>开发者工具</item>
+        <item>崩溃</item>
+        <item>演练</item>
+        <item>调试</item>
+        <item>developer</item>
+        <item>crash</item>
+    </string-array>
+</resources>
