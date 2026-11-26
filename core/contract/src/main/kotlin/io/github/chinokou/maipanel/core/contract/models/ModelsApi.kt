@@ -1,10 +1,10 @@
 package io.github.chinokou.maipanel.core.contract.models
 
 import io.github.chinokou.maipanel.core.common.result.ApiResult
+import io.github.chinokou.maipanel.core.common.security.Secret
 import io.github.chinokou.maipanel.core.contract.EnvelopeKind
 import io.github.chinokou.maipanel.core.contract.RequestTimeout
 import io.github.chinokou.maipanel.core.contract.ResponseEnvelope
-import io.github.chinokou.maipanel.core.security.Secret
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.POST

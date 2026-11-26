@@ -89,7 +89,7 @@ public sealed interface RealtimeEnvelope {
             get() = RealtimeOps.PONG
     }
 
-    /** 不认识的 `op`；保留原文供专家模式的实时域控制台显示。 */
+    /** 不认识的 `op`；保留原文供协议解码诊断与测试检查。 */
     public data class Unknown(
         public override val op: String,
         public val raw: String,
@@ -108,7 +108,7 @@ public data class RealtimeError(
  * 客户端上行帧（契约快照 第 0 节）。
  *
  * 帧构造统一走 [encodeRealtimeRequest]；`core:network` 的 `RealtimeChannel` 在实现内部按下发协议
- * 构造同样的帧，本类型用于专家模式的实时域控制台与协议测试。
+ * 构造同样的帧，本类型用于协议编解码与单元测试。
  */
 public sealed interface RealtimeRequest {
     /** 外层 `op`。 */

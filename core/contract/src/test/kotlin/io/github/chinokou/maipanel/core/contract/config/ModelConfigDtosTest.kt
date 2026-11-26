@@ -1,6 +1,6 @@
 package io.github.chinokou.maipanel.core.contract.config
 
-import io.github.chinokou.maipanel.core.security.Secret
+import io.github.chinokou.maipanel.core.common.security.Secret
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
