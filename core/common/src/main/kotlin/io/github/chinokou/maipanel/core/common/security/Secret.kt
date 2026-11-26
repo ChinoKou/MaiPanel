@@ -1,19 +1,18 @@
-package io.github.chinokou.maipanel.core.security
+package io.github.chinokou.maipanel.core.common.security
 
 import kotlinx.serialization.Serializable
 
 /**
- * 凭证原值的唯一表示（docs/ARCHITECTURE.md R5、§5.4 第 3 条）。
+ * 凭证原值的脱敏包装（docs/ARCHITECTURE.md R5）。
  *
- * 原值只在本模块内部可读；`toString` 输出固定掩码，不输出长度与任何片段。
- * JSON 序列化由 [SecretSerializer] 写出原值，只用于请求体，不得写入日志与持久化。
+ * `toString` 固定输出掩码，避免凭证误拼接进日志或异常消息；JSON 序列化由 [SecretSerializer]
+ * 写出原值，仅用于服务端请求体。
  */
 @Serializable(with = SecretSerializer::class)
 public class Secret private constructor(
     private val value: String,
 ) {
-    /** 读取原值；准入位置由架构测试检查（docs/ARCHITECTURE.md §5.4 第 3 条）。 */
-    @ExposedSecretApi
+    /** 读取凭证原值。 */
     public fun reveal(): String = value
 
     override fun toString(): String = "Secret(***)"
@@ -23,7 +22,7 @@ public class Secret private constructor(
     override fun hashCode(): Int = value.hashCode()
 
     public companion object {
-        /** 以原值构造凭证；空串没有意义，按编程错误抛出。 */
+        /** 以原值构造凭证；空串按编程错误抛出。 */
         public fun of(value: String): Secret {
             require(value.isNotEmpty()) { "凭证原值不能为空串" }
             return Secret(value)
