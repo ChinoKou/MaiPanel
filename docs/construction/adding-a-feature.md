@@ -6,27 +6,27 @@
 
 可从“全部应用”打开的独立应用使用 `:feature:apps:<name>`，目录为 `feature/apps/<name>/`。页面、业务数据、资源和测试都随应用维护。使用 `maipanel.android.feature` 约定插件，由 `:app` 显式依赖；应用之间不建立 Gradle 依赖。通用交互可以在同一次开发中扩展 `core:ui` 或 `core:designsystem`。
 
-以 `feature/memory` 为例，包名为 `io.github.chinokou.maipanel.feature.memory`：
+以 `feature/apps/memory` 为例，包名为 `io.github.chinokou.maipanel.feature.apps.memory`：
 
-- `feature/memory/build.gradle.kts`
-- `feature/memory/src/main/kotlin/io/github/chinokou/maipanel/feature/memory/`
+- `feature/apps/memory/build.gradle.kts`
+- `feature/apps/memory/src/main/kotlin/io/github/chinokou/maipanel/feature/apps/memory/`
+  - `data/`：需要按应用自有模型落盘的仓库、配置模型与 `StorageDomainHandler` 实现（在 `core:data` 的 `MaiPanelDatabase` 新增对应表及 Schema 迁移，并使用 `PreferencesStore` 强类型模块配置）
   - `domain/`：Repository 与领域模型
   - `ui/<页面>/`：每个页面一个子包，含 `XxxRoute.kt`、`XxxScreen.kt`、`XxxViewModel.kt`、`XxxUiState.kt` 与页面私有组件
-  - `navigation/MemoryEntries.kt`：entry builder
-  - `di/MemoryModule.kt`：Hilt 模块，提供 entry builder、`ModuleDescriptor`，以及本区域提供给首页的卡片（`HomeCard`）
-- `feature/memory/src/main/res/values/strings.xml`：中文文案
-- `feature/memory/src/main/res/values-en/strings.xml`：英文文案
-- `feature/memory/src/test/kotlin/io/github/chinokou/maipanel/feature/memory/`：Repository、ViewModel 与界面测试
+  - `di/MemoryModule.kt`：Hilt 模块，提供 `PanelApplication`、按需提供本机存储域元数据 `StorageDomainUiSpec`、通知渠道元数据 `NotificationChannelUiSpec`，以及首页卡片 `HomeCard` 和搜索入口 `GlobalSearchSource`
+- `feature/apps/memory/src/main/res/values/strings.xml`：中文文案
+- `feature/apps/memory/src/main/res/values-en/strings.xml`：英文文案
+- `feature/apps/memory/src/test/kotlin/io/github/chinokou/maipanel/feature/apps/memory/`：Repository、ViewModel 与界面测试
 
 ## 2. 构建接线
 
 `settings.gradle.kts`：
 
 ```kotlin
-include(":feature:memory")
+include(":feature:apps:memory")
 ```
 
-`feature/memory/build.gradle.kts`：
+`feature/apps/memory/build.gradle.kts`：
 
 ```kotlin
 plugins {
@@ -38,65 +38,13 @@ dependencies {
 }
 ```
 
-约定插件 `maipanel.android.feature` 已经提供 Android 库、Compose、依赖注入、namespace 与 §5.2 允许的 core 依赖，模块脚本只追加本模块特有的依赖（版本一律来自 `gradle/libs.versions.toml`）。`:app` 的依赖中加入 `project(":feature:memory")`。
+约定插件 `maipanel.android.feature` 提供 Android 库、Compose、依赖注入、namespace 与 §5.2 允许的 core 依赖。模块脚本只追加本模块特有的依赖，版本来自版本目录。`:app` 的依赖中加入 `project(":feature:apps:memory")`。
 
 ## 3. 导航与注册
 
-本区域的 NavKey 写在 `core:navigation`，作为 `Destination` 的子接口：
+导航目的地在 `MaiNavDisplay` 中自动使用应用转场策略。页内多页面与二级子页切换使用 `MaiPageHost`，通过稳定的状态键值与 `BackHandler` 表达进入、返回或替换，不向 `core:navigation` 新增单应用导航文件。
 
-```kotlin
-@Serializable
-sealed interface MemoryDestination : Destination {
-    @Serializable
-    data object Records : MemoryDestination
-
-    @Serializable
-    data class RecordDetail(val recordId: String) : MemoryDestination
-}
-```
-
-feature 内的 entry builder 用 `destination<K>` 注册；窗格 metadata 用 `core:navigation` 的 `MaiPanes` 函数生成，浮层用 `MaiOverlays`，feature 不直接使用自适应导航库：
-
-```kotlin
-fun EntryProviderScope<NavKey>.memoryEntries() {
-    destination<MemoryDestination.Records>(metadata = MaiPanes.list("memory-records")) {
-        RecordsRoute()
-    }
-    destination<MemoryDestination.RecordDetail>(
-        metadata = MaiPanes.detail("memory-records"),
-    ) { key ->
-        RecordDetailRoute(recordId = key.recordId)
-    }
-}
-```
-
-列表条目与详情条目的 `sceneKey` 相同才组成同一个列表-详情场景；`sceneKey` 带能力区域前缀，同一个 `NavDisplay` 内两组列表-详情不能用同一个 key。
-
-浮层条目用 `MaiOverlays.dialog()` 或 `MaiOverlays.bottomSheet()`。浮层条目必须压在至少一个普通条目之上，不能作为顶层的起始 key；浮层本身显示敏感内容时传 `secure = true`：
-
-```kotlin
-fun EntryProviderScope<NavKey>.memoryOverlays() {
-    destination<MemoryDestination.ImportSheet>(metadata = MaiOverlays.bottomSheet()) {
-        ImportSheetRoute()
-    }
-    destination<MemoryDestination.TokenDialog>(metadata = MaiOverlays.dialog(secure = true)) {
-        TokenDialogRoute()
-    }
-}
-```
-
-导航在条目内容的 composable 中经 `LocalMaiNavigator` 读取，以回调参数交给 Route；Route 与 ViewModel 不接触导航器：
-
-```kotlin
-destination<MemoryDestination.Records>(metadata = MaiPanes.list("memory-records")) {
-    val navigator: MaiNavigator = LocalMaiNavigator.current
-    RecordsRoute(
-        onOpenRecord = { recordId -> navigator.navigate(MemoryDestination.RecordDetail(recordId)) },
-    )
-}
-```
-
-应用根页面通过 Hilt 注册一次。独立详情页与浮层可另外使用 `EntryInstaller`，同一目的地只安装一次：
+独立应用只需在自身 Hilt Module 中调用 `panelApplication(...)` 声明应用标识、标题、图标、关键词、默认排序（`defaultOrder`）、底栏默认挂载（`defaultNavPinned`）与可选关联存储域（`storageDomainId`），宿主自动按统一 `AppDestination(id)` 完成路由分发，并在模块缺席时回退兜底不可用提示页：
 
 ```kotlin
 @Module
@@ -104,23 +52,36 @@ destination<MemoryDestination.Records>(metadata = MaiPanes.list("memory-records"
 object MemoryModule {
     @Provides
     @IntoSet
-    fun application(): PanelApplication = panelApplication<MemoryDestination.Records>(
-        ModuleDescriptor(
+    fun application(): PanelApplication =
+        panelApplication(
             id = "memory",
             group = AreaGroup.Data,
             title = R.string.memory_area_title,
             shortTitle = R.string.memory_area_short_title,
             icon = MaiIcons.Domain.memory,
             keywords = R.array.memory_area_keywords,
-            entry = MemoryDestination.Records,
-        ),
-    ) { onBack -> RecordsRoute(onBack = onBack) }
+            defaultOrder = 10,
+            defaultHomeVisible = true,
+            defaultNavPinned = false,
+            storageDomainId = "memory",
+        ) { onBack ->
+            val navigator: MaiNavigator = LocalMaiNavigator.current
+            MemoryRoute(onBack = onBack, onNavigate = navigator::navigate)
+        }
 }
 ```
+
+若本应用仅需跳转到全局设置、通知设置或统一存储管理中的本模块存储域，直接经 `core.navigation.settings` 下的目标页（如 `LocalStorage(profileId = ..., domainId = "memory", query = ...)` 或 `NotificationSettings`）导航即可，无需在本地另建存储设置界面。
 
 当应用被固定到导航栏成为顶层根页面时，传给内容槽的 `onBack` 为 `null`（隐藏根级返回按钮）；未固定打开时传入返回首页/目录的回调。需要阻止用户带着未保存草稿切走或返回时，在 Route 或页面中使用 `NavigationLeaveEffect(enabled, onRequestLeave)` 统一拦截全部离开操作。
 
 `ModuleDescriptor.id` 是保存首页与导航排列的稳定标识。`title`、`shortTitle` 和关键词需要中英文资源。`defaultHomeVisible` 表达首页初始可见性。所有注册应用都进入目录与搜索。固定到导航栏使其作为常驻顶层入口显示在底栏和侧栏；任意入口触发的离场行为都统一经由 `NavigationLeaveEffect` 确认。
+
+若本应用需要向本机落盘持久化记录、提供可调节通知渠道或注册额外全局搜索入口，在同一 Hilt Module 通过 multibinding 注册以下核心能力描述，宿主会自动识别接入：
+
+1. 本机存储域：在 `core:data` 新增业务表与对应 Schema 迁移，实现并注册 `@IntoSet StorageDomainHandler` 与 `StorageDomainUiSpec`。
+2. 通知渠道：使用自有稳定 `channelId` 派发 `RealtimeAlert`，并注册 `@IntoSet NotificationChannelUiSpec`。
+3. 全局搜索：按需注册 `@IntoSet GlobalSearchSource`；常规应用已在注册 `PanelApplication` 时自动加入全局搜索。
 
 提供给首页的卡片同样用 multibinding：`HomeCard` 的 `id` 是稳定标识，`defaultOrder` 决定默认顺序且不能重复，`defaultSpan` 是相对跨度，`HomeCardSpan.Full` 占当前整行、`HomeCardSpan.Half` 占半行；内容是 composable。卡片内容与其他页面一样只用设计令牌与 `Mai*` 组件：
 
@@ -137,28 +98,28 @@ fun summaryCard(): HomeCard = HomeCard(
 }
 ```
 
-首页只负责排布、顺序与显示，小组件的加载、错误与空状态由提供方自己处理；小组件容器用 `core:ui` 的状态容器展示内容。应用的显示与顺序在首页"更多"格打开的"全部应用"页调整，小组件的顺序与显示在首页底部的"编辑小组件"面板调整，两者都由 `feature:home` 提供。全局搜索由应用外壳持有，页面经 `core:ui` 的 `LocalGlobalSearch` 打开搜索覆盖层。feature 不直接读导航器。
+首页只负责排布、顺序与显示，小组件的加载、错误与空状态由提供方自己处理；小组件容器用 `core:ui` 的状态容器展示内容。应用的显示与顺序在首页"更多"格打开的"全部应用"页调整，小组件的顺序与显示在首页底部的"编辑小组件"面板调整，两者都由 `feature:panel:home` 提供。全局搜索由应用外壳持有，页面经 `core:ui` 的 `LocalGlobalSearch` 打开搜索覆盖层。feature 不直接读导航器。
 
 ## 4. 施工顺序
 
-1. 在 `core:navigation` 写本区域的 `Destination` 子接口与 NavKey。
+1. 确定应用唯一标识 `id`、所属分组与（如需持久化的）存储域 `domainId`；发出的 `RealtimeAlert` 填好 `channelId`、`sourceModuleId` 与 `profileId`。
 2. 本区域用到的 contract 尚未施工时，在 `core:contract` 的领域包中写类型化声明（Api 方法带信封注解；WebSocket、NDJSON、传输与图片端点用 ARCHITECTURE §2 规定的声明）、DTO、Parser 与 fixtures，并在 `EndpointDispositions.kt` 把这些端点标为 `Typed`。
-3. 写 `domain/` 的 Repository：经 `core:session` 取得当前会话，调用 contract 声明，把 DTO 映射为领域模型，`ApiResult` 原样向上传递。
-4. 写 ViewModel 与 UiState：只依赖 Repository，以 `StateFlow<UiState>` 发布状态。
-5. 为每个页面选择 ARCHITECTURE §11.2 的页面模板，写 Route、Screen 与组件：复用 `core:ui` 与 `core:form`；多个 feature 都会用到的界面能力放进 ARCHITECTURE §11.5 指定的归属位置。
-6. 写 entry builder 与 Hilt 模块：注册 entry builder，提供 `ModuleDescriptor`；本区域有首页卡片时同时提供 `HomeCard`。
-7. 写中英文字符串资源。
-8. 写测试（第 7 节），运行质量门。
+3. 如需在应用内部持久化记录或保存自有配置，在 `core:data` 增加表结构与 `DatabaseMigration` 升级步骤，在应用内接入 `PreferencesStore` 强类型模块配置与 `StorageDomainHandler`。
+4. 写 `domain/` 的 Repository：经 `core:session` 取得当前会话，调用 contract 声明，把 DTO 映射为领域模型，`ApiResult` 原样向上传递。
+5. 写 ViewModel 与 UiState：只依赖 Repository，以 `StateFlow<UiState>` 发布状态。
+6. 为每个页面选择 ARCHITECTURE §11.2 的页面模板，写 Route、Screen 与内部 `MaiPageHost` 二级页：复用 `core:ui` 与 `core:form`；多个 feature 都会用到的界面能力放进 ARCHITECTURE §11.5 指定的归属位置。
+7. 通过 Hilt 注册 `PanelApplication`、按需注册 `HomeCard`、`StorageDomainHandler`/`StorageDomainUiSpec`、`NotificationChannelUiSpec` 与 `GlobalSearchSource`。
+8. 写中英文字符串资源。
+9. 写测试（第 7 节），运行质量门。
 
 ## 5. 页面清单
 
 1. 页面使用 ARCHITECTURE §11.2 的一个页面模板，状态用 `core:ui` 的状态容器，覆盖加载、空、错误、内容与部分可用。
-2. compact、medium 与 expanded 宽度、字号放大下都可用；预览覆盖 ARCHITECTURE §11.10 的矩阵。页面预览里有破坏性操作的确认流程时，用 `core:ui` 的 `PreviewUnlockGate` 提供 `LocalUnlockGate`，预览不需要应用外壳。
+2. compact、medium 与 expanded 宽度、字号放大下都可用；预览覆盖 ARCHITECTURE §11.10 的矩阵，预览不需要应用外壳。
 3. 写操作按 ARCHITECTURE §11.7 的风险等级确认，风险等级在领域层声明。
-4. 数据页面提供"查看原始数据"入口（ARCHITECTURE §7.4）。
-5. UiState 中不出现 contract DTO、`Secret` 与网络类型；凭证页面使用 `SecureWindow`（ARCHITECTURE §9.2）。
-6. 界面元素只来自设计令牌、`Mai*` 组件、`core:ui` 与 `core:form`，不直接使用 Material3 与图标库（ARCHITECTURE R10）；文案来自字符串资源；不写具体 Core 版本号。
-7. 提供首页卡片时，卡片内容自带标题与状态处理，跨度按内容选择占整行或占半行；卡片不读取导航器，点击与跳转经回调交给首页。
+4. UiState 中不出现 contract DTO、`Secret` 与网络类型（ARCHITECTURE §9.2）。
+5. 界面元素只来自设计令牌、`Mai*` 组件、`core:ui` 与 `core:form`，不直接使用 Material3 与图标库（ARCHITECTURE R10）；文案来自字符串资源；不写具体 Core 版本号。
+6. 提供首页卡片时，卡片内容自带标题与状态处理，跨度按内容选择占整行或占半行；卡片不读取导航器，点击与跳转经回调交给首页。
 
 ## 6. 承载面与主题风格
 
@@ -171,7 +132,7 @@ fun summaryCard(): HomeCard = HomeCard(
 
 1. Repository 测试：`core:testing` 的 `FakeMaiBotServer` 加 fixtures，覆盖成功、业务失败、422、401、429 与契约不符。
 2. ViewModel 测试：`core:testing` 的测试会话与 Store 替身，验证状态序列。
-3. 只写纯 JVM 测试。禁止新增 Compose 语义测试、Robolectric 测试、截图测试与 adb 脚本；已有 Robolectric 测试不纳入验收运行。
+3. 只写纯 JVM 测试。禁止新增 Compose 语义测试、Robolectric 测试、截图测试与 adb 脚本。
 4. 测试替身只来自 `core:testing`。
 5. 界面是否可读、可用由用户在设备上逐项核对，Agent 不驱动模拟器。
 
