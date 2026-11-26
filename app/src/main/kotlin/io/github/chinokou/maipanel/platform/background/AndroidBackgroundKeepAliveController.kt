@@ -1,6 +1,8 @@
 package io.github.chinokou.maipanel.platform.background
 
 import android.Manifest
+import android.annotation.SuppressLint
+import android.app.ActivityManager
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -47,6 +49,12 @@ internal class AndroidBackgroundKeepAliveController
         private var targetActive: Boolean = false
         private var targetInstanceName: String? = null
         private var appliedInstanceName: String? = null
+        private var startRequested = false
+
+        fun reportRunning(running: Boolean) {
+            startRequested = false
+            mutableRunning.value = running
+        }
 
         override val readiness: StateFlow<BackgroundReadinessStatus> = mutableReadiness.asStateFlow()
 
@@ -96,15 +104,27 @@ internal class AndroidBackgroundKeepAliveController
             startSettingsActivity(intent)
         }
 
+        @SuppressLint("BatteryLife") // 开源应用不上架应用市场，用户主动配置后台保活时使用系统一键电池白名单确认框。
         override fun requestIgnoreBatteryOptimizations() {
-            val intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
-            if (!startSettingsActivity(intent)) {
-                val appDetails =
-                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                        data = Uri.fromParts("package", context.packageName, null)
-                    }
-                startSettingsActivity(appDetails)
+            val directPrompt =
+                Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                    data = Uri.fromParts("package", context.packageName, null)
+                }
+            if (startSettingsActivity(directPrompt)) {
+                return
             }
+            val listIntent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+            if (!startSettingsActivity(listIntent)) {
+                openAppBatterySettings()
+            }
+        }
+
+        override fun openAppBatterySettings() {
+            val appDetails =
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                    data = Uri.fromParts("package", context.packageName, null)
+                }
+            startSettingsActivity(appDetails)
         }
 
         override fun setKeepAliveActive(
@@ -130,8 +150,9 @@ internal class AndroidBackgroundKeepAliveController
                 desiredActive = targetActive
                 desiredInstance = targetInstanceName
             }
-            if (!desiredActive) {
-                if (mutableRunning.value) {
+            val readinessReady: Boolean = mutableReadiness.value.isReady
+            if (!desiredActive || !readinessReady) {
+                if (mutableRunning.value || startRequested) {
                     try {
                         context.stopService(RealtimeKeepAliveService.stopIntent(context))
                     } catch (error: IllegalStateException) {
@@ -139,10 +160,10 @@ internal class AndroidBackgroundKeepAliveController
                     }
                 }
                 appliedInstanceName = null
-                mutableRunning.value = false
+                startRequested = false
                 return
             }
-            if (mutableRunning.value && desiredInstance == appliedInstanceName) {
+            if ((mutableRunning.value || startRequested) && desiredInstance == appliedInstanceName) {
                 return
             }
             val inForeground: Boolean =
@@ -162,7 +183,7 @@ internal class AndroidBackgroundKeepAliveController
                     RealtimeKeepAliveService.startIntent(context, desiredInstance),
                 )
                 appliedInstanceName = desiredInstance
-                mutableRunning.value = true
+                startRequested = true
             } catch (error: IllegalStateException) {
                 logger.warn("启动后台保活服务受系统当前状态限制", error)
                 mutableRunning.value = false
@@ -184,9 +205,12 @@ internal class AndroidBackgroundKeepAliveController
                 }
             val powerManager: PowerManager? = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
             val ignoringBattery: Boolean = powerManager?.isIgnoringBatteryOptimizations(context.packageName) ?: false
+            val activityManager: ActivityManager? = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+            val backgroundRestricted: Boolean = activityManager?.isBackgroundRestricted ?: false
             return BackgroundReadinessStatus(
                 notificationPermissionGranted = notificationGranted,
                 ignoringBatteryOptimizations = ignoringBattery,
+                backgroundRestricted = backgroundRestricted,
             )
         }
 

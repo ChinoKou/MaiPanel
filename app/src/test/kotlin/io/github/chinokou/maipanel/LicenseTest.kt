@@ -1,7 +1,7 @@
 package io.github.chinokou.maipanel
 
-import io.github.chinokou.maipanel.feature.settings.ui.legal.LicenseCatalog
-import io.github.chinokou.maipanel.feature.settings.ui.legal.RuntimeLicense
+import io.github.chinokou.maipanel.feature.panel.settings.ui.legal.LicenseCatalog
+import io.github.chinokou.maipanel.feature.panel.settings.ui.legal.RuntimeLicense
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -60,7 +60,7 @@ class LicenseTest {
 
         assertTrue("至少引用一种许可", licenses.isNotEmpty())
         licenses.forEach { license ->
-            val text: File = File(root, "feature/settings/src/main/assets/${license.textAsset}")
+            val text: File = File(root, "feature/panel/settings/src/main/assets/${license.textAsset}")
             assertTrue("${license.licenseName} 的授权文本缺失：${text.path}", text.isFile)
             assertTrue("${license.licenseName} 的授权文本为空", text.readText().isNotBlank())
         }

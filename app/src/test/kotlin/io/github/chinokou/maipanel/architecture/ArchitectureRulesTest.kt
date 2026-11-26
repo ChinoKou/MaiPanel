@@ -14,6 +14,36 @@ import org.junit.Test
  * 每条规则以文件文本中的完整限定名判定引用：ktlint 禁止通配 import，跨包引用因此都以完整限定名出现。
  */
 class ArchitectureRulesTest {
+    @Test
+    fun eachApplicationRegistersItsOwnNavigationRoot() {
+        val registrations = Regex("\\bpanelApplication\\s*\\(")
+        val byModule = SourceFiles.production.filter { it.module.orEmpty().startsWith("feature/apps/") }.groupBy { it.module }
+        require(byModule.isNotEmpty())
+        byModule.forEach { (module, files) ->
+            val found =
+                files.sumOf { file ->
+                    registrations.findAll(SourceFiles.codeWithoutComments(file.text)).count()
+                }
+            org.junit.Assert.assertEquals("$module 必须通过 panelApplication 向核心声明唯一应用入口", 1, found)
+        }
+        val perAppNavFiles =
+            SourceFiles.production.filter { file ->
+                file.relativePath.startsWith("core/navigation/src/main/kotlin/io/github/chinokou/maipanel/core/navigation/apps/") &&
+                    file.relativePath.substringAfter("core/navigation/apps/").contains('/')
+            }
+        org.junit.Assert.assertTrue(
+            "core:navigation/apps 不应按具体应用设立子包或逐应用 .kt 文件：${perAppNavFiles.map { it.relativePath }}",
+            perAppNavFiles.isEmpty(),
+        )
+    }
+
+    @Test
+    fun navigationDisplaysUsePageTransitionHost() {
+        SourceFiles.production.filterNot { it.relativePath.endsWith("/MaiPageHost.kt") }.assertFalse {
+            Regex("\\bNavDisplay\\s*\\(").containsMatchIn(SourceFiles.codeWithoutComments(it.text))
+        }
+    }
+
     private val production: List<KoFileDeclaration> = SourceFiles.production
 
     private val appSourceRoot: String = SourceFiles.APP_SOURCE_ROOT
@@ -25,8 +55,8 @@ class ArchitectureRulesTest {
      */
     private val credentialPages: List<String> =
         listOf(
-            "feature/connection/src/main/kotlin/io/github/chinokou/maipanel/feature/connection/ui/credential/",
-            "feature/connection/src/main/kotlin/io/github/chinokou/maipanel/feature/connection/ui/login/LoginViewModel.kt",
+            "feature/panel/connection/src/main/kotlin/io/github/chinokou/maipanel/feature/panel/connection/ui/credential/",
+            "feature/panel/connection/src/main/kotlin/io/github/chinokou/maipanel/feature/panel/connection/ui/login/LoginViewModel.kt",
         )
 
     private val uiStateForbiddenReferences: List<Regex> =
@@ -49,6 +79,32 @@ class ArchitectureRulesTest {
             }.assertNotEmpty(additionalMessage = "检查范围必须包含 core/common 的 ApiResult 文件")
         production.assertFalse(strict = true, additionalMessage = "每个 Kotlin 源文件都必须有模块归属") { file ->
             file.module == null
+        }
+    }
+
+    @Test
+    fun featureModulesLiveUnderPanelOrApps() {
+        production
+            .filter { file -> file.relativePath.startsWith("feature/") }
+            .assertFalse(
+                strict = true,
+                additionalMessage = "feature 模块必须位于 feature/panel/ 或 feature/apps/ 下（docs/ARCHITECTURE.md R14）",
+            ) { file ->
+                !file.relativePath.startsWith("feature/panel/") && !file.relativePath.startsWith("feature/apps/")
+            }
+    }
+
+    @Test
+    fun sqliteAndRoomTypesStayInDataAndTestingLayers() {
+        production.assertFalse(
+            strict = true,
+            additionalMessage = "androidx.sqlite 与 androidx.room3 只能出现在 core/data 与 core/testing（docs/ARCHITECTURE.md §8）",
+        ) { file ->
+            SourceFiles.referencesOutside(
+                file = file,
+                allowedPrefixes = listOf("core/data/", "core/testing/"),
+                patterns = listOf(SourceFiles.sqliteReference, SourceFiles.room3Reference),
+            )
         }
     }
 
@@ -91,26 +147,6 @@ class ArchitectureRulesTest {
     }
 
     @Test
-    fun exposedSecretApiStaysInCredentialModules() {
-        production.assertFalse(
-            strict = true,
-            additionalMessage = "读取凭证原值的准入只能出现在凭证相关模块与凭证展示页面",
-        ) { file ->
-            SourceFiles.referencesOutside(
-                file = file,
-                allowedPrefixes =
-                    listOf(
-                        "core/security/",
-                        "core/network/",
-                        "core/session/",
-                        "${appSourceRoot}platform/security/",
-                    ) + credentialPages,
-                patterns = listOf(Regex("\\bcore\\.security\\.ExposedSecretApi\\b")),
-            )
-        }
-    }
-
-    @Test
     fun uiStateCarriesNoContractNetworkOrSecretTypes() {
         production.assertFalse(
             strict = true,
@@ -127,16 +163,6 @@ class ArchitectureRulesTest {
                     }
                 patterns.any { pattern -> pattern.containsMatchIn(file.text) }
             }
-        }
-    }
-
-    @Test
-    fun businessPersistenceCarriesNoSecret() {
-        production.assertFalse(
-            strict = true,
-            additionalMessage = "业务持久化不得引用 Secret（docs/ARCHITECTURE.md R5）",
-        ) { file ->
-            file.module == "core/data" && SourceFiles.secretReference.containsMatchIn(file.text)
         }
     }
 

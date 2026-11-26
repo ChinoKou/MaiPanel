@@ -13,34 +13,50 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.chinokou.maipanel.MainActivity
 import io.github.chinokou.maipanel.R
 import io.github.chinokou.maipanel.core.common.logging.Logger
+import io.github.chinokou.maipanel.core.common.platform.AlertImportance
 import io.github.chinokou.maipanel.core.common.platform.RealtimeAlert
-import io.github.chinokou.maipanel.core.common.platform.RealtimeAlertChannel
-import io.github.chinokou.maipanel.core.common.platform.RealtimeAlertNotifier
+import io.github.chinokou.maipanel.core.ui.notifications.NotificationChannelUiSpec
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/** 系统通知栏派发抽象；供统一提醒路由器调度并在纯 JVM 单测中替身验证。 */
+internal interface SystemAlertDispatcher {
+    fun notifySystem(alert: RealtimeAlert)
+
+    fun clearSystemChannel(channelId: String)
+}
+
 /**
- * 实时错误与未来聊天消息推送的系统通知实现（docs/ARCHITECTURE.md §12）。
+ * Android 系统状态栏通知发送器；仅在进程处于后台或显式要求推送状态栏时由 [UnifiedAlertRouter] 调用。
  */
 @Singleton
 internal class AndroidRealtimeAlertNotifier
     @Inject
     constructor(
         @param:ApplicationContext private val context: Context,
+        private val channelSpecs: Set<@JvmSuppressWildcards NotificationChannelUiSpec>,
         private val logger: Logger,
-    ) : RealtimeAlertNotifier {
-        override fun notify(alert: RealtimeAlert) {
+    ) : SystemAlertDispatcher {
+        fun ensureChannelsCreated() {
+            NotificationChannels.ensureCreated(context, channelSpecs)
+        }
+
+        override fun notifySystem(alert: RealtimeAlert) {
             if (!hasNotificationPermission()) {
                 return
             }
-            NotificationChannels.ensureCreated(context)
-            val channelId: String = channelIdOf(alert.channel)
+            NotificationChannels.ensureCreated(context, channelSpecs)
+            val androidChannelId: String = NotificationChannels.systemChannelId(alert.channelId, channelSpecs)
             val tapIntent =
                 Intent(context, MainActivity::class.java).apply {
                     addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                    alert.destinationTag?.let { target ->
-                        putExtra(NotificationChannels.EXTRA_NAV_DESTINATION, target)
-                    }
+                    identifier = alert.id
+                    NotificationNavigation.write(
+                        intent = this,
+                        alertId = alert.id,
+                        target = alert.target,
+                        systemRoute = alert.systemRoute,
+                    )
                 }
             val notificationId: Int = alert.id.hashCode()
             val pendingIntent: PendingIntent =
@@ -50,32 +66,39 @@ internal class AndroidRealtimeAlertNotifier
                     tapIntent,
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
                 )
+            val priority: Int =
+                when (alert.importance) {
+                    AlertImportance.Low -> NotificationCompat.PRIORITY_LOW
+                    AlertImportance.Default -> NotificationCompat.PRIORITY_DEFAULT
+                    AlertImportance.High -> NotificationCompat.PRIORITY_HIGH
+                }
             val notification =
                 NotificationCompat
-                    .Builder(context, channelId)
+                    .Builder(context, androidChannelId)
                     .setSmallIcon(R.drawable.ic_stat_maipanel)
                     .setContentTitle(alert.title)
                     .setContentText(alert.body)
                     .setStyle(NotificationCompat.BigTextStyle().bigText(alert.body))
+                    .setPriority(priority)
                     .setWhen(alert.timestampEpochMillis)
                     .setAutoCancel(true)
                     .setContentIntent(pendingIntent)
                     .build()
             try {
-                NotificationManagerCompat.from(context).notify(channelId, notificationId, notification)
+                NotificationManagerCompat.from(context).notify(alert.id, notificationId, notification)
             } catch (error: SecurityException) {
                 logger.warn("发送实时通知被系统权限拒绝", error)
             }
         }
 
-        override fun clearChannel(channel: RealtimeAlertChannel) {
+        override fun clearSystemChannel(channelId: String) {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
                 NotificationManagerCompat.from(context).cancelAll()
                 return
             }
             val manager =
                 context.getSystemService(Context.NOTIFICATION_SERVICE) as? android.app.NotificationManager ?: return
-            val targetChannelId: String = channelIdOf(channel)
+            val targetChannelId: String = NotificationChannels.systemChannelId(channelId, channelSpecs)
             manager.activeNotifications
                 .filter { statusBarNotification -> statusBarNotification.notification.channelId == targetChannelId }
                 .forEach { statusBarNotification -> manager.cancel(statusBarNotification.tag, statusBarNotification.id) }
@@ -93,10 +116,4 @@ internal class AndroidRealtimeAlertNotifier
                 true
             }
         }
-
-        private fun channelIdOf(channel: RealtimeAlertChannel): String =
-            when (channel) {
-                RealtimeAlertChannel.LogsError -> NotificationChannels.CHANNEL_LOGS_ALERT
-                RealtimeAlertChannel.ChatMessage -> NotificationChannels.CHANNEL_CHAT_MESSAGE
-            }
     }
