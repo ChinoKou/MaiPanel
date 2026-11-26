@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -24,8 +26,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -62,6 +66,7 @@ import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
  * @param headerTrailing 标题行右侧扩展区，可为空。
  * @param footer 卡片底部分区内容，可为空。
  * @param contentPadding 卡片内部边距。
+ * @param contentSpacing 卡片正文多个子块之间的默认垂直间距；默认 `0.dp`，适用于内部自管间距或行间分割线的列表卡片。
  * @param content 卡片内容。
  */
 @Composable
@@ -75,6 +80,7 @@ public fun MaiCard(
     headerTrailing: (@Composable RowScope.() -> Unit)? = null,
     footer: (@Composable ColumnScope.() -> Unit)? = null,
     contentPadding: PaddingValues = PaddingValues(MaiSpacing.card),
+    contentSpacing: Dp = 0.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     // 可点击卡片把 48dp 触摸目标放在自己的可点击节点上，调用方的标记与尺寸修饰符排在其后；
@@ -90,24 +96,45 @@ public fun MaiCard(
                 .clickable(onClick = onClick, role = Role.Button)
         }
     val innerPadding = if (accentColor != null) PaddingValues(0.dp) else contentPadding
+    val layoutDirection = LocalLayoutDirection.current
+    val hasHorizontalCardPadding: Boolean =
+        contentPadding.calculateStartPadding(layoutDirection) > 0.dp ||
+            contentPadding.calculateEndPadding(layoutDirection) > 0.dp
+    val childListRowPadding: PaddingValues =
+        if (hasHorizontalCardPadding) {
+            PaddingValues(horizontal = 0.dp, vertical = MaiSpacing.listItem)
+        } else {
+            PaddingValues(horizontal = MaiSpacing.page, vertical = MaiSpacing.listItem)
+        }
     MaiSurface(
         kind = MaiSurfaceKind.Panel,
         modifier = cardModifier,
         contentPadding = innerPadding,
     ) {
-        CompositionLocalProvider(LocalContentColor provides MaiColor.content) {
+        CompositionLocalProvider(
+            LocalContentColor provides MaiColor.content,
+            LocalMaiListRowContentPadding provides childListRowPadding,
+        ) {
             if (accentColor != null) {
+                val tokens = LocalMaiThemeTokens.current
                 val stripeWidth: Dp = MaiComponentMetrics.cardAccentStripeWidth
+                val stripeInset: Dp = if (tokens.texture != null) tokens.depth.lineWidth else 0.dp
                 Column(
                     modifier =
                         Modifier
                             .fillMaxWidth()
                             .drawBehind {
+                                val insetPx: Float = stripeInset.toPx()
                                 drawRect(
                                     color = accentColor,
-                                    size = Size(width = stripeWidth.toPx(), height = size.height),
+                                    topLeft = Offset(x = insetPx, y = insetPx),
+                                    size =
+                                        Size(
+                                            width = stripeWidth.toPx(),
+                                            height = (size.height - insetPx * 2f).coerceAtLeast(0f),
+                                        ),
                                 )
-                            }.padding(start = stripeWidth)
+                            }.padding(start = stripeInset + stripeWidth)
                             .padding(contentPadding),
                 ) {
                     MaiCardBody(
@@ -117,6 +144,7 @@ public fun MaiCard(
                         accentColor = accentColor,
                         headerTrailing = headerTrailing,
                         footer = footer,
+                        contentSpacing = contentSpacing,
                         content = content,
                     )
                 }
@@ -129,6 +157,7 @@ public fun MaiCard(
                         accentColor = null,
                         headerTrailing = headerTrailing,
                         footer = footer,
+                        contentSpacing = contentSpacing,
                         content = content,
                     )
                 }
@@ -145,6 +174,7 @@ private fun ColumnScope.MaiCardBody(
     accentColor: Color?,
     headerTrailing: (@Composable RowScope.() -> Unit)?,
     footer: (@Composable ColumnScope.() -> Unit)?,
+    contentSpacing: Dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val hasHeader = title != null || subtitle != null || icon != null || headerTrailing != null
@@ -199,11 +229,19 @@ private fun ColumnScope.MaiCardBody(
             Spacer(modifier = Modifier.height(MaiSpacing.field))
             MaiDivider(engraved = true)
         }
-        Spacer(modifier = Modifier.height(MaiSpacing.field))
+        Spacer(modifier = Modifier.height(if (contentSpacing > 0.dp) contentSpacing else MaiSpacing.field))
     }
-    content()
+    if (contentSpacing > 0.dp) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(contentSpacing),
+            content = content,
+        )
+    } else {
+        content()
+    }
     if (footer != null) {
-        Spacer(modifier = Modifier.height(MaiSpacing.field))
+        Spacer(modifier = Modifier.height(if (contentSpacing > 0.dp) contentSpacing else MaiSpacing.field))
         MaiDivider(engraved = LocalMaiThemeTokens.current.texture != null)
         Spacer(modifier = Modifier.height(MaiSpacing.field))
         Column(content = footer)
@@ -213,26 +251,49 @@ private fun ColumnScope.MaiCardBody(
 /**
  * 水平分割线。
  *
- * 拟物机械主题且 [engraved] 为 true 时绘制上下两条刻线以模拟凹槽；其余情况按主题线宽绘制单条分割线。
+ * 默认绘制 1dp 轻量分隔线，适合列表项与紧凑行间分隔；[engraved] 为 true 且处于带纹理的拟物主题时，
+ * 绘制 1dp 暗线加 1dp 亮线的刻槽，用于卡片头部、脚部与大区块的结构分界。
+ *
+ * @param modifier 修饰符。
+ * @param engraved 是否绘制拟物刻槽样式；默认 false。
+ * @param horizontalInset 左右水平内缩留白；在零水平边距容器内分隔列表行时使用，避免紧贴容器边框。
  */
 @Composable
 public fun MaiDivider(
     modifier: Modifier = Modifier,
-    engraved: Boolean = true,
+    engraved: Boolean = false,
+    horizontalInset: Dp = 0.dp,
 ) {
     val tokens = LocalMaiThemeTokens.current
-    val lineWidth = tokens.depth.lineWidth
+    val insetModifier: Modifier =
+        if (horizontalInset > 0.dp) {
+            modifier.padding(horizontal = horizontalInset)
+        } else {
+            modifier
+        }
     if (engraved && tokens.texture != null) {
-        Column(modifier = modifier.fillMaxWidth()) {
-            Spacer(modifier = Modifier.fillMaxWidth().height(lineWidth).background(tokens.color.bevelDark))
-            Spacer(modifier = Modifier.fillMaxWidth().height(lineWidth).background(tokens.color.bevelBright))
+        Column(modifier = insetModifier.fillMaxWidth()) {
+            Spacer(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .height(MaiComponentMetrics.engravedDividerLineHeight)
+                        .background(tokens.color.bevelDark),
+            )
+            Spacer(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .height(MaiComponentMetrics.engravedDividerLineHeight)
+                        .background(tokens.color.bevelBright),
+            )
         }
     } else {
         Spacer(
             modifier =
-                modifier
+                insetModifier
                     .fillMaxWidth()
-                    .height(lineWidth)
+                    .height(MaiComponentMetrics.subtleDividerHeight)
                     .background(tokens.color.divider),
         )
     }

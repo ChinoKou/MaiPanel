@@ -1,5 +1,6 @@
 package io.github.chinokou.maipanel.core.designsystem.component
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -24,6 +25,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.testTag
@@ -38,6 +41,7 @@ import io.github.chinokou.maipanel.core.designsystem.R
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
 import io.github.chinokou.maipanel.core.designsystem.material.MaiSurface
+import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceDock
 import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceKind
 import io.github.chinokou.maipanel.core.designsystem.token.LocalMaiThemeTokens
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
@@ -131,6 +135,7 @@ private fun DrawerContent(
             val drawerWidth: Dp = min(MaxDrawerWidth, maxWidth * DRAWER_WIDTH_FRACTION)
             MaiSurface(
                 kind = MaiSurfaceKind.Panel,
+                dock = MaiSurfaceDock.Start,
                 shape = drawerShape(),
                 modifier =
                     Modifier
@@ -138,6 +143,9 @@ private fun DrawerContent(
                         .fillMaxHeight()
                         .testTag(MaiTestTags.APP_DRAWER),
             ) {
+                val selectionFill = MaiColor.accent.copy(alpha = DRAWER_SELECTED_ALPHA)
+                val selectionBarColor = MaiColor.selectionIndicator
+                val selectionBarWidth = MaiComponentMetrics.drawerSelectionBarWidth
                 Column(
                     modifier =
                         Modifier
@@ -152,27 +160,58 @@ private fun DrawerContent(
                                 .verticalScroll(rememberScrollState()),
                     ) {
                         Spacer(modifier = Modifier.height(MaiSpacing.page))
-                        entries.forEach { entry: MaiAppMenuEntry ->
+                        entries.forEachIndexed { index: Int, entry: MaiAppMenuEntry ->
+                            val itemModifier: Modifier =
+                                if (entry.selected) {
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .background(selectionFill)
+                                        .drawBehind {
+                                            drawRect(
+                                                color = selectionBarColor,
+                                                size = Size(width = selectionBarWidth.toPx(), height = size.height),
+                                            )
+                                        }.testTag(MaiTestTags.appDrawerItem(entry.id))
+                                } else {
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .testTag(MaiTestTags.appDrawerItem(entry.id))
+                                }
                             MaiListRow(
                                 title = entry.label,
-                                leading = { MaiIcon(ref = entry.icon, contentDescription = null) },
+                                leading = {
+                                    MaiIcon(
+                                        ref = entry.icon,
+                                        contentDescription = null,
+                                        tint = if (entry.selected) MaiColor.accentText else MaiColor.content,
+                                    )
+                                },
                                 trailing =
                                     if (entry.selected) {
                                         {
-                                            MaiIcon(ref = MaiIcons.Status.success, contentDescription = null)
+                                            MaiIcon(
+                                                ref = MaiIcons.Status.success,
+                                                contentDescription = null,
+                                                tint = MaiColor.accentText,
+                                            )
                                         }
                                     } else {
                                         null
                                     },
                                 onClick = entry.onClick,
-                                modifier = Modifier.testTag(MaiTestTags.appDrawerItem(entry.id)),
+                                modifier = itemModifier,
                             )
+                            if (index < entries.lastIndex) {
+                                MaiDivider(horizontalInset = MaiSpacing.page)
+                            }
                         }
                         Spacer(modifier = Modifier.height(MaiSpacing.page))
                     }
                     if (footer != null) {
-                        Spacer(modifier = Modifier.height(MaiSpacing.page))
+                        MaiDivider(engraved = true, horizontalInset = MaiSpacing.page)
+                        Spacer(modifier = Modifier.height(MaiSpacing.field))
                         footer()
+                        Spacer(modifier = Modifier.height(MaiSpacing.field))
                     }
                 }
             }
@@ -196,3 +235,6 @@ private val MaxDrawerWidth: Dp = 280.dp
 
 /** 抽屉占可用宽度的比例；窄窗口下同时受最大宽度约束。 */
 private const val DRAWER_WIDTH_FRACTION: Float = 0.75f
+
+/** 抽屉选中条目的底色不透明度。 */
+private const val DRAWER_SELECTED_ALPHA: Float = 0.16f

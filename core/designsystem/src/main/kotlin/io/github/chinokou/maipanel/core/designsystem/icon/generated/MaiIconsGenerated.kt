@@ -2297,7 +2297,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "about",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -2319,7 +2319,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "add",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -2337,7 +2337,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "back",
             autoMirror = true,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -2355,7 +2355,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "bell",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -2375,7 +2375,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "bot-agent",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -2411,7 +2411,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "bot-all-sections",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -2445,7 +2445,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "bot-capabilities",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -2497,7 +2497,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "bot-chat",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -2529,7 +2529,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "bot-computer",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -2557,7 +2557,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "bot-debug",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -2605,7 +2605,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "bot-desktop-pet",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -2647,7 +2647,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "bot-emoji",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -2679,7 +2679,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "bot-experimental",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -2711,7 +2711,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "bot-expression",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -2739,7 +2739,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "bot-files",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -2763,7 +2763,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "bot-http",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -2789,7 +2789,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "bot-identity",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -2821,7 +2821,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "bot-jargon",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -2849,7 +2849,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "bot-keyword",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -2875,7 +2875,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "bot-log",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -2915,7 +2915,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "bot-maim-message",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -2951,7 +2951,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "bot-memory",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -2985,7 +2985,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "bot-message-receive",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -3015,7 +3015,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "bot-messages",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -3043,7 +3043,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "bot-module",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -3081,7 +3081,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "bot-overview",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -3107,7 +3107,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "bot-personality",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -3139,7 +3139,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "bot-plugin-runtime",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -3169,7 +3169,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "bot-plugin",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -3190,7 +3190,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "bot-post-process",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -3222,7 +3222,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "bot-reply-style",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -3250,7 +3250,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "bot-reply-timing",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -3276,7 +3276,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "bot-shared-groups",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -3314,7 +3314,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "bot-source",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -3342,7 +3342,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "bot-splitter",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -3376,7 +3376,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "bot-telemetry",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -3414,7 +3414,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "bot-typo",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -3446,7 +3446,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "bot-visual",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -3482,7 +3482,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "bot-voice",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -3518,7 +3518,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "bot-webui",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -3558,7 +3558,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "chat",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -3574,7 +3574,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "check",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -3588,7 +3588,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "close",
             autoMirror = true,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -3606,7 +3606,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "collapse",
             autoMirror = true,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -3620,7 +3620,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "config",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -3666,7 +3666,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "connection",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -3684,7 +3684,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "copy",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -3702,7 +3702,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "delete",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -3732,7 +3732,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "download",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -3754,7 +3754,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "edit",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -3774,7 +3774,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "error",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -3796,7 +3796,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "expand",
             autoMirror = true,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -3810,7 +3810,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "expert",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -3832,7 +3832,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "eye-off",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -3858,7 +3858,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "eye",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -3876,7 +3876,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "files",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -3898,7 +3898,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "filter",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -3914,7 +3914,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "forward",
             autoMirror = true,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -3928,7 +3928,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "home",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -3946,7 +3946,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "info",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -3968,7 +3968,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "language",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -4002,7 +4002,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "learning",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -4026,7 +4026,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "lock",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -4044,7 +4044,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "logs",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -4086,7 +4086,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "memory",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -4106,7 +4106,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "menu",
             autoMirror = true,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -4128,7 +4128,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "models",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -4170,7 +4170,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "monitor",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -4186,7 +4186,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "more",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -4208,7 +4208,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "pause",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -4226,7 +4226,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "play",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -4240,7 +4240,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "plugins",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -4259,7 +4259,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "refresh",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -4285,7 +4285,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "save",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -4307,7 +4307,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "scroll-to-bottom",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -4329,7 +4329,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "search",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -4347,7 +4347,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "server",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -4373,7 +4373,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "settings",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -4395,7 +4395,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "sort",
             autoMirror = true,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -4421,7 +4421,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "stats",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -4447,7 +4447,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "terminal",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -4465,7 +4465,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "test",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -4481,7 +4481,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "theme",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -4513,7 +4513,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "transfer",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(
@@ -4539,7 +4539,7 @@ internal val squareIconVectors: List<MaiIconVector> =
             id = "warning",
             autoMirror = false,
             strokeLineWidth = 2.5f,
-            strokeLineCap = StrokeCap.Butt,
+            strokeLineCap = StrokeCap.Square,
             strokeLineJoin = StrokeJoin.Miter,
             paths =
                 listOf(

@@ -46,7 +46,7 @@ internal fun generateIconFile(
         propertyName = "squareIconVectors",
         kdoc = "方头变体：线宽 $SQUARE_STROKE_WIDTH、方头端点与尖角连接。",
         strokeWidth = SQUARE_STROKE_WIDTH,
-        strokeCap = "StrokeCap.Butt",
+        strokeCap = "StrokeCap.Square",
         strokeJoin = "StrokeJoin.Miter",
         sources = sources,
     )

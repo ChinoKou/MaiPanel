@@ -34,7 +34,6 @@ import androidx.compose.ui.semantics.semantics
 import io.github.chinokou.maipanel.core.common.icon.MaiIconRef
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
-import io.github.chinokou.maipanel.core.designsystem.token.LocalMaiThemeTokens
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
 import io.github.chinokou.maipanel.core.designsystem.token.MaiShape
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSize
@@ -55,17 +54,16 @@ public fun MaiBanner(
     onAction: (() -> Unit)? = null,
 ) {
     val accentColor = status.statusAccentColor()
-    val lineWidth = LocalMaiThemeTokens.current.depth.lineWidth
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
                 .height(IntrinsicSize.Min)
                 .clip(MaiShape.field)
-                .background(accentColor.copy(alpha = 0.11f))
+                .background(accentColor.copy(alpha = BANNER_BACKGROUND_ALPHA))
                 .border(
-                    width = lineWidth,
-                    color = accentColor.copy(alpha = 0.34f),
+                    width = MaiComponentMetrics.bannerBorderWidth,
+                    color = accentColor.copy(alpha = BANNER_BORDER_ALPHA),
                     shape = MaiShape.field,
                 ).semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
@@ -81,7 +79,10 @@ public fun MaiBanner(
             modifier =
                 Modifier
                     .weight(1f)
-                    .padding(horizontal = MaiSpacing.card, vertical = MaiSpacing.field),
+                    .padding(
+                        horizontal = MaiSpacing.listItem,
+                        vertical = MaiComponentMetrics.bannerVerticalPadding,
+                    ),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
         ) {
@@ -97,7 +98,7 @@ public fun MaiBanner(
             ) {
                 MaiText(
                     text = title,
-                    role = MaiTextRole.Subtitle,
+                    role = MaiTextRole.Label,
                     tone = status.statusTextTone(),
                 )
                 if (!message.isNullOrBlank()) {
@@ -139,17 +140,16 @@ public fun MaiCollapsibleBanner(
     expandedContent: @Composable ColumnScope.() -> Unit,
 ) {
     val accentColor = status.statusAccentColor()
-    val lineWidth = LocalMaiThemeTokens.current.depth.lineWidth
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
                 .height(IntrinsicSize.Min)
                 .clip(MaiShape.field)
-                .background(accentColor.copy(alpha = 0.11f))
+                .background(accentColor.copy(alpha = BANNER_BACKGROUND_ALPHA))
                 .border(
-                    width = lineWidth,
-                    color = accentColor.copy(alpha = 0.34f),
+                    width = MaiComponentMetrics.bannerBorderWidth,
+                    color = accentColor.copy(alpha = BANNER_BORDER_ALPHA),
                     shape = MaiShape.field,
                 ),
     ) {
@@ -166,7 +166,7 @@ public fun MaiCollapsibleBanner(
                     Modifier
                         .fillMaxWidth()
                         .padding(
-                            start = MaiSpacing.card,
+                            start = MaiSpacing.listItem,
                             end = MaiSpacing.inline,
                             top = MaiSpacing.inline / 2,
                             bottom = MaiSpacing.inline / 2,
@@ -199,7 +199,7 @@ public fun MaiCollapsibleBanner(
                     ) {
                         MaiText(
                             text = title,
-                            role = MaiTextRole.Subtitle,
+                            role = MaiTextRole.Label,
                             tone = status.statusTextTone(),
                         )
                         if (!message.isNullOrBlank()) {
@@ -258,6 +258,10 @@ public fun MaiCollapsibleBanner(
         }
     }
 }
+
+private const val BANNER_BACKGROUND_ALPHA: Float = 0.10f
+
+private const val BANNER_BORDER_ALPHA: Float = 0.30f
 
 @MaiPreviews
 @Composable

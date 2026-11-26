@@ -34,6 +34,7 @@ import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
 import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceKind
 import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceStyled
 import io.github.chinokou.maipanel.core.designsystem.material.maiInsetOutline
+import io.github.chinokou.maipanel.core.designsystem.material.resolveKeycapFaceTopInset
 import io.github.chinokou.maipanel.core.designsystem.token.LocalMaiThemeTokens
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
 import io.github.chinokou.maipanel.core.designsystem.token.MaiShape
@@ -287,6 +288,8 @@ public fun MaiIconButton(
         } else {
             Modifier
         }
+    val iconTopInset: Dp =
+        resolveKeycapFaceTopInset(hasTexture = tokens.texture != null, lineWidth = tokens.depth.lineWidth)
     MinTouchContainer(modifier = touchContainerModifier) {
         MaiSurfaceStyled(
             kind = MaiSurfaceKind.Keycap,
@@ -298,7 +301,7 @@ public fun MaiIconButton(
             showIndication = enabled,
             fillColor = if (enabled) fill else fill.copy(alpha = DISABLED_ALPHA),
             sideColor = if (enabled) side else side.copy(alpha = DISABLED_ALPHA),
-            contentPadding = PaddingValues(0.dp),
+            contentPadding = PaddingValues(top = iconTopInset),
             contentAlignment = Alignment.Center,
         ) {
             MaiIcon(

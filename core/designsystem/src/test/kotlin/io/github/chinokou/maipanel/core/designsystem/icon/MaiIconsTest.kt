@@ -1,6 +1,8 @@
 package io.github.chinokou.maipanel.core.designsystem.icon
 
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.VectorPath
 import io.github.chinokou.maipanel.core.common.icon.MaiIconRef
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -179,5 +181,33 @@ class MaiIconsTest {
     @Test
     fun statusLoadingSharesTheRefreshIcon() {
         assertEquals(MaiIcons.Action.refresh.id, MaiIcons.Status.loading.id)
+    }
+
+    @Test
+    fun squareVariantUsesSquareStrokeCapSoDotStrokesRemainVisible() {
+        val square: MaiIconSet = maiIconSet(MaiIconVariant.Square)
+        val dotIcons: List<MaiIconRef> =
+            listOf(
+                MaiIcons.Status.info,
+                MaiIcons.Status.warning,
+                MaiIcons.Status.error,
+                MaiIcons.Domain.server,
+            )
+        dotIcons.forEach { ref ->
+            val strokePaths: List<VectorPath> =
+                square
+                    .vector(ref)
+                    .root
+                    .filterIsInstance<VectorPath>()
+                    .filter { path -> path.stroke != null }
+            assertTrue("图标 ${ref.id} 应当包含描边路径", strokePaths.isNotEmpty())
+            strokePaths.forEach { path ->
+                assertEquals(
+                    "方头变体必须使用 StrokeCap.Square 保留短点笔画：${ref.id}",
+                    StrokeCap.Square,
+                    path.strokeLineCap,
+                )
+            }
+        }
     }
 }

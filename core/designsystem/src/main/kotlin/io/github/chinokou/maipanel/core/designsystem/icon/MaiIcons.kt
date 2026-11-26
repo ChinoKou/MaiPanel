@@ -137,10 +137,10 @@ public object MaiIcons {
         /** 统计与概览。 */
         public val statistics: MaiIconRef = MaiIconRef("stats")
 
-        /** 工具与专家模式。 */
+        /** 终端与调试工具。 */
         public val expert: MaiIconRef = MaiIconRef("expert")
 
-        /** 锁与应用锁。 */
+        /** 锁与凭证保护。 */
         public val lock: MaiIconRef = MaiIconRef("lock")
 
         /** 外观与主题。 */
