@@ -30,7 +30,7 @@ flowchart LR
 ```
 
 1. `verifyCore` 导出实例入口及其 FastAPI 子应用的路由、HTTP 方法、WebSocket 入口和 OpenAPI，并读取 bot 与 model 的配置 schema。每个版本的候选契约、功能用例、脱敏样本和差异报告都保存在本机。
-2. `acceptContract` 接受通过验证的单一版本，把结构化契约存入 `maipanel.contractSnapshot`，用其中已分配产品领域的端点生成 `Endpoints.kt`，并把已登记的真实响应更新到测试资源。`generateEndpoints` 可从已接受的 `contract.json` 独立生成。日常构建使用入库的 Kotlin 生成物和 fixture。
+2. `acceptContract` 接受通过验证的单一版本，把结构化契约存入 `.local/api-contract/contract.json`，用其中已分配产品领域的端点生成 `Endpoints.kt`，并把已登记的真实响应更新到测试资源。`generateEndpoints` 可从已接受的 `contract.json` 独立生成。日常构建使用入库的 Kotlin 生成物和 fixture。
 3. `EndpointDispositions` 为已判定的端点登记处置，每个端点至多一个；列表按领域放在 `dispositions/` 包内，一个领域一份文件，记忆按施工单元分为四份：
    - `Typed`：由 `core:contract` 中的一个类型化声明实现，业务代码经该声明调用。
    - `Alias`：旧路径别名，指向一个 `Typed` 主端点；客户端统一调用主端点。

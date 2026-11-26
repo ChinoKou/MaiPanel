@@ -8,13 +8,14 @@
 
 ## 环境
 
-`local.properties` 提供三个仓库相对路径。
+`local.properties` 提供两个仓库相对路径。
 
 ```properties
 maipanel.liveTest.source=.local/maibot-src
 maipanel.liveTest.instance=.local/maibot-instance
-maipanel.contractSnapshot=.local/api-contract
 ```
+
+已接受的基线契约固定保存在 `.local/api-contract/contract.json`，无需在 `local.properties` 中配置。
 
 准备目标标签与 Git 对象，在工作区内配置 Core 源码和 `.venv` 解释器。当前源码正好对应目标提交时使用该环境。其他提交从同一克隆创建独立工作目录，在 `.local/core-sources/<commit>` 下用本机 `uv` 和 Python 3.12 同步依赖。有 `uv.lock` 时校验锁文件。依赖首次解析、部分克隆补充 Git 对象都可能需要联网。上游如要求确认使用条款，由维护者阅读和处理。
 
@@ -46,7 +47,7 @@ Python 观察器随测试进程启动，在本机实例实际处理请求时导�
 .\gradlew.bat :tools:contract-extract:acceptContract '-PcoreVersions=1.3.19'
 ```
 
-该任务更新本机快照目录的 `contract.json`、入库的 `Endpoints.kt` 和三份真实 fixture。审阅生成文件和测试资源的改动，再运行受影响模块的 `pureJvmTest`。仅需从已接受的快照重新生成 Kotlin 时，执行以下命令。
+该任务更新 `.local/api-contract/contract.json`、入库的 `Endpoints.kt` 和三份真实 fixture。审阅生成文件和测试资源的改动，再运行受影响模块的 `pureJvmTest`。仅需从已接受的基线重新生成 Kotlin 时，执行以下命令。
 
 ```powershell
 .\gradlew.bat :tools:contract-extract:generateEndpoints
