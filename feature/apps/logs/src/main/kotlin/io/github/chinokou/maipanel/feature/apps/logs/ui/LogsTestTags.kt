@@ -19,5 +19,4 @@ internal object LogsTestTags {
     const val ROW_PREFIX: String = "logs_row_"
     const val DETAIL_SHEET: String = "logs_detail_sheet"
     const val FILTER_SHEET: String = "logs_filter_sheet"
-    const val CLEAR_CONFIRM_DIALOG: String = "logs_clear_confirm_dialog"
 }

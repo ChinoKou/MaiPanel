@@ -1,6 +1,6 @@
 package io.github.chinokou.maipanel.feature.apps.logs.domain
 
-import io.github.chinokou.maipanel.core.data.history.StoredLogEntry
+import io.github.chinokou.maipanel.feature.apps.logs.data.StoredLogEntry
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

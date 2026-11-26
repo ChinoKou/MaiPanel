@@ -4,25 +4,25 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.chinokou.maipanel.core.common.coroutines.AppDispatchers
-import io.github.chinokou.maipanel.core.common.platform.TextDocumentExporter
-import io.github.chinokou.maipanel.core.common.platform.TextExportResult
 import io.github.chinokou.maipanel.core.common.time.Clock
-import io.github.chinokou.maipanel.core.data.history.StoredLogEntry
-import io.github.chinokou.maipanel.core.data.preferences.AppPreferences
-import io.github.chinokou.maipanel.core.data.preferences.LogWrapMode
-import io.github.chinokou.maipanel.core.data.preferences.LogsPreferenceDefaults
-import io.github.chinokou.maipanel.core.data.profile.BackendProfile
-import io.github.chinokou.maipanel.core.data.profile.ProfileId
+import io.github.chinokou.maipanel.core.common.time.TimeRangeFilter
+import io.github.chinokou.maipanel.core.data.panel.connection.BackendProfile
+import io.github.chinokou.maipanel.core.data.panel.connection.ProfileId
+import io.github.chinokou.maipanel.core.navigation.settings.LocalStorage
 import io.github.chinokou.maipanel.core.network.realtime.RealtimeConnectionState
 import io.github.chinokou.maipanel.core.network.realtime.RealtimeConnectionStatus
 import io.github.chinokou.maipanel.core.ui.log.LogRenderItem
 import io.github.chinokou.maipanel.core.ui.log.LogTextWrapMode
 import io.github.chinokou.maipanel.core.ui.log.LogViewerTypographyConfig
+import io.github.chinokou.maipanel.feature.apps.logs.data.LogWrapMode
+import io.github.chinokou.maipanel.feature.apps.logs.data.LogsConfig
+import io.github.chinokou.maipanel.feature.apps.logs.data.LogsConstants
+import io.github.chinokou.maipanel.feature.apps.logs.data.LogsPreferenceDefaults
+import io.github.chinokou.maipanel.feature.apps.logs.data.StoredLogEntry
 import io.github.chinokou.maipanel.feature.apps.logs.domain.LogsFilterCriteria
 import io.github.chinokou.maipanel.feature.apps.logs.domain.LogsFilterEngine
 import io.github.chinokou.maipanel.feature.apps.logs.domain.LogsModuleAliases
 import io.github.chinokou.maipanel.feature.apps.logs.domain.LogsRepository
-import io.github.chinokou.maipanel.feature.apps.logs.domain.LogsTimeRangeFilter
 import io.github.chinokou.maipanel.feature.apps.logs.domain.ScreenClearAnchor
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -36,7 +36,6 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import java.util.concurrent.atomic.AtomicReference
 import javax.inject.Inject
 
@@ -57,7 +56,7 @@ public class LogsViewModel
     ) : ViewModel() {
         private val zoneId: ZoneId = ZoneId.systemDefault()
         private val searchQueryFlow: MutableStateFlow<String> = MutableStateFlow("")
-        private val timeRangeFlow: MutableStateFlow<LogsTimeRangeFilter> = MutableStateFlow(LogsTimeRangeFilter.All)
+        private val sessionCustomTimeRangeFlow: MutableStateFlow<TimeRangeFilter.Custom?> = MutableStateFlow(null)
         private val screenAnchorFlow: MutableStateFlow<Pair<ProfileId, ScreenClearAnchor>?> = MutableStateFlow(null)
         private val autoScrollFlow: MutableStateFlow<Boolean> = MutableStateFlow(true)
         private val selectedDetailFlow: MutableStateFlow<SelectedEntryRef?> = MutableStateFlow(null)
@@ -75,10 +74,6 @@ public class LogsViewModel
         private var latestArrivalTokenValue: Long = 0L
         private val latestSnapshotRef: AtomicReference<ExportAndClearSnapshot?> = AtomicReference(null)
 
-        init {
-            repository.acquirePageSession()
-        }
-
         private val profileEntriesFlow: Flow<Pair<BackendProfile?, List<StoredLogEntry>>> =
             repository.currentProfile.flatMapLatest { profile ->
                 if (profile == null) {
@@ -90,18 +85,38 @@ public class LogsViewModel
                 }
             }
 
+        private val settingsSnapshotFlow: Flow<LogsSettingsSnapshot> =
+            combine(
+                repository.config,
+                repository.backgroundReadiness,
+                repository.backgroundKeepAlive,
+                repository.backgroundSubscriptionEnabled,
+            ) { config, readiness, backgroundKeepAlive, subscriptionEnabled ->
+                val status: LogsBackgroundReceptionStatus =
+                    when {
+                        !readiness.isReady -> LogsBackgroundReceptionStatus.PermissionsNeeded
+                        !backgroundKeepAlive -> LogsBackgroundReceptionStatus.ChannelDisabled
+                        !subscriptionEnabled -> LogsBackgroundReceptionStatus.SubscriptionDisabled
+                        else -> LogsBackgroundReceptionStatus.Active
+                    }
+                LogsSettingsSnapshot(
+                    config = config,
+                    backgroundReceptionStatus = status,
+                )
+            }
+
         private val streamSnapshotFlow: Flow<BackendStreamSnapshot> =
             combine(
                 profileEntriesFlow,
-                repository.preferences,
+                settingsSnapshotFlow,
                 repository.connectionState,
                 repository.backgroundGapOccurred,
                 repository.receivingActive,
-            ) { (profile, entries), prefs, connectionState, gapOccurred, receivingActive ->
+            ) { (profile, entries), settings, connectionState, gapOccurred, receivingActive ->
                 BackendStreamSnapshot(
                     profile = profile,
                     entries = entries,
-                    preferences = prefs,
+                    settings = settings,
                     connectionState = connectionState,
                     backgroundGapOccurred = gapOccurred,
                     receivingActive = receivingActive,
@@ -111,13 +126,13 @@ public class LogsViewModel
         private val controlsFirstHalfFlow: Flow<FilterControlInputs> =
             combine(
                 searchQueryFlow,
-                timeRangeFlow,
+                sessionCustomTimeRangeFlow,
                 screenAnchorFlow,
                 autoScrollFlow,
-            ) { searchQuery, timeRange, screenAnchor, autoScroll ->
+            ) { searchQuery, sessionCustomTimeRange, screenAnchor, autoScroll ->
                 FilterControlInputs(
                     searchQuery = searchQuery,
-                    timeRange = timeRange,
+                    sessionCustomTimeRange = sessionCustomTimeRange,
                     screenAnchor = screenAnchor,
                     autoScroll = autoScroll,
                 )
@@ -152,21 +167,32 @@ public class LogsViewModel
                     initialValue = LogsUiState(),
                 )
 
-        override fun onCleared() {
-            repository.releasePageSession()
-            super.onCleared()
-        }
-
         internal fun updateSearchQuery(query: String) {
             searchQueryFlow.value = query
+        }
+
+        /** 跳转到统一应用存储管理中当前实例下的 `logs` 域详情。 */
+        internal fun storageDestination(): LocalStorage? {
+            val current = state.value
+            val profileId = current.profileId ?: return null
+            return LocalStorage(
+                profileId = profileId,
+                domainId = LogsConstants.STORAGE_DOMAIN_ID,
+                query = current.searchQuery,
+            )
         }
 
         internal fun setMinLevel(level: String) {
             viewModelScope.launch { repository.updateMinLevel(level) }
         }
 
-        internal fun setTimeRange(timeRange: LogsTimeRangeFilter) {
-            timeRangeFlow.value = timeRange
+        internal fun setTimeRange(timeRange: TimeRangeFilter) {
+            if (timeRange is TimeRangeFilter.Custom) {
+                sessionCustomTimeRangeFlow.value = timeRange
+            } else {
+                sessionCustomTimeRangeFlow.value = null
+                viewModelScope.launch { repository.updateTimeRange(timeRange) }
+            }
         }
 
         /** 切换模块展示勾选状态：默认全部勾选，取消勾选即加入隐藏列表（仅作用于展示，不影响拉取与保存）。 */
@@ -219,10 +245,11 @@ public class LogsViewModel
 
         internal fun resetAllFilters() {
             searchQueryFlow.value = ""
-            timeRangeFlow.value = LogsTimeRangeFilter.All
+            sessionCustomTimeRangeFlow.value = null
             viewModelScope.launch {
                 repository.updateMinLevel(LogsPreferenceDefaults.DEFAULT_MIN_LEVEL)
                 repository.updateHiddenModules(emptySet())
+                repository.updateTimeRange(TimeRangeFilter.All)
             }
         }
 
@@ -256,16 +283,8 @@ public class LogsViewModel
             scrollToBottomSignalFlow.value += 1L
         }
 
-        internal fun setKeepReceivingOutsidePage(enabled: Boolean) {
-            viewModelScope.launch { repository.updateKeepReceivingOutsidePage(enabled) }
-        }
-
-        internal fun setBackgroundKeepAlive(enabled: Boolean) {
-            viewModelScope.launch { repository.updateBackgroundKeepAlive(enabled) }
-        }
-
-        internal fun setErrorNotificationEnabled(enabled: Boolean) {
-            viewModelScope.launch { repository.updateErrorNotification(enabled) }
+        internal fun setReplayCount(count: Int) {
+            viewModelScope.launch { repository.updateReplayCount(count) }
         }
 
         internal fun clearScreenOnly() {
@@ -284,19 +303,6 @@ public class LogsViewModel
                 accumulatedPendingNewCount = 0
             }
             screenAnchorFlow.value = null
-        }
-
-        internal fun clearLocalHistoryPermanently() {
-            val profileId: ProfileId = latestSnapshotRef.get()?.profileId ?: return
-            synchronized(trackerLock) {
-                accumulatedPendingNewCount = 0
-            }
-            screenAnchorFlow.value = null
-            selectedDetailFlow.value = null
-            viewModelScope.launch {
-                repository.clearProfileHistory(profileId)
-                feedbackFlow.value = LogsFeedbackUi.HistoryCleared
-            }
         }
 
         internal fun pullLatestReplay() {
@@ -348,34 +354,13 @@ public class LogsViewModel
             feedbackFlow.value = null
         }
 
-        internal fun exportVisibleLogs(exporter: TextDocumentExporter) {
-            val snapshot: ExportAndClearSnapshot = latestSnapshotRef.get() ?: return
-            val fileStamp: String = EXPORT_FILE_FORMATTER.format(clock.now().atZone(zoneId))
-            val fileName = "maibot-logs-$fileStamp.txt"
-            val content: String = LogsModuleAliases.formatExportText(snapshot.filteredEntries)
-            viewModelScope.launch {
-                val result: TextExportResult =
-                    exporter.exportText(
-                        suggestedFileName = fileName,
-                        mimeType = MIME_TEXT_PLAIN,
-                        content = content,
-                    )
-                feedbackFlow.value =
-                    when (result) {
-                        TextExportResult.Exported -> LogsFeedbackUi.ExportSuccess
-                        TextExportResult.Cancelled -> LogsFeedbackUi.ExportCancelled
-                        TextExportResult.Failed -> LogsFeedbackUi.ExportFailed
-                    }
-            }
-        }
-
         private fun buildUiState(
             stream: BackendStreamSnapshot,
             filterControls: FilterControlInputs,
             actionControls: ActionControlInputs,
         ): LogsUiState {
             val profile: BackendProfile? = stream.profile
-            val prefs: AppPreferences = stream.preferences
+            val cfg: LogsConfig = stream.settings.config
             val activeAnchor: ScreenClearAnchor? =
                 filterControls.screenAnchor
                     ?.takeIf { (anchorProfileId, _) -> anchorProfileId == profile?.id }
@@ -386,12 +371,13 @@ public class LogsViewModel
                     entries = stream.entries,
                     anchor = activeAnchor,
                 )
+            val effectiveTimeRange: TimeRangeFilter = filterControls.sessionCustomTimeRange ?: cfg.timeRange
             val criteria =
                 LogsFilterCriteria(
-                    minLevel = prefs.logsMinLevel,
-                    hiddenModules = prefs.logsHiddenModules,
+                    minLevel = cfg.minLevel,
+                    hiddenModules = cfg.hiddenModules,
                     searchQuery = filterControls.searchQuery,
-                    timeRange = filterControls.timeRange,
+                    timeRange = effectiveTimeRange,
                 )
             val filteredEntries: List<StoredLogEntry> =
                 LogsFilterEngine.filterEntries(
@@ -405,7 +391,7 @@ public class LogsViewModel
                 LogsFilterEngine
                     .collectModuleSummaries(
                         entries = cutoffResult.visibleEntries,
-                        hiddenModules = prefs.logsHiddenModules,
+                        hiddenModules = cfg.hiddenModules,
                     ).map { summary ->
                         LogsModuleUiOption(
                             rawId = summary.rawId,
@@ -431,7 +417,7 @@ public class LogsViewModel
                     allEntries = stream.entries,
                     filteredEntries = filteredEntries,
                     renderItems = renderItems,
-                    hiddenModules = prefs.logsHiddenModules,
+                    hiddenModules = cfg.hiddenModules,
                     allKnownModules = moduleOptions.map { option -> option.rawId }.toSet(),
                 ),
             )
@@ -448,15 +434,15 @@ public class LogsViewModel
                 hiddenScreenCount = cutoffResult.hiddenCount,
                 renderItems = renderItems,
                 searchQuery = filterControls.searchQuery,
-                minLevel = prefs.logsMinLevel,
-                hiddenModules = prefs.logsHiddenModules,
-                timeRange = filterControls.timeRange,
+                minLevel = cfg.minLevel,
+                hiddenModules = cfg.hiddenModules,
+                timeRange = effectiveTimeRange,
                 moduleOptions = moduleOptions,
                 typography =
                     LogViewerTypographyConfig(
-                        fontSizeSp = prefs.logsFontSizeSp,
-                        lineSpacingDp = prefs.logsLineSpacingDp,
-                        wrapMode = prefs.logsWrapMode.toUiMode(),
+                        fontSizeSp = cfg.fontSizeSp,
+                        lineSpacingDp = cfg.lineSpacingDp,
+                        wrapMode = cfg.wrapMode.toUiMode(),
                     ),
                 autoScroll = filterControls.autoScroll,
                 pendingNewCount = pendingNewCount,
@@ -464,11 +450,11 @@ public class LogsViewModel
                 showBackgroundGapBanner =
                     profile != null &&
                         stream.backgroundGapOccurred &&
-                        !prefs.logsBackgroundGapHintDismissed &&
-                        !prefs.realtimeBackgroundKeepAlive,
-                keepReceivingOutsidePage = prefs.logsKeepReceivingOutsidePage,
-                backgroundKeepAlive = prefs.realtimeBackgroundKeepAlive,
-                errorNotificationEnabled = prefs.logsErrorNotificationEnabled,
+                        !cfg.backgroundGapHintDismissed &&
+                        stream.settings.backgroundReceptionStatus != LogsBackgroundReceptionStatus.Active,
+                backgroundReceptionStatus = stream.settings.backgroundReceptionStatus,
+                replayCount = cfg.replayCount,
+                profileId = profile?.id?.value,
                 pullingReplay = actionControls.pullingReplay,
                 selectedDetail = actionControls.selectedDetail?.toUiDetail(),
                 feedback = actionControls.feedback,
@@ -570,10 +556,15 @@ public class LogsViewModel
                 LogTextWrapMode.SingleLineScroll -> LogWrapMode.SingleLineScroll
             }
 
+        private data class LogsSettingsSnapshot(
+            val config: LogsConfig,
+            val backgroundReceptionStatus: LogsBackgroundReceptionStatus,
+        )
+
         private data class BackendStreamSnapshot(
             val profile: BackendProfile?,
             val entries: List<StoredLogEntry>,
-            val preferences: AppPreferences,
+            val settings: LogsSettingsSnapshot,
             val connectionState: RealtimeConnectionState,
             val backgroundGapOccurred: Boolean,
             val receivingActive: Boolean,
@@ -581,7 +572,7 @@ public class LogsViewModel
 
         private data class FilterControlInputs(
             val searchQuery: String,
-            val timeRange: LogsTimeRangeFilter,
+            val sessionCustomTimeRange: TimeRangeFilter.Custom?,
             val screenAnchor: Pair<ProfileId, ScreenClearAnchor>?,
             val autoScroll: Boolean,
         )
@@ -612,9 +603,4 @@ public class LogsViewModel
             val hiddenModules: Set<String>,
             val allKnownModules: Set<String>,
         )
-
-        private companion object {
-            const val MIME_TEXT_PLAIN: String = "text/plain"
-            val EXPORT_FILE_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")
-        }
     }

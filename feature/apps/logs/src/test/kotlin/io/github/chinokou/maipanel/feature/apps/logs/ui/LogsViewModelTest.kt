@@ -1,20 +1,27 @@
 package io.github.chinokou.maipanel.feature.apps.logs.ui
 
 import io.github.chinokou.maipanel.core.common.coroutines.DefaultAppDispatchers
-import io.github.chinokou.maipanel.core.data.history.LogRetentionPolicy
-import io.github.chinokou.maipanel.core.data.history.StoredLogEntry
-import io.github.chinokou.maipanel.core.data.profile.BackendProfile
+import io.github.chinokou.maipanel.core.common.platform.BackgroundReadinessStatus
+import io.github.chinokou.maipanel.core.common.time.TimeFilterGranularity
+import io.github.chinokou.maipanel.core.common.time.TimeRangeFilter
+import io.github.chinokou.maipanel.core.data.panel.connection.BackendProfile
+import io.github.chinokou.maipanel.core.data.storage.DomainStoragePolicy
+import io.github.chinokou.maipanel.core.navigation.settings.LocalStorage
 import io.github.chinokou.maipanel.core.network.realtime.RealtimeTiming
 import io.github.chinokou.maipanel.core.session.RealtimeCoordinator
+import io.github.chinokou.maipanel.core.testing.InMemoryAppLogStore
 import io.github.chinokou.maipanel.core.testing.RecordingRealtimeAlertNotifier
 import io.github.chinokou.maipanel.core.testing.TestSessionEnvironment
 import io.github.chinokou.maipanel.core.testing.await
 import io.github.chinokou.maipanel.core.ui.log.LogTextWrapMode
+import io.github.chinokou.maipanel.feature.apps.logs.data.LogsConstants
+import io.github.chinokou.maipanel.feature.apps.logs.data.LogsPreferenceDefaults
+import io.github.chinokou.maipanel.feature.apps.logs.data.StoredLogEntry
 import io.github.chinokou.maipanel.feature.apps.logs.domain.LogsCollector
 import io.github.chinokou.maipanel.feature.apps.logs.domain.LogsRepository
-import io.github.chinokou.maipanel.feature.apps.logs.domain.LogsTimeRangeFilter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -31,6 +38,7 @@ import kotlin.test.assertTrue
 class LogsViewModelTest {
     private val mainDispatcher = UnconfinedTestDispatcher()
     private lateinit var environment: TestSessionEnvironment
+    private lateinit var logHistoryStore: InMemoryAppLogStore
     private lateinit var coordinator: RealtimeCoordinator
     private lateinit var viewModel: LogsViewModel
     private lateinit var profile: BackendProfile
@@ -39,10 +47,12 @@ class LogsViewModelTest {
     fun setUp() {
         Dispatchers.setMain(mainDispatcher)
         environment = TestSessionEnvironment()
+        logHistoryStore = InMemoryAppLogStore(clock = environment.clock)
         val notifier = RecordingRealtimeAlertNotifier()
         val collector =
             LogsCollector(
-                logHistoryStore = environment.logHistoryStore,
+                logHistoryStore = logHistoryStore,
+                logsConfigStore = environment.appLogsConfigStore,
                 preferencesStore = environment.preferencesStore,
                 alertNotifier = notifier,
                 logger = environment.logger,
@@ -54,7 +64,6 @@ class LogsViewModelTest {
                 sessionController = environment.controller,
                 preferencesStore = environment.preferencesStore,
                 backgroundKeepAliveController = environment.backgroundKeepAliveController,
-                profileStore = environment.profileStore,
                 dispatchers = DefaultAppDispatchers,
                 logger = environment.logger,
                 collectors = setOf(collector),
@@ -71,25 +80,26 @@ class LogsViewModelTest {
             LogsRepository(
                 profileStore = environment.profileStore,
                 preferencesStore = environment.preferencesStore,
-                logHistoryStore = environment.logHistoryStore,
+                logHistoryStore = logHistoryStore,
+                logsConfigStore = environment.appLogsConfigStore,
                 realtimeCoordinator = coordinator,
                 logsCollector = collector,
             )
         profile = runBlocking { environment.seedProfile() }
         val nowMillis = environment.clock.now().toEpochMilli()
         runBlocking {
-            val policy = LogRetentionPolicy()
-            environment.logHistoryStore.appendLive(
+            val policy = LogsPreferenceDefaults.defaultStoragePolicy
+            logHistoryStore.appendLive(
                 profileId = profile.id,
                 entry = entry("1", nowMillis - 30_000L, "DEBUG", "chat", "debug ping"),
                 policy = policy,
             )
-            environment.logHistoryStore.appendLive(
+            logHistoryStore.appendLive(
                 profileId = profile.id,
                 entry = entry("2", nowMillis - 20_000L, "INFO", "chat", "user message"),
                 policy = policy,
             )
-            environment.logHistoryStore.appendLive(
+            logHistoryStore.appendLive(
                 profileId = profile.id,
                 entry = entry("3", nowMillis - 10_000L, "ERROR", "plugin_system", "plugin crashed"),
                 policy = policy,
@@ -109,6 +119,68 @@ class LogsViewModelTest {
         environment.close()
         Dispatchers.resetMain()
     }
+
+    @Test
+    fun storageDestinationTargetsUnifiedSettingsDomainAndPersistsLogsConfig() =
+        runBlocking {
+            awaitUntil { viewModel.state.value.hasActiveProfile }
+            viewModel.updateSearchQuery("timeout")
+            viewModel.setReplayCount(500)
+            val relativeRange = TimeRangeFilter.Relative(TimeFilterGranularity.Hour, 1)
+            viewModel.setTimeRange(relativeRange)
+
+            awaitUntil {
+                val cfg =
+                    runBlocking {
+                        environment.appLogsConfigStore.config.first()
+                    }
+                viewModel.state.value.searchQuery == "timeout" &&
+                    cfg.replayCount == 500 &&
+                    cfg.timeRange == relativeRange
+            }
+
+            // 验证后台持续接收状态随系统就绪、底层保活与日志订阅三层门控联动
+            assertEquals(LogsBackgroundReceptionStatus.ChannelDisabled, viewModel.state.value.backgroundReceptionStatus)
+            environment.backgroundKeepAliveController.setReadiness(
+                BackgroundReadinessStatus(
+                    notificationPermissionGranted = false,
+                    ignoringBatteryOptimizations = true,
+                    backgroundRestricted = false,
+                ),
+            )
+            awaitUntil { viewModel.state.value.backgroundReceptionStatus == LogsBackgroundReceptionStatus.PermissionsNeeded }
+
+            environment.backgroundKeepAliveController.setReadiness(
+                BackgroundReadinessStatus(
+                    notificationPermissionGranted = true,
+                    ignoringBatteryOptimizations = true,
+                    backgroundRestricted = false,
+                ),
+            )
+            environment.preferencesStore.update { prefs -> prefs.copy(realtimeBackgroundKeepAlive = true) }
+            awaitUntil { viewModel.state.value.backgroundReceptionStatus == LogsBackgroundReceptionStatus.SubscriptionDisabled }
+
+            environment.preferencesStore.update { prefs ->
+                prefs.withBackgroundSubscription(LogsConstants.BACKGROUND_SUBSCRIPTION_ID, true)
+            }
+            awaitUntil { viewModel.state.value.backgroundReceptionStatus == LogsBackgroundReceptionStatus.Active }
+
+            // Custom 固定时间区间仅对当次会话生效，不覆盖持久化配置
+            val customRange = TimeRangeFilter.Custom(startEpochMillis = 1_000L, endEpochMillis = 2_000L)
+            viewModel.setTimeRange(customRange)
+            awaitUntil { viewModel.state.value.timeRange == customRange }
+            val persistedAfterCustom = environment.appLogsConfigStore.config.first()
+            assertEquals(relativeRange, persistedAfterCustom.timeRange)
+
+            assertEquals(
+                LocalStorage(
+                    profileId = profile.id.value,
+                    domainId = LogsConstants.STORAGE_DOMAIN_ID,
+                    query = "timeout",
+                ),
+                viewModel.storageDestination(),
+            )
+        }
 
     @Test
     fun filtersByLevelSearchModuleVisibilityTimeRangeAndScreenClear() {
@@ -160,7 +232,7 @@ class LogsViewModelTest {
 
         val nowMillis = environment.clock.now().toEpochMilli()
         viewModel.setTimeRange(
-            LogsTimeRangeFilter.Custom(
+            TimeRangeFilter.Custom(
                 startEpochMillis = nowMillis - 15_000L,
                 endEpochMillis = nowMillis,
             ),
@@ -170,7 +242,7 @@ class LogsViewModelTest {
         viewModel.resetAllFilters()
         awaitUntil {
             viewModel.state.value.visibleScreenCount == 2 &&
-                viewModel.state.value.timeRange == LogsTimeRangeFilter.All
+                viewModel.state.value.timeRange == TimeRangeFilter.All
         }
 
         viewModel.clearScreenOnly()
@@ -224,7 +296,7 @@ class LogsViewModelTest {
 
         val initialToken = viewModel.state.value.latestArrivalToken
         runBlocking {
-            environment.logHistoryStore.appendLive(
+            logHistoryStore.appendLive(
                 profileId = profile.id,
                 entry =
                     entry(
@@ -234,7 +306,7 @@ class LogsViewModelTest {
                         module = "plugin_system",
                         message = "new error pushed",
                     ),
-                policy = LogRetentionPolicy(),
+                policy = DomainStoragePolicy(),
             )
         }
         awaitUntil { viewModel.state.value.latestArrivalToken > initialToken }

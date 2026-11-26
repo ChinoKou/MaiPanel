@@ -2,8 +2,9 @@ package io.github.chinokou.maipanel.feature.apps.logs.domain
 
 import io.github.chinokou.maipanel.core.common.coroutines.AppDispatchers
 import io.github.chinokou.maipanel.core.common.logging.Logger
+import io.github.chinokou.maipanel.core.common.platform.AlertImportance
+import io.github.chinokou.maipanel.core.common.platform.ApplicationNotificationTarget
 import io.github.chinokou.maipanel.core.common.platform.RealtimeAlert
-import io.github.chinokou.maipanel.core.common.platform.RealtimeAlertChannel
 import io.github.chinokou.maipanel.core.common.platform.RealtimeAlertNotifier
 import io.github.chinokou.maipanel.core.common.time.Clock
 import io.github.chinokou.maipanel.core.contract.ContractJson
@@ -12,25 +13,31 @@ import io.github.chinokou.maipanel.core.contract.realtime.LogsEntryEventDto
 import io.github.chinokou.maipanel.core.contract.realtime.LogsEventDto
 import io.github.chinokou.maipanel.core.contract.realtime.LogsSnapshotEventDto
 import io.github.chinokou.maipanel.core.contract.realtime.LogsSubscribeRequestDto
-import io.github.chinokou.maipanel.core.data.history.LogHistoryStore
-import io.github.chinokou.maipanel.core.data.history.LogRetentionPolicy
-import io.github.chinokou.maipanel.core.data.history.StoredLogEntry
-import io.github.chinokou.maipanel.core.data.preferences.AppPreferences
-import io.github.chinokou.maipanel.core.data.preferences.LogsPreferenceDefaults
-import io.github.chinokou.maipanel.core.data.preferences.PreferencesStore
-import io.github.chinokou.maipanel.core.data.profile.BackendProfile
+import io.github.chinokou.maipanel.core.data.apps.logs.AppLogStore
+import io.github.chinokou.maipanel.core.data.apps.logs.AppLogsConfigStore
+import io.github.chinokou.maipanel.core.data.panel.connection.BackendProfile
+import io.github.chinokou.maipanel.core.data.panel.connection.ProfileId
+import io.github.chinokou.maipanel.core.data.panel.settings.AppPreferences
+import io.github.chinokou.maipanel.core.data.panel.settings.PreferencesStore
+import io.github.chinokou.maipanel.core.data.storage.DomainStoragePolicy
 import io.github.chinokou.maipanel.core.network.realtime.ContractRealtimeDomains
 import io.github.chinokou.maipanel.core.network.realtime.REALTIME_MAIN_TOPIC
 import io.github.chinokou.maipanel.core.network.realtime.RealtimeChannel
 import io.github.chinokou.maipanel.core.network.realtime.RealtimeConnectionStatus
 import io.github.chinokou.maipanel.core.network.realtime.RealtimeEvent
 import io.github.chinokou.maipanel.core.network.session.BackendSession
+import io.github.chinokou.maipanel.core.session.RealtimeBackgroundPolicy
 import io.github.chinokou.maipanel.core.session.SessionBackgroundCollector
+import io.github.chinokou.maipanel.feature.apps.logs.data.LogsConfig
+import io.github.chinokou.maipanel.feature.apps.logs.data.LogsConstants
+import io.github.chinokou.maipanel.feature.apps.logs.data.LogsPreferenceDefaults
+import io.github.chinokou.maipanel.feature.apps.logs.data.StoredLogEntry
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -38,9 +45,11 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import java.util.concurrent.atomic.AtomicInteger
+import java.io.IOException
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 import javax.inject.Inject
@@ -80,14 +89,16 @@ internal object DefaultLogsAlertFormatter : LogsAlertFormatter {
 /**
  * 随已就绪实例运行的实时日志采集器（docs/ARCHITECTURE.md §6.5、§8）。
  *
- * 按用户策略决定在离开日志页面后是否继续维持 `logs` 域订阅；将实时条目与重连/手动补拉的
- * `snapshot` 去重并写入实例隔离的 [LogHistoryStore]，并在开启严重错误通知时按冷却窗口限流提醒。
+ * 应用处于前台时默认跨页面持续维持 `logs` 域订阅；退入后台时由 [RealtimeBackgroundPolicy] 统一判定
+ * 系统就绪态、底层通道保活与 `app_logs` 后台订阅开关，将实时条目与补拉快照去重后写入实例隔离的
+ * [AppLogStore]，并在开启严重错误通知时按冷却窗口限流提醒。
  */
 @Singleton
 public class LogsCollector
     @Inject
     constructor(
-        private val logHistoryStore: LogHistoryStore,
+        private val logHistoryStore: AppLogStore,
+        private val logsConfigStore: AppLogsConfigStore,
         private val preferencesStore: PreferencesStore,
         private val alertNotifier: RealtimeAlertNotifier,
         private val logger: Logger,
@@ -95,13 +106,19 @@ public class LogsCollector
         private val dispatchers: AppDispatchers,
         private val alertFormatter: LogsAlertFormatter = DefaultLogsAlertFormatter,
     ) : SessionBackgroundCollector {
-        override val id: String = "logs"
+        override val id: String = LogsConstants.APP_ID
 
-        private val pageSubscribers: AtomicInteger = AtomicInteger(0)
-        private val pageSubscriberCount: MutableStateFlow<Int> = MutableStateFlow(0)
         private val mutableReceivingActive: MutableStateFlow<Boolean> = MutableStateFlow(false)
+        private val mutableBackgroundSubscriptionGapOccurred: MutableStateFlow<Boolean> = MutableStateFlow(false)
+        private val pausedInBackground: AtomicBoolean = AtomicBoolean(false)
         private val activeSession: AtomicReference<ActiveCollectorSession?> = AtomicReference(null)
         private val nextPullId: AtomicLong = AtomicLong(0L)
+        private val transientEntries: MutableStateFlow<Pair<ProfileId, List<StoredLogEntry>>?> = MutableStateFlow(null)
+
+        internal fun observeTransient(profileId: ProfileId): Flow<List<StoredLogEntry>> =
+            transientEntries.map { current ->
+                current?.takeIf { it.first == profileId }?.second.orEmpty()
+            }
 
         private val alertLock: Any = Any()
         private var lastAlertAtMillis: Long = Long.MIN_VALUE
@@ -112,15 +129,13 @@ public class LogsCollector
         /** 当前是否正激活 `logs` 域实时订阅。 */
         public val receivingActive: StateFlow<Boolean> = mutableReceivingActive.asStateFlow()
 
-        /** 登记日志页打开状态；离开日志页即使关闭后台持续接收时也能及时触发或回收订阅。 */
-        public fun acquirePageSession() {
-            pageSubscriberCount.value = pageSubscribers.incrementAndGet()
-        }
+        /** 本次会话是否曾因退后台未启用日志后台订阅而暂停过采集。 */
+        public val backgroundSubscriptionGapOccurred: StateFlow<Boolean> =
+            mutableBackgroundSubscriptionGapOccurred.asStateFlow()
 
-        /** 注销日志页打开状态。 */
-        public fun releasePageSession() {
-            val next: Int = pageSubscribers.updateAndGet { count -> (count - 1).coerceAtLeast(0) }
-            pageSubscriberCount.value = next
+        /** 清除本次会话内的模块级后台接收缺口提示。 */
+        public fun dismissBackgroundSubscriptionGap() {
+            mutableBackgroundSubscriptionGapOccurred.value = false
         }
 
         /**
@@ -137,21 +152,26 @@ public class LogsCollector
             }
             val request = PullReplayRequest(id = nextPullId.incrementAndGet(), replayCount = clampedLimit)
             current.pullRequests.value = request
-            val result: Int? = withTimeoutOrNull(PULL_REPLAY_TIMEOUT_MILLIS) { request.result.await() }
-            if (result == null) {
-                request.result.complete(null)
+            return try {
+                withTimeoutOrNull(PULL_REPLAY_TIMEOUT_MILLIS) { request.result.await() }
+            } finally {
+                current.pullRequests.compareAndSet(request, null)
             }
-            return result
         }
 
         override suspend fun run(
             profile: BackendProfile,
             session: BackendSession,
             channel: RealtimeChannel,
+            backgroundPolicy: RealtimeBackgroundPolicy,
         ) {
             val pullRequests = MutableStateFlow<PullReplayRequest?>(null)
-            val initialPrefs: AppPreferences = preferencesStore.preferences.first()
-            val prefsState = MutableStateFlow(initialPrefs)
+            val initialSettings: CollectorSettings =
+                settingsOf(
+                    prefs = preferencesStore.preferences.first(),
+                    config = logsConfigStore.config.first(),
+                )
+            val settingsState = MutableStateFlow(initialSettings)
             val sessionBinding =
                 ActiveCollectorSession(
                     profile = profile,
@@ -159,52 +179,75 @@ public class LogsCollector
                     pullRequests = pullRequests,
                 )
             activeSession.set(sessionBinding)
+            transientEntries.value = null
+            pausedInBackground.set(false)
+            mutableBackgroundSubscriptionGapOccurred.value = false
             resetAlertState()
 
             try {
                 coroutineScope {
-                    var appliedPolicy = retentionPolicyOf(initialPrefs)
+                    var appliedPolicy: DomainStoragePolicy = initialSettings.policy
                     logHistoryStore.applyPolicy(profile.id, appliedPolicy)
 
                     launch(dispatchers.default) {
-                        preferencesStore.preferences.collect { nextPrefs ->
-                            val previousNotifyEnabled: Boolean = prefsState.value.logsErrorNotificationEnabled
-                            prefsState.value = nextPrefs
-                            if (previousNotifyEnabled && !nextPrefs.logsErrorNotificationEnabled) {
+                        combine(
+                            preferencesStore.preferences,
+                            logsConfigStore.config,
+                        ) { prefs, config ->
+                            settingsOf(prefs = prefs, config = config)
+                        }.collect { next ->
+                            val previous: CollectorSettings = settingsState.value
+                            if (next.policy.enabled != previous.policy.enabled) {
+                                transientEntries.value = null
+                            }
+                            settingsState.value = next
+                            if (previous.notificationsEnabled && !next.notificationsEnabled) {
                                 resetAlertState()
                             }
-                            val nextPolicy = retentionPolicyOf(nextPrefs)
-                            if (nextPolicy != appliedPolicy) {
-                                appliedPolicy = nextPolicy
-                                logHistoryStore.applyPolicy(profile.id, nextPolicy)
+                            if (next.policy != appliedPolicy) {
+                                appliedPolicy = next.policy
+                                logHistoryStore.applyPolicy(profile.id, next.policy)
                             }
                         }
                     }
 
                     combine(
-                        prefsState,
-                        pageSubscriberCount,
+                        backgroundPolicy.observeSubscriptionActive(
+                            subscriptionId = LogsConstants.BACKGROUND_SUBSCRIPTION_ID,
+                            defaultEnabled = false,
+                        ),
                         pullRequests,
-                    ) { prefs, pageCount, pull ->
+                    ) { subscriptionActive, pull ->
                         SubscriptionDirective(
-                            shouldSubscribe = prefs.logsKeepReceivingOutsidePage || pageCount > 0 || pull != null,
+                            shouldSubscribe = subscriptionActive || pull != null,
+                            subscriptionActive = subscriptionActive,
                             pullRequest = pull,
                         )
                     }.distinctUntilChanged { left, right ->
                         left.shouldSubscribe == right.shouldSubscribe &&
+                            left.subscriptionActive == right.subscriptionActive &&
                             left.pullRequest?.id == right.pullRequest?.id
                     }.collectLatest { directive ->
                         if (!directive.shouldSubscribe) {
                             mutableReceivingActive.value = false
+                            if (!backgroundPolicy.isForeground.value) {
+                                pausedInBackground.set(true)
+                            }
                             return@collectLatest
                         }
-                        val currentPrefs: AppPreferences = prefsState.value
+                        if (directive.subscriptionActive &&
+                            backgroundPolicy.isForeground.value &&
+                            pausedInBackground.compareAndSet(true, false)
+                        ) {
+                            mutableBackgroundSubscriptionGapOccurred.value = true
+                        }
+                        val currentSettings: CollectorSettings = settingsState.value
                         val pull: PullReplayRequest? = directive.pullRequest
                         val effectiveReplay: Int =
                             if (pull != null && !pull.result.isCompleted) {
                                 pull.replayCount
                             } else {
-                                currentPrefs.logsReplayCount
+                                currentSettings.config.replayCount
                             }.coerceIn(LogsPreferenceDefaults.MIN_REPLAY_COUNT, LogsPreferenceDefaults.MAX_REPLAY_COUNT)
                         val subscribeData: String =
                             ContractJson.encodeToString(
@@ -220,23 +263,21 @@ public class LogsCollector
                                     topic = REALTIME_MAIN_TOPIC,
                                     data = subscribeData,
                                 ).collect { event ->
-                                    val latestPrefs: AppPreferences = prefsState.value
-                                    val latestPolicy: LogRetentionPolicy = retentionPolicyOf(latestPrefs)
+                                    val latest: CollectorSettings = settingsState.value
                                     when (event) {
                                         is RealtimeEvent.Domain -> {
                                             handleDomainEvent(
                                                 profile = profile,
                                                 payload = event.payload,
-                                                policy = latestPolicy,
-                                                notificationsEnabled = latestPrefs.logsErrorNotificationEnabled,
+                                                policy = latest.policy,
+                                                notificationsEnabled = latest.notificationsEnabled,
+                                                persist = latest.policy.enabled,
                                                 alertScope = this,
                                                 onSnapshotMerged = { addedCount ->
                                                     if (pull != null && !pullHandled) {
                                                         pullHandled = true
                                                         pull.result.complete(addedCount)
-                                                        if (!latestPrefs.logsKeepReceivingOutsidePage &&
-                                                            pageSubscriberCount.value <= 0
-                                                        ) {
+                                                        if (!directive.subscriptionActive) {
                                                             pullRequests.compareAndSet(pull, null)
                                                         }
                                                     }
@@ -261,9 +302,12 @@ public class LogsCollector
                         }
                     }
                 }
+            } catch (error: IOException) {
+                logger.error("无法读写本机日志，采集已暂停", error)
             } finally {
                 activeSession.compareAndSet(sessionBinding, null)
                 mutableReceivingActive.value = false
+                pausedInBackground.set(false)
                 resetAlertState()
             }
         }
@@ -271,8 +315,9 @@ public class LogsCollector
         private suspend fun handleDomainEvent(
             profile: BackendProfile,
             payload: LogsEventDto,
-            policy: LogRetentionPolicy,
+            policy: DomainStoragePolicy,
             notificationsEnabled: Boolean,
+            persist: Boolean,
             alertScope: CoroutineScope,
             onSnapshotMerged: (Int) -> Unit,
         ) {
@@ -283,14 +328,46 @@ public class LogsCollector
                         payload.entries.map { dto ->
                             dto.toStoredLogEntry(fromSnapshot = true, recordedAtEpochMillis = nowMillis)
                         }
-                    val addedCount: Int = logHistoryStore.mergeSnapshot(profile.id, entries, policy)
+                    val addedCount =
+                        if (persist) {
+                            logHistoryStore.mergeSnapshot(profile.id, entries, policy)
+                        } else {
+                            val previous =
+                                transientEntries.value
+                                    ?.takeIf { it.first == profile.id }
+                                    ?.second
+                                    .orEmpty()
+                            val counts = previous.groupingBy(StoredLogEntry::snapshotIdentity).eachCount().toMutableMap()
+                            val added =
+                                entries.filter { item ->
+                                    val key = item.snapshotIdentity()
+                                    val existing = counts[key] ?: 0
+                                    if (existing > 0) counts[key] = existing - 1
+                                    existing == 0
+                                }
+                            val ordered = (previous + added).sortedBy { it.eventMillis() }
+                            transientEntries.value = profile.id to ordered.takeLast(policy.maxCount)
+                            added.size
+                        }
                     onSnapshotMerged(addedCount)
                 }
 
                 is LogsEntryEventDto -> {
                     val entry: StoredLogEntry =
                         payload.entry.toStoredLogEntry(fromSnapshot = false, recordedAtEpochMillis = nowMillis)
-                    val inserted: Boolean = logHistoryStore.appendLive(profile.id, entry, policy)
+                    val inserted =
+                        if (persist) {
+                            logHistoryStore.appendLive(profile.id, entry, policy)
+                        } else {
+                            val previous =
+                                transientEntries.value
+                                    ?.takeIf { it.first == profile.id }
+                                    ?.second
+                                    .orEmpty()
+                            val duplicate = entry.id.isNotBlank() && previous.any { !it.fromSnapshot && it.id == entry.id }
+                            if (!duplicate) transientEntries.value = profile.id to (previous + entry).takeLast(policy.maxCount)
+                            !duplicate
+                        }
                     if (inserted && notificationsEnabled && LogsFilterEngine.isSevereLevel(entry.level)) {
                         maybeNotifyError(profile = profile, entry = entry, alertScope = alertScope)
                     }
@@ -348,11 +425,11 @@ public class LogsCollector
         private fun flushPendingAlert(profile: BackendProfile) {
             val alert: RealtimeAlert? =
                 synchronized(alertLock) {
-                    val latest: StoredLogEntry? = pendingLatestEntry
-                    if (latest == null) {
-                        pendingFlushJob = null
-                        return@synchronized null
-                    }
+                    val latest: StoredLogEntry =
+                        pendingLatestEntry ?: run {
+                            pendingFlushJob = null
+                            return@synchronized null
+                        }
                     val nowMillis: Long = clock.now().toEpochMilli()
                     val extraCount: Int = (pendingExtraErrors - 1).coerceAtLeast(0)
                     lastAlertAtMillis = nowMillis
@@ -392,7 +469,7 @@ public class LogsCollector
                 }
             return RealtimeAlert(
                 id = "logs-error-${profile.id.value}",
-                channel = RealtimeAlertChannel.LogsError,
+                channelId = LogsConstants.ALERT_CHANNEL_ID,
                 title = alertFormatter.formatTitle(profile.displayName),
                 body =
                     alertFormatter.formatSummary(
@@ -402,8 +479,11 @@ public class LogsCollector
                         extraErrorCount = extraErrorCount,
                     ),
                 timestampEpochMillis = timestampEpochMillis,
+                sourceModuleId = LogsConstants.APP_ID,
                 profileId = profile.id.value,
-                destinationTag = "logs",
+                importance = AlertImportance.High,
+                target = ApplicationNotificationTarget(LogsConstants.APP_ID, profile.id.value),
+                details = "[${entry.level.trim().uppercase()}] ${entry.timestamp} $moduleName (${entry.module})\n${entry.message}",
             )
         }
 
@@ -417,10 +497,22 @@ public class LogsCollector
             }
         }
 
-        private fun retentionPolicyOf(prefs: AppPreferences): LogRetentionPolicy =
-            LogRetentionPolicy(
-                retentionDays = prefs.logsRetentionDays,
-                maxCount = prefs.logsRetentionMaxCount,
+        private fun settingsOf(
+            prefs: AppPreferences,
+            config: LogsConfig,
+        ): CollectorSettings =
+            CollectorSettings(
+                config = config.normalized(),
+                policy =
+                    prefs.policyFor(
+                        domainId = LogsConstants.STORAGE_DOMAIN_ID,
+                        defaults = LogsPreferenceDefaults.defaultStoragePolicy,
+                    ),
+                notificationsEnabled =
+                    prefs.isNotificationChannelEnabled(
+                        channelId = LogsConstants.ALERT_CHANNEL_ID,
+                        defaultEnabled = false,
+                    ),
             )
 
         private fun LogEntryDto.toStoredLogEntry(
@@ -441,6 +533,12 @@ public class LogsCollector
                 recordedAtEpochMillis = recordedAtEpochMillis,
             )
 
+        private data class CollectorSettings(
+            val config: LogsConfig,
+            val policy: DomainStoragePolicy,
+            val notificationsEnabled: Boolean,
+        )
+
         private data class ActiveCollectorSession(
             val profile: BackendProfile,
             val channel: RealtimeChannel,
@@ -455,6 +553,7 @@ public class LogsCollector
 
         private data class SubscriptionDirective(
             val shouldSubscribe: Boolean,
+            val subscriptionActive: Boolean,
             val pullRequest: PullReplayRequest?,
         )
 
