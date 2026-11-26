@@ -3,6 +3,7 @@ package io.github.chinokou.maipanel.core.ui.template
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -30,6 +31,9 @@ import io.github.chinokou.maipanel.core.designsystem.component.MaiScaffold
 import io.github.chinokou.maipanel.core.designsystem.component.MaiText
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTextField
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTopBar
+import io.github.chinokou.maipanel.core.designsystem.material.MaiSurface
+import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceDock
+import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceKind
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.ui.R
 import io.github.chinokou.maipanel.core.ui.state.SubmitState
@@ -136,25 +140,32 @@ private fun EditorActions(
     onSave: () -> Unit,
     onDiscard: (() -> Unit)?,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(MaiSpacing.page),
-        horizontalArrangement = Arrangement.End,
-        verticalAlignment = Alignment.CenterVertically,
+    MaiSurface(
+        kind = MaiSurfaceKind.Panel,
+        dock = MaiSurfaceDock.Bottom,
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = MaiSpacing.page, vertical = MaiSpacing.inline),
     ) {
-        if (onDiscard != null) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (onDiscard != null) {
+                MaiButton(
+                    text = stringResource(R.string.mai_editor_discard),
+                    onClick = onDiscard,
+                    style = MaiButtonStyle.Secondary,
+                )
+                Spacer(modifier = Modifier.width(MaiSpacing.inline))
+            }
             MaiButton(
-                text = stringResource(R.string.mai_editor_discard),
-                onClick = onDiscard,
-                style = MaiButtonStyle.Secondary,
+                text = saveLabel,
+                onClick = onSave,
+                enabled = saveEnabled,
+                loading = saveState is SubmitState.Submitting,
             )
-            Spacer(modifier = Modifier.width(MaiSpacing.inline))
         }
-        MaiButton(
-            text = saveLabel,
-            onClick = onSave,
-            enabled = saveEnabled,
-            loading = saveState is SubmitState.Submitting,
-        )
     }
 }
 

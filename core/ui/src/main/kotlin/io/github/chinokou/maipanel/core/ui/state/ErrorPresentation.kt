@@ -10,7 +10,6 @@ internal data class ErrorPresentation(
     val title: String,
     val message: String?,
     val retryable: Boolean,
-    val showsRawData: Boolean,
 )
 
 /**
@@ -25,7 +24,6 @@ internal fun ApiError.presentation(resources: Resources): ErrorPresentation =
                 title = resources.getString(R.string.mai_state_error_network_title),
                 message = resources.getString(R.string.mai_state_error_network_message),
                 retryable = true,
-                showsRawData = false,
             )
         }
 
@@ -39,7 +37,6 @@ internal fun ApiError.presentation(resources: Resources): ErrorPresentation =
                         resources.getString(R.string.mai_state_error_http_status_message, status, message)
                     },
                 retryable = false,
-                showsRawData = false,
             )
         }
 
@@ -48,7 +45,6 @@ internal fun ApiError.presentation(resources: Resources): ErrorPresentation =
                 title = resources.getString(R.string.mai_state_error_validation_title),
                 message = validationMessage(resources),
                 retryable = false,
-                showsRawData = false,
             )
         }
 
@@ -57,7 +53,6 @@ internal fun ApiError.presentation(resources: Resources): ErrorPresentation =
                 title = resources.getString(R.string.mai_state_error_business_title),
                 message = message,
                 retryable = false,
-                showsRawData = false,
             )
         }
 
@@ -66,7 +61,6 @@ internal fun ApiError.presentation(resources: Resources): ErrorPresentation =
                 title = "",
                 message = null,
                 retryable = false,
-                showsRawData = false,
             )
         }
 
@@ -75,7 +69,6 @@ internal fun ApiError.presentation(resources: Resources): ErrorPresentation =
                 title = resources.getString(R.string.mai_state_error_rate_limited_title),
                 message = null,
                 retryable = true,
-                showsRawData = false,
             )
         }
 
@@ -84,7 +77,6 @@ internal fun ApiError.presentation(resources: Resources): ErrorPresentation =
                 title = resources.getString(R.string.mai_state_error_contract_title),
                 message = "${request.method} ${request.pathTemplate}",
                 retryable = false,
-                showsRawData = true,
             )
         }
     }

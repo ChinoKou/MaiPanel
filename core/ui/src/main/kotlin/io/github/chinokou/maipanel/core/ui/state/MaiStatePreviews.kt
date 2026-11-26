@@ -74,7 +74,6 @@ private fun MaiStateContainerPreview() {
                         error = ApiError.Contract(request = sampleRequest, reason = "缺少字段 data"),
                     ),
                 onRetry = {},
-                onViewRawData = {},
             )
         }
     }
@@ -103,12 +102,10 @@ private fun MaiSubmitFeedbackPreview() {
 private fun MaiStateContainerSample(
     state: ContentState<String>,
     onRetry: () -> Unit,
-    onViewRawData: (() -> Unit)? = null,
 ) {
     MaiStateContainer(
         state = state,
         onRetry = onRetry,
-        onViewRawData = onViewRawData,
         empty = {
             MaiEmptyState(
                 title = "还没有内容",

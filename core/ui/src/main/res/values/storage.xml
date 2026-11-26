@@ -1,0 +1,9 @@
+<resources>
+    <string name="storage_search">搜索本机记录</string>
+    <string name="storage_count">共 %1$d 条，符合筛选 %2$d 条</string>
+    <string name="storage_export">导出筛选结果</string>
+    <string name="storage_exported">已导出</string>
+    <string name="storage_clear">清空记录</string>
+    <string name="storage_confirm">清空“%1$s”的全部本机记录？当前共 %2$d 条。</string>
+    <string name="storage_failed">操作失败，请检查可用空间后重试。</string>
+</resources>

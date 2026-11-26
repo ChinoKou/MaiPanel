@@ -2,13 +2,13 @@ package io.github.chinokou.maipanel.core.ui.home
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
@@ -17,14 +17,14 @@ import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridS
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.chinokou.maipanel.core.designsystem.component.MaiPullToRefresh
-import io.github.chinokou.maipanel.core.designsystem.material.MaiSurface
-import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceKind
+import io.github.chinokou.maipanel.core.designsystem.component.MaiScaffold
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.ui.template.currentMaiWindowClass
-import io.github.chinokou.maipanel.core.ui.template.pageVerticalPadding
 
 /**
  * 首页的网格列数（docs/ARCHITECTURE.md §11.2）。
@@ -50,23 +50,8 @@ public fun homeGridColumns(
 public fun homeModuleCapacity(columns: Int): Int = columns * 2 - 1
 
 /**
- * 首页模板：顶部行在网格之外，网格里依次是实例卡、固定抽屉卡、可动小组件与小组件管理入口
- * （docs/ARCHITECTURE.md §10.2、§11.2）。
- *
- * 页面只有一个惰性容器，不存在同方向嵌套的惰性容器；顶部行不参与滚动，实例卡与小组件管理入口占满
- * 整行。内容区宽度达到 [TWO_COLUMN_MIN_WIDTH] 时网格是双列：小组件按保存顺序流入两列，固定抽屉卡
- * 不出现（wide 宽度的侧导航已经列出全部功能）。模板处理继承外层消费状态后剩余的 `safeDrawing`，
- * 顶部、左右与底部各留一次；顶部行与网格因此都不再单独为系统栏加留白，滚动区只另外加页面设计间距。
- *
- * @param modifier 修饰符。
- * @param gridState 网格的滚动状态。
- * @param isRefreshing 是否正在刷新。
- * @param onRefresh 下拉刷新回调；为空时不提供刷新手势。
- * @param topBar 顶部行（菜单、搜索与通知），在网格之外。
- * @param instanceRow 实例卡，占整行。
- * @param drawerCard 固定抽屉卡，占整行；只在单列网格里出现。
- * @param cards 已准备的小组件，双列时按同一顺序流入两列。
- * @param cardEntry 小组件管理入口，占整行；始终出现在小组件之后。
+ * 首页模板：复用 [MaiScaffold] 承载通栏 `MaiTopBar`，内容区居中限宽排布实例卡、固定抽屉卡、
+ * 可动小组件与小组件管理入口（docs/ARCHITECTURE.md §10.2、§11.2）。
  */
 @Composable
 public fun MaiHomeTemplate(
@@ -81,73 +66,78 @@ public fun MaiHomeTemplate(
     cardEntry: @Composable () -> Unit = {},
 ) {
     val windowClass = currentMaiWindowClass()
-    MaiSurface(
-        kind = MaiSurfaceKind.Shell,
-        modifier = modifier.fillMaxSize(),
-    ) {
+    MaiScaffold(
+        modifier = modifier,
+        topBar = topBar,
+    ) { innerPadding ->
+        val layoutDirection: LayoutDirection = LocalLayoutDirection.current
+        val startInset: Dp = innerPadding.calculateStartPadding(layoutDirection)
+        val endInset: Dp = innerPadding.calculateEndPadding(layoutDirection)
+        val topInset: Dp = innerPadding.calculateTopPadding()
+        val bottomInset: Dp = innerPadding.calculateBottomPadding()
+
         BoxWithConstraints(
-            modifier = Modifier.fillMaxSize(),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(top = topInset, start = startInset, end = endInset)
+                    .consumeWindowInsets(innerPadding),
             contentAlignment = Alignment.TopCenter,
         ) {
             val twoColumns: Boolean = maxWidth >= TWO_COLUMN_MIN_WIDTH
             val contentCap: Dp = if (twoColumns) MaxTwoColumnWidth else MaxContentWidth
-            Column(
-                modifier =
-                    Modifier
-                        .widthIn(max = contentCap)
-                        .fillMaxSize()
-                        .windowInsetsPadding(WindowInsets.safeDrawing),
-            ) {
-                topBar()
-                val contentPadding: PaddingValues =
-                    PaddingValues(
-                        start = MaiSpacing.page,
-                        end = MaiSpacing.page,
-                        top = windowClass.pageVerticalPadding,
-                        bottom = MaiSpacing.page,
-                    )
-                val grid: @Composable () -> Unit = {
-                    LazyVerticalStaggeredGrid(
-                        columns = StaggeredGridCells.Fixed(if (twoColumns) 2 else 1),
-                        state = gridState,
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = contentPadding,
-                        verticalItemSpacing = MaiSpacing.inline,
-                        horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
+            val contentPadding: PaddingValues =
+                PaddingValues(
+                    start = MaiSpacing.page,
+                    end = MaiSpacing.page,
+                    top = if (windowClass.compactHeight) MaiSpacing.inline else MaiSpacing.field,
+                    bottom = bottomInset + MaiSpacing.page,
+                )
+            val containerModifier: Modifier =
+                Modifier
+                    .widthIn(max = contentCap)
+                    .fillMaxSize()
+            val grid: @Composable () -> Unit = {
+                LazyVerticalStaggeredGrid(
+                    columns = StaggeredGridCells.Fixed(if (twoColumns) 2 else 1),
+                    state = gridState,
+                    modifier = containerModifier,
+                    contentPadding = contentPadding,
+                    verticalItemSpacing = MaiSpacing.field,
+                    horizontalArrangement = Arrangement.spacedBy(MaiSpacing.field),
+                ) {
+                    item(
+                        key = "home-instance-card",
+                        span = StaggeredGridItemSpan.FullLine,
                     ) {
+                        instanceRow()
+                    }
+                    if (!twoColumns) {
                         item(
-                            key = "home-instance-card",
+                            key = "home-drawer-card",
                             span = StaggeredGridItemSpan.FullLine,
                         ) {
-                            instanceRow()
+                            drawerCard()
                         }
-                        if (!twoColumns) {
-                            item(
-                                key = "home-drawer-card",
-                                span = StaggeredGridItemSpan.FullLine,
-                            ) {
-                                drawerCard()
-                            }
-                        }
-                        homeCards(cards = cards)
-                        item(
-                            key = "home-card-entry",
-                            span = StaggeredGridItemSpan.FullLine,
-                        ) {
-                            cardEntry()
-                        }
+                    }
+                    homeCards(cards = cards)
+                    item(
+                        key = "home-card-entry",
+                        span = StaggeredGridItemSpan.FullLine,
+                    ) {
+                        cardEntry()
                     }
                 }
-                if (onRefresh == null) {
+            }
+            if (onRefresh == null) {
+                grid()
+            } else {
+                MaiPullToRefresh(
+                    isRefreshing = isRefreshing,
+                    onRefresh = onRefresh,
+                    modifier = containerModifier,
+                ) {
                     grid()
-                } else {
-                    MaiPullToRefresh(
-                        isRefreshing = isRefreshing,
-                        onRefresh = onRefresh,
-                        modifier = Modifier.fillMaxSize(),
-                    ) {
-                        grid()
-                    }
                 }
             }
         }
