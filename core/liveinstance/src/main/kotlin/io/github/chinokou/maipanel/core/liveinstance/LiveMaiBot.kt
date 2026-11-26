@@ -1,6 +1,7 @@
 package io.github.chinokou.maipanel.core.liveinstance
 
 import io.github.chinokou.maipanel.core.common.logging.Logger
+import io.github.chinokou.maipanel.core.common.security.Secret
 import io.github.chinokou.maipanel.core.common.time.SystemClock
 import io.github.chinokou.maipanel.core.network.auth.AuthEvents
 import io.github.chinokou.maipanel.core.network.endpoint.ServerEndpoint
@@ -9,7 +10,6 @@ import io.github.chinokou.maipanel.core.network.session.BackendSession
 import io.github.chinokou.maipanel.core.network.session.BackendSessionFactory
 import io.github.chinokou.maipanel.core.network.session.IssuedSecretSink
 import io.github.chinokou.maipanel.core.network.session.SecretProvider
-import io.github.chinokou.maipanel.core.security.Secret
 import java.nio.file.Path
 import java.nio.file.Paths
 import kotlin.reflect.KClass

@@ -11,7 +11,6 @@ plugins {
 dependencies {
     // LiveMaiBot 的公开签名含 ServerEndpoint、Secret 与 BackendSession。
     api(project(":core:network"))
-    api(project(":core:security"))
     api(project(":core:common"))
     // 实例生命周期按计划依赖会话模块，后续实机测试设施由这里统一装配。
     implementation(project(":core:session"))
