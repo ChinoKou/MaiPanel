@@ -3,7 +3,7 @@ package io.github.chinokou.maipanel.core.form.model
 /**
  * 相对表单根的字段路径（docs/ARCHITECTURE.md §11.8）。
  *
- * [toString] 以 `.` 连接各段，草稿的 `values` 以这个字符串为键。
+ * [toString] 以 `.` 连接各段。
  */
 public data class FieldPath(
     public val segments: List<String>,

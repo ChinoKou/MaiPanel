@@ -1,25 +1,15 @@
 package io.github.chinokou.maipanel.core.form.ui
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,7 +27,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
@@ -75,24 +64,27 @@ import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonSize
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonStyle
 import io.github.chinokou.maipanel.core.designsystem.component.MaiCard
 import io.github.chinokou.maipanel.core.designsystem.component.MaiDialogContent
+import io.github.chinokou.maipanel.core.designsystem.component.MaiExpandablePanel
 import io.github.chinokou.maipanel.core.designsystem.component.MaiFilterBar
 import io.github.chinokou.maipanel.core.designsystem.component.MaiFilterOption
 import io.github.chinokou.maipanel.core.designsystem.component.MaiIconButton
+import io.github.chinokou.maipanel.core.designsystem.component.MaiInfoDialog
+import io.github.chinokou.maipanel.core.designsystem.component.MaiInlineSelect
 import io.github.chinokou.maipanel.core.designsystem.component.MaiNumberField
 import io.github.chinokou.maipanel.core.designsystem.component.MaiPreviewSurface
 import io.github.chinokou.maipanel.core.designsystem.component.MaiPreviews
 import io.github.chinokou.maipanel.core.designsystem.component.MaiSecretField
 import io.github.chinokou.maipanel.core.designsystem.component.MaiSection
-import io.github.chinokou.maipanel.core.designsystem.component.MaiSelectField
 import io.github.chinokou.maipanel.core.designsystem.component.MaiSelectOption
+import io.github.chinokou.maipanel.core.designsystem.component.MaiSettingSwitch
 import io.github.chinokou.maipanel.core.designsystem.component.MaiSlider
 import io.github.chinokou.maipanel.core.designsystem.component.MaiStatus
 import io.github.chinokou.maipanel.core.designsystem.component.MaiStatusPill
 import io.github.chinokou.maipanel.core.designsystem.component.MaiSwitch
-import io.github.chinokou.maipanel.core.designsystem.component.MaiSwitchControl
 import io.github.chinokou.maipanel.core.designsystem.component.MaiText
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTextField
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTextTone
+import io.github.chinokou.maipanel.core.designsystem.component.toChoiceOptions
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
@@ -651,22 +643,8 @@ private fun SwitchFieldRow(
 /**
  * 表单风格的布尔开关行（docs/ARCHITECTURE.md §11.8）。
  *
- * 下沉底色卡片承载标题、单行截断说明与右侧开关；点击整行切换，长按存在说明时弹出详情对话框。
- *
- * @param title 开关标题。
- * @param checked 是否开启。
- * @param onCheckedChange 状态切换回调。
- * @param modifier 修饰符。
- * @param subtitle 标题下方的单行说明。
- * @param infoDetails 长按弹出的详细说明列表；全为空白时不响应长按。
- * @param enabled 是否可点击切换。
- * @param modified 是否存在未保存修改。
- * @param advanced 是否为高级字段。
- * @param focusEnhanced 是否处于定位或错误高亮状态。
- * @param errorText 开关下方显示的错误文字。
- * @param stateKey 记忆弹窗状态的键值。
+ * 复用设计系统 [MaiSettingSwitch]，在其上叠加修改状态描边、定位高亮与表单验证错误行。
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 public fun MaiSwitchField(
     title: String,
@@ -682,74 +660,31 @@ public fun MaiSwitchField(
     errorText: String? = null,
     stateKey: String = title,
 ) {
-    val validInfoDetails: List<String> = infoDetails.filter { it.isNotBlank() }
-    var infoDialogOpen by remember(stateKey) { mutableStateOf(false) }
+    val containerBorderModifier: Modifier =
+        formFieldBorder(
+            isModified = modified,
+            isAdvanced = advanced,
+            focusEnhanced = focusEnhanced,
+        ).background(MaiColor.surfaceSunken.copy(alpha = if (advanced) 0.5f else 0.35f))
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .clip(MaiShape.field)
-                    .then(
-                        formFieldBorder(
-                            isModified = modified,
-                            isAdvanced = advanced,
-                            focusEnhanced = focusEnhanced,
-                        ),
-                    ).background(MaiColor.surfaceSunken.copy(alpha = if (advanced) 0.5f else 0.35f))
-                    .combinedClickable(
-                        enabled = enabled,
-                        onClick = { onCheckedChange(!checked) },
-                        onLongClick =
-                            if (validInfoDetails.isNotEmpty()) {
-                                { infoDialogOpen = true }
-                            } else {
-                                null
-                            },
-                    ).padding(horizontal = MaiSpacing.field, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
-        ) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                MaiText(
-                    text = title,
-                    role = MaiTextRole.Body,
-                    tone = if (enabled) MaiTextTone.Content else MaiTextTone.Disabled,
-                )
-                subtitle?.takeIf { it.isNotBlank() }?.let { desc ->
-                    MaiText(
-                        text = desc,
-                        role = MaiTextRole.Caption,
-                        tone = MaiTextTone.Secondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            MaiSwitchControl(
-                checked = checked,
-                enabled = enabled,
-            )
-        }
-        ErrorLine(errorText = errorText)
-    }
-
-    if (infoDialogOpen && validInfoDetails.isNotEmpty()) {
-        MaiFieldInfoDialog(
+        MaiSettingSwitch(
             title = title,
-            details = validInfoDetails,
-            onDismiss = { infoDialogOpen = false },
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            subtitle = subtitle,
+            infoDetails = infoDetails,
+            enabled = enabled,
+            maxSubtitleLines = 1,
+            containerModifier = containerBorderModifier,
+            stateKey = stateKey,
         )
+        ErrorLine(errorText = errorText)
     }
 }
 
 /**
  * 表单字段详细说明对话框，在设置项长按时弹出（docs/ARCHITECTURE.md §11.8）。
- *
- * @param title 字段标题。
- * @param details 按段展示的说明文本，空串会被忽略。
- * @param onDismiss 关闭回调。
  */
 @Composable
 public fun MaiFieldInfoDialog(
@@ -757,55 +692,20 @@ public fun MaiFieldInfoDialog(
     details: List<String>,
     onDismiss: () -> Unit,
 ) {
-    val lines: List<String> = details.filter { it.isNotBlank() }
-    MaiDialogContent(
+    MaiInfoDialog(
         title = title,
+        details = details,
         onDismiss = onDismiss,
-        body = {
-            Column(
-                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
-            ) {
-                lines.forEach { text ->
-                    MaiText(text = text, role = MaiTextRole.Body, tone = MaiTextTone.Secondary)
-                }
-            }
-        },
-        buttons = {
-            MaiButton(
-                text = stringResource(R.string.form_field_info_close),
-                onClick = onDismiss,
-                style = MaiButtonStyle.Secondary,
-                size = MaiButtonSize.Small,
-            )
-        },
+        closeLabel = stringResource(R.string.form_field_info_close),
     )
 }
 
 /**
  * 可展开的下拉设置项容器（docs/ARCHITECTURE.md §11.8）。
  *
- * 统一承载下拉选择、对象列表、嵌套分组与自定义集合编辑器的交互与视觉外框：
- * 收起时显示标题、单行截断说明、右侧摘要与展开箭头；长按标题行弹出详细说明对话框；
- * 展开时滑出内容区域，并在外层展示修改描边与错误提示。
- *
- * @param title 设置项标题。
- * @param expanded 是否处于展开状态。
- * @param onToggleExpanded 点击标题行切换展开的回调。
- * @param modifier 修饰符。
- * @param subtitle 标题下方的简短说明，只显示单行截断预览。
- * @param infoDetails 长按弹出的详细说明列表；全为空白时不响应长按。
- * @param enabled 标题行是否可点击展开。
- * @param modified 是否存在未保存修改。
- * @param advanced 是否为高级字段。
- * @param focusEnhanced 是否处于定位或错误高亮状态。
- * @param errorText 字段下方显示的校验或服务端错误文字。
- * @param contentPaddingTop 展开内容顶部留白。
- * @param contentSpacing 展开内容子项垂直间距。
- * @param trailingSummary 展开箭头左侧的摘要槽。
- * @param content 展开后的内容区。
+ * 统一复用 [MaiExpandablePanel] 呈现标题、单行截断说明、右侧摘要与展开箭头，并叠加表单层级的修改与
+ * 高级字段描边指示。
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 public fun MaiExpandableField(
     title: String,
@@ -824,118 +724,29 @@ public fun MaiExpandableField(
     trailingSummary: (@Composable RowScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val validInfoDetails: List<String> = infoDetails.filter { it.isNotBlank() }
-    var infoDialogOpen by remember(title) { mutableStateOf(false) }
-    val motionMedium: Int = MaiMotion.medium
-    val motionShort: Int = MaiMotion.short
+    val containerBorderModifier: Modifier =
+        formFieldBorder(
+            isModified = modified,
+            isAdvanced = advanced,
+            fallbackBorder = true,
+            focusEnhanced = focusEnhanced,
+        ).background(MaiColor.surfaceSunken.copy(alpha = if (advanced) 0.5f else 0.35f))
 
-    val expandRotation: Float by animateFloatAsState(
-        targetValue = if (expanded) 180f else 0f,
-        animationSpec = tween(durationMillis = motionMedium, easing = MaiMotion.mediumEasing),
-        label = "expandableFieldRotation",
+    MaiExpandablePanel(
+        title = title,
+        expanded = expanded,
+        onToggleExpanded = onToggleExpanded,
+        modifier = modifier,
+        subtitle = subtitle,
+        infoDetails = infoDetails,
+        enabled = enabled,
+        errorText = errorText,
+        containerModifier = containerBorderModifier,
+        trailingSummary = trailingSummary,
+        contentPaddingTop = contentPaddingTop,
+        contentSpacing = contentSpacing,
+        content = content,
     )
-
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .clip(MaiShape.field)
-                    .then(
-                        formFieldBorder(
-                            isModified = modified,
-                            isAdvanced = advanced,
-                            fallbackBorder = true,
-                            focusEnhanced = focusEnhanced,
-                        ),
-                    ).background(MaiColor.surfaceSunken.copy(alpha = if (advanced) 0.5f else 0.35f))
-                    .padding(all = 4.dp),
-        ) {
-            Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(MaiShape.field)
-                        .combinedClickable(
-                            enabled = enabled,
-                            onClick = onToggleExpanded,
-                            onLongClick =
-                                if (validInfoDetails.isNotEmpty()) {
-                                    { infoDialogOpen = true }
-                                } else {
-                                    null
-                                },
-                        ).padding(horizontal = MaiSpacing.field, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
-            ) {
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    MaiText(
-                        text = title,
-                        role = MaiTextRole.Body,
-                        tone = if (enabled) MaiTextTone.Content else MaiTextTone.Disabled,
-                    )
-                    subtitle?.takeIf { it.isNotBlank() }?.let { desc ->
-                        MaiText(
-                            text = desc,
-                            role = MaiTextRole.Caption,
-                            tone = MaiTextTone.Secondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    trailingSummary?.invoke(this)
-                    MaiIcon(
-                        ref = MaiIcons.Navigation.expand,
-                        contentDescription = null,
-                        tint = if (enabled) MaiColor.contentSecondary else MaiColor.contentDisabled,
-                        modifier =
-                            Modifier
-                                .size(16.dp)
-                                .rotate(expandRotation),
-                    )
-                }
-            }
-
-            AnimatedVisibility(
-                visible = expanded,
-                enter =
-                    expandVertically(
-                        animationSpec = tween(durationMillis = motionMedium, easing = MaiMotion.mediumEasing),
-                        expandFrom = Alignment.Top,
-                    ) + fadeIn(animationSpec = tween(durationMillis = motionMedium, easing = MaiMotion.mediumEasing)),
-                exit =
-                    shrinkVertically(
-                        animationSpec = tween(durationMillis = motionShort, easing = MaiMotion.mediumEasing),
-                        shrinkTowards = Alignment.Top,
-                    ) + fadeOut(animationSpec = tween(durationMillis = motionShort, easing = MaiMotion.mediumEasing)),
-            ) {
-                Column(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(top = contentPaddingTop, start = 4.dp, end = 4.dp, bottom = 4.dp),
-                    verticalArrangement = Arrangement.spacedBy(contentSpacing),
-                    content = content,
-                )
-            }
-        }
-        ErrorLine(errorText = errorText)
-    }
-
-    if (infoDialogOpen && validInfoDetails.isNotEmpty()) {
-        MaiFieldInfoDialog(
-            title = title,
-            details = validInfoDetails,
-            onDismiss = { infoDialogOpen = false },
-        )
-    }
 }
 
 @Composable
@@ -969,24 +780,7 @@ private fun SelectFieldRow(
 /**
  * 表单风格的可展开下拉选择行（docs/ARCHITECTURE.md §11.8）。
  *
- * 收起时在标题行显示标题、单行截断说明、当前选中项摘要与展开箭头；长按标题行弹出详情对话框；
- * 点击后以纵向下拉动画扩展卡片高度并展示全部选项，选项卡片内同时显示名称与说明。
- *
- * @param title 设置项标题。
- * @param options 全部可选项；每项支持可选的 [MaiSelectOption.description]。
- * @param selectedId 当前选中的选项标识；为空或未命中时按原文本或占位文字展示。
- * @param onSelect 选中某个选项后的回调。
- * @param modifier 修饰符。
- * @param subtitle 标题行下方显示的简短说明；为空时显示当前选中项的说明。
- * @param infoDetails 长按弹出的详细说明列表；为空时取当前选中项或字段说明。
- * @param placeholder 未选择或当前值为空白时的右侧占位文字。
- * @param enabled 是否允许展开切换。
- * @param modified 是否存在未保存修改。
- * @param advanced 是否为高级字段。
- * @param focusEnhanced 是否处于定位或错误高亮状态。
- * @param errorText 控件下方显示的校验或服务端错误文字。
- * @param summaryMaxWidth 标题行右侧当前值摘要的最大宽度。
- * @param stateKey 记忆展开状态的键值。
+ * 直接委托给 [MaiInlineSelect]，并叠加表单层的修改、定位与高级字段边界装饰。
  */
 @Composable
 public fun MaiExpandableSelect(
@@ -1006,125 +800,29 @@ public fun MaiExpandableSelect(
     summaryMaxWidth: Dp = DEFAULT_SELECT_SUMMARY_MAX_WIDTH,
     stateKey: String = title,
 ) {
-    val currentText: String = selectedId.orEmpty()
-    val selectedOption: MaiSelectOption? = options.firstOrNull { option -> option.id == currentText }
-    val displayLabel: String = selectedOption?.label ?: currentText.ifBlank { placeholder }
-    val resolvedSubtitle: String? =
-        subtitle?.takeIf { it.isNotBlank() } ?: selectedOption?.description?.takeIf { it.isNotBlank() }
-    val resolvedInfoDetails: List<String> =
-        infoDetails.filter { it.isNotBlank() }.ifEmpty { listOfNotNull(resolvedSubtitle) }
-    var menuExpanded: Boolean by remember(stateKey) { mutableStateOf(false) }
-    val motionShort: Int = MaiMotion.short
+    val containerBorderModifier: Modifier =
+        formFieldBorder(
+            isModified = modified,
+            isAdvanced = advanced,
+            fallbackBorder = true,
+            focusEnhanced = focusEnhanced,
+        ).background(MaiColor.surfaceSunken.copy(alpha = if (advanced) 0.5f else 0.35f))
 
-    LaunchedEffect(enabled) {
-        if (!enabled) {
-            menuExpanded = false
-        }
-    }
-
-    MaiExpandableField(
+    MaiInlineSelect(
         title = title,
-        subtitle = resolvedSubtitle,
-        infoDetails = resolvedInfoDetails,
-        expanded = menuExpanded && enabled,
-        onToggleExpanded = { menuExpanded = !menuExpanded },
+        options = options.toChoiceOptions(),
+        selectedId = selectedId,
+        onSelect = onSelect,
         modifier = modifier,
+        subtitle = subtitle,
+        infoDetails = infoDetails,
+        placeholder = placeholder,
         enabled = enabled,
-        modified = modified,
-        advanced = advanced,
-        focusEnhanced = focusEnhanced,
         errorText = errorText,
-        trailingSummary = {
-            AnimatedContent(
-                targetState = displayLabel,
-                transitionSpec = {
-                    fadeIn(tween(durationMillis = motionShort)) togetherWith
-                        fadeOut(tween(durationMillis = motionShort))
-                },
-                label = "selectDisplayLabelAnimation",
-            ) { label ->
-                MaiText(
-                    text = label,
-                    role = MaiTextRole.Body,
-                    tone =
-                        when {
-                            !enabled -> MaiTextTone.Disabled
-                            currentText.isBlank() -> MaiTextTone.Secondary
-                            else -> MaiTextTone.Content
-                        },
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.widthIn(max = summaryMaxWidth),
-                )
-            }
-        },
-    ) {
-        options.forEach { option ->
-            val isSelected: Boolean = option.id == currentText
-            val optionEnabled: Boolean = enabled && option.enabled
-            val itemShape = RoundedCornerShape(8.dp)
-            Box(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(itemShape)
-                        .background(
-                            if (isSelected) {
-                                MaiColor.accent.copy(alpha = 0.12f)
-                            } else {
-                                MaiColor.surface
-                            },
-                        ).border(
-                            width = 1.dp,
-                            color =
-                                if (isSelected) {
-                                    MaiColor.accent
-                                } else {
-                                    MaiColor.border.copy(alpha = 0.6f)
-                                },
-                            shape = itemShape,
-                        ).clickable(enabled = optionEnabled) {
-                            onSelect(option.id)
-                            menuExpanded = false
-                        }.padding(horizontal = MaiSpacing.field, vertical = 10.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(modifier = Modifier.weight(1f, fill = false)) {
-                        MaiText(
-                            text = option.label,
-                            role = MaiTextRole.Body,
-                            tone =
-                                when {
-                                    isSelected -> MaiTextTone.AccentText
-                                    !optionEnabled -> MaiTextTone.Disabled
-                                    else -> MaiTextTone.Content
-                                },
-                        )
-                        option.description?.takeIf { it.isNotBlank() }?.let { desc ->
-                            MaiText(
-                                text = desc,
-                                role = MaiTextRole.Caption,
-                                tone = if (optionEnabled) MaiTextTone.Secondary else MaiTextTone.Disabled,
-                            )
-                        }
-                    }
-                    if (isSelected) {
-                        Spacer(modifier = Modifier.width(MaiSpacing.inline))
-                        MaiIcon(
-                            ref = MaiIcons.Status.success,
-                            contentDescription = null,
-                            tint = MaiColor.accent,
-                            modifier = Modifier.size(16.dp),
-                        )
-                    }
-                }
-            }
-        }
-    }
+        containerModifier = containerBorderModifier,
+        summaryMaxWidth = summaryMaxWidth,
+        stateKey = stateKey,
+    )
 }
 
 @Composable
@@ -1336,11 +1034,11 @@ private fun FieldEditDialog(
                                 onSelect = { draftSelected = it },
                             )
                         } else {
-                            MaiSelectField(
-                                options = field.options,
+                            MaiInlineSelect(
+                                title = stringResource(R.string.form_dialog_select_label),
+                                options = field.options.toChoiceOptions(),
                                 selectedId = draftSelected,
                                 onSelect = { draftSelected = it },
-                                label = stringResource(R.string.form_dialog_select_label),
                             )
                         }
                     }
