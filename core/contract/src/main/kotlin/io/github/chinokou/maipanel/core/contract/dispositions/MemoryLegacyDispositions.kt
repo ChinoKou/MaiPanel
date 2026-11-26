@@ -5,16 +5,16 @@ import io.github.chinokou.maipanel.core.contract.EndpointDisposition
 import io.github.chinokou.maipanel.core.contract.generated.EndpointMethod
 
 /**
- * 记忆域第四施工单元（旧前缀兼容族）的处置登记（docs/ARCHITECTURE.md §2 第 2 条、第 5 条）。
+ * 记忆域第四施工单元（旧前缀兼容族）的处置登记（docs/ARCHITECTURE.md §2 第 3 条、第 6 条）。
  *
- * 75 条 = 71 条 `Alias` + 4 条 `Raw`。旧前缀（路径以 `/api/` 开头）的端点与主端点
+ * 75 条 = 71 条 `Alias` + 4 条 `Ignored`。旧前缀（路径以 `/api/` 开头）的端点与主端点
  * （路径以 `/api/webui/memory/` 开头）由同一套 handler 提供：请求参数、响应形状与错误形态逐字段同构，
  * 旧前缀只用于与旧脚本、旧客户端互通。
  *
- * 判定顺序（docs/ARCHITECTURE.md §2 第 5 条）：
+ * 判定顺序（docs/ARCHITECTURE.md §2 第 6 条）：
  * 1. 旧路径能找到同能力主端点的登记 `Alias`，指向已登记 `Typed` 的主端点，不建第二份声明；
  *    旧前缀的下划线拼写与主端点的连字符拼写、`/tasks/` 路径段变体都按能力配对。
- * 2. 主端点路径没有对应写法、能力也已被主端点覆盖的四个旧写法登记 `Raw`，只经专家模式的原始请求访问。
+ * 2. 主端点路径没有对应写法、能力也已被主端点覆盖的四个旧写法登记 `Ignored`。
  *    这四条与既有主端点是同一 handler 的另一种路径写法，没有独有能力，因此本单元不建类型化声明。
  */
 internal val memoryLegacyDispositions: List<DispositionEntry> =
@@ -532,11 +532,11 @@ internal val memoryLegacyDispositions: List<DispositionEntry> =
                 ),
         ),
         // files/ 路径变体与 /chunks/{file_id} 是同一 handler，能力已被主端点覆盖，主端点没有对应路径写法，
-        // 只经专家模式的原始请求访问，登记 Raw。
+        // 面板不接入，登记 Ignored。
         DispositionEntry(
             method = EndpointMethod.GET,
             pathTemplate = "/api/import/tasks/{task_id}/files/{file_id}/chunks",
-            disposition = EndpointDisposition.Raw,
+            disposition = EndpointDisposition.Ignored,
         ),
         DispositionEntry(
             method = EndpointMethod.POST,
@@ -548,11 +548,11 @@ internal val memoryLegacyDispositions: List<DispositionEntry> =
                 ),
         ),
         // retry_failed 与 /retry 是同一 handler，主端点没有 retry_failed 路径写法，能力已被主端点覆盖，
-        // 只给旧脚本使用，只经专家模式的原始请求访问，登记 Raw。
+        // 只给旧脚本使用，面板不接入，登记 Ignored。
         DispositionEntry(
             method = EndpointMethod.POST,
             pathTemplate = "/api/import/tasks/{task_id}/retry_failed",
-            disposition = EndpointDisposition.Raw,
+            disposition = EndpointDisposition.Ignored,
         ),
         DispositionEntry(
             method = EndpointMethod.POST,
@@ -601,11 +601,11 @@ internal val memoryLegacyDispositions: List<DispositionEntry> =
                 ),
         ),
         // export_toml 与 /profile/export 是同一 handler（响应仍是 JSON 信封），主端点没有这个名字，
-        // 能力已被导出主端点覆盖，登记 Raw。
+        // 能力已被导出主端点覆盖，登记 Ignored。
         DispositionEntry(
             method = EndpointMethod.GET,
             pathTemplate = "/api/retrieval_tuning/profile/export_toml",
-            disposition = EndpointDisposition.Raw,
+            disposition = EndpointDisposition.Ignored,
         ),
         DispositionEntry(
             method = EndpointMethod.POST,
@@ -661,11 +661,11 @@ internal val memoryLegacyDispositions: List<DispositionEntry> =
                     primaryPathTemplate = "/api/webui/memory/retrieval_tuning/tasks/{task_id}/apply-best",
                 ),
         ),
-        // apply_best 与 apply-best 是同一 handler，主端点只有连字符写法，能力已被主端点覆盖，登记 Raw。
+        // apply_best 与 apply-best 是同一 handler，主端点只有连字符写法，能力已被主端点覆盖，登记 Ignored。
         DispositionEntry(
             method = EndpointMethod.POST,
             pathTemplate = "/api/retrieval_tuning/tasks/{task_id}/apply_best",
-            disposition = EndpointDisposition.Raw,
+            disposition = EndpointDisposition.Ignored,
         ),
         DispositionEntry(
             method = EndpointMethod.POST,

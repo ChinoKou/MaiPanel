@@ -26,8 +26,8 @@ public sealed interface EndpointDisposition {
     /** 由 `core:contract` 中的一个类型化声明实现，业务代码经该声明调用。 */
     public data object Typed : EndpointDisposition
 
-    /** 不建类型化声明，只经专家模式的原始请求访问。 */
-    public data object Raw : EndpointDisposition
+    /** 面板明确不接入的端点（如服务端静态页、旧前缀剩余端点或尚未规划接入的端点）。 */
+    public data object Ignored : EndpointDisposition
 
     /** 旧路径别名，指向一个 `Typed` 主端点；客户端统一调用主端点。 */
     public data class Alias(

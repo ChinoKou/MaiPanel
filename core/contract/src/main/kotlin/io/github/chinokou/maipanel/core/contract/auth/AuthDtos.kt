@@ -1,8 +1,8 @@
 package io.github.chinokou.maipanel.core.contract.auth
 
+import io.github.chinokou.maipanel.core.common.security.Secret
 import io.github.chinokou.maipanel.core.contract.envelope.SuccessEnvelope
 import io.github.chinokou.maipanel.core.contract.envelope.ValidEnvelope
-import io.github.chinokou.maipanel.core.security.Secret
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 

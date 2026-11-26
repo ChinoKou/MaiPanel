@@ -1,10 +1,10 @@
 package io.github.chinokou.maipanel.core.contract.auth
 
+import io.github.chinokou.maipanel.core.common.security.Secret
 import io.github.chinokou.maipanel.core.contract.ContractJson
 import io.github.chinokou.maipanel.core.contract.envelope.MessageResponseDto
 import io.github.chinokou.maipanel.core.contract.error.ParsedError
 import io.github.chinokou.maipanel.core.contract.error.parseErrorBody
-import io.github.chinokou.maipanel.core.security.Secret
 import io.github.chinokou.maipanel.core.testing.Fixtures
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.decodeFromString

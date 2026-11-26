@@ -1,7 +1,7 @@
 package io.github.chinokou.maipanel.core.contract.config
 
+import io.github.chinokou.maipanel.core.common.security.Secret
 import io.github.chinokou.maipanel.core.contract.envelope.SuccessEnvelope
-import io.github.chinokou.maipanel.core.security.Secret
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException

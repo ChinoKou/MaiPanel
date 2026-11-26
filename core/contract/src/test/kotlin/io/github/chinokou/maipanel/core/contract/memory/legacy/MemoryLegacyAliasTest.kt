@@ -16,7 +16,7 @@ import kotlin.test.assertTrue
 /**
  * 记忆域旧前缀兼容族的处置登记与别名映射用例（docs/ARCHITECTURE.md §2 第 3 条、第 5 条）。
  *
- * 本组固定旧前缀的 75 条处置为 71 条 `Alias` 与 4 条 `Raw`，并核对每个 `Alias` 的主端点存在于 Memory 域
+ * 本组固定旧前缀的 75 条处置为 71 条 `Alias` 与 4 条 `Ignored`，并核对每个 `Alias` 的主端点存在于 Memory 域
  * 端点索引、已登记 `Typed`、路径模板逐字一致；主端点改路径而没有同步别名时本用例失败。
  * 另外核对 Memory 域四个施工单元的登记合起来正好覆盖索引里的 210 个端点。
  */
@@ -34,10 +34,10 @@ class MemoryLegacyAliasTest {
         memoryRecordDispositions + memoryGraphDispositions + memoryImportDispositions + memoryLegacyDispositions
 
     @Test
-    fun seventyFiveLegacyEndpointsRegisteredAsAliasOrRaw() {
+    fun seventyFiveLegacyEndpointsRegisteredAsAliasOrIgnored() {
         assertEquals(75, memoryLegacyDispositions.size, "旧前缀兼容族共 75 个端点")
         assertEquals(71, aliasCount(), "71 条旧路径能按能力找到主端点，登记 Alias")
-        assertEquals(4, rawCount(), "4 条旧路径没有主端点路径写法，登记 Raw")
+        assertEquals(4, ignoredCount(), "4 条旧路径没有主端点路径写法，登记 Ignored")
         assertEquals(
             0,
             memoryLegacyDispositions.count { entry -> entry.disposition is EndpointDisposition.Typed },
@@ -101,10 +101,10 @@ class MemoryLegacyAliasTest {
     }
 
     @Test
-    fun rawEntriesAreTheFourOldOnlyPaths() {
-        val rawKeys: Set<Pair<EndpointMethod, String>> =
+    fun ignoredEntriesAreTheFourOldOnlyPaths() {
+        val ignoredKeys: Set<Pair<EndpointMethod, String>> =
             memoryLegacyDispositions
-                .filter { entry -> entry.disposition is EndpointDisposition.Raw }
+                .filter { entry -> entry.disposition is EndpointDisposition.Ignored }
                 .map { entry -> entry.method to entry.pathTemplate }
                 .toSet()
         val expected: Set<Pair<EndpointMethod, String>> =
@@ -115,7 +115,7 @@ class MemoryLegacyAliasTest {
                 EndpointMethod.POST to "/api/retrieval_tuning/tasks/{task_id}/apply_best",
             )
 
-        assertEquals(expected, rawKeys, "主端点路径没有对应写法的四个旧路径登记 Raw")
+        assertEquals(expected, ignoredKeys, "主端点路径没有对应写法的四个旧路径登记 Ignored")
     }
 
     @Test
@@ -130,5 +130,5 @@ class MemoryLegacyAliasTest {
 
     private fun aliasCount(): Int = memoryLegacyDispositions.count { entry -> entry.disposition is EndpointDisposition.Alias }
 
-    private fun rawCount(): Int = memoryLegacyDispositions.count { entry -> entry.disposition is EndpointDisposition.Raw }
+    private fun ignoredCount(): Int = memoryLegacyDispositions.count { entry -> entry.disposition is EndpointDisposition.Ignored }
 }

@@ -1,8 +1,8 @@
 package io.github.chinokou.maipanel.core.contract.config
 
+import io.github.chinokou.maipanel.core.common.security.Secret
+import io.github.chinokou.maipanel.core.common.security.SecretSerializer
 import io.github.chinokou.maipanel.core.contract.ContractJson
-import io.github.chinokou.maipanel.core.security.Secret
-import io.github.chinokou.maipanel.core.security.SecretSerializer
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException

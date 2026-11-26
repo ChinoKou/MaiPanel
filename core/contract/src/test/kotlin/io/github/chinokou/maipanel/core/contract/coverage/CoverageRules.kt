@@ -129,9 +129,9 @@ private fun declarationViolations(
             emptyList()
         }
 
-        EndpointDisposition.Raw -> {
+        EndpointDisposition.Ignored -> {
             listOf(
-                "类型化声明对应的端点登记为 Raw：${declaration.method} ${declaration.pathTemplate}（${declaration.source}）",
+                "类型化声明对应的端点登记为 Ignored：${declaration.method} ${declaration.pathTemplate}（${declaration.source}）",
             )
         }
 

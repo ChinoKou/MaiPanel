@@ -25,7 +25,7 @@ class CoverageRulesTest {
     private val cleanEntries: List<DispositionEntry> =
         listOf(
             entry(EndpointMethod.GET, "/a", EndpointDisposition.Typed),
-            entry(EndpointMethod.POST, "/a", EndpointDisposition.Raw),
+            entry(EndpointMethod.POST, "/a", EndpointDisposition.Ignored),
             entry(EndpointMethod.GET, "/b", EndpointDisposition.Alias(EndpointMethod.GET, "/a")),
         )
 
@@ -66,7 +66,7 @@ class CoverageRulesTest {
 
     @Test
     fun unknownEntry() {
-        val entries = cleanEntries + entry(EndpointMethod.GET, "/z", EndpointDisposition.Raw)
+        val entries = cleanEntries + entry(EndpointMethod.GET, "/z", EndpointDisposition.Ignored)
 
         assertEquals(1, check(entries, scanOf(listOf(declarationForE1))).size)
     }
@@ -76,8 +76,8 @@ class CoverageRulesTest {
         val entries =
             listOf(
                 entry(EndpointMethod.GET, "/a", EndpointDisposition.Typed),
-                entry(EndpointMethod.POST, "/a", EndpointDisposition.Raw),
-                entry(EndpointMethod.POST, "/a", EndpointDisposition.Raw),
+                entry(EndpointMethod.POST, "/a", EndpointDisposition.Ignored),
+                entry(EndpointMethod.POST, "/a", EndpointDisposition.Ignored),
                 entry(EndpointMethod.GET, "/b", EndpointDisposition.Alias(EndpointMethod.GET, "/a")),
             )
 
@@ -126,7 +126,7 @@ class CoverageRulesTest {
         val entries =
             listOf(
                 entry(EndpointMethod.GET, "/a", EndpointDisposition.Typed),
-                entry(EndpointMethod.POST, "/a", EndpointDisposition.Raw),
+                entry(EndpointMethod.POST, "/a", EndpointDisposition.Ignored),
                 entry(EndpointMethod.GET, "/b", EndpointDisposition.Alias(EndpointMethod.POST, "/a")),
             )
 
@@ -138,7 +138,7 @@ class CoverageRulesTest {
         val entries =
             listOf(
                 entry(EndpointMethod.GET, "/a", EndpointDisposition.Typed),
-                entry(EndpointMethod.POST, "/a", EndpointDisposition.Raw),
+                entry(EndpointMethod.POST, "/a", EndpointDisposition.Ignored),
                 entry(EndpointMethod.GET, "/b", EndpointDisposition.Alias(EndpointMethod.GET, "/z")),
             )
 
@@ -171,7 +171,7 @@ class CoverageRulesTest {
         val entries =
             listOf(
                 entry(EndpointMethod.GET, "/a", EndpointDisposition.Typed),
-                entry(EndpointMethod.POST, "/a", EndpointDisposition.Raw),
+                entry(EndpointMethod.POST, "/a", EndpointDisposition.Ignored),
             )
 
         val pending = pendingByDomain(endpoints, entries)
