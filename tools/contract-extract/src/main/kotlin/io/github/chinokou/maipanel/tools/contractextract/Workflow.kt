@@ -20,12 +20,22 @@ import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.nio.file.StandardOpenOption
 import java.security.MessageDigest
-import java.util.Properties
 
 private val pretty = Json { prettyPrint = true }
+private const val VERIFICATION_DIR = ".local/core-verification"
+private const val BASELINE_CONTRACT = ".local/api-contract/contract.json"
 private const val FIXTURES = "core/testing/fixtures/src/main/resources/fixtures/config"
 private const val GENERATED = "core/contract/src/main/kotlin/io/github/chinokou/maipanel/core/contract/generated/Endpoints.kt"
 private val sampleNames = listOf("bot-schema-real", "model-schema-real", "model-versions-real")
+
+internal fun verificationOutputDir(root: Path): Path = root.resolve(VERIFICATION_DIR)
+
+internal fun baselineContractPath(root: Path): Path = root.resolve(BASELINE_CONTRACT)
+
+internal fun requireBaselineContract(baseline: Path): JsonObject {
+    check(Files.isRegularFile(baseline)) { "缺少已接受的契约基线：$baseline，先执行 acceptContract 生成" }
+    return readObject(baseline)
+}
 
 private fun artifactsDigest(folder: Path): String {
     val digest = MessageDigest.getInstance("SHA-256")
@@ -231,11 +241,8 @@ private class Verification(
 fun main(args: Array<String>) {
     val (command, rootText, selection) = args
     val root = Path.of(rootText).toRealPath()
-    val output = Files.createDirectories(root.resolve(".local/core-verification"))
-    val properties = Properties().apply { Files.newBufferedReader(root.resolve("local.properties")).use { load(it) } }
-    val snapshotDirectory =
-        requireNotNull(properties.getProperty("maipanel.contractSnapshot")?.takeIf(String::isNotBlank)) { "缺少 maipanel.contractSnapshot" }
-    val baseline = root.resolve(snapshotDirectory).resolve("contract.json")
+    val output = Files.createDirectories(verificationOutputDir(root))
+    val baseline = baselineContractPath(root)
     val versions =
         if (selection.isBlank()) {
             emptyList()
@@ -284,7 +291,7 @@ fun main(args: Array<String>) {
                 }
 
                 "generateEndpoints" -> {
-                    write(root.resolve(GENERATED), generateEndpoints(endpointRows(readObject(baseline))))
+                    write(root.resolve(GENERATED), generateEndpoints(endpointRows(requireBaselineContract(baseline))))
                 }
 
                 else -> {
