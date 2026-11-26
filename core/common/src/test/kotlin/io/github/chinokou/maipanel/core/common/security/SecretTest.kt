@@ -1,6 +1,5 @@
-package io.github.chinokou.maipanel.core.security
+package io.github.chinokou.maipanel.core.common.security
 
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.junit.Test
 import kotlin.test.assertEquals

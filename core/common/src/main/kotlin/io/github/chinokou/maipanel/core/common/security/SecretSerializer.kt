@@ -1,4 +1,4 @@
-package io.github.chinokou.maipanel.core.security
+package io.github.chinokou.maipanel.core.common.security
 
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.descriptors.PrimitiveKind
@@ -7,14 +7,10 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 
-/**
- * [Secret] 的 JSON 序列化器：写出与读回凭证原值（docs/ARCHITECTURE.md §5.4 第 3 条）。
- *
- * 序列化结果是凭证原值，只用于请求体，不得写入日志与持久化。
- */
+/** [Secret] 的 JSON 序列化器：写出与读回凭证原值，用于服务端请求与响应。 */
 public object SecretSerializer : KSerializer<Secret> {
     override val descriptor: SerialDescriptor =
-        PrimitiveSerialDescriptor("io.github.chinokou.maipanel.core.security.Secret", PrimitiveKind.STRING)
+        PrimitiveSerialDescriptor("io.github.chinokou.maipanel.core.common.security.Secret", PrimitiveKind.STRING)
 
     override fun serialize(
         encoder: Encoder,
