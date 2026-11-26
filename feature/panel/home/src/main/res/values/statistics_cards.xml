@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="statistics_card_overview_title">统计总览</string>
+    <string name="statistics_card_usage_trend_title">用量趋势</string>
+    <string name="statistics_card_model_usage_title">模型用量</string>
+    <string name="statistics_tab_overview">总览</string>
+    <string name="statistics_tab_cache">缓存</string>
+    <string name="statistics_tab_requests">请求</string>
+    <string name="statistics_tab_tokens">Token</string>
+    <string name="statistics_tab_cost">费用</string>
+    <string name="statistics_tab_distribution">分布</string>
+    <string name="statistics_tab_details">明细</string>
+    <string name="statistics_range_24h">24 小时</string>
+    <string name="statistics_range_7d">7 天</string>
+    <string name="statistics_range_30d">30 天</string>
+    <string name="statistics_label_requests">请求数：%1$s</string>
+    <string name="statistics_label_cost">费用：%1$s</string>
+    <string name="statistics_label_tokens">Token：%1$s</string>
+    <string name="statistics_label_cache_rate">缓存命中率：%1$s</string>
+    <string name="statistics_label_avg_response">平均响应：%1$s</string>
+    <string name="statistics_range_mismatch_note">其他部分按汇总合计计算</string>
+    <string name="statistics_empty">没有统计数据</string>
+    <string name="statistics_unit_seconds">%1$s 秒</string>
+    <string name="statistics_unit_hours">%1$s 小时</string>
+    <string name="statistics_unit_percent">%1$s%%</string>
+    <string name="statistics_legend_input">输入</string>
+    <string name="statistics_legend_output">输出</string>
+    <string name="statistics_metric_requests">请求数</string>
+    <string name="statistics_metric_cost">费用</string>
+    <string name="statistics_metric_tokens">总 Token</string>
+    <string name="statistics_metric_tokens_io">输入 / 输出 Token</string>
+    <string name="statistics_metric_avg_response">平均响应</string>
+    <string name="statistics_metric_messages_replies">消息 / 回复</string>
+    <string name="statistics_metric_online">在线时长</string>
+    <string name="statistics_metric_cache_rate">总缓存命中率</string>
+    <string name="statistics_metric_chat_cache_rate">对话缓存命中率</string>
+    <string name="statistics_metric_cache_hit">缓存命中 Token</string>
+    <string name="statistics_metric_cache_miss">缓存未命中 Token</string>
+    <string name="statistics_metric_chat_cache_total">对话计入缓存 Token</string>
+</resources>

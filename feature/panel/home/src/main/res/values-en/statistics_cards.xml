@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="statistics_card_overview_title">Statistics overview</string>
+    <string name="statistics_card_usage_trend_title">Usage trend</string>
+    <string name="statistics_card_model_usage_title">Model usage</string>
+    <string name="statistics_tab_overview">Overview</string>
+    <string name="statistics_tab_cache">Cache</string>
+    <string name="statistics_tab_requests">Requests</string>
+    <string name="statistics_tab_tokens">Tokens</string>
+    <string name="statistics_tab_cost">Cost</string>
+    <string name="statistics_tab_distribution">Distribution</string>
+    <string name="statistics_tab_details">Details</string>
+    <string name="statistics_range_24h">24 hours</string>
+    <string name="statistics_range_7d">7 days</string>
+    <string name="statistics_range_30d">30 days</string>
+    <string name="statistics_label_requests">Requests: %1$s</string>
+    <string name="statistics_label_cost">Cost: %1$s</string>
+    <string name="statistics_label_tokens">Tokens: %1$s</string>
+    <string name="statistics_label_cache_rate">Cache hit rate: %1$s</string>
+    <string name="statistics_label_avg_response">Average response: %1$s</string>
+    <string name="statistics_range_mismatch_note">Other models are derived from the summary total</string>
+    <string name="statistics_empty">No statistics</string>
+    <string name="statistics_unit_seconds">%1$s s</string>
+    <string name="statistics_unit_hours">%1$s h</string>
+    <string name="statistics_unit_percent">%1$s%%</string>
+    <string name="statistics_legend_input">Input</string>
+    <string name="statistics_legend_output">Output</string>
+    <string name="statistics_metric_requests">Requests</string>
+    <string name="statistics_metric_cost">Cost</string>
+    <string name="statistics_metric_tokens">Tokens</string>
+    <string name="statistics_metric_tokens_io">Input / Output</string>
+    <string name="statistics_metric_avg_response">Avg response</string>
+    <string name="statistics_metric_messages_replies">Messages / Replies</string>
+    <string name="statistics_metric_online">Online time</string>
+    <string name="statistics_metric_cache_rate">Overall cache hit rate</string>
+    <string name="statistics_metric_chat_cache_rate">Chat cache hit rate</string>
+    <string name="statistics_metric_cache_hit">Cache hit tokens</string>
+    <string name="statistics_metric_cache_miss">Cache miss tokens</string>
+    <string name="statistics_metric_chat_cache_total">Chat cache-eligible tokens</string>
+</resources>
