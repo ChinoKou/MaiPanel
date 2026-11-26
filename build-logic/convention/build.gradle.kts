@@ -3,7 +3,6 @@ plugins {
 }
 
 dependencies {
-    implementation(libs.classgraph)
     compileOnly(libs.android.gradleApi)
     compileOnly(libs.kotlin.gradlePlugin)
 }

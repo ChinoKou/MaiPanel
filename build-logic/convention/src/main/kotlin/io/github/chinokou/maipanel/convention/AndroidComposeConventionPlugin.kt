@@ -27,14 +27,7 @@ class AndroidComposeConventionPlugin : Plugin<Project> {
                 add("implementation", library("androidx-compose-foundation"))
                 add("implementation", library("androidx-compose-ui-tooling-preview"))
                 add("debugImplementation", library("androidx-compose-ui-tooling"))
-                add("debugImplementation", library("androidx-compose-ui-test-manifest"))
-                // Compose BOM 只约束声明它的那个配置，测试配置单独声明（语义测试需要）。
-                add("testImplementation", platform(bom))
-                add("testImplementation", library("androidx-compose-ui-test-junit4"))
-                add("testImplementation", library("androidx-compose-ui-test"))
-                add("testImplementation", library("androidx-junit"))
                 add("testImplementation", library("junit"))
-                add("testImplementation", library("robolectric"))
             }
         }
     }

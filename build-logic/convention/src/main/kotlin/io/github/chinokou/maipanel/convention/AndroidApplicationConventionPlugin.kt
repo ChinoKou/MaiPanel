@@ -1,7 +1,6 @@
 package io.github.chinokou.maipanel.convention
 
 import com.android.build.api.dsl.ApplicationExtension
-import com.android.build.api.variant.ApplicationAndroidComponentsExtension
 import org.gradle.api.JavaVersion
 import org.gradle.api.Plugin
 import org.gradle.api.Project
@@ -10,7 +9,6 @@ import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.testing.Test
 import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.dependencies
-import org.gradle.kotlin.dsl.getByType
 import org.jetbrains.kotlin.gradle.dsl.KotlinAndroidProjectExtension
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmCompilerOptions
 
@@ -42,12 +40,6 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
                     sourceCompatibility = javaVersion
                     targetCompatibility = javaVersion
                 }
-                // Robolectric 通过 AGP 生成的 test_config 读取合并后的资源与清单。
-                testOptions {
-                    unitTests {
-                        isIncludeAndroidResources = true
-                    }
-                }
             }
             extensions.configure<KotlinAndroidProjectExtension> {
                 val options: KotlinJvmCompilerOptions = compilerOptions
@@ -58,11 +50,6 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
                 add("implementation", library("hilt-android"))
                 add("ksp", library("hilt-compiler"))
             }
-            // 单元测试运行 Robolectric，JDK 17 及以上需要 `--add-opens` 参数。
-            tasks.withType(Test::class.java).configureEach {
-                jvmArgs(*robolectricJvmArgs.toTypedArray())
-            }
-            configureRobolectricEnvironment(extensions.getByType<ApplicationAndroidComponentsExtension>())
             registerArchitectureTestSources()
             registerAndroidPureJvmTest()
         }
