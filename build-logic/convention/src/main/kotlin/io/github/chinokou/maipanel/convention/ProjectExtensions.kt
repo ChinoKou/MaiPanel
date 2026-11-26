@@ -23,20 +23,6 @@ import java.util.Properties
 internal val Project.libs: VersionCatalog
     get() = extensions.getByType<VersionCatalogsExtension>().named("libs")
 
-/** JDK 17 及以上运行 Robolectric 需要的 `--add-opens` 参数；库模块与应用模块的单元测试共用。 */
-internal val robolectricJvmArgs: List<String> =
-    listOf(
-        "--add-opens=java.base/java.lang=ALL-UNNAMED",
-        "--add-opens=java.base/java.util=ALL-UNNAMED",
-        "--add-opens=java.base/java.io=ALL-UNNAMED",
-        "--add-opens=java.base/java.net=ALL-UNNAMED",
-        "--add-opens=java.base/java.security=ALL-UNNAMED",
-        "--add-opens=java.base/java.text=ALL-UNNAMED",
-        "--add-opens=java.base/jdk.internal.access=ALL-UNNAMED",
-        "--add-opens=java.desktop/java.awt.font=ALL-UNNAMED",
-        "--add-opens=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED",
-    )
-
 /** 读取 `versions.<alias>`；缺失时抛出带别名的异常。 */
 internal fun Project.catalogVersion(alias: String): String =
     libs

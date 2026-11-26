@@ -1,11 +1,14 @@
 plugins {
     alias(libs.plugins.android.application) apply false
+    alias(libs.plugins.android.kotlin.multiplatform.library) apply false
     alias(libs.plugins.android.library) apply false
     alias(libs.plugins.android.lint) apply false
+    alias(libs.plugins.androidx.room3) apply false
     // Hilt 与 KSP 处在同一个 class loader 范围：都由根 plugins 声明后由约定插件应用（docs/ARCHITECTURE.md §5.3）。
     alias(libs.plugins.hilt) apply false
     alias(libs.plugins.kotlin.compose) apply false
     alias(libs.plugins.kotlin.jvm) apply false
+    alias(libs.plugins.kotlin.multiplatform) apply false
     alias(libs.plugins.kotlin.serialization) apply false
     alias(libs.plugins.ksp) apply false
     alias(libs.plugins.module.graph.assert)
@@ -17,23 +20,20 @@ moduleGraphAssert {
     // 每条规则对应 docs/ARCHITECTURE.md §5.2 允许依赖表的一行，对整串做完整匹配。
     allowed =
         arrayOf(
-            ":app -> :core:(common|contract|security|network|data|session|designsystem|ui|form|navigation)",
-            ":app -> :feature:(apps:)?[a-z-]+",
-            ":app -> :core:testing:fixtures",
-            ":core:contract -> :core:(common|security)",
-            ":core:security -> :core:common",
-            ":core:network -> :core:(common|contract|security)",
-            ":core:data -> :core:(common|security|network)",
-            ":core:session -> :core:(common|contract|security|network|data)",
+            ":app -> :core:(common|contract|network|data|session|designsystem|ui|form|navigation)",
+            ":app -> :feature:(panel|apps):[a-z-]+",
+            ":core:contract -> :core:common",
+            ":core:network -> :core:(common|contract)",
+            ":core:data -> :core:(common|network)",
+            ":core:session -> :core:(common|contract|network|data)",
             ":core:designsystem -> :core:common",
             ":core:ui -> :core:(common|designsystem)",
-            ":core:form -> :core:(common|contract|security|designsystem|ui)",
-            ":core:liveinstance -> :core:(common|security|network|session)",
+            ":core:form -> :core:(common|contract|designsystem|ui)",
+            ":core:liveinstance -> :core:(common|network|session)",
             ":core:navigation -> :core:common",
-            ":core:testing -> :core:(common|contract|security|network|data|session|liveinstance)",
+            ":core:testing -> :core:(common|contract|network|data|session|liveinstance)",
             ":core:testing -> :core:testing:fixtures",
-            ":feature:(apps:)?[a-z-]+ -> :core:(common|contract|network|data|session|designsystem|ui|form|navigation)",
-            ":feature:connection -> :core:security",
+            ":feature:(panel|apps):[a-z-]+ -> :core:(common|contract|network|data|session|designsystem|ui|form|navigation)",
             ":tools:contract-extract -> :core:(common|contract|liveinstance)",
         )
     configurations =
@@ -54,10 +54,14 @@ moduleGraphAssert {
             "shareImplementation",
             "shareCompileOnly",
             "shareRuntimeOnly",
-            "diagnosticApi",
-            "diagnosticImplementation",
-            "diagnosticCompileOnly",
-            "diagnosticRuntimeOnly",
+            "commonMainApi",
+            "commonMainImplementation",
+            "jvmCommonMainApi",
+            "jvmCommonMainImplementation",
+            "androidMainApi",
+            "androidMainImplementation",
+            "jvmMainApi",
+            "jvmMainImplementation",
         )
     assertOnAnyBuild = true
 }
@@ -94,17 +98,13 @@ gradle.projectsEvaluated {
                     .filter { dependency -> dependency.path == ":core:testing:fixtures" }
                     .mapNotNull {
                         val allowed: Boolean =
-                            (project.path == ":core:testing" && configuration.name == "api") ||
-                                (
-                                    project.path == ":app" &&
-                                        configuration.name in setOf("debugImplementation", "diagnosticImplementation")
-                                )
+                            project.path == ":core:testing" && configuration.name == "api"
                         if (allowed) null else "${project.path}:${configuration.name} -> :core:testing:fixtures"
                     }
             }
         }
     check(fixtureViolations.isEmpty()) {
-        "fixtures 仅允许 core:testing 的 api 和 app 的 debugImplementation/diagnosticImplementation：$fixtureViolations"
+        "fixtures 仅允许 core:testing 的 api：$fixtureViolations"
     }
 }
 
