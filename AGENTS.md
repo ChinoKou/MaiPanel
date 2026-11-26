@@ -36,7 +36,7 @@ MaiPanel 是 Android 原生应用（Kotlin + Jetpack Compose，minSdk 29，包�
 2. 新增 feature 模块按 `docs/construction/adding-a-feature.md` 的模板执行。
 3. `applicationId` 与 `namespace` 禁止更改。
 4. 生成物（如 `Endpoints.kt`）由生成源产出，禁止手改。
-5. 契约快照是刻意不入 git 的本机契约施工输入，位置由 `local.properties` 的 `maipanel.contractSnapshot` 键给出，不属于项目资产；副本未就位前不施工契约覆盖率测试，代码、正式文档和注释不得把快照目录当作入库来源。
+5. 契约快照是刻意不入 git 的本机契约施工输入，固定位于 `.local/api-contract/contract.json`，不属于项目资产；副本未就位前不施工契约覆盖率测试，代码、正式文档和注释不得把快照目录当作入库来源。
 6. 禁止手改 Gradle 启动文件：`gradle-wrapper` 四件套（`gradlew`、`gradlew.bat`、`gradle/wrapper/*`）只经 `wrapper` 任务更新，`gradle/gradle-daemon-jvm.properties` 只经 `updateDaemonJvm` 任务更新。
 7. 架构原则、依赖方向、模块边界、数据格式、认证边界和导航结构直接写入 `docs/ARCHITECTURE.md`；代码与架构文档共同构成当前施工依据，架构演进以 `docs/ARCHITECTURE.md` 的 Git 历史为准。
 
