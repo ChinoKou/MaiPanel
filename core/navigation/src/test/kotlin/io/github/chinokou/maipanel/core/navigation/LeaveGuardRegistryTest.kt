@@ -112,4 +112,14 @@ class LeaveGuardRegistryTest {
         checkNotNull(pendingProceed).invoke()
         assertTrue(loggedOut)
     }
+
+    private data object Home : Destination
+
+    private data object Catalog : Destination
+
+    private data object SettingsTop : Destination
+
+    private data class Detail(
+        val id: String,
+    ) : Destination
 }

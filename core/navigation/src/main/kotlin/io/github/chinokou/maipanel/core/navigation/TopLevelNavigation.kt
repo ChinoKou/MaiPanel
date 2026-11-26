@@ -259,14 +259,14 @@ public fun rememberTopLevelNavigation(
 ): TopLevelNavigation {
     require(topLevels.contains(start)) { "起始目的地必须出现在顶层目的地列表中（docs/ARCHITECTURE.md §10.3）" }
     val savedTopLevel: MutableState<Destination> =
-        key(profileKey) {
+        key(profileKey, APP_NAVIGATION_SCHEMA) {
             rememberSerializable(stateSerializer = NavKeySerializer<Destination>()) {
                 mutableStateOf(start)
             }
         }
     val backStacks: Map<Destination, NavBackStack<NavKey>> =
         topLevels.associateWith { topLevel ->
-            key(profileKey, topLevel) {
+            key(profileKey, topLevel, APP_NAVIGATION_SCHEMA) {
                 rememberNavBackStack(topLevel)
             }
         }
