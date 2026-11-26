@@ -1,6 +1,7 @@
 package io.github.chinokou.maipanel.core.network
 
 import io.github.chinokou.maipanel.core.common.result.ApiResult
+import io.github.chinokou.maipanel.core.common.security.Secret
 import io.github.chinokou.maipanel.core.contract.models.ModelListDto
 import io.github.chinokou.maipanel.core.contract.models.ModelsApi
 import io.github.chinokou.maipanel.core.network.auth.AuthEvents
@@ -10,7 +11,6 @@ import io.github.chinokou.maipanel.core.network.endpoint.TrustPolicy
 import io.github.chinokou.maipanel.core.network.session.BackendSession
 import io.github.chinokou.maipanel.core.network.session.BackendSessionFactory
 import io.github.chinokou.maipanel.core.network.session.SecretProvider
-import io.github.chinokou.maipanel.core.security.Secret
 import io.github.chinokou.maipanel.core.testing.FakeClock
 import io.github.chinokou.maipanel.core.testing.FakeMaiBotServer
 import io.github.chinokou.maipanel.core.testing.FakeResponse

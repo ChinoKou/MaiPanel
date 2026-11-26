@@ -1,8 +1,8 @@
 package io.github.chinokou.maipanel.core.network.pipeline
 
+import io.github.chinokou.maipanel.core.common.security.Secret
 import io.github.chinokou.maipanel.core.common.time.Clock
 import io.github.chinokou.maipanel.core.network.session.IssuedSecretSink
-import io.github.chinokou.maipanel.core.security.Secret
 import okhttp3.Cookie
 import okhttp3.Interceptor
 import okhttp3.Response

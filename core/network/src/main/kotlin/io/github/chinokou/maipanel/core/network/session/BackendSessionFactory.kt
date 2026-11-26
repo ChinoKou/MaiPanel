@@ -6,7 +6,6 @@ import io.github.chinokou.maipanel.core.common.logging.Logger
 import io.github.chinokou.maipanel.core.common.time.Clock
 import io.github.chinokou.maipanel.core.contract.ContractJson
 import io.github.chinokou.maipanel.core.network.auth.AuthEvents
-import io.github.chinokou.maipanel.core.network.diagnostics.RequestDiagnostics
 import io.github.chinokou.maipanel.core.network.endpoint.Scheme
 import io.github.chinokou.maipanel.core.network.endpoint.ServerEndpoint
 import io.github.chinokou.maipanel.core.network.endpoint.TrustPolicy
@@ -52,7 +51,6 @@ public class BackendSessionFactory(
     private val secretProvider: SecretProvider,
     private val issuedSecretSink: IssuedSecretSink,
     private val dispatchers: AppDispatchers = DefaultAppDispatchers,
-    private val requestDiagnostics: RequestDiagnostics = RequestDiagnostics(),
 ) {
     /**
      * 为 [endpoint] 构建会话。
@@ -103,14 +101,8 @@ public class BackendSessionFactory(
                 .addConverterFactory(ScalarsConverterFactory.create())
                 .addConverterFactory(ContractJson.asConverterFactory(JSON_MEDIA_TYPE))
                 .addConverterFactory(SecretQueryConverterFactory())
-                .addCallAdapterFactory(
-                    ApiResultCallAdapterFactory(
-                        logger,
-                        clock,
-                        requestDiagnostics,
-                        "instance-${UUID.randomUUID().toString().take(12)}",
-                    ),
-                ).build()
+                .addCallAdapterFactory(ApiResultCallAdapterFactory(logger, clock))
+                .build()
         return BackendSessionImpl(
             id = SessionId(UUID.randomUUID().toString()),
             endpoint = endpoint,
@@ -144,7 +136,6 @@ public class BackendSessionFactory(
             secretProvider = SecretProvider { null },
             issuedSecretSink = IssuedSecretSink { },
             dispatchers = dispatchers,
-            requestDiagnostics = requestDiagnostics,
         ).create(endpoint = endpoint, trustPolicy = trustPolicy, cleartextAcknowledged = cleartextAcknowledged)
 }
 

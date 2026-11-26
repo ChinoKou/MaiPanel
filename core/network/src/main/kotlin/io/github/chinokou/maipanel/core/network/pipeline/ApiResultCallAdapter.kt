@@ -1,6 +1,5 @@
 package io.github.chinokou.maipanel.core.network.pipeline
 
-import io.github.chinokou.maipanel.core.common.diagnostics.BenchmarkRequestEvent
 import io.github.chinokou.maipanel.core.common.logging.Logger
 import io.github.chinokou.maipanel.core.common.result.ApiError
 import io.github.chinokou.maipanel.core.common.result.ApiResult
@@ -10,7 +9,6 @@ import io.github.chinokou.maipanel.core.contract.EnvelopeKind
 import io.github.chinokou.maipanel.core.contract.ResponseEnvelope
 import io.github.chinokou.maipanel.core.contract.envelope.SuccessEnvelope
 import io.github.chinokou.maipanel.core.contract.envelope.ValidEnvelope
-import io.github.chinokou.maipanel.core.network.diagnostics.RequestDiagnostics
 import kotlinx.serialization.SerializationException
 import okhttp3.Request
 import okio.Timeout
@@ -43,8 +41,6 @@ import java.util.concurrent.TimeUnit
 internal class ApiResultCallAdapterFactory(
     private val logger: Logger,
     private val clock: Clock,
-    private val diagnostics: RequestDiagnostics = RequestDiagnostics(),
-    private val instanceCode: String = "unassigned",
 ) : CallAdapter.Factory() {
     override fun get(
         returnType: Type,
@@ -75,8 +71,6 @@ internal class ApiResultCallAdapterFactory(
             timeoutSeconds = requestTimeoutSeconds(annotations),
             logger = logger,
             clock = clock,
-            diagnostics = diagnostics,
-            instanceCode = instanceCode,
         )
     }
 }
@@ -88,8 +82,6 @@ private class ApiResultCallAdapter<T : Any>(
     private val timeoutSeconds: Long,
     private val logger: Logger,
     private val clock: Clock,
-    private val diagnostics: RequestDiagnostics,
-    private val instanceCode: String,
 ) : CallAdapter<T, Call<ApiResult<T>>> {
     override fun responseType(): Type = valueType
 
@@ -97,7 +89,7 @@ private class ApiResultCallAdapter<T : Any>(
         // 整体时限交给 OkHttp Call：读取超时取端点上限，单次调用由这里按注解或默认值收紧
         // （docs/ARCHITECTURE.md §6.4 第 5 条）。
         call.timeout().timeout(timeoutSeconds, TimeUnit.SECONDS)
-        return ApiResultCall(call, valueType, envelopeKind, summary, logger, clock, diagnostics, instanceCode)
+        return ApiResultCall(call, valueType, envelopeKind, summary, logger, clock)
     }
 }
 
@@ -108,46 +100,31 @@ private class ApiResultCall<T : Any>(
     private val summary: RequestSummary,
     private val logger: Logger,
     private val clock: Clock,
-    private val diagnostics: RequestDiagnostics,
-    private val instanceCode: String,
 ) : Call<ApiResult<T>> {
     override fun request(): Request = delegate.request()
 
     override fun execute(): Response<ApiResult<T>> {
         val startedAt: Long = System.nanoTime()
-        val token: Long? = diagnostics.token()
         return try {
             val response: Response<T> = delegate.execute()
             val result: ApiResult<T> = normalize(response)
             log(response.code(), startedAt)
-            record(token, startedAt, result.category())
             Response.success(result)
         } catch (error: IOException) {
             val programmingError: IllegalStateException? = error.wrappedProgrammingError()
             logUnknownStatus(startedAt)
-            record(
-                token,
-                startedAt,
-                when {
-                    programmingError != null -> "programming-error"
-                    delegate.isCanceled -> "cancelled"
-                    else -> "network-failure"
-                },
-            )
             if (programmingError != null) {
                 throw programmingError
             }
             Response.success(ApiResult.Failure(ApiError.Network(summary, mapNetworkFailure(error))))
         } catch (error: SerializationException) {
             logUnknownStatus(startedAt)
-            record(token, startedAt, "contract-failure")
             Response.success(ApiResult.Failure(ApiError.Contract(summary, decodeFailureReason(error))))
         }
     }
 
     override fun enqueue(callback: Callback<ApiResult<T>>) {
         val startedAt: Long = System.nanoTime()
-        val token: Long? = diagnostics.token()
         delegate.enqueue(
             object : Callback<T> {
                 override fun onResponse(
@@ -161,12 +138,10 @@ private class ApiResultCall<T : Any>(
                             ApiResult.Failure(ApiError.Contract(summary, decodeFailureReason(error)))
                         } catch (error: RuntimeException) {
                             logUnknownStatus(startedAt)
-                            record(token, startedAt, "programming-error")
                             callback.onFailure(this@ApiResultCall, error)
                             return
                         }
                     log(response.code(), startedAt)
-                    record(token, startedAt, result.category())
                     callback.onResponse(this@ApiResultCall, Response.success(result))
                 }
 
@@ -177,7 +152,6 @@ private class ApiResultCall<T : Any>(
                     val programmingError: IllegalStateException? = error.wrappedProgrammingError()
                     if (programmingError != null) {
                         logUnknownStatus(startedAt)
-                        record(token, startedAt, "programming-error")
                         callback.onFailure(this@ApiResultCall, programmingError)
                         return
                     }
@@ -193,13 +167,11 @@ private class ApiResultCall<T : Any>(
 
                             else -> {
                                 logUnknownStatus(startedAt)
-                                record(token, startedAt, "programming-error")
                                 callback.onFailure(this@ApiResultCall, error)
                                 return
                             }
                         }
                     logUnknownStatus(startedAt)
-                    record(token, startedAt, if (delegate.isCanceled) "cancelled" else result.category())
                     callback.onResponse(this@ApiResultCall, Response.success(result))
                 }
             },
@@ -214,8 +186,7 @@ private class ApiResultCall<T : Any>(
 
     override fun isCanceled(): Boolean = delegate.isCanceled()
 
-    override fun clone(): Call<ApiResult<T>> =
-        ApiResultCall(delegate.clone(), valueType, envelopeKind, summary, logger, clock, diagnostics, instanceCode)
+    override fun clone(): Call<ApiResult<T>> = ApiResultCall(delegate.clone(), valueType, envelopeKind, summary, logger, clock)
 
     override fun timeout(): Timeout = delegate.timeout()
 
@@ -295,45 +266,7 @@ private class ApiResultCall<T : Any>(
     private fun logUnknownStatus(startedAt: Long) {
         logger.info("${summary.method} ${summary.pathTemplate} - ${elapsedMillis(startedAt)}ms")
     }
-
-    private fun record(
-        token: Long?,
-        startedAt: Long,
-        category: String,
-    ) {
-        if (token == null) return
-        diagnostics.record(
-            token,
-            BenchmarkRequestEvent(
-                method = summary.method,
-                pathTemplate = summary.pathTemplate,
-                startNanos = startedAt,
-                endNanos = System.nanoTime(),
-                resultCategory = category,
-                instanceCode = instanceCode,
-            ),
-        )
-    }
 }
-
-private fun ApiResult<*>.category(): String =
-    when (this) {
-        is ApiResult.Success -> {
-            "success"
-        }
-
-        is ApiResult.Failure -> {
-            when (error) {
-                is ApiError.Network -> "network-failure"
-                is ApiError.Http -> "http-failure"
-                is ApiError.Validation -> "validation-failure"
-                is ApiError.Business -> "business-failure"
-                is ApiError.Unauthorized -> "unauthorized"
-                is ApiError.RateLimited -> "rate-limited"
-                is ApiError.Contract -> "contract-failure"
-            }
-        }
-    }
 
 private const val MAX_CAUSE_DEPTH: Int = 32
 

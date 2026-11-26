@@ -1,7 +1,7 @@
 package io.github.chinokou.maipanel.core.network.realtime
 
 import io.github.chinokou.maipanel.core.common.result.ApiResult
-import io.github.chinokou.maipanel.core.security.Secret
+import io.github.chinokou.maipanel.core.common.security.Secret
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import java.time.Duration
