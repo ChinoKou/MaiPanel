@@ -10,10 +10,16 @@ import io.github.chinokou.maipanel.core.contract.config.ConfigApi
 import io.github.chinokou.maipanel.core.contract.config.ModelConfigVersionCreateDto
 import io.github.chinokou.maipanel.core.contract.config.ModelConfigVersionRenameDto
 import io.github.chinokou.maipanel.core.liveinstance.LiveMaiBot
-import io.github.chinokou.maipanel.core.network.raw.RawRequest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
+import java.net.URI
+import java.net.URLEncoder
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
+import java.nio.charset.StandardCharsets
+import java.time.Duration
 
 internal class CaseFailure(
     message: String,
@@ -112,14 +118,23 @@ internal class LiveScenarios(
         )
     }
 
-    suspend fun sample(path: String): JsonObject {
-        val response =
-            bot
-                .session()
-                .raw
-                .execute(RawRequest("GET", path, emptyList(), emptyList(), null, null))
-                .value("采集样本")
-        expect(response.status == 200 && !response.truncated, "GET $path · HTTP ${response.status} 或响应不完整")
-        return Json.parseToJsonElement(response.body.toString(Charsets.UTF_8)).jsonObject
+    fun sample(path: String): JsonObject {
+        val scheme: String =
+            bot.endpoint.scheme.name
+                .lowercase()
+        val uri: URI = URI.create("$scheme://${bot.endpoint.host}:${bot.endpoint.port}${bot.endpoint.basePath}$path")
+        val encodedToken: String = URLEncoder.encode(bot.token.reveal(), StandardCharsets.UTF_8)
+        val client: HttpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15)).build()
+        val request: HttpRequest =
+            HttpRequest
+                .newBuilder(uri)
+                .GET()
+                .timeout(Duration.ofSeconds(30))
+                .header("User-Agent", "MaiPanel/liveTest")
+                .header("Cookie", "maibot_session=$encodedToken")
+                .build()
+        val response: HttpResponse<String> = client.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8))
+        expect(response.statusCode() == 200, "GET $path · HTTP ${response.statusCode()}")
+        return Json.parseToJsonElement(response.body()).jsonObject
     }
 }

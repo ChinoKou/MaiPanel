@@ -31,8 +31,8 @@ val replayClasspath =
 for ((module, suite) in mapOf(
     ":core:form" to "core.form.schema.SchemaGapTest",
     ":core:contract" to "core.contract.config.CapturedConfigTest",
-    ":feature:apps:bot-settings" to "feature.config.domain.ConfigRepositoryTest",
-    ":feature:apps:model-manager" to "feature.config.domain.ModelConfigRepositoryTest",
+    ":feature:apps:bot-settings" to "feature.apps.botsettings.domain.ConfigRepositoryTest",
+    ":feature:apps:model-manager" to "feature.apps.modelmanager.domain.ModelConfigRepositoryTest",
 )) {
     val tested = evaluationDependsOn(module)
     val tests = tested.tasks.named<Test>(if (module == ":core:contract") "test" else "pureJvmTest")
