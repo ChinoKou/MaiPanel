@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import io.github.chinokou.maipanel.core.common.icon.MaiIconRef
+import io.github.chinokou.maipanel.core.designsystem.token.MaiDomain
 
 /**
  * 卡片在准备阶段可以观察的条件（docs/ARCHITECTURE.md §11.2）。
@@ -58,6 +59,7 @@ public data class HomeCard(
     public val defaultOrder: Int,
     public val defaultVisible: Boolean,
     public val prepare: @Composable (HomeCardScope) -> HomeCardPresentation,
+    public val accentDomain: MaiDomain? = null,
 )
 
 /** 准备完成、可以交给网格的一张卡片。 */
@@ -66,6 +68,7 @@ public data class PreparedHomeCard(
     @param:StringRes public val title: Int,
     public val icon: MaiIconRef?,
     public val presentation: HomeCardPresentation,
+    public val accentDomain: MaiDomain? = null,
 )
 
 /**
@@ -100,6 +103,7 @@ public fun rememberPreparedHomeCards(
                 title = card.title,
                 icon = card.icon,
                 presentation = presentation,
+                accentDomain = card.accentDomain,
             )
         }
     }

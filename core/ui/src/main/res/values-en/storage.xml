@@ -1,0 +1,9 @@
+<resources>
+    <string name="storage_search">Search local records</string>
+    <string name="storage_count">%1$d records · %2$d matching</string>
+    <string name="storage_export">Export matching records</string>
+    <string name="storage_exported">Exported</string>
+    <string name="storage_clear">Clear records</string>
+    <string name="storage_confirm">Clear all %2$d local records for %1$s?</string>
+    <string name="storage_failed">Operation failed. Check available storage and retry.</string>
+</resources>

@@ -14,7 +14,6 @@
     <string name="mai_state_error_rate_limited_title">请求过于频繁</string>
     <string name="mai_state_error_rate_limited_message">请在 %1$s 后重试。</string>
     <string name="mai_state_error_contract_title">服务端响应与契约不符</string>
-    <string name="mai_state_error_raw_data">查看原始数据</string>
     <string name="mai_state_countdown_seconds">%1$d 秒</string>
     <string name="mai_state_countdown_minutes">%1$d 分 %2$d 秒</string>
     <string name="mai_state_partial_title">部分内容加载失败</string>
@@ -32,21 +31,10 @@
     <string name="mai_editor_diff_open">查看修改要点</string>
     <string name="mai_markdown_image">图片</string>
     <string name="mai_markdown_image_alt">图片：%1$s</string>
-    <string name="mai_json_search_hint">搜索键与值</string>
-    <string name="mai_json_search_empty">没有匹配的节点</string>
-    <string name="mai_json_copy_path_label">JSON 路径</string>
-    <string name="mai_json_copy_value_label">JSON 值</string>
-    <string name="mai_json_copy_path_description">复制路径 %1$s</string>
-    <string name="mai_json_copy_value_description">复制值 %1$s</string>
-    <string name="mai_json_masked_value">••••••（已遮蔽）</string>
-    <string name="mai_json_reveal">显示</string>
-    <string name="mai_json_expanded">已展开</string>
-    <string name="mai_json_collapsed">已收起</string>
     <string name="mai_media_image_description">图片</string>
     <string name="mai_media_image_failed">无法显示这张图片</string>
     <string name="mai_media_image_failed_reason">原因：%1$s</string>
     <string name="mai_media_copy_image">复制图片字节</string>
-    <string name="mai_hex_empty">没有可显示的字节</string>
     <string name="mai_code_editor_large_readonly">文本超过编辑上限，已切换为只读分块显示。</string>
     <string name="mai_workspace_pane_list">目录</string>
     <string name="mai_workspace_pane_editor">编辑器</string>
@@ -55,17 +43,56 @@
     <string name="mai_keepalive_sheet_title">后台持续接收准备</string>
     <string name="mai_keepalive_sheet_subtitle">开启后应用会在通知栏常驻一个静默状态，并在系统允许时于后台持续接收实时日志与消息。</string>
     <string name="mai_keepalive_notification_title">通知权限</string>
-    <string name="mai_keepalive_notification_desc">用于显示后台保活状态，并在收到错误或消息时推送提醒。</string>
+    <string name="mai_keepalive_notification_desc">用于显示后台保活状态，并在收到错误或消息时推送提醒</string>
     <string name="mai_keepalive_battery_title">关闭电池优化限制</string>
-    <string name="mai_keepalive_battery_desc">避免应用退到后台不久就被系统省电机制冻结网络连接。</string>
+    <string name="mai_keepalive_battery_desc">避免应用退到后台不久就被系统省电机制冻结网络连接</string>
+    <string name="mai_keepalive_bg_unrestricted_title">允许后台运行</string>
+    <string name="mai_keepalive_bg_unrestricted_desc">确认系统应用电池设置未将 MaiPanel 设为“受限”，否则后台网络将被阻断</string>
     <string name="mai_keepalive_status_ready">已就绪</string>
     <string name="mai_keepalive_status_missing">待授权</string>
     <string name="mai_keepalive_action_grant_notification">授予权限</string>
-    <string name="mai_keepalive_action_open_notification_settings">通知设置</string>
-    <string name="mai_keepalive_action_ignore_battery">允许后台运行</string>
+    <string name="mai_keepalive_action_open_notification_settings">系统设置</string>
+    <string name="mai_keepalive_action_ignore_battery">允许忽略</string>
+    <string name="mai_keepalive_action_open_app_battery">打开设置</string>
     <string name="mai_keepalive_action_refresh">重新检测</string>
     <string name="mai_keepalive_action_done">完成</string>
-    <string name="mai_keepalive_service_hint">若系统厂商额外提供自启动或锁屏清理开关，也建议将 MaiPanel 加入白名单。</string>
+    <string name="mai_keepalive_service_hint">若系统另有自启动或高耗电白名单开关，建议一并放行</string>
     <string name="mai_log_jump_to_bottom">回到底部</string>
     <string name="mai_log_jump_to_bottom_count">回到底部 (+%1$d)</string>
+
+    <string name="mai_time_range_title">时间范围</string>
+    <string name="mai_time_all">全部时间</string>
+    <string name="mai_time_tab_minute">按分钟</string>
+    <string name="mai_time_tab_hour">按小时</string>
+    <string name="mai_time_tab_day">按天</string>
+    <string name="mai_time_tab_month">按月</string>
+    <string name="mai_time_preset_minutes">近 %1$d 分钟</string>
+    <string name="mai_time_preset_hours">近 %1$d 小时</string>
+    <string name="mai_time_preset_days">近 %1$d 天</string>
+    <string name="mai_time_preset_today">今天</string>
+    <string name="mai_time_preset_this_month">本月</string>
+    <string name="mai_time_custom">自定义</string>
+    <string name="mai_time_start_label">起始时间</string>
+    <string name="mai_time_end_label">结束时间</string>
+    <string name="mai_time_unbounded">不限</string>
+    <string name="mai_time_hms_title">精确时分秒</string>
+    <string name="mai_time_action_start_of_day">00:00:00</string>
+    <string name="mai_time_action_now">当前时刻</string>
+    <string name="mai_time_action_end_of_day">23:59:59</string>
+    <string name="mai_time_action_clear_bound">不限此端</string>
+    <string name="mai_time_month_header">%1$d年 %2$d月</string>
+    <string name="mai_time_prev_month">上个月</string>
+    <string name="mai_time_next_month">下个月</string>
+    <string name="mai_reorder_drag_desc">按住拖动调整顺序</string>
+    <string name="mai_reorder_move_up">上移</string>
+    <string name="mai_reorder_move_down">下移</string>
+    <string-array name="mai_time_weekdays">
+        <item>一</item>
+        <item>二</item>
+        <item>三</item>
+        <item>四</item>
+        <item>五</item>
+        <item>六</item>
+        <item>日</item>
+    </string-array>
 </resources>

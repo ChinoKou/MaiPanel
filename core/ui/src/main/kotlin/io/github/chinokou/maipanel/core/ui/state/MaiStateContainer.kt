@@ -48,7 +48,6 @@ import java.time.Duration
  * @param state 内容状态。
  * @param onRetry 重试回调。
  * @param modifier 修饰符。
- * @param onViewRawData 打开专家模式查看原始数据的入口；为空时不显示该入口。
  * @param empty 空状态内容。
  * @param content 内容槽。
  */
@@ -57,7 +56,6 @@ public fun <T> MaiStateContainer(
     state: ContentState<T>,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
-    onViewRawData: (() -> Unit)? = null,
     empty: @Composable () -> Unit,
     content: @Composable (T) -> Unit,
 ) {
@@ -76,7 +74,6 @@ public fun <T> MaiStateContainer(
             FailedContent(
                 error = state.error,
                 onRetry = onRetry,
-                onViewRawData = onViewRawData,
                 modifier = modifier,
             )
         }
@@ -97,7 +94,6 @@ public fun <T> MaiStateContainer(
 private fun FailedContent(
     error: ApiError,
     onRetry: () -> Unit,
-    onViewRawData: (() -> Unit)?,
     modifier: Modifier,
 ) {
     // Unauthorized 不显示任何内容：会话进入 NeedsLogin 后由应用外壳切换页面。
@@ -131,14 +127,6 @@ private fun FailedContent(
             onRetry = onRetry,
             retryEnabled = presentation.retryable && countdown == null,
         )
-        if (presentation.showsRawData && onViewRawData != null) {
-            MaiButton(
-                text = stringResource(R.string.mai_state_error_raw_data),
-                onClick = onViewRawData,
-                style = MaiButtonStyle.Text,
-                modifier = Modifier.testTag(MaiStateTestTags.ERROR_RAW_DATA),
-            )
-        }
     }
 }
 

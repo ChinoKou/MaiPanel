@@ -15,7 +15,6 @@
     <string name="mai_state_error_rate_limited_title">Too many requests</string>
     <string name="mai_state_error_rate_limited_message">Try again in %1$s.</string>
     <string name="mai_state_error_contract_title">The server response does not match the contract</string>
-    <string name="mai_state_error_raw_data">View raw data</string>
     <string name="mai_state_countdown_seconds">%1$d s</string>
     <string name="mai_state_countdown_minutes">%1$d min %2$d s</string>
     <string name="mai_state_partial_title">Some content failed to load</string>
@@ -33,21 +32,10 @@
     <string name="mai_editor_diff_open">View changes</string>
     <string name="mai_markdown_image">Image</string>
     <string name="mai_markdown_image_alt">Image: %1$s</string>
-    <string name="mai_json_search_hint">Search keys and values</string>
-    <string name="mai_json_search_empty">No matching nodes</string>
-    <string name="mai_json_copy_path_label">JSON path</string>
-    <string name="mai_json_copy_value_label">JSON value</string>
-    <string name="mai_json_copy_path_description">Copy path %1$s</string>
-    <string name="mai_json_copy_value_description">Copy value %1$s</string>
-    <string name="mai_json_masked_value">•••••• (masked)</string>
-    <string name="mai_json_reveal">Show</string>
-    <string name="mai_json_expanded">Expanded</string>
-    <string name="mai_json_collapsed">Collapsed</string>
     <string name="mai_media_image_description">Image</string>
     <string name="mai_media_image_failed">Can\'t display this image</string>
     <string name="mai_media_image_failed_reason">Reason: %1$s</string>
     <string name="mai_media_copy_image">Copy image bytes</string>
-    <string name="mai_hex_empty">No bytes to display</string>
     <string name="mai_code_editor_large_readonly">The text exceeds the editing limit and is shown read-only in chunks.</string>
     <string name="mai_workspace_pane_list">List</string>
     <string name="mai_workspace_pane_editor">Editor</string>
@@ -57,16 +45,55 @@
     <string name="mai_keepalive_sheet_subtitle">When enabled, a quiet notification keeps the WebSocket connection active for logs and incoming alerts while in the background.</string>
     <string name="mai_keepalive_notification_title">Notification permission</string>
     <string name="mai_keepalive_notification_desc">Required for the ongoing status indicator and error alert notifications.</string>
-    <string name="mai_keepalive_battery_title">Unrestricted battery usage</string>
-    <string name="mai_keepalive_battery_desc">Prevents the OS from freezing the background connection shortly after leaving the app.</string>
+    <string name="mai_keepalive_battery_title">Ignore battery optimizations</string>
+    <string name="mai_keepalive_battery_desc">Prevents Android Doze from freezing the background connection shortly after leaving the app.</string>
+    <string name="mai_keepalive_bg_unrestricted_title">Background usage unrestricted</string>
+    <string name="mai_keepalive_bg_unrestricted_desc">Ensure Android app battery settings are not set to Restricted, which blocks background networking.</string>
     <string name="mai_keepalive_status_ready">Ready</string>
     <string name="mai_keepalive_status_missing">Needed</string>
     <string name="mai_keepalive_action_grant_notification">Grant</string>
     <string name="mai_keepalive_action_open_notification_settings">Settings</string>
     <string name="mai_keepalive_action_ignore_battery">Allow</string>
+    <string name="mai_keepalive_action_open_app_battery">App settings</string>
     <string name="mai_keepalive_action_refresh">Recheck</string>
     <string name="mai_keepalive_action_done">Done</string>
-    <string name="mai_keepalive_service_hint">If your device OEM provides extra background lock or autostart toggles, allow MaiPanel there as well.</string>
+    <string name="mai_keepalive_service_hint">If your device OEM provides extra autostart, high power whitelist, or recents lock toggles, allow MaiPanel there as well.</string>
     <string name="mai_log_jump_to_bottom">Latest</string>
     <string name="mai_log_jump_to_bottom_count">Latest (+%1$d)</string>
+
+    <string name="mai_time_range_title">Time range</string>
+    <string name="mai_time_all">All time</string>
+    <string name="mai_time_tab_minute">Minutes</string>
+    <string name="mai_time_tab_hour">Hours</string>
+    <string name="mai_time_tab_day">Days</string>
+    <string name="mai_time_tab_month">Months</string>
+    <string name="mai_time_preset_minutes">Last %1$dm</string>
+    <string name="mai_time_preset_hours">Last %1$dh</string>
+    <string name="mai_time_preset_days">Last %1$dd</string>
+    <string name="mai_time_preset_today">Today</string>
+    <string name="mai_time_preset_this_month">This month</string>
+    <string name="mai_time_custom">Custom</string>
+    <string name="mai_time_start_label">Start time</string>
+    <string name="mai_time_end_label">End time</string>
+    <string name="mai_time_unbounded">Any</string>
+    <string name="mai_time_hms_title">Exact time (HH:mm:ss)</string>
+    <string name="mai_time_action_start_of_day">00:00:00</string>
+    <string name="mai_time_action_now">Now</string>
+    <string name="mai_time_action_end_of_day">23:59:59</string>
+    <string name="mai_time_action_clear_bound">Clear bound</string>
+    <string name="mai_time_month_header">%1$d-%2$02d</string>
+    <string name="mai_time_prev_month">Previous month</string>
+    <string name="mai_time_next_month">Next month</string>
+    <string name="mai_reorder_drag_desc">Drag to reorder</string>
+    <string name="mai_reorder_move_up">Move up</string>
+    <string name="mai_reorder_move_down">Move down</string>
+    <string-array name="mai_time_weekdays">
+        <item>Mon</item>
+        <item>Tue</item>
+        <item>Wed</item>
+        <item>Thu</item>
+        <item>Fri</item>
+        <item>Sat</item>
+        <item>Sun</item>
+    </string-array>
 </resources>

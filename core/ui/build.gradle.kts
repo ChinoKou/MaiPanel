@@ -4,7 +4,7 @@ plugins {
 }
 
 dependencies {
-    // ApiError、MaiRiskLevel 与 UnlockGate 出现在公开签名中。
+    // ApiError 与 MaiRiskLevel 出现在公开签名中。
     api(project(":core:common"))
     api(project(":core:designsystem"))
     implementation(libs.androidx.compose.material3)
@@ -27,6 +27,5 @@ dependencies {
     implementation(libs.vico.compose.m3)
     testImplementation(project(":core:testing"))
     testImplementation(libs.kotlin.test)
-    testImplementation(libs.coil.test)
     testImplementation(libs.kotlinx.coroutines.test)
 }

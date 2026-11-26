@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import io.github.chinokou.maipanel.core.designsystem.material.MaiSurface
+import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceDock
 import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceKind
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
@@ -203,6 +204,7 @@ public fun MaiSideDrawer(
         ) {
             MaiSurface(
                 kind = MaiSurfaceKind.Panel,
+                dock = MaiSurfaceDock.Start,
                 modifier =
                     Modifier
                         .fillMaxSize()

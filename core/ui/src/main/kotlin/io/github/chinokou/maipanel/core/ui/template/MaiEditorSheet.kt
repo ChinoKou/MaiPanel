@@ -41,10 +41,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -55,6 +58,7 @@ import io.github.chinokou.maipanel.core.designsystem.component.MaiDialog
 import io.github.chinokou.maipanel.core.designsystem.component.MaiSheetHeatGrille
 import io.github.chinokou.maipanel.core.designsystem.component.MaiText
 import io.github.chinokou.maipanel.core.designsystem.material.MaiSurface
+import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceDock
 import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceKind
 import io.github.chinokou.maipanel.core.designsystem.token.LocalMaiThemeTokens
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
@@ -351,10 +355,17 @@ private fun SidePanelEditor(
                     ) + fadeOut(tween(durationMillis = motionShort, easing = motionEasing)),
                 modifier = Modifier.align(Alignment.CenterEnd),
             ) {
-                val shape = RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp)
+                val sideCorner: Dp = LocalMaiThemeTokens.current.depth.cornerLarge
+                val shape: Shape =
+                    if (sideCorner == 0.dp) {
+                        RectangleShape
+                    } else {
+                        RoundedCornerShape(topStart = sideCorner, bottomStart = sideCorner)
+                    }
 
                 MaiSurface(
                     kind = MaiSurfaceKind.Panel,
+                    dock = MaiSurfaceDock.End,
                     shape = shape,
                     modifier =
                         Modifier
