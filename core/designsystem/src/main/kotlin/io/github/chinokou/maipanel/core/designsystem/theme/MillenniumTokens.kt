@@ -310,6 +310,7 @@ internal fun millenniumStaticTypeTokens(): MaiTypeTokens {
             TextStyle(
                 fontFamily = systemSans,
                 fontSize = 11.sp,
+                lineHeight = 15.sp,
                 fontWeight = FontWeight.SemiBold,
                 letterSpacing = 0.25.sp,
                 lineHeightStyle = lineHeightStyle,

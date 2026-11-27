@@ -54,6 +54,7 @@ import kotlin.math.min
  * @param contentDescription 无障碍朗读说明。
  * @param modifier 修饰符。
  * @param icon 按钮中心图标，默认使用 [MaiIcons.Navigation.scrollToBottom]。
+ * @param iconRotationDegrees 中心图标旋转角度，用于复用同款量程按钮作为返回顶部图标。
  */
 @Composable
 public fun MaiScrollToBottomButton(
@@ -62,6 +63,7 @@ public fun MaiScrollToBottomButton(
     contentDescription: String,
     modifier: Modifier = Modifier,
     icon: MaiIconRef = MaiIcons.Navigation.scrollToBottom,
+    iconRotationDegrees: Float = 0f,
 ) {
     val clampedProgress: Float = progress.coerceIn(0f, 1f)
     if (clampedProgress <= MIN_VISIBLE_PROGRESS) {
@@ -172,9 +174,39 @@ public fun MaiScrollToBottomButton(
             ref = icon,
             contentDescription = null,
             tint = iconColor,
-            modifier = Modifier.size(ICON_SIZE_DP.dp),
+            modifier =
+                Modifier
+                    .size(ICON_SIZE_DP.dp)
+                    .then(
+                        if (iconRotationDegrees != 0f) {
+                            Modifier.graphicsLayer { rotationZ = iconRotationDegrees }
+                        } else {
+                            Modifier
+                        },
+                    ),
         )
     }
+}
+
+/**
+ * 量程驱动的矩形回到顶部悬浮图标按钮，外观与进度闭合动效同 [MaiScrollToBottomButton] 对称。
+ */
+@Composable
+public fun MaiScrollToTopButton(
+    progress: Float,
+    onClick: () -> Unit,
+    contentDescription: String,
+    modifier: Modifier = Modifier,
+    icon: MaiIconRef = MaiIcons.Navigation.scrollToBottom,
+) {
+    MaiScrollToBottomButton(
+        progress = progress,
+        onClick = onClick,
+        contentDescription = contentDescription,
+        modifier = modifier,
+        icon = icon,
+        iconRotationDegrees = TOP_ICON_ROTATION_DEGREES,
+    )
 }
 
 /**
@@ -254,6 +286,7 @@ private const val RISE_OFFSET_DP: Float = 14f
 private const val ELEVATION_DP: Float = 6f
 private const val BUTTON_SIZE_DP: Int = 44
 private const val ICON_SIZE_DP: Int = 20
+private const val TOP_ICON_ROTATION_DEGREES: Float = 180f
 
 @MaiPreviews
 @Composable

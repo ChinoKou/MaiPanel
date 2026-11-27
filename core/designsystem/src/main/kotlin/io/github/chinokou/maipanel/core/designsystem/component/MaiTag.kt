@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -77,6 +78,7 @@ public fun MaiTag(
     Row(
         modifier =
             modifier
+                .heightIn(min = MaiComponentMetrics.tagMinHeight)
                 .clip(MaiShape.pill)
                 .background(palette.background)
                 .border(width = lineWidth, color = palette.border, shape = MaiShape.pill)
@@ -122,6 +124,7 @@ public fun MaiKeyValueTag(
     Row(
         modifier =
             modifier
+                .heightIn(min = MaiComponentMetrics.tagMinHeight)
                 .clip(MaiShape.pill)
                 .background(palette.background)
                 .border(width = lineWidth, color = palette.border, shape = MaiShape.pill)
