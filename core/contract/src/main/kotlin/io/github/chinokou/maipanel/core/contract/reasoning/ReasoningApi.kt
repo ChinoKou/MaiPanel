@@ -2,6 +2,7 @@ package io.github.chinokou.maipanel.core.contract.reasoning
 
 import io.github.chinokou.maipanel.core.common.result.ApiResult
 import io.github.chinokou.maipanel.core.contract.EnvelopeKind
+import io.github.chinokou.maipanel.core.contract.RequestTimeout
 import io.github.chinokou.maipanel.core.contract.ResponseEnvelope
 import retrofit2.http.Body
 import retrofit2.http.DELETE
@@ -84,6 +85,7 @@ public interface ReasoningApi {
      * 真实调用 [ReasoningReplayRequestDto.modelName] 指定的模型：产生费用、受供应商限流，可能持续
      * 数十秒。Items 反序列化失败返回 200 加 `success:false`，按业务失败呈现。
      */
+    @RequestTimeout(seconds = 180)
     @ResponseEnvelope(EnvelopeKind.Success)
     @POST("/api/webui/reasoning-process/replay")
     public suspend fun replay(
