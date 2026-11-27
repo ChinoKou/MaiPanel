@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reasoning_title">推理过程</string>
+    <string name="reasoning_short_title">推理过程</string>
+    <string-array name="reasoning_keywords">
+        <item>推理</item>
+        <item>思考</item>
+        <item>规划器</item>
+        <item>回复器</item>
+        <item>重放</item>
+        <item>reasoning</item>
+        <item>prompt</item>
+    </string-array>
+
+    <string name="reasoning_empty_no_profile_title">尚未连接实例</string>
+    <string name="reasoning_empty_no_profile_desc">请先添加并连接一个 MaiBot 实例以查看推理过程。</string>
+
+    <string name="reasoning_action_refresh">刷新</string>
+    <string name="reasoning_action_dismiss">关闭</string>
+    <string name="reasoning_action_copy">复制</string>
+    <string name="reasoning_action_copy_json">复制 JSON</string>
+    <string name="reasoning_action_more">更多</string>
+    <string name="reasoning_action_inspect_tool">工具推理</string>
+    <string name="reasoning_action_inspect_replyer">回复推理</string>
+    <string name="reasoning_action_inspect_emotion">表情推理</string>
+    <string name="reasoning_action_inspect_expression">表达推理</string>
+    <string name="reasoning_action_inspect_jargon">黑话推理</string>
+    <string name="reasoning_action_return_chat">返回麦麦聊天</string>
+
+    <string name="reasoning_loading_stages">正在加载推理阶段…</string>
+    <string name="reasoning_stages_empty_title">暂无推理日志阶段</string>
+    <string name="reasoning_stages_empty_desc">服务端尚未落盘推理过程日志，产生对话后刷新即可查看。</string>
+    <string name="reasoning_clear_stage_title">清空阶段推理日志</string>
+    <string name="reasoning_action_clear_stage">清空阶段</string>
+    <string name="reasoning_stage_short_count">%1$d 会话</string>
+
+    <string name="reasoning_select_record_title">选择一条推理记录</string>
+    <string name="reasoning_select_record_desc">点击左侧列表查看结构化上下文、工具调用链与 HTML 快照。</string>
+    <string name="reasoning_records_total_compact">%1$d 条</string>
+    <string name="reasoning_filter_action">动作 / 工具名</string>
+    <string name="reasoning_filter_search">关键词</string>
+    <string name="reasoning_action_filter_hint">输入动作或工具名过滤…</string>
+    <string name="reasoning_action_clear_filter">清除过滤</string>
+    <string name="reasoning_browser_session_current_badge">当前</string>
+    <string name="reasoning_browser_filter_session_auto">自动最近</string>
+    <string name="reasoning_browser_filter_session_groups">全部群聊</string>
+    <string name="reasoning_browser_filter_session_all">全部会话</string>
+    <string name="reasoning_browser_filter_session_search">搜索会话名或平台…</string>
+    <string name="reasoning_browser_jargon_files">合并 %1$d 份记录</string>
+    <string name="reasoning_loading_records">正在加载推理记录…</string>
+    <string name="reasoning_records_empty_title">没有匹配的推理记录</string>
+    <string name="reasoning_records_empty_desc">尝试切换会话或调整动作过滤条件。</string>
+    <string name="reasoning_page_prev">上一页</string>
+    <string name="reasoning_page_next">下一页</string>
+
+    <string name="reasoning_action_goto_source">发起规划记录</string>
+    <string name="reasoning_action_replay">重放</string>
+    <string name="reasoning_action_export">导出</string>
+    <string name="reasoning_action_export_json">导出 JSON</string>
+    <string name="reasoning_export_dialog_title">导出推理过程</string>
+    <string name="reasoning_export_action_file">导出文件</string>
+    <string name="reasoning_export_erase_nicknames">抹去昵称</string>
+    <string name="reasoning_export_erase_nicknames_hint">将记录中的用户昵称替换为「用户A」「用户B」等占位名</string>
+    <string name="reasoning_detail_tab_overview">概览</string>
+    <string name="reasoning_detail_tab_context">上下文</string>
+    <string name="reasoning_detail_tab_context_count">上下文(%1$d)</string>
+    <string name="reasoning_detail_tab_tools">工具</string>
+    <string name="reasoning_detail_tab_tools_count">工具(%1$d)</string>
+    <string name="reasoning_detail_tab_text">纯文本</string>
+    <string name="reasoning_detail_tab_html">HTML 快照</string>
+    <string name="reasoning_detail_tab_html_short">HTML</string>
+    <string name="reasoning_loading_detail">正在加载记录详情…</string>
+    <string name="reasoning_detail_no_structured">该记录不包含结构化 JSON，请切换纯文本或 HTML 视图。</string>
+    <string name="reasoning_detail_meta_title">请求元信息</string>
+    <string name="reasoning_detail_duration">耗时</string>
+    <string name="reasoning_detail_prompt_tokens">输入 Token</string>
+    <string name="reasoning_detail_completion_tokens">输出 Token</string>
+    <string name="reasoning_detail_total_tokens">总 Token</string>
+    <string name="reasoning_detail_output_speed">输出速率</string>
+    <string name="reasoning_detail_available_tools">可用工具</string>
+    <string name="reasoning_detail_request_items">请求条目</string>
+    <string name="reasoning_detail_output_items">输出条目</string>
+    <string name="reasoning_detail_cache_hit">缓存命中</string>
+    <string name="reasoning_detail_selected_expressions">已选表达</string>
+    <string name="reasoning_detail_output_section">输出结果</string>
+    <string name="reasoning_detail_context_output_section">本轮输出（%1$d 项）</string>
+    <string name="reasoning_detail_context_search_hint">搜索上下文内容或工具名…</string>
+    <string name="reasoning_detail_expand_all">全部展开</string>
+    <string name="reasoning_detail_collapse_all">全部收起</string>
+    <string name="reasoning_detail_jump_bottom">跳至底部</string>
+    <string name="reasoning_detail_system_summary">系统提示 · %1$d 字符</string>
+    <string name="reasoning_detail_images_summary">%1$d 张图片</string>
+    <string name="reasoning_detail_tool_params_count">%1$d 个参数</string>
+    <string name="reasoning_detail_tool_required">必填</string>
+    <string name="reasoning_detail_tool_no_params">无需传入参数</string>
+    <string name="reasoning_detail_tool_mode_params">参数</string>
+    <string name="reasoning_detail_tool_mode_raw">源码</string>
+    <string name="reasoning_detail_attempt_count">%1$d 次</string>
+    <string name="reasoning_detail_attempt_failed_count">含 %1$d 次异常</string>
+    <string name="reasoning_detail_attempt_round">第 %1$d 轮工作流 · 提供商 #%2$d / 模型 #%3$d</string>
+    <string name="reasoning_detail_attempt_retry">重试间隔 %1$s</string>
+    <string name="reasoning_detail_jargon_calls">黑话多阶段调用（%1$d 步）</string>
+    <string name="reasoning_detail_attempts_title">生成尝试链路</string>
+    <string name="reasoning_loading_html">正在加载 HTML 调试快照…</string>
+
+    <string name="reasoning_replay_title">推理重放工作台</string>
+    <string name="reasoning_replay_compose_title">上下文编排</string>
+    <string name="reasoning_replay_tools_title">工具定义</string>
+    <string name="reasoning_replay_overview_compose_cta">编排</string>
+    <string name="reasoning_replay_overview_tools_cta">配置</string>
+    <string name="reasoning_replay_overview_enabled">已启用</string>
+    <string name="reasoning_replay_overview_disabled">已屏蔽</string>
+    <string name="reasoning_replay_overview_total">总条目</string>
+    <string name="reasoning_replay_overview_tool_policy">工具策略</string>
+    <string name="reasoning_replay_overview_tool_active">生效工具</string>
+    <string name="reasoning_replay_run">执行重放</string>
+    <string name="reasoning_replay_run_count">执行重放（×%1$d）</string>
+    <string name="reasoning_replay_stop">停止重放</string>
+    <string name="reasoning_replay_cost_notice">实际发起模型请求并计费；当前工具：%1$s。</string>
+    <string name="reasoning_replay_params_title">模型与参数</string>
+    <string name="reasoning_replay_params_reset">重置参数</string>
+    <string name="reasoning_replay_model">目标模型</string>
+    <string name="reasoning_replay_temperature">温度（0–2）</string>
+    <string name="reasoning_replay_max_tokens">最大 Token</string>
+    <string name="reasoning_replay_repeat_count">执行次数</string>
+    <string name="reasoning_replay_reset_items">还原初始</string>
+    <string name="reasoning_replay_add_item">新增条目</string>
+    <string name="reasoning_replay_add_item_title">新增上下文条目</string>
+    <string name="reasoning_replay_add_item_confirm">添加到编排</string>
+    <string name="reasoning_replay_insert_position_label">插入位置</string>
+    <string name="reasoning_replay_insert_pos_end">末尾追加</string>
+    <string name="reasoning_replay_insert_pos_start">顶部插入</string>
+    <string name="reasoning_replay_insert_pos_custom">指定位置</string>
+    <string name="reasoning_replay_insert_pos_preview">将插入为第 #%1$d 条（共 %2$d 条）</string>
+    <string name="reasoning_replay_add_mode_plain">普通文本</string>
+    <string name="reasoning_replay_add_mode_message">消息结构</string>
+    <string name="reasoning_replay_msg_user">用户昵称</string>
+    <string name="reasoning_replay_msg_time">消息时间</string>
+    <string name="reasoning_replay_msg_id">消息 ID</string>
+    <string name="reasoning_replay_msg_body">消息正文</string>
+    <string name="reasoning_replay_compose_footer_hint">已启用 %1$d / %2$d · 长按手柄拖拽排序</string>
+    <string name="reasoning_replay_compose_footer_filtered">筛选显示 %1$d / %2$d 条</string>
+    <string name="reasoning_replay_action_edit">编辑</string>
+    <string name="reasoning_replay_action_enable">启用</string>
+    <string name="reasoning_replay_action_disable">屏蔽</string>
+    <string name="reasoning_replay_remove_item">删除</string>
+    <string name="reasoning_replay_duplicate_item">复制</string>
+    <string name="reasoning_replay_edit_item_title">编辑 Context Item</string>
+    <string name="reasoning_replay_edit_tool_title">编辑工具定义</string>
+    <string name="reasoning_replay_mode_form">表单模式</string>
+    <string name="reasoning_replay_mode_json">JSON 源码</string>
+    <string name="reasoning_replay_mode_preview">源码预览</string>
+    <string name="reasoning_replay_format_json">格式化 JSON</string>
+    <string name="reasoning_replay_insert_msg_template">插入 &lt;message&gt; 模板</string>
+    <string name="reasoning_replay_save_edit">保存</string>
+    <string name="reasoning_replay_cancel_edit">取消</string>
+    <string name="reasoning_replay_item_type_label">条目类型</string>
+    <string name="reasoning_replay_item_text_label">正文内容（%1$d 字）</string>
+    <string name="reasoning_replay_tool_call_id">Call ID</string>
+    <string name="reasoning_replay_tool_name">工具名</string>
+    <string name="reasoning_replay_tool_args_json">参数 JSON</string>
+    <string name="reasoning_replay_tool_output_success">执行成功</string>
+    <string name="reasoning_replay_disabled_badge">已屏蔽</string>
+    <string name="reasoning_replay_tool_mode_inherit">继承源记录</string>
+    <string name="reasoning_replay_tool_mode_custom">自定义工具集</string>
+    <string name="reasoning_replay_tool_mode_disabled">禁用全部工具</string>
+    <string name="reasoning_replay_tool_inherit_hint">本次重放将由服务端从源记录自动继承完整 tool_definitions。</string>
+    <string name="reasoning_replay_tool_disabled_hint">本次重放将传空 tool_definitions，仅进行纯对话文本推理测试。</string>
+    <string name="reasoning_replay_add_tool">新增工具</string>
+    <string name="reasoning_replay_append_outputs">追加输出到编排</string>
+    <string name="reasoning_replay_summary_title">批量重放汇总</string>
+    <string name="reasoning_replay_summary_success_rate">成功率</string>
+    <string name="reasoning_replay_summary_avg_duration">平均耗时</string>
+    <string name="reasoning_replay_summary_avg_tokens">平均 Token</string>
+    <string name="reasoning_replay_results_empty_title">尚未执行重放</string>
+    <string name="reasoning_replay_results_empty_desc">可先进入编排或工具页调整输入，确认参数后点击上方执行重放。</string>
+    <string name="reasoning_replay_progress">正在执行第 %1$d / %2$d 次重放…</string>
+    <string name="reasoning_replay_results_title">重放结果</string>
+    <string name="reasoning_replay_results_count">%1$d 次</string>
+    <string name="reasoning_replay_ok">成功</string>
+    <string name="reasoning_replay_fail">失败</string>
+    <string name="reasoning_replay_leave_title">离开重放工作台</string>
+    <string name="reasoning_replay_leave_message">当前有未保存的编辑草稿或正在执行中的重放任务，离开后将放弃修改并停止任务。</string>
+    <string name="reasoning_replay_leave_confirm">确认离开</string>
+</resources>
