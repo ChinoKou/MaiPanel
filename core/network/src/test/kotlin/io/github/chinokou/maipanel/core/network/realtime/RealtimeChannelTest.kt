@@ -595,6 +595,56 @@ class RealtimeChannelTest {
         assertEquals("fetched-token", handshake.url.queryParameter("token"))
     }
 
+    @Test
+    fun sharedTopicUnsubscribesOnlyWhenLastSubscriberLeaves() {
+        val channel: RealtimeChannel = newChannel()
+        val firstJob: Job =
+            flowScope.launch {
+                channel.subscribe(logsDomain(), REALTIME_MAIN_TOPIC).collect { }
+            }
+        awaitUntil { connections.isNotEmpty() }
+        val connection: ServerConnection = connections.first()
+        connection.awaitFrame { text -> text.contains("\"op\":\"subscribe\"") }
+
+        val secondJob: Job =
+            flowScope.launch {
+                channel.subscribe(logsDomain(), REALTIME_MAIN_TOPIC).collect { }
+            }
+        awaitUntil { connection.messages.count { text -> text.contains("\"op\":\"subscribe\"") } >= 2 }
+
+        firstJob.cancel()
+        Thread.sleep(150)
+        assertTrue(
+            connection.messages.none { text -> text.contains("\"op\":\"unsubscribe\"") },
+            "同 topic 仍有活跃订阅时不应发送 unsubscribe",
+        )
+
+        secondJob.cancel()
+        val unsubscribeFrame: String = connection.awaitFrame { text -> text.contains("\"op\":\"unsubscribe\"") }
+        assertTrue(unsubscribeFrame.contains("\"domain\":\"logs\""))
+        assertTrue(unsubscribeFrame.contains("\"topic\":\"main\""))
+    }
+
+    @Test
+    fun corruptedMonitorDeltaTriggersReconnect() {
+        val channel: RealtimeChannel = newChannel()
+        val events: CopyOnWriteArrayList<RealtimeEvent<*>> = CopyOnWriteArrayList()
+        flowScope.launch {
+            channel.subscribe(ContractRealtimeDomains.monitor(), REALTIME_MAIN_TOPIC).collect { event -> events += event }
+        }
+        awaitUntil { connections.isNotEmpty() }
+        val firstConnection: ServerConnection = connections.first()
+        firstConnection.awaitFrame { text -> text.contains("\"op\":\"subscribe\"") }
+
+        // 在未建立 planner 基准时下发 planner.delta，应触发增量损坏重连
+        firstConnection.webSocket.send(
+            """{"op":"event","domain":"maisaka_monitor","event":"planner.delta","topic":"main","data":{"session_id":"s1","run_id":"r1","cycle_id":1,"base_event_id":99,"event_type":"planner.finalized","changes":{"event_id":100},"removed_fields":[]}}""",
+        )
+
+        awaitUntil { connections.size >= 2 }
+        assertTrue(events.any { event -> event is RealtimeEvent.Undecodable })
+    }
+
     private fun newChannel(timing: RealtimeTiming = defaultTiming()): RealtimeChannel =
         session
             .realtime(
