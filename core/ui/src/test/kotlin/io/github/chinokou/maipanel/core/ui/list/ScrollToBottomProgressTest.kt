@@ -66,4 +66,48 @@ class ScrollToBottomProgressTest {
         assertEquals(1f, computeScrollToBottomProgress(45f))
         assertEquals(1f, computeScrollToBottomProgress(80f))
     }
+
+    @Test
+    fun distanceFromTopCombinesHiddenHeadAndFraction() {
+        assertEquals(
+            0f,
+            computeDistanceFromTopItems(
+                totalItemsCount = 0,
+                firstVisibleIndex = 0,
+                firstVisibleItemOffsetPx = 0,
+                firstVisibleItemSizePx = 100,
+                viewportStartOffsetPx = 0,
+            ),
+        )
+        assertEquals(
+            0f,
+            computeDistanceFromTopItems(
+                totalItemsCount = 15,
+                firstVisibleIndex = 0,
+                firstVisibleItemOffsetPx = 20,
+                firstVisibleItemSizePx = 100,
+                viewportStartOffsetPx = 0,
+            ),
+        )
+        assertEquals(
+            3.25f,
+            computeDistanceFromTopItems(
+                totalItemsCount = 15,
+                firstVisibleIndex = 3,
+                firstVisibleItemOffsetPx = -25,
+                firstVisibleItemSizePx = 100,
+                viewportStartOffsetPx = 0,
+            ),
+            absoluteTolerance = 0.0001f,
+        )
+        assertEquals(
+            0.5f,
+            computeScrollToBottomProgress(
+                distanceFromBottomItems = 7.5f,
+                startOffsetItems = DEFAULT_SCROLL_TOP_START_ITEMS,
+                fullOffsetItems = DEFAULT_SCROLL_TOP_FULL_ITEMS,
+            ),
+            absoluteTolerance = 0.0001f,
+        )
+    }
 }

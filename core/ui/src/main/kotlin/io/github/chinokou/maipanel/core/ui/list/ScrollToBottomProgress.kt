@@ -16,6 +16,15 @@ public const val DEFAULT_SCROLL_FULL_ITEMS: Float = 45f
 /** 判定已贴近列表底部的默认距底条目数阈值。 */
 public const val DEFAULT_NEAR_BOTTOM_ITEMS: Float = 0.35f
 
+/** 回到顶部悬浮按钮的默认起始触发距顶条目数。 */
+public const val DEFAULT_SCROLL_TOP_START_ITEMS: Float = 3f
+
+/** 回到顶部悬浮按钮达到满程（边框闭合、完全不透明）的默认距顶条目数。 */
+public const val DEFAULT_SCROLL_TOP_FULL_ITEMS: Float = 12f
+
+/** 判定已贴近列表顶部的默认距顶条目数阈值。 */
+public const val DEFAULT_NEAR_TOP_ITEMS: Float = 0.35f
+
 /**
  * 列表底部相对位置与回到底部动效的派生指标（docs/ARCHITECTURE.md §11.5）。
  *
@@ -28,6 +37,20 @@ public data class ScrollToBottomMetrics(
     public val distanceItems: Float,
     public val progress: Float,
     public val isNearBottom: Boolean,
+)
+
+/**
+ * 列表顶部相对位置与回到顶部动效的派生指标。
+ *
+ * @param distanceItems 可视区顶端距离列表首条的连续浮点条目数；在顶部时为 `0f`。
+ * @param progress 归一化量程进度（`0f..1f`），用于驱动 [io.github.chinokou.maipanel.core.designsystem.component.MaiScrollToTopButton]。
+ * @param isNearTop 是否已贴近顶部。
+ */
+@Immutable
+public data class ScrollToTopMetrics(
+    public val distanceItems: Float,
+    public val progress: Float,
+    public val isNearTop: Boolean,
 )
 
 /**
@@ -122,6 +145,75 @@ public fun rememberScrollToBottomMetrics(
                     distanceItems = distance,
                     progress = progress,
                     isNearBottom = distance <= nearBottomThresholdItems,
+                )
+            }
+        }
+    }
+
+/**
+ * 计算列表当前可视区顶端距离首条目的连续浮点条目数（包含首条可见项被顶部裁切比例插值）。
+ */
+public fun computeDistanceFromTopItems(
+    totalItemsCount: Int,
+    firstVisibleIndex: Int,
+    firstVisibleItemOffsetPx: Int,
+    firstVisibleItemSizePx: Int,
+    viewportStartOffsetPx: Int,
+): Float {
+    if (totalItemsCount <= 0 || firstVisibleIndex < 0) {
+        return 0f
+    }
+    val clampedFirstIndex: Int = firstVisibleIndex.coerceAtMost(totalItemsCount - 1)
+    val hiddenHeadPx: Int = (viewportStartOffsetPx - firstVisibleItemOffsetPx).coerceAtLeast(0)
+    val partialHeadFraction: Float =
+        if (firstVisibleItemSizePx > 0) {
+            (hiddenHeadPx.toFloat() / firstVisibleItemSizePx.toFloat()).coerceIn(0f, 1f)
+        } else {
+            0f
+        }
+    return clampedFirstIndex.toFloat() + partialHeadFraction
+}
+
+/**
+ * 追踪 [LazyListState] 距离列表顶部的连续条目距离与回顶按钮量程进度，适用于自上而下阅读的长列表界面。
+ */
+@Composable
+public fun rememberScrollToTopMetrics(
+    listState: LazyListState,
+    startOffsetItems: Float = DEFAULT_SCROLL_TOP_START_ITEMS,
+    fullOffsetItems: Float = DEFAULT_SCROLL_TOP_FULL_ITEMS,
+    nearTopThresholdItems: Float = DEFAULT_NEAR_TOP_ITEMS,
+): State<ScrollToTopMetrics> =
+    remember(listState, startOffsetItems, fullOffsetItems, nearTopThresholdItems) {
+        derivedStateOf {
+            val layoutInfo = listState.layoutInfo
+            val totalItems: Int = layoutInfo.totalItemsCount
+            val firstVisible = layoutInfo.visibleItemsInfo.firstOrNull()
+            if (totalItems <= 0 || firstVisible == null) {
+                ScrollToTopMetrics(
+                    distanceItems = 0f,
+                    progress = 0f,
+                    isNearTop = true,
+                )
+            } else {
+                val distance: Float =
+                    computeDistanceFromTopItems(
+                        totalItemsCount = totalItems,
+                        firstVisibleIndex = firstVisible.index,
+                        firstVisibleItemOffsetPx = firstVisible.offset,
+                        firstVisibleItemSizePx = firstVisible.size,
+                        viewportStartOffsetPx = layoutInfo.viewportStartOffset,
+                    )
+                val progress: Float =
+                    computeScrollToBottomProgress(
+                        distanceFromBottomItems = distance,
+                        startOffsetItems = startOffsetItems,
+                        fullOffsetItems = fullOffsetItems,
+                    )
+                ScrollToTopMetrics(
+                    distanceItems = distance,
+                    progress = progress,
+                    isNearTop = distance <= nearTopThresholdItems,
                 )
             }
         }
