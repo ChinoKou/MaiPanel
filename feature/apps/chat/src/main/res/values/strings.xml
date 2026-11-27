@@ -1,0 +1,277 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_title">麦麦聊天</string>
+    <string name="chat_short_title">麦麦聊天</string>
+    <string-array name="chat_keywords">
+        <item>聊天</item>
+        <item>对话</item>
+        <item>消息</item>
+        <item>虚拟群聊</item>
+        <item>聊天流</item>
+        <item>实时观察</item>
+        <item>子代理</item>
+        <item>chat</item>
+    </string-array>
+
+    <string name="chat_storage_domain_title">麦麦聊天记录</string>
+    <string name="chat_storage_domain_summary">按实例保存与麦麦的对话消息、富文本附件索引与历史同步记录</string>
+    <string name="chat_observe_storage_domain_title">聊天流实时观察记录</string>
+    <string name="chat_observe_storage_domain_summary">按实例保存聊天流实时观察时间线、规划器轮次摘要、重试与异常记录</string>
+    <string name="chat_bg_subscription_title">与麦麦聊天的消息</string>
+    <string name="chat_bg_subscription_desc">后台保活期间持续接收麦麦回复并推送系统消息提醒</string>
+    <string name="chat_observe_bg_subscription_title">聊天流实时观察</string>
+    <string name="chat_observe_bg_subscription_desc">后台保活期间持续记录聊天流思考与工具轨迹，并在模型异常或子代理完成时提醒</string>
+    <string name="chat_channel_message_title">与麦麦聊天的消息</string>
+    <string name="chat_channel_message_desc">收到麦麦的新回复时发送系统提醒，点击可直达对应会话</string>
+    <string name="chat_observe_channel_llm_error_title">聊天流推理异常</string>
+    <string name="chat_observe_channel_llm_error_desc">聊天流思考链路发生模型请求失败时发出高优先级告警</string>
+    <string name="chat_observe_channel_subagent_title">聊天流子代理完成</string>
+    <string name="chat_observe_channel_subagent_desc">聊天流触发的子代理任务执行完毕时通知查看结果</string>
+
+    <string name="chat_observe_alert_llm_error_title">推理模型异常 · %1$s</string>
+    <string name="chat_observe_alert_llm_error_body">%1$s · %2$s · %3$s</string>
+    <string name="chat_observe_alert_subagent_title">子代理已完成 · %1$s</string>
+    <string name="chat_observe_alert_subagent_body">%1$s [%2$s]：%3$s</string>
+
+    <string name="chat_alert_message_title">%1$s · %2$s</string>
+    <string name="chat_alert_hidden_single">收到一条新消息</string>
+    <string name="chat_alert_hidden_multi">收到 %1$d 条新消息</string>
+    <string name="chat_alert_preview_multi">%1$s（另有 %2$d 条新消息）</string>
+
+    <string name="chat_empty_no_profile_title">尚未连接实例</string>
+    <string name="chat_empty_no_profile_desc">请先添加并连接一个 MaiBot 实例以开始聊天。</string>
+
+    <string name="chat_status_online">在线</string>
+    <string name="chat_status_paused">已暂停</string>
+    <string name="chat_status_connecting">连接中</string>
+    <string name="chat_status_reconnecting">重连中</string>
+    <string name="chat_status_suspended">后台挂起</string>
+    <string name="chat_status_offline">离线</string>
+
+    <string name="chat_section_interactive">与麦麦聊天</string>
+    <string name="chat_section_observed">麦麦的聊天流（%1$d）</string>
+    <string name="chat_observed_empty">当前实例暂无聊天流记录</string>
+    <string name="chat_typing_indicator">正在输入…</string>
+    <string name="chat_type_group">群聊</string>
+    <string name="chat_type_private">私聊</string>
+    <string name="chat_adapter_allowed">已放行</string>
+    <string name="chat_adapter_blocked">已阻止</string>
+
+    <string name="chat_action_new_virtual">新建虚拟身份会话</string>
+    <string name="chat_more_actions">更多操作</string>
+    <string name="chat_search_sessions_label">搜索会话</string>
+    <string name="chat_search_sessions_hint">输入群名、昵称或平台</string>
+    <string name="chat_search_clear">清除搜索</string>
+    <string name="chat_action_refresh_streams">刷新列表</string>
+    <string name="chat_action_manage_storage">管理本地记录</string>
+    <string name="chat_action_notifications">通知设置</string>
+    <string name="chat_action_dismiss">关闭</string>
+    <string name="chat_action_delete_virtual">删除虚拟会话</string>
+    <string name="chat_action_stream_settings">聊天流设置</string>
+    <string name="chat_action_open_monitor">查看推理过程</string>
+    <string name="chat_action_pull_history">补拉历史</string>
+    <string name="chat_action_clear_history">清空历史</string>
+    <string name="chat_action_send">发送</string>
+    <string name="chat_action_save">保存</string>
+    <string name="chat_action_delete">删除</string>
+    <string name="chat_action_cancel">取消</string>
+    <string name="chat_action_close">关闭</string>
+    <string name="chat_action_copy">复制</string>
+    <string name="chat_action_retry">重试</string>
+    <string name="chat_action_done">完成</string>
+
+    <string name="chat_bg_gap_title">后台暂停期间可能错过新消息</string>
+    <string name="chat_bg_gap_message">应用在后台未保持聊天连接，点击立即同步历史补齐这段时间的对话。</string>
+    <string name="chat_bg_gap_restore">立即补拉</string>
+
+    <string name="chat_clear_confirm_title">清空当前会话历史</string>
+    <string name="chat_clear_confirm_summary">将同时清除服务端该会话历史与本机保存的对应聊天记录，操作无法撤销。</string>
+
+    <string name="chat_messages_empty_title">暂无对话消息</string>
+    <string name="chat_messages_empty_desc">在下方输入内容开始对话，或点击补拉历史同步已有记录。</string>
+    <string name="chat_scroll_to_bottom">回到底部</string>
+    <string name="chat_reply_placeholder">[引用消息]</string>
+    <string name="chat_media_unavailable">[图片已过期]</string>
+    <string name="chat_emoji_placeholder">[表情]</string>
+    <string name="chat_voice_unavailable">[语音已过期]</string>
+    <string name="chat_forward_title">合并转发（%1$d 条消息）</string>
+    <string name="chat_file_preview_text">预览文本</string>
+    <string name="chat_file_download">下载保存</string>
+
+    <string name="chat_composer_label">发送消息</string>
+    <string name="chat_composer_placeholder">和麦麦聊点什么…</string>
+    <string name="chat_composer_add_image">添加图片</string>
+    <string name="chat_composer_add_file">上传文件</string>
+    <string name="chat_composer_emojis">我的表情</string>
+    <string name="chat_send_as_label">以「%1$s」发送</string>
+
+    <string name="chat_observed_detail_title">麦麦的聊天流</string>
+    <string name="chat_observed_not_found_title">未找到该聊天流</string>
+    <string name="chat_observed_not_found_desc">聊天流可能已被清理，请返回列表刷新。</string>
+    <string name="chat_metric_messages">消息数</string>
+    <string name="chat_metric_expressions">表达数</string>
+    <string name="chat_metric_jargons">黑话数</string>
+    <string name="chat_field_platform">平台</string>
+    <string name="chat_field_type">类型</string>
+    <string name="chat_field_target_id">目标 ID</string>
+    <string name="chat_field_adapter_reason">策略来源</string>
+    <string name="chat_observed_live_card_title">实时动态</string>
+    <string name="chat_observed_live_card_desc">来自推理监控通道的只读实时摘要，完整时间线可在推理过程中查看。</string>
+    <string name="chat_observed_no_live_preview">当前暂无实时到达的新消息</string>
+
+    <string name="chat_stream_settings_title">聊天流设置</string>
+    <string name="chat_loading_stream_detail">正在加载聊天流配置…</string>
+    <string name="chat_stream_settings_error_title">无法加载聊天流配置</string>
+    <string name="chat_stream_settings_error_desc">请检查实例连接后重试。</string>
+    <string name="chat_settings_basic_title">基础信息</string>
+    <string name="chat_copy_session_id">复制 Session ID</string>
+    <string name="chat_settings_adapters_title">适配器放行规则</string>
+    <string name="chat_settings_adapters_defaults">全局默认：群聊 %1$s · 私聊 %2$s</string>
+    <string name="chat_settings_adapters_empty">同平台暂无运行中的适配器</string>
+    <string name="chat_policy_allow">允许</string>
+    <string name="chat_policy_block">阻止</string>
+    <string name="chat_policy_inherit">使用默认</string>
+
+    <string name="chat_settings_private_reply_title">私聊回复控制</string>
+    <string name="chat_private_override_active">已为当前私聊单独设置</string>
+    <string name="chat_private_follow_global">当前跟随全局私聊设置</string>
+    <string name="chat_private_pause_switch">暂停自动回复</string>
+    <string name="chat_private_global_paused_hint">全局私聊回复当前处于暂停状态</string>
+    <string name="chat_private_global_active_hint">全局私聊回复当前处于开启状态</string>
+    <string name="chat_private_restore_global">恢复跟随全局</string>
+
+    <string name="chat_settings_talk_freq_title">动态发言频率</string>
+    <string name="chat_freq_base">默认频率</string>
+    <string name="chat_freq_effective">当前生效</string>
+    <string name="chat_freq_server_time">服务端时间</string>
+    <string name="chat_freq_matched_rules">已命中的频率规则</string>
+    <string name="chat_freq_inactive">当前时段未命中</string>
+    <string name="chat_action_delete_rule">删除规则</string>
+    <string name="chat_freq_mode_timeline">时间轴模式</string>
+    <string name="chat_freq_mode_input">精确输入模式</string>
+    <string name="chat_freq_start_hour">开始时刻</string>
+    <string name="chat_freq_end_hour">结束时刻</string>
+    <string name="chat_freq_value_label">发言频率</string>
+    <string name="chat_freq_save_segment">保存 %1$s</string>
+    <string name="chat_freq_add_all_day">新增全天规则</string>
+    <string name="chat_freq_time_range_label">时间段（* 或 HH:MM-HH:MM）</string>
+    <string name="chat_freq_time_invalid">请输入 * 或合法的 HH:MM-HH:MM 时间段</string>
+    <string name="chat_freq_value_invalid">请输入 0 到 1 之间的小数</string>
+    <string name="chat_freq_save_rule">保存频率规则</string>
+
+    <string name="chat_settings_prompts_title">聊天提示词</string>
+    <string name="chat_base_prompt_title">基础聊天提示词</string>
+    <string name="chat_exclusive_prompt_label">专属提示词 #%1$d</string>
+    <string name="chat_new_prompt_label">新增专属提示词</string>
+    <string name="chat_new_prompt_hint">输入仅对当前聊天流生效的补充提示词</string>
+    <string name="chat_action_add_prompt">添加专属提示词</string>
+
+    <string name="chat_settings_learning_title">学习配置</string>
+    <string name="chat_learning_expression">表达方式</string>
+    <string name="chat_learning_jargon">黑话词库</string>
+    <string name="chat_learning_use">启用使用</string>
+    <string name="chat_learning_learn">启用学习</string>
+
+    <string name="chat_settings_danger_title">危险操作</string>
+    <string name="chat_settings_danger_desc">物理删除此聊天流将一并清理其消息、上下文、记忆及关联黑话记录，操作不可恢复。</string>
+    <string name="chat_action_delete_stream">删除聊天流</string>
+    <string name="chat_delete_stream_title">确认删除聊天流</string>
+    <string name="chat_delete_stream_summary">即将永久删除「%1$s」（%2$s）及其全部历史与关联数据。请输入完整的 Session ID 确认。</string>
+    <string name="chat_delete_summary_title">聊天流已删除</string>
+    <string name="chat_delete_summary_total">共清理 %1$d 条关联数据</string>
+    <string name="chat_delete_summary_jargon">黑话删除 %1$d 条，解链 %2$d 条</string>
+
+    <string name="chat_loading_file_preview">正在加载文本预览…</string>
+    <string name="chat_owner_sheet_title">我的身份与偏好</string>
+    <string name="chat_uploading">上传中…</string>
+    <string name="chat_owner_upload_avatar">更换头像</string>
+    <string name="chat_owner_nickname_label">显示昵称</string>
+    <string name="chat_owner_nickname_hint">输入你在聊天室里的昵称</string>
+    <string name="chat_setting_hide_preview_title">隐藏通知消息正文</string>
+    <string name="chat_setting_hide_preview_desc">开启后系统提醒仅提示收到新消息，不展示具体内容</string>
+    <string name="chat_setting_avatar_fetch_title">加载会话头像</string>
+    <string name="chat_setting_avatar_fetch_desc">关闭后仅显示首字母占位，不再向服务端请求头像图片</string>
+
+    <string name="chat_emoji_sheet_title">我的表情</string>
+    <string name="chat_emoji_upload">上传保存</string>
+    <string name="chat_emoji_send_local">选图直接发送</string>
+    <string name="chat_emoji_loading">正在加载自定义表情…</string>
+    <string name="chat_emoji_empty">尚未上传自定义表情，点击上方按钮添加</string>
+
+    <string name="chat_virtual_creator_title">新建虚拟身份模拟群聊</string>
+    <string name="chat_virtual_loading_platforms">正在加载人物平台列表…</string>
+    <string name="chat_virtual_search_person">搜索人物昵称或账号</string>
+    <string name="chat_virtual_group_name_label">模拟群名称（可选）</string>
+    <string name="chat_virtual_group_name_hint">留空则按所选人物自动命名</string>
+    <string name="chat_virtual_loading_persons">正在搜索人物候选…</string>
+    <string name="chat_person_known">已认知</string>
+    <string name="chat_virtual_action_create">创建并进入</string>
+
+    <string name="chat_observe_bg_gap_title">后台暂停期间可能漏收聊天流观察事件</string>
+    <string name="chat_observe_bg_gap_message">应用退入后台时已暂停实时观察订阅，点击刷新可从服务端重新加载最新历史页。</string>
+    <string name="chat_observe_bg_gap_refresh">刷新最新页</string>
+    <string name="chat_observe_toolbar_stats">统计</string>
+    <string name="chat_observe_toolbar_context">当前上下文</string>
+    <string name="chat_observe_toolbar_subagents">子代理 (%1$d)</string>
+    <string name="chat_observe_toolbar_subagents_running">子代理 (%1$d 运行中)</string>
+    <string name="chat_observe_toolbar_prev_reply">上一条回复</string>
+    <string name="chat_observe_action_clear_screen">清屏</string>
+    <string name="chat_observe_empty_title">暂无实时观察事件</string>
+    <string name="chat_observe_empty_desc">等待该聊天流产生新对话或思考活动，也可以尝试拉取最新一页历史。</string>
+    <string name="chat_observe_load_latest">加载最新历史</string>
+    <string name="chat_observe_load_older">加载更早历史</string>
+    <string name="chat_observe_loading_older">正在加载更早历史…</string>
+    <string name="chat_observe_no_more_history">已到达历史起点</string>
+    <string name="chat_observe_llm_retry_title">模型重试 %1$d/%2$d</string>
+    <string name="chat_observe_llm_error_title">模型请求失败</string>
+    <string name="chat_observe_media_show_text">识别文本</string>
+    <string name="chat_observe_media_show_original">查看原图</string>
+    <string name="chat_observe_media_no_caption">[无识图描述]</string>
+    <string name="chat_observe_action_inspect_reasoning">查看推理</string>
+    <string name="chat_observe_action_planner_reasoning">规划推理</string>
+    <string name="chat_observe_action_replyer_reasoning">回复推理</string>
+    <string name="chat_observe_action_inspect_tool_reasoning">工具推理</string>
+    <string name="chat_observe_action_open_subagent">子代理</string>
+    <string name="chat_observe_planner_ctx_count">上下文 %1$d 条</string>
+    <string name="chat_observe_planner_tool_count">工具 %1$d 个</string>
+    <string name="chat_observe_planner_interrupted">已打断</string>
+    <string name="chat_observe_planner_running">思考中</string>
+    <string name="chat_observe_planner_done_summary">已完成思考</string>
+    <string name="chat_observe_planner_reasoning_title">模型思考过程</string>
+    <string name="chat_observe_cycles_expand_all">全部展开</string>
+    <string name="chat_observe_cycles_collapse_all">全部收起</string>
+    <string name="chat_observe_collapse_text">收起</string>
+    <string name="chat_observe_tool_args_chip">调用参数</string>
+    <string name="chat_observe_tool_result_json_chip">返回数据</string>
+    <string name="chat_observe_tool_result_expand">展开结果（%1$d 字）</string>
+    <string name="chat_observe_tool_result_collapse">收起结果</string>
+    <string name="chat_observe_trim_counts">裁剪 %1$d 条 · 剩余 %2$d 条</string>
+    <string name="chat_observe_stat_messages">消息数</string>
+    <string name="chat_observe_stat_cycles">规划轮次</string>
+    <string name="chat_observe_stat_tools">工具调用</string>
+    <string name="chat_observe_stat_prompt_tokens">累计输入 Token</string>
+    <string name="chat_observe_stat_completion_tokens">累计输出 Token</string>
+    <string name="chat_observe_stat_cache_hit">平均缓存命中率</string>
+    <string name="chat_observe_stats_scope_title">Token 与缓存监控</string>
+    <string name="chat_observe_stat_prompt_short">输入 Token</string>
+    <string name="chat_observe_stat_completion_short">输出 Token</string>
+    <string name="chat_observe_stat_cache_short">缓存命中</string>
+    <string name="chat_observe_stat_ctx_composition">上下文构成</string>
+    <string name="chat_observe_expand_reasoning">点击展开全部思考过程</string>
+    <string name="chat_observe_expand_full_text">展开全文</string>
+    <string name="chat_observe_terms_expand_more">展开其余 %1$d 项</string>
+    <string name="chat_observe_terms_collapse">收起词条</string>
+    <string name="chat_observe_context_replyer_ts">最近表达注入：%1$s</string>
+    <string name="chat_observe_loading_context">正在读取当前上下文…</string>
+    <string name="chat_observe_context_unavailable">当前会话暂无活跃上下文快照</string>
+    <string name="chat_observe_context_empty_sections">当前暂无注入的记忆、黑话或激活工具</string>
+    <string name="chat_observe_context_active">运行中</string>
+    <string name="chat_observe_context_idle">未在运行</string>
+    <string name="chat_observe_context_memory">滚动上下文记忆</string>
+    <string name="chat_observe_context_expressions">最近注入表达习惯</string>
+    <string name="chat_observe_context_jargons">命中黑话（点击查看释义）</string>
+    <string name="chat_observe_context_tools">当前激活工具</string>
+    <string name="chat_observe_panel_subagents">子代理任务</string>
+    <string name="chat_observe_subagents_empty">该聊天流暂无子代理执行记录</string>
+    <string name="chat_observe_subagent_bg">后台</string>
+</resources>
