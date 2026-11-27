@@ -267,6 +267,12 @@ public class MaiPanelDatabase private constructor(
                 connection.execSQL(
                     "INSERT OR IGNORE INTO ${DatabaseTables.APP_LOGS_CONFIG} (singleton_id) VALUES (1)",
                 )
+                connection.execSQL(
+                    "INSERT OR IGNORE INTO ${DatabaseTables.APP_CHAT_CONFIG} (singleton_id) VALUES (1)",
+                )
+                connection.execSQL(
+                    "INSERT OR IGNORE INTO ${DatabaseTables.APP_REASONING_CONFIG} (singleton_id) VALUES (1)",
+                )
             }
 
             override suspend fun onOpen(connection: SQLiteConnection) {
