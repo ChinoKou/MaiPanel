@@ -5,8 +5,10 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.chinokou.maipanel.core.common.coroutines.AppDispatchers
 import io.github.chinokou.maipanel.core.common.logging.Logger
+import io.github.chinokou.maipanel.core.common.platform.ApplicationNotificationTarget
 import io.github.chinokou.maipanel.core.common.platform.InAppAlertBannerEvent
 import io.github.chinokou.maipanel.core.common.platform.InAppAlertBus
+import io.github.chinokou.maipanel.core.common.platform.SystemNotificationRoutes
 import io.github.chinokou.maipanel.core.data.panel.connection.BackendProfile
 import io.github.chinokou.maipanel.core.data.panel.connection.ProfileId
 import io.github.chinokou.maipanel.core.data.panel.connection.ProfileStore
@@ -16,14 +18,21 @@ import io.github.chinokou.maipanel.core.data.panel.settings.AppPreferences
 import io.github.chinokou.maipanel.core.data.panel.settings.PreferencesStore
 import io.github.chinokou.maipanel.core.data.panel.settings.ThemeStyle
 import io.github.chinokou.maipanel.core.designsystem.theme.MaiThemeStyle
+import io.github.chinokou.maipanel.core.navigation.Destination
 import io.github.chinokou.maipanel.core.navigation.EntryInstaller
 import io.github.chinokou.maipanel.core.navigation.apps.AppDefaultOrder
+import io.github.chinokou.maipanel.core.navigation.apps.AppDestination
 import io.github.chinokou.maipanel.core.navigation.apps.ModuleDescriptor
 import io.github.chinokou.maipanel.core.navigation.apps.resolveNavModules
+import io.github.chinokou.maipanel.core.navigation.apps.resolveNotification
+import io.github.chinokou.maipanel.core.navigation.home.notifications.Notifications
 import io.github.chinokou.maipanel.core.navigation.search.GlobalSearchSource
+import io.github.chinokou.maipanel.core.navigation.settings.LocalStorage
+import io.github.chinokou.maipanel.core.navigation.settings.PanelLogs
 import io.github.chinokou.maipanel.core.session.SessionController
 import io.github.chinokou.maipanel.core.session.SessionState
 import io.github.chinokou.maipanel.feature.panel.connection.ui.maintenance.ConnectionMaintenanceController
+import io.github.chinokou.maipanel.platform.background.NotificationTapAction
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -42,17 +51,26 @@ import java.io.IOException
 import javax.inject.Inject
 
 /**
+ * 跨实例通知确认弹窗状态：点击来自非当前实例或未登录实例的通知时展示。
+ *
+ * @property target 通知指向的目标实例、应用与启动参数。
+ * @property targetProfileName 来源实例名称；实例已被移除时为空串。
+ * @property currentProfileName 当前已登录实例名称；尚未登录时为空。
+ * @property profileMissing 来源实例是否已从本机移除。
+ */
+internal data class CrossProfileNotificationPrompt(
+    val target: ApplicationNotificationTarget,
+    val targetProfileName: String,
+    val currentProfileName: String?,
+    val profileMissing: Boolean,
+)
+
+/**
  * 应用外壳的状态来源（docs/ARCHITECTURE.md §10.1、§10.3 第 5 条）。
  *
  * 由 `MainActivity` 以 `by viewModels()` 取得并传给 `MaiPanelApp`：外壳不依赖 `hiltViewModel()`
  * 的 entry 装饰器，多绑定集合经构造参数注入。会话状态、会话 id、当前实例与偏好都是
  * 只读的 `StateFlow`；冷启动连接在 `init` 中执行一次，Activity 重建时同一实例被复用。
- *
- * @param sessionController 会话状态机。
- * @param profileStore 实例档案。
- * @param preferencesStore 应用设置。
- * @param installers 各 feature 的条目注册。
- * @param moduleDescriptors 全部模块的稳定描述。
  */
 @HiltViewModel
 internal class ShellViewModel
@@ -103,7 +121,7 @@ internal class ShellViewModel
         /** 供全局搜索聚合的可导航设置及模块入口。 */
         val globalSearchSources: Set<GlobalSearchSource> = searchSources
 
-        /** 当前全部已保存的实例档案，用于全局搜索切换实例。 */
+        /** 当前全部已保存的实例档案，用于全局搜索切换实例与跨实例通知匹配。 */
         val savedProfiles: StateFlow<List<BackendProfile>> =
             profileStore.profiles
                 .catch { emit(emptyList()) }
@@ -120,12 +138,7 @@ internal class ShellViewModel
                 fallbackComparator = compareBy<ModuleDescriptor> { module -> module.group.ordinal }.thenBy { module -> module.id },
             )
 
-        /**
-         * 底栏挂载的模块，按设置里的顺序（docs/ARCHITECTURE.md §10.2）。
-         *
-         * 读取时按注册表校验：未登记、不可挂载、重复与超过上限的标识被忽略，界面按剩余项显示。
-         * 首页固定在最前，不在这个列表里。
-         */
+        /** 底栏挂载的模块，按设置里的顺序（docs/ARCHITECTURE.md §10.2）。 */
         val navModules: StateFlow<List<ModuleDescriptor>> =
             preferencesStore.preferences
                 .map { preferences ->
@@ -143,6 +156,10 @@ internal class ShellViewModel
 
         /** 会话状态。 */
         val sessionState: StateFlow<SessionState> = sessionController.state
+
+        /** 当前活跃运行期会话；供平台图片加载器复用会话级网络连接。 */
+        val activeSession: StateFlow<io.github.chinokou.maipanel.core.network.session.BackendSession?> =
+            sessionController.activeSession
 
         /** 当前会话 id；没有活动会话时为 null。 */
         val sessionId: StateFlow<String?> =
@@ -180,6 +197,35 @@ internal class ShellViewModel
         /** 应用设置的读取状态：只有 [PreferencesReadState.Ready] 才按读到的设置创建内容主题。 */
         val preferencesState: StateFlow<PreferencesReadState> = mutablePreferencesState.asStateFlow()
 
+        private val mutableNotificationSwitchPrompt: MutableStateFlow<CrossProfileNotificationPrompt?> = MutableStateFlow(null)
+
+        /** 跨实例通知确认框状态；非空时由外壳在顶层展示确认弹窗。 */
+        val notificationSwitchPrompt: StateFlow<CrossProfileNotificationPrompt?> = mutableNotificationSwitchPrompt.asStateFlow()
+
+        private val mutablePendingPostSwitchTarget: MutableStateFlow<ApplicationNotificationTarget?> = MutableStateFlow(null)
+
+        /** 确认切换实例后待在目标实例 `Ready` 时自动打开的通知目的地。 */
+        val pendingPostSwitchTarget: StateFlow<ApplicationNotificationTarget?> = mutablePendingPostSwitchTarget.asStateFlow()
+
+        /** 待自动跳转的目标实例展示名称，供连接与登录页顶部提示条展示。 */
+        val pendingSwitchTargetProfileName: StateFlow<String?> =
+            combine(pendingPostSwitchTarget, savedProfiles) { pending, profiles ->
+                pending?.let { target ->
+                    profiles.firstOrNull { profile -> profile.id.value == target.profileId }?.displayName
+                        ?: target.profileId
+                }
+            }.stateIn(scope = viewModelScope, started = SharingStarted.Eagerly, initialValue = null)
+
+        private val mutableImmediateAppNavigation: MutableStateFlow<AppDestination?> = MutableStateFlow(null)
+
+        /** 当前已就绪实例内的即时应用跳转请求。 */
+        val immediateAppNavigation: StateFlow<AppDestination?> = mutableImmediateAppNavigation.asStateFlow()
+
+        private val mutableImmediateSystemDestination: MutableStateFlow<Destination?> = MutableStateFlow(null)
+
+        /** 通知指向的面板系统页面（面板日志、存储空间、通知中心）即时跳转请求。 */
+        val immediateSystemDestination: StateFlow<Destination?> = mutableImmediateSystemDestination.asStateFlow()
+
         private var preferencesJob: Job? = null
 
         init {
@@ -199,15 +245,19 @@ internal class ShellViewModel
 
         /** 退出当前实例的登录：清空内存凭证，本地档案中的令牌保留，会话回到 `NeedsLogin`，外壳显示登录页。 */
         fun logout() {
+            mutablePendingPostSwitchTarget.value = null
             viewModelScope.launch {
                 sessionController.logout()
             }
         }
 
         fun selectProfile(profileId: ProfileId) {
+            if (mutablePendingPostSwitchTarget.value?.profileId != profileId.value) {
+                mutablePendingPostSwitchTarget.value = null
+            }
             viewModelScope.launch(dispatchers.io) {
                 runCatching { sessionController.selectProfile(profileId) }
-                    .onFailure { error -> logger.warn("全局搜索切换实例失败", error) }
+                    .onFailure { error -> logger.warn("切换实例失败", error) }
             }
         }
 
@@ -216,6 +266,93 @@ internal class ShellViewModel
                 runCatching { notificationInboxStore.markRead(entryId) }
                     .onFailure { error -> logger.warn("标记通知已读失败", error) }
             }
+        }
+
+        /**
+         * 统一处理来自系统通知栏、应用内顶部横幅的通知点击事件（docs/ARCHITECTURE.md §10.2）。
+         */
+        fun handleNotificationTap(tap: NotificationTapAction) {
+            tap.alertId?.let(::markNotificationRead)
+            val appTarget: ApplicationNotificationTarget? = tap.appTarget
+            if (appTarget != null) {
+                handleNotificationTarget(target = appTarget)
+                return
+            }
+            val currentId: String? = currentProfile.value?.id?.value
+            val destination: Destination =
+                when (tap.systemRoute) {
+                    SystemNotificationRoutes.PANEL_LOGS -> PanelLogs
+                    SystemNotificationRoutes.STORAGE -> LocalStorage(profileId = currentId)
+                    else -> Notifications()
+                }
+            mutableImmediateSystemDestination.value = destination
+        }
+
+        /**
+         * 统一处理应用通知目标：同实例且已登录时直接跳转；跨实例或尚未登录时弹出确认框引导切换并打开。
+         */
+        fun handleNotificationTarget(
+            target: ApplicationNotificationTarget,
+            alertId: String? = null,
+        ) {
+            alertId?.let(::markNotificationRead)
+            viewModelScope.launch {
+                val profiles: List<BackendProfile> = savedProfiles.value.ifEmpty { profileStore.profiles.first() }
+                val current: BackendProfile? = currentProfile.value ?: profileStore.currentProfile()
+                val currentState: SessionState = sessionState.value
+                if (currentState is SessionState.Ready && current?.id?.value == target.profileId) {
+                    val resolved: Destination? = modules.resolveNotification(target, target.profileId)
+                    if (resolved is AppDestination) {
+                        mutableImmediateAppNavigation.value = resolved
+                    }
+                    return@launch
+                }
+                val targetProfile: BackendProfile? =
+                    profiles.firstOrNull { profile -> profile.id.value == target.profileId }
+                mutableNotificationSwitchPrompt.value =
+                    CrossProfileNotificationPrompt(
+                        target = target,
+                        targetProfileName = targetProfile?.displayName.orEmpty(),
+                        currentProfileName = if (currentState is SessionState.Ready) current?.displayName else null,
+                        profileMissing = targetProfile == null,
+                    )
+            }
+        }
+
+        /** 关闭跨实例通知提示弹窗。 */
+        fun dismissNotificationPrompt() {
+            mutableNotificationSwitchPrompt.value = null
+        }
+
+        /** 确认切换至通知来源实例并尝试自动登录，就绪后自动前往目标应用页。 */
+        fun confirmSwitchToNotificationTarget(target: ApplicationNotificationTarget) {
+            mutableNotificationSwitchPrompt.value = null
+            mutablePendingPostSwitchTarget.value = target
+            viewModelScope.launch(dispatchers.io) {
+                runCatching { sessionController.selectProfile(ProfileId(target.profileId)) }
+                    .onFailure { error -> logger.warn("通知切换目标实例失败", error) }
+            }
+        }
+
+        /** 取消等待登录完成后自动跳转的目标。 */
+        fun cancelPendingPostSwitchTarget() {
+            mutablePendingPostSwitchTarget.value = null
+        }
+
+        /** 目标实例进入 `Ready` 后消费待跳转目标并返回应打开的 [AppDestination]。 */
+        fun consumePendingPostSwitchTarget(profileId: String): AppDestination? {
+            val pending: ApplicationNotificationTarget = mutablePendingPostSwitchTarget.value ?: return null
+            if (pending.profileId != profileId) return null
+            mutablePendingPostSwitchTarget.value = null
+            return modules.resolveNotification(pending, profileId) as? AppDestination
+        }
+
+        fun consumeImmediateAppNavigation() {
+            mutableImmediateAppNavigation.value = null
+        }
+
+        fun consumeImmediateSystemDestination() {
+            mutableImmediateSystemDestination.value = null
         }
 
         /**

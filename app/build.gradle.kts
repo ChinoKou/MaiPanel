@@ -510,8 +510,10 @@ dependencies {
     implementation(project(":core:form"))
     implementation(project(":core:navigation"))
     implementation(project(":feature:apps:bot-settings"))
+    implementation(project(":feature:apps:chat"))
     implementation(project(":feature:apps:logs"))
     implementation(project(":feature:apps:model-manager"))
+    implementation(project(":feature:apps:reasoning"))
     implementation(project(":feature:panel:connection"))
     implementation(project(":feature:panel:home"))
     implementation(project(":feature:panel:settings"))
@@ -526,6 +528,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.savedstate)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
+    implementation(libs.okhttp)
 
     testImplementation(project(":core:testing"))
     testImplementation(libs.kotlin.test)

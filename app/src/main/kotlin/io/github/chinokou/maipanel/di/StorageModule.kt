@@ -13,10 +13,18 @@ import io.github.chinokou.maipanel.core.common.coroutines.AppDispatchers
 import io.github.chinokou.maipanel.core.common.platform.AlertImportance
 import io.github.chinokou.maipanel.core.common.platform.CoreAlertChannels
 import io.github.chinokou.maipanel.core.common.time.Clock
+import io.github.chinokou.maipanel.core.data.apps.chat.AppChatConfigStore
+import io.github.chinokou.maipanel.core.data.apps.chat.AppChatMessageStore
+import io.github.chinokou.maipanel.core.data.apps.chat.AppChatObserveEventStore
+import io.github.chinokou.maipanel.core.data.apps.chat.RoomAppChatConfigStore
+import io.github.chinokou.maipanel.core.data.apps.chat.RoomAppChatMessageStore
+import io.github.chinokou.maipanel.core.data.apps.chat.RoomAppChatObserveEventStore
 import io.github.chinokou.maipanel.core.data.apps.logs.AppLogStore
 import io.github.chinokou.maipanel.core.data.apps.logs.AppLogsConfigStore
 import io.github.chinokou.maipanel.core.data.apps.logs.RoomAppLogStore
 import io.github.chinokou.maipanel.core.data.apps.logs.RoomAppLogsConfigStore
+import io.github.chinokou.maipanel.core.data.apps.reasoning.AppReasoningConfigStore
+import io.github.chinokou.maipanel.core.data.apps.reasoning.RoomAppReasoningConfigStore
 import io.github.chinokou.maipanel.core.data.database.MaiPanelDatabase
 import io.github.chinokou.maipanel.core.data.panel.connection.ProfileStore
 import io.github.chinokou.maipanel.core.data.panel.connection.RoomProfileStore
@@ -36,6 +44,7 @@ import io.github.chinokou.maipanel.core.navigation.search.GlobalSearchSource
 import io.github.chinokou.maipanel.core.ui.notifications.NotificationChannelUiSpec
 import io.github.chinokou.maipanel.core.ui.platform.BackgroundSubscriptionUiSpec
 import io.github.chinokou.maipanel.core.ui.storage.StorageDomainUiSpec
+import io.github.chinokou.maipanel.feature.apps.chat.data.ChatMediaCacheStore
 import io.github.chinokou.maipanel.maiPanelDatabase
 import javax.inject.Singleton
 
@@ -88,6 +97,37 @@ internal object StorageModule {
     @Provides
     @Singleton
     fun appLogsConfigStore(database: MaiPanelDatabase): AppLogsConfigStore = RoomAppLogsConfigStore(database = database)
+
+    @Provides
+    @Singleton
+    fun appChatMessageStore(
+        database: MaiPanelDatabase,
+        clock: Clock,
+        dispatchers: AppDispatchers,
+        mediaCacheStore: ChatMediaCacheStore,
+    ): AppChatMessageStore =
+        RoomAppChatMessageStore(
+            database = database,
+            clock = clock,
+            dispatchers = dispatchers,
+            onProfileEvicted = mediaCacheStore::clearProfile,
+        )
+
+    @Provides
+    @Singleton
+    fun appChatConfigStore(database: MaiPanelDatabase): AppChatConfigStore = RoomAppChatConfigStore(database = database)
+
+    @Provides
+    @Singleton
+    fun appChatObserveEventStore(
+        database: MaiPanelDatabase,
+        clock: Clock,
+        dispatchers: AppDispatchers,
+    ): AppChatObserveEventStore = RoomAppChatObserveEventStore(database = database, clock = clock, dispatchers = dispatchers)
+
+    @Provides
+    @Singleton
+    fun appReasoningConfigStore(database: MaiPanelDatabase): AppReasoningConfigStore = RoomAppReasoningConfigStore(database = database)
 
     @Provides
     @Singleton
