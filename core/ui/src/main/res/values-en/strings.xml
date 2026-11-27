@@ -87,6 +87,21 @@
     <string name="mai_reorder_drag_desc">Drag to reorder</string>
     <string name="mai_reorder_move_up">Move up</string>
     <string name="mai_reorder_move_down">Move down</string>
+    <string name="mai_bg_gap_action_keepalive">Keep-alive settings</string>
+    <string name="mai_bg_gap_action_never">Don\'t remind</string>
+    <string name="mai_bg_gap_action_dismiss">Dismiss</string>
+    <string name="mai_webhost_preview_title">Sandboxed HTML preview</string>
+    <string name="mai_webhost_preview_size">Document size: %1$d chars</string>
+    <string name="mai_voice_label">Voice message</string>
+    <string name="mai_voice_play">Play voice</string>
+    <string name="mai_voice_pause">Pause voice</string>
+    <string name="mai_voice_failed">Unable to play voice</string>
+    <string name="mai_lightbox_close">Close preview</string>
+    <string name="mai_lightbox_save">Save to device</string>
+    <string name="mai_lightbox_reset">Reset zoom</string>
+    <string name="mai_scroll_to_top">Back to top</string>
+    <string name="mai_json_expand_raw_lines">Expand all (%1$d lines)</string>
+    <string name="mai_json_collapse_raw">Collapse raw</string>
     <string-array name="mai_time_weekdays">
         <item>Mon</item>
         <item>Tue</item>

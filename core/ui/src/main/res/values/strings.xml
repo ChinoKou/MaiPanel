@@ -86,6 +86,21 @@
     <string name="mai_reorder_drag_desc">按住拖动调整顺序</string>
     <string name="mai_reorder_move_up">上移</string>
     <string name="mai_reorder_move_down">下移</string>
+    <string name="mai_bg_gap_action_keepalive">后台保活设置</string>
+    <string name="mai_bg_gap_action_never">不再提醒</string>
+    <string name="mai_bg_gap_action_dismiss">关闭提示</string>
+    <string name="mai_webhost_preview_title">HTML 沙箱预览</string>
+    <string name="mai_webhost_preview_size">文档大小：%1$d 字符</string>
+    <string name="mai_voice_label">语音消息</string>
+    <string name="mai_voice_play">播放语音</string>
+    <string name="mai_voice_pause">暂停语音</string>
+    <string name="mai_voice_failed">语音无法播放</string>
+    <string name="mai_lightbox_close">关闭预览</string>
+    <string name="mai_lightbox_save">保存到本机</string>
+    <string name="mai_lightbox_reset">复位缩放</string>
+    <string name="mai_scroll_to_top">回到顶部</string>
+    <string name="mai_json_expand_raw_lines">展开全部（共 %1$d 行）</string>
+    <string name="mai_json_collapse_raw">收起源码</string>
     <string-array name="mai_time_weekdays">
         <item>一</item>
         <item>二</item>

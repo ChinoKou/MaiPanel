@@ -187,7 +187,7 @@ private const val LARGE_PREVIEW_HEIGHT_UNITS: Int = 20
 
 /** 语法分组的颜色映射；颜色全部来自设计令牌。 */
 @Composable
-private fun codeStyles(): Map<TokenType, SpanStyle> {
+internal fun codeStyles(): Map<TokenType, SpanStyle> {
     val content = MaiColor.content
     val secondary = MaiColor.contentSecondary
     val info = MaiColor.info
