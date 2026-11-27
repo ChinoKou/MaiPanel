@@ -1,0 +1,276 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_title">MaiBot Chat</string>
+    <string name="chat_short_title">MaiBot Chat</string>
+    <string-array name="chat_keywords">
+        <item>chat</item>
+        <item>conversation</item>
+        <item>messages</item>
+        <item>virtual group</item>
+        <item>stream</item>
+        <item>live monitor</item>
+        <item>subagent</item>
+    </string-array>
+
+    <string name="chat_storage_domain_title">MaiBot Chat History</string>
+    <string name="chat_storage_domain_summary">Stores chat messages, rich media cache indexes, and synced history per instance</string>
+    <string name="chat_observe_storage_domain_title">Chat Stream Live Events</string>
+    <string name="chat_observe_storage_domain_summary">Stores chat stream live timeline events, planner cycle summaries, retries, and errors per instance</string>
+    <string name="chat_bg_subscription_title">Chat with MaiBot Messages</string>
+    <string name="chat_bg_subscription_desc">Keep receiving replies from MaiBot in the background and push notifications</string>
+    <string name="chat_observe_bg_subscription_title">Chat Stream Live Monitor</string>
+    <string name="chat_observe_bg_subscription_desc">Keep recording stream reasoning and tool traces in background and notify on LLM errors or completed subagents</string>
+    <string name="chat_channel_message_title">Chat with MaiBot Messages</string>
+    <string name="chat_channel_message_desc">Notify when MaiBot sends a new reply; tap to jump directly to the conversation</string>
+    <string name="chat_observe_channel_llm_error_title">Chat Stream LLM Errors</string>
+    <string name="chat_observe_channel_llm_error_desc">High-priority alert when an LLM call fails in a chat stream pipeline</string>
+    <string name="chat_observe_channel_subagent_title">Chat Stream Subagent Completed</string>
+    <string name="chat_observe_channel_subagent_desc">Notify when a subagent task finishes execution</string>
+
+    <string name="chat_observe_alert_llm_error_title">LLM Error · %1$s</string>
+    <string name="chat_observe_alert_llm_error_body">%1$s · %2$s · %3$s</string>
+    <string name="chat_observe_alert_subagent_title">Subagent Done · %1$s</string>
+    <string name="chat_observe_alert_subagent_body">%1$s [%2$s]: %3$s</string>
+
+    <string name="chat_alert_message_title">%1$s · %2$s</string>
+    <string name="chat_alert_hidden_single">You received a new message</string>
+    <string name="chat_alert_hidden_multi">You received %1$d new messages</string>
+    <string name="chat_alert_preview_multi">%1$s (+%2$d more)</string>
+
+    <string name="chat_empty_no_profile_title">No Active Instance</string>
+    <string name="chat_empty_no_profile_desc">Connect to a MaiBot instance first to start chatting.</string>
+
+    <string name="chat_status_online">Online</string>
+    <string name="chat_status_paused">Paused</string>
+    <string name="chat_status_connecting">Connecting</string>
+    <string name="chat_status_reconnecting">Reconnecting</string>
+    <string name="chat_status_suspended">Suspended</string>
+    <string name="chat_status_offline">Offline</string>
+
+    <string name="chat_section_interactive">Chat with MaiBot</string>
+    <string name="chat_section_observed">MaiBot Chat Streams (%1$d)</string>
+    <string name="chat_observed_empty">No chat streams recorded on this instance</string>
+    <string name="chat_typing_indicator">Typing…</string>
+    <string name="chat_type_group">Group</string>
+    <string name="chat_type_private">Private</string>
+    <string name="chat_adapter_allowed">Allowed</string>
+    <string name="chat_adapter_blocked">Blocked</string>
+
+    <string name="chat_action_new_virtual">New virtual identity chat</string>
+    <string name="chat_more_actions">More actions</string>
+    <string name="chat_search_sessions_label">Search sessions</string>
+    <string name="chat_search_sessions_hint">Group name, nickname, or platform</string>
+    <string name="chat_search_clear">Clear search</string>
+    <string name="chat_action_refresh_streams">Refresh</string>
+    <string name="chat_action_manage_storage">Manage local records</string>
+    <string name="chat_action_notifications">Notification settings</string>
+    <string name="chat_action_dismiss">Dismiss</string>
+    <string name="chat_action_delete_virtual">Delete virtual chat</string>
+    <string name="chat_action_stream_settings">Stream Settings</string>
+    <string name="chat_action_open_monitor">Open Reasoning Monitor</string>
+    <string name="chat_action_pull_history">Sync History</string>
+    <string name="chat_action_clear_history">Clear History</string>
+    <string name="chat_action_send">Send</string>
+    <string name="chat_action_save">Save</string>
+    <string name="chat_action_delete">Delete</string>
+    <string name="chat_action_cancel">Cancel</string>
+    <string name="chat_action_close">Close</string>
+    <string name="chat_action_copy">Copy</string>
+    <string name="chat_action_retry">Retry</string>
+    <string name="chat_action_done">Done</string>
+
+    <string name="chat_bg_gap_title">Messages may have been missed in background</string>
+    <string name="chat_bg_gap_message">Chat reception was paused while the app was in background. Sync history to fill gaps.</string>
+    <string name="chat_bg_gap_restore">Sync Now</string>
+
+    <string name="chat_clear_confirm_title">Clear Session History</string>
+    <string name="chat_clear_confirm_summary">This clears both server history and local records for this session and cannot be undone.</string>
+
+    <string name="chat_messages_empty_title">No Messages Yet</string>
+    <string name="chat_messages_empty_desc">Send a message below or sync history from the server.</string>
+    <string name="chat_scroll_to_bottom">Scroll to bottom</string>
+    <string name="chat_reply_placeholder">[Quoted message]</string>
+    <string name="chat_media_unavailable">[Image unavailable]</string>
+    <string name="chat_emoji_placeholder">[Sticker]</string>
+    <string name="chat_voice_unavailable">[Voice unavailable]</string>
+    <string name="chat_forward_title">Forwarded (%1$d messages)</string>
+    <string name="chat_file_preview_text">Preview Text</string>
+    <string name="chat_file_download">Download</string>
+
+    <string name="chat_composer_label">Message</string>
+    <string name="chat_composer_placeholder">Say something to MaiBot…</string>
+    <string name="chat_composer_add_image">Add image</string>
+    <string name="chat_composer_add_file">Upload file</string>
+    <string name="chat_composer_emojis">My stickers</string>
+    <string name="chat_send_as_label">As %1$s</string>
+
+    <string name="chat_observed_detail_title">MaiBot Chat Stream</string>
+    <string name="chat_observed_not_found_title">Stream Not Found</string>
+    <string name="chat_observed_not_found_desc">This chat stream may have been removed. Refresh the session list.</string>
+    <string name="chat_metric_messages">Messages</string>
+    <string name="chat_metric_expressions">Expressions</string>
+    <string name="chat_metric_jargons">Jargons</string>
+    <string name="chat_field_platform">Platform</string>
+    <string name="chat_field_type">Type</string>
+    <string name="chat_field_target_id">Target ID</string>
+    <string name="chat_field_adapter_reason">Policy Source</string>
+    <string name="chat_observed_live_card_title">Live Activity</string>
+    <string name="chat_observed_live_card_desc">Read-only summary from the reasoning monitor. Open Reasoning Process for the full timeline.</string>
+    <string name="chat_observed_no_live_preview">No recent live message observed yet</string>
+
+    <string name="chat_stream_settings_title">Stream Settings</string>
+    <string name="chat_loading_stream_detail">Loading stream settings…</string>
+    <string name="chat_stream_settings_error_title">Failed to Load Settings</string>
+    <string name="chat_stream_settings_error_desc">Check your instance connection and retry.</string>
+    <string name="chat_settings_basic_title">Basic Info</string>
+    <string name="chat_copy_session_id">Copy Session ID</string>
+    <string name="chat_settings_adapters_title">Adapter Policy</string>
+    <string name="chat_settings_adapters_defaults">Global defaults: group %1$s · private %2$s</string>
+    <string name="chat_settings_adapters_empty">No active adapters on this platform</string>
+    <string name="chat_policy_allow">Allow</string>
+    <string name="chat_policy_block">Block</string>
+    <string name="chat_policy_inherit">Inherit</string>
+
+    <string name="chat_settings_private_reply_title">Private Reply Control</string>
+    <string name="chat_private_override_active">Per-stream override active</string>
+    <string name="chat_private_follow_global">Following global private reply setting</string>
+    <string name="chat_private_pause_switch">Pause auto-reply</string>
+    <string name="chat_private_global_paused_hint">Global private reply is currently paused</string>
+    <string name="chat_private_global_active_hint">Global private reply is currently active</string>
+    <string name="chat_private_restore_global">Follow Global</string>
+
+    <string name="chat_settings_talk_freq_title">Dynamic Talk Frequency</string>
+    <string name="chat_freq_base">Base</string>
+    <string name="chat_freq_effective">Effective</string>
+    <string name="chat_freq_server_time">Server Time</string>
+    <string name="chat_freq_matched_rules">Matched Rules</string>
+    <string name="chat_freq_inactive">Inactive now</string>
+    <string name="chat_action_delete_rule">Delete rule</string>
+    <string name="chat_freq_mode_timeline">Timeline</string>
+    <string name="chat_freq_mode_input">Exact Input</string>
+    <string name="chat_freq_start_hour">Start time</string>
+    <string name="chat_freq_end_hour">End time</string>
+    <string name="chat_freq_value_label">Frequency</string>
+    <string name="chat_freq_save_segment">Save %1$s</string>
+    <string name="chat_freq_add_all_day">Add All-Day Rule</string>
+    <string name="chat_freq_time_range_label">Time Range (* or HH:MM-HH:MM)</string>
+    <string name="chat_freq_time_invalid">Enter * or a valid HH:MM-HH:MM time range</string>
+    <string name="chat_freq_value_invalid">Enter a decimal between 0 and 1</string>
+    <string name="chat_freq_save_rule">Save Rule</string>
+
+    <string name="chat_settings_prompts_title">Chat Prompts</string>
+    <string name="chat_base_prompt_title">Base Chat Prompt</string>
+    <string name="chat_exclusive_prompt_label">Exclusive Prompt #%1$d</string>
+    <string name="chat_new_prompt_label">New Exclusive Prompt</string>
+    <string name="chat_new_prompt_hint">Enter an additional prompt scoped to this stream</string>
+    <string name="chat_action_add_prompt">Add Prompt</string>
+
+    <string name="chat_settings_learning_title">Learning</string>
+    <string name="chat_learning_expression">Expression</string>
+    <string name="chat_learning_jargon">Jargon</string>
+    <string name="chat_learning_use">Use</string>
+    <string name="chat_learning_learn">Learn</string>
+
+    <string name="chat_settings_danger_title">Danger Zone</string>
+    <string name="chat_settings_danger_desc">Permanently deletes this stream along with messages, context, memory, and unlinked jargon.</string>
+    <string name="chat_action_delete_stream">Delete Stream</string>
+    <string name="chat_delete_stream_title">Confirm Stream Deletion</string>
+    <string name="chat_delete_stream_summary">Permanently delete "%1$s" (%2$s) and all associated data. Type the full Session ID to confirm.</string>
+    <string name="chat_delete_summary_title">Stream Deleted</string>
+    <string name="chat_delete_summary_total">Removed %1$d related records</string>
+    <string name="chat_delete_summary_jargon">Jargon deleted: %1$d, unlinked: %2$d</string>
+
+    <string name="chat_loading_file_preview">Loading text preview…</string>
+    <string name="chat_owner_sheet_title">Identity &amp; Preferences</string>
+    <string name="chat_uploading">Uploading…</string>
+    <string name="chat_owner_upload_avatar">Change Avatar</string>
+    <string name="chat_owner_nickname_label">Display Nickname</string>
+    <string name="chat_owner_nickname_hint">Enter your chat nickname</string>
+    <string name="chat_setting_hide_preview_title">Hide Notification Content</string>
+    <string name="chat_setting_hide_preview_desc">Show only a generic message alert without preview text</string>
+    <string name="chat_setting_avatar_fetch_title">Load Session Avatars</string>
+    <string name="chat_setting_avatar_fetch_desc">Show monogram placeholders only without requesting avatar images</string>
+
+    <string name="chat_emoji_sheet_title">My Stickers</string>
+    <string name="chat_emoji_upload">Upload &amp; Save</string>
+    <string name="chat_emoji_send_local">Pick &amp; Send Now</string>
+    <string name="chat_emoji_loading">Loading stickers…</string>
+    <string name="chat_emoji_empty">No saved stickers yet</string>
+
+    <string name="chat_virtual_creator_title">New Virtual Identity Group</string>
+    <string name="chat_virtual_loading_platforms">Loading platforms…</string>
+    <string name="chat_virtual_search_person">Search person by name or ID</string>
+    <string name="chat_virtual_group_name_label">Group Name (Optional)</string>
+    <string name="chat_virtual_group_name_hint">Defaults to the chosen identity name</string>
+    <string name="chat_virtual_loading_persons">Searching identities…</string>
+    <string name="chat_person_known">Known</string>
+    <string name="chat_virtual_action_create">Create &amp; Open</string>
+
+    <string name="chat_observe_bg_gap_title">Live stream events may have been missed</string>
+    <string name="chat_observe_bg_gap_message">Live monitoring was paused in background. Refresh to pull the latest page from the server.</string>
+    <string name="chat_observe_bg_gap_refresh">Refresh Latest</string>
+    <string name="chat_observe_toolbar_stats">Stats</string>
+    <string name="chat_observe_toolbar_context">Active Context</string>
+    <string name="chat_observe_toolbar_subagents">Subagents (%1$d)</string>
+    <string name="chat_observe_toolbar_subagents_running">Subagents (%1$d running)</string>
+    <string name="chat_observe_toolbar_prev_reply">Last Reply</string>
+    <string name="chat_observe_action_clear_screen">Clear</string>
+    <string name="chat_observe_empty_title">No Live Events Yet</string>
+    <string name="chat_observe_empty_desc">Waiting for activity in this stream, or pull the latest history page.</string>
+    <string name="chat_observe_load_latest">Load Latest</string>
+    <string name="chat_observe_load_older">Load Older</string>
+    <string name="chat_observe_loading_older">Loading older events…</string>
+    <string name="chat_observe_no_more_history">Reached the beginning</string>
+    <string name="chat_observe_llm_retry_title">LLM Retry %1$d/%2$d</string>
+    <string name="chat_observe_llm_error_title">LLM Request Failed</string>
+    <string name="chat_observe_media_show_text">Caption</string>
+    <string name="chat_observe_media_show_original">Original</string>
+    <string name="chat_observe_media_no_caption">[No caption]</string>
+    <string name="chat_observe_action_inspect_reasoning">Inspect</string>
+    <string name="chat_observe_action_planner_reasoning">Planner</string>
+    <string name="chat_observe_action_replyer_reasoning">Replyer</string>
+    <string name="chat_observe_action_inspect_tool_reasoning">Tool Trace</string>
+    <string name="chat_observe_action_open_subagent">Subagent</string>
+    <string name="chat_observe_planner_ctx_count">%1$d context</string>
+    <string name="chat_observe_planner_tool_count">%1$d tools</string>
+    <string name="chat_observe_planner_interrupted">Interrupted</string>
+    <string name="chat_observe_planner_running">Thinking</string>
+    <string name="chat_observe_planner_done_summary">Thought</string>
+    <string name="chat_observe_planner_reasoning_title">Model Reasoning</string>
+    <string name="chat_observe_cycles_expand_all">Expand all</string>
+    <string name="chat_observe_cycles_collapse_all">Collapse all</string>
+    <string name="chat_observe_collapse_text">Collapse</string>
+    <string name="chat_observe_tool_args_chip">Arguments</string>
+    <string name="chat_observe_tool_result_json_chip">Result JSON</string>
+    <string name="chat_observe_tool_result_expand">Expand result (%1$d chars)</string>
+    <string name="chat_observe_tool_result_collapse">Collapse result</string>
+    <string name="chat_observe_trim_counts">Trimmed %1$d · Remaining %2$d</string>
+    <string name="chat_observe_stat_messages">Messages</string>
+    <string name="chat_observe_stat_cycles">Cycles</string>
+    <string name="chat_observe_stat_tools">Tool Calls</string>
+    <string name="chat_observe_stat_prompt_tokens">Prompt Tokens</string>
+    <string name="chat_observe_stat_completion_tokens">Completion Tokens</string>
+    <string name="chat_observe_stat_cache_hit">Avg Cache Hit Rate</string>
+    <string name="chat_observe_stats_scope_title">Token &amp; Cache Telemetry</string>
+    <string name="chat_observe_stat_prompt_short">Prompt</string>
+    <string name="chat_observe_stat_completion_short">Output</string>
+    <string name="chat_observe_stat_cache_short">Cache Hit</string>
+    <string name="chat_observe_stat_ctx_composition">Context Breakdown</string>
+    <string name="chat_observe_expand_reasoning">Tap to view full reasoning</string>
+    <string name="chat_observe_expand_full_text">Expand</string>
+    <string name="chat_observe_terms_expand_more">Show %1$d more</string>
+    <string name="chat_observe_terms_collapse">Collapse</string>
+    <string name="chat_observe_context_replyer_ts">Expression synced: %1$s</string>
+    <string name="chat_observe_loading_context">Loading active context…</string>
+    <string name="chat_observe_context_unavailable">No active context available for this stream</string>
+    <string name="chat_observe_context_empty_sections">No memory, jargons, or active tools loaded</string>
+    <string name="chat_observe_context_active">Active</string>
+    <string name="chat_observe_context_idle">Idle</string>
+    <string name="chat_observe_context_memory">Rolling Memory</string>
+    <string name="chat_observe_context_expressions">Recent Expressions</string>
+    <string name="chat_observe_context_jargons">Jargons (tap for meaning)</string>
+    <string name="chat_observe_context_tools">Active Tools</string>
+    <string name="chat_observe_panel_subagents">Subagents</string>
+    <string name="chat_observe_subagents_empty">No subagent runs recorded for this stream</string>
+    <string name="chat_observe_subagent_bg">BG</string>
+</resources>
