@@ -745,73 +745,19 @@ private fun LogsBackgroundGapCard(
     onDismissForSession: () -> Unit,
     onDismissForever: () -> Unit,
 ) {
-    MaiCard(
-        accentColor = MaiColor.warning,
-        contentPadding = PaddingValues(horizontal = MaiSpacing.field, vertical = 10.dp),
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .testTag(LogsTestTags.GAP_BANNER),
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
-            ) {
-                MaiIcon(
-                    ref = MaiIcons.Status.warning,
-                    contentDescription = null,
-                    tint = MaiColor.warning,
-                    modifier = Modifier.size(16.dp),
-                )
-                MaiText(
-                    text = stringResource(R.string.logs_gap_banner_title),
-                    role = MaiTextRole.Label,
-                    modifier = Modifier.weight(1f),
-                )
-                MaiCompactActionButton(
-                    icon = MaiIcons.Navigation.close,
-                    contentDescription = stringResource(R.string.logs_gap_action_dismiss),
-                    onClick = onDismissForSession,
-                    tint = MaiColor.contentSecondary,
-                )
-            }
-            MaiText(
-                text = stringResource(R.string.logs_gap_banner_message),
-                role = MaiTextRole.Caption,
-                tone = MaiTextTone.Secondary,
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
-            ) {
-                MaiButton(
-                    text = stringResource(R.string.logs_gap_action_pull),
-                    onClick = onPullLatestReplay,
-                    style = MaiButtonStyle.Primary,
-                    size = MaiButtonSize.Small,
-                )
-                MaiButton(
-                    text = stringResource(R.string.logs_gap_action_keepalive),
-                    onClick = onEnableKeepAlive,
-                    style = MaiButtonStyle.Secondary,
-                    size = MaiButtonSize.Small,
-                )
-                Spacer(modifier = Modifier.weight(1f))
-                MaiButton(
-                    text = stringResource(R.string.logs_gap_action_never),
-                    onClick = onDismissForever,
-                    style = MaiButtonStyle.Text,
-                    size = MaiButtonSize.Small,
-                )
-            }
-        }
-    }
+    io.github.chinokou.maipanel.core.ui.platform.BackgroundGapCard(
+        title = stringResource(R.string.logs_gap_banner_title),
+        message = stringResource(R.string.logs_gap_banner_message),
+        primaryActionText = stringResource(R.string.logs_gap_action_pull),
+        onPrimaryAction = onPullLatestReplay,
+        onEnableKeepAlive = onEnableKeepAlive,
+        onDismissForSession = onDismissForSession,
+        onDismissForever = onDismissForever,
+        keepAliveActionText = stringResource(R.string.logs_gap_action_keepalive),
+        dismissForeverText = stringResource(R.string.logs_gap_action_never),
+        closeContentDescription = stringResource(R.string.logs_gap_action_dismiss),
+        modifier = Modifier.testTag(LogsTestTags.GAP_BANNER),
+    )
 }
 
 internal fun hasActiveFilters(state: LogsUiState): Boolean =
