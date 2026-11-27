@@ -134,8 +134,11 @@ internal object MaiComponentMetrics {
     /** 大号图标徽章内部图标的边长。 */
     val iconBadgeLargeIconSize = 24.dp
 
+    /** 小号标签的统一最小高度，避免中英文与图标混排时高低不齐。 */
+    val tagMinHeight = 22.dp
+
     /** 小号标签的内部垂直留白。 */
-    val tagVerticalPadding = 3.dp
+    val tagVerticalPadding = 2.dp
 
     /** 标签内部小圆点与图标的边长。 */
     val tagIconSize = 13.dp

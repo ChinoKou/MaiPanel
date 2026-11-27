@@ -91,6 +91,21 @@ public object MaiIcons {
 
         /** 恢复实时更新。 */
         public val play: MaiIconRef = MaiIconRef("play")
+
+        /** 发送消息。 */
+        public val send: MaiIconRef = MaiIconRef("send")
+
+        /** 添加文件附件。 */
+        public val attachFile: MaiIconRef = MaiIconRef("attach-file")
+
+        /** 添加图片。 */
+        public val imageAdd: MaiIconRef = MaiIconRef("image-add")
+
+        /** 引用或回复。 */
+        public val reply: MaiIconRef = MaiIconRef("reply")
+
+        /** 在外部打开或跳转。 */
+        public val openExternal: MaiIconRef = MaiIconRef("open-external")
     }
 
     /** 状态：与文字一起表达结果，颜色之外另有图标。 */
@@ -154,6 +169,18 @@ public object MaiIcons {
 
         /** 模型与任务分配。 */
         public val models: MaiIconRef = MaiIconRef("models")
+
+        /** 推理思考。 */
+        public val brain: MaiIconRef = MaiIconRef("brain")
+
+        /** 工具执行。 */
+        public val tools: MaiIconRef = MaiIconRef("tools")
+
+        /** 用户与私聊。 */
+        public val user: MaiIconRef = MaiIconRef("user")
+
+        /** 耗时与时间轴。 */
+        public val clock: MaiIconRef = MaiIconRef("clock")
     }
 
     /** 麦麦设置模块专用图标集合。 */
