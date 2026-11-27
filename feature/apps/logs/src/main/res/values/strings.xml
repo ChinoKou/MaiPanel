@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="logs_title">实时日志</string>
-    <string name="logs_short_title">日志</string>
+    <string name="logs_title">麦麦日志</string>
+    <string name="logs_short_title">麦麦日志</string>
     <string-array name="logs_keywords">
+        <item>麦麦日志</item>
         <item>日志</item>
         <item>实时日志</item>
         <item>终端</item>

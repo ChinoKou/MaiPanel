@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="logs_title">Realtime Logs</string>
-    <string name="logs_short_title">Logs</string>
+    <string name="logs_title">MaiBot Logs</string>
+    <string name="logs_short_title">MaiBot Logs</string>
     <string-array name="logs_keywords">
+        <item>maibot logs</item>
         <item>logs</item>
         <item>realtime logs</item>
         <item>console</item>
