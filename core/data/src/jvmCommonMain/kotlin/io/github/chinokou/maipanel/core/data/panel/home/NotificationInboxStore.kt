@@ -33,6 +33,7 @@ public data class StoredNotificationEntry(
     public val targetAppId: String? = null,
     public val targetProfileId: String? = null,
     public val targetRouteKey: String? = null,
+    public val targetArgs: Map<String, String> = emptyMap(),
 )
 
 /** 统一本地通知收件箱仓库；驱动首页铃铛角标与通知中心收件列表。 */

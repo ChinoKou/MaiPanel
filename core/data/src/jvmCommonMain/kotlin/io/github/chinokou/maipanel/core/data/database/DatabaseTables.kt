@@ -13,6 +13,11 @@ public object DatabaseTables {
     public const val PANEL_LOGS_CONFIG: String = "panel_logs_config"
     public const val APP_LOGS_ENTRIES: String = "app_logs_entries"
     public const val APP_LOGS_CONFIG: String = "app_logs_config"
+    public const val APP_CHAT_MESSAGES: String = "app_chat_messages"
+    public const val APP_CHAT_VIRTUAL_TABS: String = "app_chat_virtual_tabs"
+    public const val APP_CHAT_OBSERVE_EVENTS: String = "app_chat_observe_events"
+    public const val APP_CHAT_CONFIG: String = "app_chat_config"
+    public const val APP_REASONING_CONFIG: String = "app_reasoning_config"
 }
 
 /** 统一本机存储域标识常量（docs/ARCHITECTURE.md §8）。 */
@@ -25,4 +30,10 @@ public object StorageDomainIds {
 
     /** 麦麦实时日志应用数据域（对应 `app_logs_entries`）。 */
     public const val APP_LOGS: String = "app_logs"
+
+    /** 麦麦聊天消息数据域（对应 `app_chat_messages`）。 */
+    public const val APP_CHAT: String = "app_chat"
+
+    /** 聊天流实时观察事件数据域（对应 `app_chat_observe_events`）。 */
+    public const val APP_CHAT_OBSERVE: String = "app_chat_observe"
 }

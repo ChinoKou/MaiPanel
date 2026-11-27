@@ -8,9 +8,13 @@ import androidx.room3.Index
 import androidx.room3.PrimaryKey
 import androidx.room3.Query
 import androidx.room3.Upsert
+import io.github.chinokou.maipanel.core.data.LocalJson
 import io.github.chinokou.maipanel.core.data.database.DatabaseTables
 import io.github.chinokou.maipanel.core.data.panel.connection.ProfileEntity
 import kotlinx.coroutines.flow.Flow
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
 
 /** `panel_home_notifications` 表实体定义（docs/ARCHITECTURE.md §8）。 */
 @Entity(
@@ -68,6 +72,8 @@ internal data class NotificationEntity(
     val targetProfileId: String? = null,
     @ColumnInfo(name = "target_route_key")
     val targetRouteKey: String? = null,
+    @ColumnInfo(name = "target_args_json", defaultValue = "'{}'")
+    val targetArgsJson: String = "{}",
 ) {
     fun toDomain(): StoredNotificationEntry =
         StoredNotificationEntry(
@@ -84,7 +90,25 @@ internal data class NotificationEntity(
             targetAppId = targetAppId,
             targetProfileId = targetProfileId,
             targetRouteKey = targetRouteKey,
+            targetArgs = NotificationTargetArgsCodec.decode(targetArgsJson),
         )
+}
+
+internal object NotificationTargetArgsCodec {
+    private val mapSerializer = MapSerializer(String.serializer(), String.serializer())
+
+    fun encode(args: Map<String, String>): String = if (args.isEmpty()) "{}" else LocalJson.encodeToString(mapSerializer, args)
+
+    fun decode(raw: String): Map<String, String> =
+        if (raw.isBlank() || raw == "{}") {
+            emptyMap()
+        } else {
+            try {
+                LocalJson.decodeFromString(mapSerializer, raw)
+            } catch (_: SerializationException) {
+                emptyMap()
+            }
+        }
 }
 
 internal data class NotificationReadCheck(
@@ -125,6 +149,8 @@ internal data class NotificationRowProjection(
     val targetProfileId: String?,
     @ColumnInfo(name = "target_route_key")
     val targetRouteKey: String?,
+    @ColumnInfo(name = "target_args_json")
+    val targetArgsJson: String,
 ) {
     fun toStoredRow(): StoredNotificationRow =
         StoredNotificationRow(
@@ -144,6 +170,7 @@ internal data class NotificationRowProjection(
                     targetAppId = targetAppId,
                     targetProfileId = targetProfileId,
                     targetRouteKey = targetRouteKey,
+                    targetArgs = NotificationTargetArgsCodec.decode(targetArgsJson),
                 ),
         )
 }
@@ -212,7 +239,8 @@ internal interface NotificationDao {
     @Query(
         """
         SELECT rowid AS row_id, id, channel_id, source_module_id, profile_id, title, body, details,
-               severity, timestamp_ms, is_read, target_app_id, target_profile_id, target_route_key
+               severity, timestamp_ms, is_read, target_app_id, target_profile_id, target_route_key,
+               target_args_json
         FROM ${DatabaseTables.PANEL_HOME_NOTIFICATIONS}
         WHERE (:pattern IS NULL OR (
             title LIKE :pattern ESCAPE '\'
@@ -243,7 +271,8 @@ internal interface NotificationDao {
     @Query(
         """
         SELECT rowid AS row_id, id, channel_id, source_module_id, profile_id, title, body, details,
-               severity, timestamp_ms, is_read, target_app_id, target_profile_id, target_route_key
+               severity, timestamp_ms, is_read, target_app_id, target_profile_id, target_route_key,
+               target_args_json
         FROM ${DatabaseTables.PANEL_HOME_NOTIFICATIONS}
         WHERE (:pattern IS NULL OR (
             title LIKE :pattern ESCAPE '\'

@@ -59,6 +59,7 @@ public class RoomNotificationInboxStore(
                     targetAppId = entry.targetAppId,
                     targetProfileId = entry.targetProfileId,
                     targetRouteKey = entry.targetRouteKey,
+                    targetArgsJson = NotificationTargetArgsCodec.encode(entry.targetArgs),
                 ),
             )
             dao.trimToLimit(maxEntries.coerceAtLeast(1))

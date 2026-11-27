@@ -50,6 +50,9 @@ class NotificationInboxStoreTest {
                         title = "ERROR · core",
                         body = "connection dropped",
                         timestampEpochMillis = 1_000L,
+                        targetAppId = "chat",
+                        targetProfileId = "p1",
+                        targetArgs = mapOf("sessionId" to "s-1", "panel" to "subagent"),
                     ),
                 )
                 store.record(
@@ -66,6 +69,10 @@ class NotificationInboxStoreTest {
                 assertEquals(2, store.observeUnreadCount().first())
                 val ordered = store.observeAll().first()
                 assertEquals(listOf("crash-1", "err-1"), ordered.map { it.id })
+                assertEquals(
+                    mapOf("sessionId" to "s-1", "panel" to "subagent"),
+                    ordered.first { it.id == "err-1" }.targetArgs,
+                )
 
                 store.markRead("crash-1")
                 assertEquals(1, store.observeUnreadCount().first())

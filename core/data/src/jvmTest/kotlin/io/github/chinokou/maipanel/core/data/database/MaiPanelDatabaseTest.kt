@@ -7,6 +7,14 @@ import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
 import io.github.chinokou.maipanel.core.common.security.Secret
+import io.github.chinokou.maipanel.core.data.apps.chat.AppChatMessageEntity
+import io.github.chinokou.maipanel.core.data.apps.chat.AppChatMessageEntry
+import io.github.chinokou.maipanel.core.data.apps.chat.AppChatMessageRoles
+import io.github.chinokou.maipanel.core.data.apps.chat.AppChatObserveEventBadges
+import io.github.chinokou.maipanel.core.data.apps.chat.AppChatObserveEventEntity
+import io.github.chinokou.maipanel.core.data.apps.chat.AppChatObserveEventEntry
+import io.github.chinokou.maipanel.core.data.apps.chat.AppChatVirtualTab
+import io.github.chinokou.maipanel.core.data.apps.chat.AppChatVirtualTabEntity
 import io.github.chinokou.maipanel.core.data.apps.logs.AppLogEntity
 import io.github.chinokou.maipanel.core.data.apps.logs.AppLogEntry
 import io.github.chinokou.maipanel.core.data.panel.connection.BackendProfile
@@ -69,7 +77,7 @@ class MaiPanelDatabaseTest {
     }
 
     @Test
-    fun freshInitializationCreatesAllElevenTablesAndForeignKeyCascadesWork(): Unit =
+    fun freshInitializationCreatesAllSixteenTablesAndForeignKeyCascadesWork(): Unit =
         runBlocking {
             val dir: Path = tempFolder.newFolder("fresh").toPath()
             TestMaiPanelDatabase.create(dir).use { db ->
@@ -91,6 +99,11 @@ class MaiPanelDatabaseTest {
                         DatabaseTables.PANEL_LOGS_CONFIG,
                         DatabaseTables.APP_LOGS_ENTRIES,
                         DatabaseTables.APP_LOGS_CONFIG,
+                        DatabaseTables.APP_CHAT_MESSAGES,
+                        DatabaseTables.APP_CHAT_VIRTUAL_TABS,
+                        DatabaseTables.APP_CHAT_OBSERVE_EVENTS,
+                        DatabaseTables.APP_CHAT_CONFIG,
+                        DatabaseTables.APP_REASONING_CONFIG,
                     )
                 assertTrue(expectedTables.all { table -> table in tables }, "缺少预期表：$tables")
 
@@ -124,6 +137,56 @@ class MaiPanelDatabaseTest {
                         ),
                     ),
                 )
+                db.room.appChatMessageDao().insertAll(
+                    listOf(
+                        AppChatMessageEntity.fromEntry(
+                            profileId = "p1",
+                            entry =
+                                AppChatMessageEntry(
+                                    tabId = "webui-default",
+                                    serverMessageId = "m-1",
+                                    role = AppChatMessageRoles.BOT,
+                                    senderName = "麦麦",
+                                    content = "你好",
+                                    eventTimeEpochMillis = 2_500L,
+                                ),
+                        ),
+                    ),
+                )
+                db.room.appChatVirtualTabDao().upsert(
+                    AppChatVirtualTabEntity.fromDomain(
+                        profileId = "p1",
+                        tab =
+                            AppChatVirtualTab(
+                                id = "vt-1",
+                                label = "测试群",
+                                platform = "qq",
+                                personId = "person-1",
+                                userId = "1001",
+                                userName = "路人",
+                                groupName = "测试群",
+                            ),
+                    ),
+                )
+                db.room.appChatObserveEventDao().insertAll(
+                    listOf(
+                        AppChatObserveEventEntity.fromEntry(
+                            profileId = "p1",
+                            entry =
+                                AppChatObserveEventEntry(
+                                    sessionId = "s-1",
+                                    sessionName = "测试群",
+                                    serverEventId = 10L,
+                                    eventType = "planner.finalized",
+                                    runId = "r-1",
+                                    cycleId = 1,
+                                    badge = AppChatObserveEventBadges.PLANNER,
+                                    summary = "完成规划",
+                                    eventTimeEpochMillis = 2_800L,
+                                ),
+                        ),
+                    ),
+                )
                 db.room.notificationDao().upsert(
                     NotificationEntity(
                         id = "n-profile",
@@ -148,6 +211,14 @@ class MaiPanelDatabaseTest {
                 profileStore.delete(ProfileId("p1"))
 
                 assertEquals(0, db.room.appLogDao().countAll("p1"))
+                assertEquals(0, db.room.appChatMessageDao().countAll("p1"))
+                assertTrue(
+                    db.room
+                        .appChatVirtualTabDao()
+                        .listForProfile("p1")
+                        .isEmpty(),
+                )
+                assertEquals(0, db.room.appChatObserveEventDao().countAll("p1"))
                 assertEquals(1, db.room.notificationDao().countAll())
                 assertNull(db.room.panelSettingsDao().getCurrentProfileId())
                 assertTrue(readForeignKeyViolations(db).isEmpty())
