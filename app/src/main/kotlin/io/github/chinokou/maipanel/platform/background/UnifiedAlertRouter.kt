@@ -105,6 +105,7 @@ internal class UnifiedAlertRouter
                         targetAppId = alert.target?.appId,
                         targetProfileId = alert.target?.profileId,
                         targetRouteKey = alert.systemRoute,
+                        targetArgs = alert.target?.args.orEmpty(),
                     )
                 try {
                     inboxStore.record(entry)
@@ -157,6 +158,7 @@ internal class UnifiedAlertRouter
                         targetAppId = alert.target?.appId,
                         targetProfileId = alert.target?.profileId,
                         targetRouteKey = alert.systemRoute,
+                        targetArgs = alert.target?.args.orEmpty(),
                     )
                 try {
                     inboxStore.record(entry)

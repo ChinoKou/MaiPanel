@@ -22,26 +22,21 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ProvidableCompositionLocal
-import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelStoreOwner
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
@@ -50,7 +45,6 @@ import io.github.chinokou.maipanel.core.common.coroutines.AppDispatchers
 import io.github.chinokou.maipanel.core.common.icon.MaiIconRef
 import io.github.chinokou.maipanel.core.common.platform.ApplicationNotificationTarget
 import io.github.chinokou.maipanel.core.common.platform.InAppAlertBus
-import io.github.chinokou.maipanel.core.common.platform.SystemNotificationRoutes
 import io.github.chinokou.maipanel.core.data.panel.connection.BackendProfile
 import io.github.chinokou.maipanel.core.data.panel.connection.ProfileId
 import io.github.chinokou.maipanel.core.designsystem.component.MaiNavigationEntry
@@ -58,8 +52,6 @@ import io.github.chinokou.maipanel.core.designsystem.component.MaiNavigationItem
 import io.github.chinokou.maipanel.core.designsystem.component.MaiNavigationLayout
 import io.github.chinokou.maipanel.core.designsystem.component.MaiNavigationSuite
 import io.github.chinokou.maipanel.core.designsystem.component.MaiSheetHeatGrille
-import io.github.chinokou.maipanel.core.designsystem.component.MaiText
-import io.github.chinokou.maipanel.core.designsystem.component.MaiTextTone
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
 import io.github.chinokou.maipanel.core.designsystem.material.MaiSurface
 import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceDock
@@ -69,26 +61,24 @@ import io.github.chinokou.maipanel.core.designsystem.token.LocalMaiThemeTokens
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
 import io.github.chinokou.maipanel.core.designsystem.token.MaiShape
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
-import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
 import io.github.chinokou.maipanel.core.navigation.BottomSheetAppearance
 import io.github.chinokou.maipanel.core.navigation.Destination
 import io.github.chinokou.maipanel.core.navigation.EntryInstaller
 import io.github.chinokou.maipanel.core.navigation.LocalBottomSheetAppearance
 import io.github.chinokou.maipanel.core.navigation.LocalMaiNavigator
+import io.github.chinokou.maipanel.core.navigation.LocalShellBottomBarController
 import io.github.chinokou.maipanel.core.navigation.LocalSidePanelAppearance
 import io.github.chinokou.maipanel.core.navigation.MaiNavDisplay
+import io.github.chinokou.maipanel.core.navigation.ShellBottomBarVisibilityState
 import io.github.chinokou.maipanel.core.navigation.SidePanelAppearance
 import io.github.chinokou.maipanel.core.navigation.TopLevelNavigation
-import io.github.chinokou.maipanel.core.navigation.apps.AreaGroup
+import io.github.chinokou.maipanel.core.navigation.apps.AppDestination
 import io.github.chinokou.maipanel.core.navigation.apps.ModuleDescriptor
-import io.github.chinokou.maipanel.core.navigation.apps.resolveNotification
-import io.github.chinokou.maipanel.core.navigation.apps.titleRes
 import io.github.chinokou.maipanel.core.navigation.connection.ConnectionDestination
 import io.github.chinokou.maipanel.core.navigation.decoratedEntries
 import io.github.chinokou.maipanel.core.navigation.home.Home
 import io.github.chinokou.maipanel.core.navigation.home.HomeModule
 import io.github.chinokou.maipanel.core.navigation.home.ModuleCatalog
-import io.github.chinokou.maipanel.core.navigation.home.notifications.Notifications
 import io.github.chinokou.maipanel.core.navigation.rememberMaiSceneStrategies
 import io.github.chinokou.maipanel.core.navigation.rememberTopLevelNavigation
 import io.github.chinokou.maipanel.core.navigation.search.GlobalSearchSource
@@ -148,17 +138,21 @@ internal fun MainShell(
     dispatchers: AppDispatchers,
     wizardReturnProfileId: String? = null,
     onWizardReturnHandled: () -> Unit = {},
-    pendingNotificationTarget: ApplicationNotificationTarget? = null,
-    onNotificationNavHandled: () -> Unit = {},
+    pendingPostSwitchTarget: ApplicationNotificationTarget? = null,
+    onConsumePendingPostSwitchTarget: (String) -> AppDestination? = { null },
+    immediateAppNavigation: AppDestination? = null,
+    onConsumeImmediateAppNavigation: () -> Unit = {},
+    immediateSystemDestination: Destination? = null,
+    onConsumeImmediateSystemDestination: () -> Unit = {},
+    onHandleNotificationTap: (NotificationTapAction) -> Unit = {},
+    onRegisterLeaveRequester: (((() -> Unit) -> Unit)?) -> Unit = {},
     onLogout: () -> Unit = {},
     modifier: Modifier = Modifier,
     themeStyle: MaiThemeStyle = MaiThemeStyle.Millennium,
-    pendingNotificationTap: NotificationTapAction? = null,
     searchSources: Set<GlobalSearchSource> = emptySet(),
     savedProfiles: List<BackendProfile> = emptyList(),
     onSelectProfile: (ProfileId) -> Unit = {},
     inAppAlertBus: InAppAlertBus? = null,
-    onMarkNotificationRead: (String) -> Unit = {},
 ) {
     val topLevels: List<Destination> =
         remember(navModules) {
@@ -170,26 +164,32 @@ internal fun MainShell(
             start = Home,
             topLevels = topLevels,
         )
+    DisposableEffect(navigator) {
+        onRegisterLeaveRequester(navigator::requestLeave)
+        onDispose {
+            onRegisterLeaveRequester(null)
+        }
+    }
     LaunchedEffect(wizardReturnProfileId) {
         val target: String = wizardReturnProfileId ?: return@LaunchedEffect
         navigator.navigate(ConnectionDestination.ProfileEditor(target))
         onWizardReturnHandled()
     }
-    LaunchedEffect(pendingNotificationTarget, pendingNotificationTap, navigator) {
-        val tap: NotificationTapAction =
-            pendingNotificationTap
-                ?: pendingNotificationTarget?.let { target -> NotificationTapAction(appTarget = target) }
-                ?: return@LaunchedEffect
-        tap.alertId?.let(onMarkNotificationRead)
-        val destination: Destination? =
-            resolveNotificationDestination(
-                appTarget = tap.appTarget,
-                systemRoute = tap.systemRoute,
-                modules = modules,
-                currentProfileId = profile.id.value,
-            )
-        (destination ?: Notifications()).let(navigator::selectRoot)
-        onNotificationNavHandled()
+    LaunchedEffect(pendingPostSwitchTarget, profile.id, navigator) {
+        val pending: ApplicationNotificationTarget = pendingPostSwitchTarget ?: return@LaunchedEffect
+        if (pending.profileId != profile.id.value) return@LaunchedEffect
+        val destination: AppDestination = onConsumePendingPostSwitchTarget(profile.id.value) ?: return@LaunchedEffect
+        navigator.selectRoot(destination)
+    }
+    LaunchedEffect(immediateAppNavigation, navigator) {
+        val destination: AppDestination = immediateAppNavigation ?: return@LaunchedEffect
+        navigator.selectRoot(destination)
+        onConsumeImmediateAppNavigation()
+    }
+    LaunchedEffect(immediateSystemDestination, navigator) {
+        val destination: Destination = immediateSystemDestination ?: return@LaunchedEffect
+        navigator.selectRoot(destination)
+        onConsumeImmediateSystemDestination()
     }
     val navItems: List<ShellNavItem> = remember(navModules) { shellNavItems(navModules = navModules) }
     val provider =
@@ -311,35 +311,17 @@ internal fun MainShell(
             InAppAlertBannerHost(
                 bus = inAppAlertBus,
                 onOpenAlert = { event ->
-                    onMarkNotificationRead(event.id)
-                    val targetDestination: Destination? =
-                        resolveNotificationDestination(
+                    onHandleNotificationTap(
+                        NotificationTapAction(
+                            alertId = event.id,
                             appTarget = event.target,
                             systemRoute = event.systemRoute,
-                            modules = modules,
-                            currentProfileId = profile.id.value,
-                        )
-                    (targetDestination ?: Notifications()).let(navigator::selectRoot)
+                        ),
+                    )
                 },
                 modifier = Modifier.align(Alignment.TopCenter),
             )
         }
-    }
-}
-
-private fun resolveNotificationDestination(
-    appTarget: ApplicationNotificationTarget?,
-    systemRoute: String?,
-    modules: List<ModuleDescriptor>,
-    currentProfileId: String,
-): Destination? {
-    appTarget?.let { target ->
-        modules.resolveNotification(target, currentProfileId)?.let { resolved -> return resolved }
-    }
-    return when (systemRoute) {
-        SystemNotificationRoutes.PANEL_LOGS -> PanelLogs
-        SystemNotificationRoutes.STORAGE -> LocalStorage(profileId = currentProfileId)
-        else -> null
     }
 }
 
@@ -382,24 +364,31 @@ private fun ShellPageContainer(
 ) {
     val wide: Boolean = currentMaiWindowClass().width != MaiWidthClass.Compact
     val rootPage: Boolean = !wide && navItems.size > 1 && navigator.isTopLevelRoot(destination)
-    Column(modifier = Modifier.fillMaxSize()) {
-        Box(
-            modifier =
-                Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .then(
-                        if (rootPage) {
-                            Modifier.consumeWindowInsets(WindowInsets.navigationBars)
-                        } else {
-                            Modifier
-                        },
-                    ),
-        ) {
-            content()
-        }
-        if (rootPage) {
-            ShellBottomBar(navItems = navItems, current = navigator.current, onSelect = navigator::select)
+    val bottomBarVisibility: ShellBottomBarVisibilityState =
+        remember(destination) { ShellBottomBarVisibilityState() }
+    val showBottomBar: Boolean = rootPage && !bottomBarVisibility.isHidden
+    CompositionLocalProvider(
+        LocalShellBottomBarController provides if (rootPage) bottomBarVisibility else null,
+    ) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            Box(
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .then(
+                            if (showBottomBar) {
+                                Modifier.consumeWindowInsets(WindowInsets.navigationBars)
+                            } else {
+                                Modifier
+                            },
+                        ),
+            ) {
+                content()
+            }
+            if (showBottomBar) {
+                ShellBottomBar(navItems = navItems, current = navigator.current, onSelect = navigator::select)
+            }
         }
     }
 }

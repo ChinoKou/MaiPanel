@@ -1,5 +1,6 @@
 package io.github.chinokou.maipanel.di
 
+import androidx.compose.runtime.CompositionLocalProvider
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -11,7 +12,9 @@ import io.github.chinokou.maipanel.core.navigation.EntryInstaller
 import io.github.chinokou.maipanel.core.navigation.EntryMetadata
 import io.github.chinokou.maipanel.core.navigation.LocalMaiNavigator
 import io.github.chinokou.maipanel.core.navigation.MaiNavigator
+import io.github.chinokou.maipanel.core.navigation.TopLevelNavigation
 import io.github.chinokou.maipanel.core.navigation.apps.AppDestination
+import io.github.chinokou.maipanel.core.navigation.apps.LocalAppLaunchArgs
 import io.github.chinokou.maipanel.core.navigation.apps.ModuleDescriptor
 import io.github.chinokou.maipanel.core.navigation.apps.PanelApplication
 import io.github.chinokou.maipanel.core.navigation.destination
@@ -49,7 +52,13 @@ internal abstract class ApplicationCatalogModule {
                     val app: PanelApplication? = appsById[key.appId]
                     if (app != null) {
                         val onBack: (() -> Unit)? = if (navigator.isTopLevel(key)) null else ({ navigator.goBack() })
-                        app.content(onBack)
+                        val topLevelArgs: Map<String, String> =
+                            (navigator as? TopLevelNavigation)?.launchArgsFor(key.appId).orEmpty()
+                        val effectiveArgs: Map<String, String> =
+                            if (key.args.isNotEmpty()) key.args else topLevelArgs
+                        CompositionLocalProvider(LocalAppLaunchArgs provides effectiveArgs) {
+                            app.content(onBack)
+                        }
                     } else {
                         UnavailableModuleScreen(
                             moduleId = key.appId,

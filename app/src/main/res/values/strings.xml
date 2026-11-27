@@ -43,4 +43,15 @@
     <string name="unavailable_module_title">模块未安装或不可用</string>
     <string name="unavailable_module_summary">未能找到标识为「%1$s」的应用模块，可能因构建裁剪导致该模块未加入当前安装包。</string>
     <string name="unavailable_module_back">返回首页</string>
+    <string name="notification_cross_profile_title">通知来自其他实例</string>
+    <string name="notification_cross_profile_title_signed_out">需要连接到对应实例</string>
+    <string name="notification_cross_profile_message">该通知属于实例「%1$s」，当前已连接实例「%2$s」。切换后将自动连接该实例并打开通知页面。</string>
+    <string name="notification_cross_profile_message_signed_out">该通知属于实例「%1$s」，当前尚未登录该实例。确认后将切换到该实例并尝试自动登录。</string>
+    <string name="notification_cross_profile_confirm">切换并打开</string>
+    <string name="notification_cross_profile_cancel">取消</string>
+    <string name="notification_profile_missing_title">来源实例已移除</string>
+    <string name="notification_profile_missing_message">该通知对应的实例已从本机移除，无法切换或打开对应页面。</string>
+    <string name="notification_profile_missing_ack">知道了</string>
+    <string name="notification_pending_switch_banner">登录实例「%1$s」后将自动打开通知页面</string>
+    <string name="notification_pending_switch_cancel">取消跳转</string>
 </resources>

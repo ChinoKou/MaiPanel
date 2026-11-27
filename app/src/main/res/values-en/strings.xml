@@ -43,4 +43,15 @@
     <string name="unavailable_module_title">Module unavailable</string>
     <string name="unavailable_module_summary">Module "%1$s" is not included in this build configuration.</string>
     <string name="unavailable_module_back">Back to Home</string>
+    <string name="notification_cross_profile_title">Notification from another instance</string>
+    <string name="notification_cross_profile_title_signed_out">Connect to notification instance</string>
+    <string name="notification_cross_profile_message">This notification belongs to "%1$s", while you are currently connected to "%2$s". Switching will connect to that instance and open the notification page.</string>
+    <string name="notification_cross_profile_message_signed_out">This notification belongs to "%1$s", which is not signed in yet. Confirm to switch to that instance and sign in automatically.</string>
+    <string name="notification_cross_profile_confirm">Switch &amp; Open</string>
+    <string name="notification_cross_profile_cancel">Cancel</string>
+    <string name="notification_profile_missing_title">Source instance removed</string>
+    <string name="notification_profile_missing_message">The instance that produced this notification has been removed from this device and can no longer be opened.</string>
+    <string name="notification_profile_missing_ack">Got it</string>
+    <string name="notification_pending_switch_banner">Sign in to "%1$s" to open the notification page automatically</string>
+    <string name="notification_pending_switch_cancel">Cancel jump</string>
 </resources>

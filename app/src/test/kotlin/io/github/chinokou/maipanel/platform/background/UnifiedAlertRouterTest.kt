@@ -58,7 +58,7 @@ class UnifiedAlertRouterTest {
             timestampEpochMillis = 123_456L,
             sourceModuleId = "logs",
             profileId = "p1",
-            target = ApplicationNotificationTarget("logs", "p1"),
+            target = ApplicationNotificationTarget("logs", "p1", mapOf("sessionId" to "s-1")),
         )
 
     @Test
@@ -94,6 +94,14 @@ class UnifiedAlertRouterTest {
             advanceUntilIdle()
 
             assertEquals(1, inboxStore.observeUnreadCount().first())
+            assertEquals(
+                mapOf("sessionId" to "s-1"),
+                inboxStore
+                    .observeAll()
+                    .first()
+                    .single()
+                    .targetArgs,
+            )
             assertTrue(systemDispatcher.posted.isEmpty(), "处于前台时不应再弹出系统状态栏通知")
             assertEquals(1, bannerEvents.size, "前台通知应同步触发顶部轻提示横幅")
             assertEquals("alert-fg", bannerEvents.single().id)
