@@ -6,12 +6,9 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.chinokou.maipanel.core.common.platform.ApplicationNotificationTarget
 import io.github.chinokou.maipanel.core.common.platform.SystemNotificationRoutes
 import io.github.chinokou.maipanel.core.common.result.ApiResult
-import io.github.chinokou.maipanel.core.data.panel.connection.ProfileStore
 import io.github.chinokou.maipanel.core.data.panel.home.NotificationInboxStore
 import io.github.chinokou.maipanel.core.data.panel.home.StoredNotificationEntry
 import io.github.chinokou.maipanel.core.navigation.Destination
-import io.github.chinokou.maipanel.core.navigation.apps.ModuleDescriptor
-import io.github.chinokou.maipanel.core.navigation.apps.resolveNotification
 import io.github.chinokou.maipanel.core.navigation.settings.LocalStorage
 import io.github.chinokou.maipanel.core.navigation.settings.PanelLogs
 import io.github.chinokou.maipanel.core.ui.state.ContentState
@@ -21,10 +18,22 @@ import io.github.chinokou.maipanel.feature.panel.home.domain.UpdateNoticeReposit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+
+/** 收件箱通知点击后解析出的导航动作。 */
+internal sealed interface InboxNotificationAction {
+    /** 指向具体实例与应用页的通知，由应用外壳统一负责同实例直达或跨实例切换确认。 */
+    data class AppTarget(
+        val target: ApplicationNotificationTarget,
+    ) : InboxNotificationAction
+
+    /** 面板本地系统页面路由（如面板日志、存储空间）。 */
+    data class DirectDestination(
+        val destination: Destination,
+    ) : InboxNotificationAction
+}
 
 /**
  * 通知中心的状态管理（docs/ARCHITECTURE.md §11.2、§12）。
@@ -36,8 +45,6 @@ internal class NotificationsViewModel
         private val repository: HomeRepository,
         private val noticeRepository: UpdateNoticeRepository,
         private val inboxStore: NotificationInboxStore,
-        private val profileStore: ProfileStore,
-        private val moduleDescriptors: Set<@JvmSuppressWildcards ModuleDescriptor>,
     ) : ViewModel() {
         private val mutableState: MutableStateFlow<NotificationsUiState> =
             MutableStateFlow(NotificationsUiState())
@@ -97,28 +104,28 @@ internal class NotificationsViewModel
             }
         }
 
-        suspend fun resolveInboxDestination(entryId: String): Destination? {
+        suspend fun resolveInboxAction(entryId: String): InboxNotificationAction? {
             val entry: StoredNotificationEntry = latestEntriesById.value[entryId] ?: return null
             inboxStore.markRead(entryId)
             val appId: String? = entry.targetAppId
             val sourceProfileId: String? = entry.targetProfileId
             if (!appId.isNullOrBlank() && !sourceProfileId.isNullOrBlank()) {
-                val currentProfileId: String =
-                    profileStore.currentProfileId
-                        .first()
-                        ?.value
-                        .orEmpty()
-                moduleDescriptors
-                    .resolveNotification(
-                        ApplicationNotificationTarget(appId, sourceProfileId),
-                        currentProfileId,
-                    )?.let { return it }
+                return InboxNotificationAction.AppTarget(
+                    target =
+                        ApplicationNotificationTarget(
+                            appId = appId,
+                            profileId = sourceProfileId,
+                            args = entry.targetArgs,
+                        ),
+                )
             }
-            return when (entry.targetRouteKey) {
-                SystemNotificationRoutes.PANEL_LOGS -> PanelLogs
-                SystemNotificationRoutes.STORAGE -> LocalStorage(profileId = entry.profileId.ifBlank { null })
-                else -> null
-            }
+            val systemDestination: Destination? =
+                when (entry.targetRouteKey) {
+                    SystemNotificationRoutes.PANEL_LOGS -> PanelLogs
+                    SystemNotificationRoutes.STORAGE -> LocalStorage(profileId = entry.profileId.ifBlank { null })
+                    else -> null
+                }
+            return systemDestination?.let(InboxNotificationAction::DirectDestination)
         }
 
         private fun StoredNotificationEntry.toUiItem(): InboxNotificationItem =
