@@ -8,6 +8,9 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.chinokou.maipanel.core.navigation.LocalMaiNavigator
 import io.github.chinokou.maipanel.core.navigation.MaiNavigator
+import io.github.chinokou.maipanel.core.navigation.apps.AppDestination
+import io.github.chinokou.maipanel.core.navigation.apps.LocalNotificationTargetHandler
+import io.github.chinokou.maipanel.core.navigation.apps.NotificationTargetHandler
 import io.github.chinokou.maipanel.core.navigation.home.notifications.NotificationCenterTab
 import kotlinx.coroutines.launch
 
@@ -25,6 +28,7 @@ internal fun NotificationsRoute(
 ) {
     val state: NotificationsUiState by viewModel.state.collectAsStateWithLifecycle()
     val navigator: MaiNavigator = LocalMaiNavigator.current
+    val notificationTargetHandler: NotificationTargetHandler? = LocalNotificationTargetHandler.current
     val scope = rememberCoroutineScope()
     NotificationsScreen(
         state = state,
@@ -41,9 +45,25 @@ internal fun NotificationsRoute(
                 onClearReadInbox = viewModel::clearReadInbox,
                 onNavigateInboxEntry = { entryId ->
                     scope.launch {
-                        val dest = viewModel.resolveInboxDestination(entryId)
-                        if (dest != null) {
-                            navigator.navigate(dest)
+                        when (val action: InboxNotificationAction? = viewModel.resolveInboxAction(entryId)) {
+                            is InboxNotificationAction.AppTarget -> {
+                                if (notificationTargetHandler != null) {
+                                    notificationTargetHandler.open(action.target)
+                                } else {
+                                    navigator.navigate(
+                                        AppDestination(
+                                            appId = action.target.appId,
+                                            args = action.target.args,
+                                        ),
+                                    )
+                                }
+                            }
+
+                            is InboxNotificationAction.DirectDestination -> {
+                                navigator.navigate(action.destination)
+                            }
+
+                            null -> {}
                         }
                     }
                 },
