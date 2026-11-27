@@ -77,6 +77,7 @@ public data class RealtimeAlert(
 public data class ApplicationNotificationTarget(
     public val appId: String,
     public val profileId: String,
+    public val args: Map<String, String> = emptyMap(),
 ) {
     init {
         require(appId.isNotBlank() && profileId.isNotBlank()) { "通知跳转目标的应用与实例标识均不能为空" }
