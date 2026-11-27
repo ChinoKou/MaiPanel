@@ -12,7 +12,9 @@ public object AppDefaultOrder {
         listOf(
             "maibot-settings",
             "model-config",
+            "chat",
             "logs",
+            "reasoning",
         )
 
     private val rankById: Map<String, Int> =

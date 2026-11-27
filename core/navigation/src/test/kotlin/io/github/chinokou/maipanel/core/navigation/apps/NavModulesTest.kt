@@ -17,11 +17,7 @@ class NavModulesTest {
             io.github.chinokou.maipanel.core.common.platform
                 .ApplicationNotificationTarget(logApp.id, "instance-a")
         assertEquals(logApp.entry, apps.resolveNotification(target, "instance-a"))
-        assertEquals(
-            io.github.chinokou.maipanel.core.navigation.settings
-                .LocalStorage(profileId = "instance-a", domainId = "logs"),
-            apps.resolveNotification(target, "instance-b"),
-        )
+        assertEquals(null, apps.resolveNotification(target, "instance-b"))
         assertEquals(chat.entry, apps.resolveNotification(target.copy(appId = chat.id), "instance-a"))
         assertEquals(null, apps.resolveNotification(target.copy(appId = chat.id), "instance-b"))
         assertEquals(null, apps.resolveNotification(target.copy(appId = "unknown"), "instance-a"))
@@ -59,7 +55,7 @@ class NavModulesTest {
         val resolved: List<String> =
             resolveNavModules(moduleIds = emptyList(), modules = modules, customized = false).map { it.id }
 
-        assertEquals(listOf("logs", "chat"), resolved)
+        assertEquals(listOf("chat", "logs"), resolved)
     }
 
     @Test
@@ -111,7 +107,7 @@ class NavModulesTest {
         val resolved: List<String> =
             resolveNavModules(moduleIds = emptyList(), modules = reversed, customized = false).map { it.id }
 
-        assertEquals(listOf("maibot-settings", "model-config", "logs", "chat"), resolved)
+        assertEquals(listOf("maibot-settings", "model-config", "chat", "logs"), resolved)
     }
 
     private fun module(

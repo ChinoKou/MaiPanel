@@ -4,9 +4,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSerializable
+import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.navigation3.ViewModelStoreNavEntryDecorator
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -17,6 +19,7 @@ import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.runtime.serialization.NavKeySerializer
+import io.github.chinokou.maipanel.core.navigation.apps.AppDestination
 
 /**
  * 多顶层的导航器（docs/ARCHITECTURE.md §10.3 第 3、5 条）。
@@ -45,6 +48,22 @@ public class TopLevelNavigation
         /** 离场守卫注册表：切换顶层、返回或打开非浮层页面前询问当前活跃条目。 */
         private val leaveGuards: LeaveGuardRegistry = LeaveGuardRegistry()
 
+        /** 已挂载顶层应用在收到带参跳转或通知时暂存的最新启动参数。 */
+        private val topLevelLaunchArgs: SnapshotStateMap<String, Map<String, String>> = mutableStateMapOf()
+
+        /** 读取顶层应用当前收到的最新启动参数；无参数时为空表。 */
+        public fun launchArgsFor(appId: String): Map<String, String> = topLevelLaunchArgs[appId].orEmpty()
+
+        /** 清除已消费的顶层应用启动参数。 */
+        public fun clearLaunchArgs(appId: String) {
+            topLevelLaunchArgs.remove(appId)
+        }
+
+        private fun matchingTopLevelApp(key: Destination): AppDestination? {
+            if (key !is AppDestination) return null
+            return topLevels.firstOrNull { root -> root is AppDestination && root.appId == key.appId } as? AppDestination
+        }
+
         /** 当前顶层目的地；保存值不在 [topLevels] 中时是 [start]。 */
         public val current: Destination
             get() = savedTopLevel.value.takeIf { saved -> topLevels.contains(saved) } ?: start
@@ -68,6 +87,19 @@ public class TopLevelNavigation
         }
 
         override fun navigate(key: Destination) {
+            val topLevelApp: AppDestination? = matchingTopLevelApp(key)
+            if (topLevelApp != null) {
+                val incomingArgs: Map<String, String> = (key as AppDestination).args
+                if (incomingArgs.isNotEmpty()) {
+                    topLevelLaunchArgs[topLevelApp.appId] = incomingArgs
+                }
+                if (topLevelApp == current) {
+                    popToStart()
+                } else {
+                    select(topLevelApp)
+                }
+                return
+            }
             if (topLevels.contains(key)) {
                 if (key == current) {
                     popToStart()
@@ -116,18 +148,23 @@ public class TopLevelNavigation
          * @param destination 目标位置。
          */
         public fun selectRoot(destination: Destination) {
-            if (!topLevels.contains(destination)) {
+            val matchedTopLevelApp: AppDestination? = matchingTopLevelApp(destination)
+            val resolvedRoot: Destination = matchedTopLevelApp ?: destination
+            if (matchedTopLevelApp != null && destination is AppDestination && destination.args.isNotEmpty()) {
+                topLevelLaunchArgs[matchedTopLevelApp.appId] = destination.args
+            }
+            if (!topLevels.contains(resolvedRoot)) {
                 navigate(destination)
                 return
             }
-            val backStack: NavBackStack<NavKey> = backStacks.getValue(destination)
-            if (destination == current && backStack.size <= 1) {
+            val backStack: NavBackStack<NavKey> = backStacks.getValue(resolvedRoot)
+            if (resolvedRoot == current && backStack.size <= 1) {
                 return
             }
             if (leaveGuards.interceptIfNeeded(activeKey = activeContentEntry()) { selectRoot(destination) }) {
                 return
             }
-            val rendered: Boolean = destination == current
+            val rendered: Boolean = resolvedRoot == current
             while (backStack.size > 1) {
                 val removed: NavKey? = backStack.lastOrNull()
                 if (rendered) {
@@ -135,7 +172,7 @@ public class TopLevelNavigation
                 }
                 backStack.removeLastOrNull()
             }
-            savedTopLevel.value = destination
+            savedTopLevel.value = resolvedRoot
         }
 
         override fun goBack(): Boolean {
