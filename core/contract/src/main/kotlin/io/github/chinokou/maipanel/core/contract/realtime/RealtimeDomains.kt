@@ -59,6 +59,7 @@ public fun isKnownRealtimeDomain(domain: String): Boolean = domain in RealtimeDo
 /** `session.open` 的 `data`；`platform`、`person_id` 成对出现时才进入虚拟身份模式。 */
 @Serializable
 public data class ChatSessionOpenRequestDto(
+    @SerialName("user_id") public val userId: String? = null,
     @SerialName("user_name") public val userName: String? = null,
     @SerialName("client") public val client: ChatClientDto? = null,
     @SerialName("platform") public val platform: String? = null,
@@ -89,6 +90,7 @@ public data class ChatSessionOpenResponseDto(
 @Serializable
 public data class ChatMessageSendRequestDto(
     @SerialName("content") public val content: String? = null,
+    @SerialName("user_name") public val userName: String? = null,
     @SerialName("images") public val images: List<ChatInlineMediaDto> = emptyList(),
     @SerialName("emojis") public val emojis: List<ChatInlineMediaDto> = emptyList(),
     @SerialName("files") public val files: List<ChatFileAttachmentDto> = emptyList(),
@@ -547,6 +549,8 @@ public data class MonitorPlannerSnapshotDto(
     /** 完整状态树；结构与服务端增量编码前的对象一致。 */
     public val state: JsonObject,
     public val finalized: Boolean,
+    /** 服务端分配的事件序号；从完整快照中提取，缺失时为 0。 */
+    public val eventId: Long = 0L,
 ) : MonitorEventDto
 
 /** `planner.reset`：重置增量基准，此前叠加的状态全部丢弃。 */

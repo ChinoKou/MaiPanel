@@ -1,6 +1,16 @@
 package io.github.chinokou.maipanel.core.contract
 
+import io.github.chinokou.maipanel.core.common.json.StructuredJsonDocument
+import io.github.chinokou.maipanel.core.common.json.StructuredJsonNode
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 
 /**
  * 服务端 JSON 的唯一配置（docs/ARCHITECTURE.md §5.4 第 2 条、R6）。
@@ -13,3 +23,97 @@ public val ContractJson: Json =
         ignoreUnknownKeys = true
         explicitNulls = false
     }
+
+/**
+ * 用于展示与编辑器缩进排版的美化 JSON 配置（两空格缩进）。
+ */
+@OptIn(ExperimentalSerializationApi::class) // prettyPrintIndent 在当前 serialization 版本仍带可选特性标注。
+public val ContractPrettyJson: Json =
+    Json(ContractJson) {
+        prettyPrint = true
+        prettyPrintIndent = "  "
+    }
+
+private val JSON_NUMBER_REGEX: Regex = Regex("-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?")
+
+/** 将 [JsonElement] 递归转换为与序列化库解耦的 [StructuredJsonNode]。 */
+public fun JsonElement.toStructuredJsonNode(): StructuredJsonNode =
+    when (this) {
+        is JsonNull -> {
+            StructuredJsonNode.NullNode
+        }
+
+        is JsonPrimitive -> {
+            if (isString) {
+                StructuredJsonNode.StringNode(content)
+            } else {
+                val boolVal: Boolean? = booleanOrNull
+                when {
+                    boolVal != null -> StructuredJsonNode.BooleanNode(boolVal)
+                    JSON_NUMBER_REGEX.matches(content) -> StructuredJsonNode.NumberNode(content)
+                    else -> StructuredJsonNode.StringNode(content)
+                }
+            }
+        }
+
+        is JsonObject -> {
+            StructuredJsonNode.ObjectNode(entries.map { (k, v) -> k to v.toStructuredJsonNode() })
+        }
+
+        is JsonArray -> {
+            StructuredJsonNode.ArrayNode(map { it.toStructuredJsonNode() })
+        }
+    }
+
+/** 使用两空格缩进将 [JsonElement] 编码为便于阅读的多行 JSON 文本。 */
+public fun formatPrettyJsonElement(element: JsonElement): String = ContractPrettyJson.encodeToString(JsonElement.serializer(), element)
+
+/** 将已知合法的 [JsonElement] 构建为 [StructuredJsonDocument]。 */
+public fun parseStructuredJsonFromElement(element: JsonElement): StructuredJsonDocument {
+    val resolved: JsonElement = unwrapEmbeddedJsonPrimitive(element)
+    return StructuredJsonDocument(
+        root = resolved.toStructuredJsonNode(),
+        prettyText = formatPrettyJsonElement(resolved),
+    )
+}
+
+/**
+ * 解析并美化 JSON 字符串；支持自动解包单层转义嵌入的 JSON 对象或数组字符串。
+ *
+ * 解析失败时不抛出异常，返回 `root = null` 且 `prettyText` 保留原始文本以便回退查看。
+ */
+public fun parseStructuredJsonDocument(raw: String): StructuredJsonDocument {
+    val trimmed: String = raw.trim()
+    if (trimmed.isEmpty()) {
+        return StructuredJsonDocument(root = null, prettyText = "")
+    }
+    val parsed: JsonElement =
+        try {
+            ContractJson.parseToJsonElement(trimmed)
+        } catch (_: SerializationException) {
+            return StructuredJsonDocument(root = null, prettyText = raw)
+        } catch (_: IllegalArgumentException) {
+            return StructuredJsonDocument(root = null, prettyText = raw)
+        }
+    if (parsed is JsonPrimitive && !parsed.isString && parsed.booleanOrNull == null && !JSON_NUMBER_REGEX.matches(parsed.content)) {
+        return StructuredJsonDocument(root = null, prettyText = raw)
+    }
+    return parseStructuredJsonFromElement(parsed)
+}
+
+/** 将 JSON 字符串格式化为两空格缩进的多行文本；非合法 JSON 返回原文本。 */
+public fun formatPrettyJson(raw: String): String = parseStructuredJsonDocument(raw).prettyText
+
+private fun unwrapEmbeddedJsonPrimitive(element: JsonElement): JsonElement {
+    if (element !is JsonPrimitive || !element.isString) return element
+    val inner: String = element.content.trim()
+    if (!(inner.startsWith("{") || inner.startsWith("["))) return element
+    return try {
+        val nested = ContractJson.parseToJsonElement(inner)
+        if (nested is JsonObject || nested is JsonArray) nested else element
+    } catch (_: SerializationException) {
+        element
+    } catch (_: IllegalArgumentException) {
+        element
+    }
+}
