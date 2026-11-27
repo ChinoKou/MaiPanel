@@ -130,6 +130,14 @@ public fun interface RealtimeEventDecoder<out T : Any> {
     ): T?
 }
 
+/**
+ * 有状态域解码器检测到增量基准损坏时抛出，通知实时通道立即重连以重新拉取完整基准
+ * （docs/ARCHITECTURE.md §6.5 第 6、8 条）。
+ */
+public class RealtimeDecoderCorruptedException(
+    message: String,
+) : IllegalStateException(message)
+
 /** 构造一个实时域的订阅入口（docs/ARCHITECTURE.md §6.5、§7.2）。 */
 public fun <T : Any> realtimeDomain(
     name: String,

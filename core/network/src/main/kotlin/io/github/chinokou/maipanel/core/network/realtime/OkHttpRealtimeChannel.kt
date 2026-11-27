@@ -614,7 +614,16 @@ internal class OkHttpRealtimeChannel(
                         (subscription.topic == null || subscription.topic == frame.topic)
                 }
             }
-        targets.forEach { subscription -> subscription.dispatch(frame = frame, raw = raw) }
+        var needsReconnect = false
+        targets.forEach { subscription ->
+            if (subscription.dispatch(frame = frame, raw = raw)) {
+                needsReconnect = true
+            }
+        }
+        if (needsReconnect) {
+            logger.warn("实时域 ${frame.domain} 增量解码基准失步，触发重连恢复")
+            reconnectNow()
+        }
     }
 
     private fun deliverResponse(frame: RealtimeFrame.Response) {
@@ -781,7 +790,12 @@ internal class OkHttpRealtimeChannel(
         val frame: String?
         synchronized(lock) {
             subscriptions.remove(subscription.id)
-            if (subscription.topic != null && connected && socket != null) {
+            val hasRemainingSubscriber: Boolean =
+                subscription.topic != null &&
+                    subscriptions.values.any { other ->
+                        other.domain.name == subscription.domain.name && other.topic == subscription.topic
+                    }
+            if (subscription.topic != null && !hasRemainingSubscriber && connected && socket != null) {
                 val id: String = "u${nextControlId++}"
                 pendingControlIds[id] = "unsubscribe:${subscription.domain.name}"
                 unsubscribeFrameId = id
@@ -996,10 +1010,11 @@ private class RealtimeSubscription<T : Any>(
     /** 已经发送过订阅请求的连接序号；同一连接不重复发送。 */
     var sentGeneration: Long = Long.MIN_VALUE
 
+    /** 分发单帧事件；当增量解码器判定基准失步时返回 true 通知通道重连。 */
     fun dispatch(
         frame: RealtimeFrame.Event,
         raw: String,
-    ) {
+    ): Boolean {
         val event: RealtimeEvent<T> =
             try {
                 val payload: T? = domain.decode(event = frame.event, data = frame.data)
@@ -1014,10 +1029,14 @@ private class RealtimeSubscription<T : Any>(
                         payload = payload,
                     )
                 }
+            } catch (_: RealtimeDecoderCorruptedException) {
+                events.trySend(RealtimeEvent.Undecodable(domain = frame.domain, raw = raw))
+                return true
             } catch (_: SerializationException) {
                 RealtimeEvent.Undecodable(domain = frame.domain, raw = raw)
             }
         events.trySend(event)
+        return false
     }
 
     fun emitReconnected() {

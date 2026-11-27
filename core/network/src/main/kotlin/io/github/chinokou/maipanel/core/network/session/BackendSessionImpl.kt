@@ -20,6 +20,7 @@ import io.github.chinokou.maipanel.core.network.stream.OkHttpStreamReader
 import io.github.chinokou.maipanel.core.network.stream.StreamReader
 import io.github.chinokou.maipanel.core.network.transfer.OkHttpTransferChannel
 import io.github.chinokou.maipanel.core.network.transfer.TransferChannel
+import okhttp3.Call
 import okhttp3.ConnectionPool
 import okhttp3.Dispatcher
 import okhttp3.OkHttpClient
@@ -47,7 +48,8 @@ internal class BackendSessionImpl(
     private val dispatchers: AppDispatchers,
     private val authEvents: AuthEvents,
     private val clock: Clock,
-) : BackendSession {
+) : BackendSession,
+    PlatformCallFactoryOwner {
     @Volatile
     private var closed: Boolean = false
     private val realtimeLock: Any = Any()
@@ -77,6 +79,11 @@ internal class BackendSessionImpl(
     override fun <T : Any> api(service: KClass<T>): T {
         check(!closed) { "会话已关闭，不能再取得 Api 实现" }
         return retrofit.create(service.java)
+    }
+
+    override fun callFactoryForPlatform(): Call.Factory {
+        check(!closed) { "会话已关闭，不能再取得平台 Call.Factory" }
+        return client
     }
 
     override fun realtime(
