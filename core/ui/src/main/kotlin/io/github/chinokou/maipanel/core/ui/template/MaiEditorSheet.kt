@@ -30,7 +30,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -128,8 +128,8 @@ public fun MaiEditorSheet(
         var allowDismiss by remember { mutableStateOf(false) }
 
         val sheetState: SheetState =
-            rememberModalBottomSheetState(
-                skipPartiallyExpanded = false,
+            rememberBottomSheetState(
+                initialValue = SheetValue.Hidden,
                 confirmValueChange = { targetValue ->
                     if (targetValue == SheetValue.Hidden && dirty && !allowDismiss) {
                         showDiscardConfirm = true
