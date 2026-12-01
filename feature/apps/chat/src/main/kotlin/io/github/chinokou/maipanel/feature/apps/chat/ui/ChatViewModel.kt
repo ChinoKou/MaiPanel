@@ -72,6 +72,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 
 /**
@@ -131,6 +132,8 @@ public class ChatViewModel
 
         private var lastLoadedProfileId: ProfileId? = null
         private var activeContextPollJob: Job? = null
+        private var observedStreamsRefreshJob: Job? = null
+        private val observedStreamsGeneration: AtomicLong = AtomicLong(0L)
         private val loadedObserveHistorySessions: MutableSet<String> = HashSet()
 
         private val currentProfileFlow: Flow<BackendProfile?> =
@@ -308,12 +311,18 @@ public class ChatViewModel
                 }.distinctUntilChanged().collectLatest { profile ->
                     if (profile == null) {
                         lastLoadedProfileId = null
+                        observedStreamsGeneration.incrementAndGet()
+                        observedStreamsRefreshJob?.cancel()
+                        observedStreamsRefreshJob = null
                         observedStreamsFlow.value = emptyList()
+                        loadingObservedFlow.value = false
                         filesEnabledFlow.value = false
                         loadedObserveHistorySessions.clear()
                         stopActiveContextPolling()
                     } else if (profile.id != lastLoadedProfileId) {
                         lastLoadedProfileId = profile.id
+                        observedStreamsRefreshJob?.cancel()
+                        observedStreamsRefreshJob = null
                         loadedObserveHistorySessions.clear()
                         stopActiveContextPolling()
                         bootstrapProfileMetadata()
@@ -579,20 +588,34 @@ public class ChatViewModel
 
         public fun refreshObservedStreams() {
             if (chatRepository.readyProfileId.value == null) return
-            viewModelScope.launch(dispatchers.io) {
-                refreshObservedStreamsNow()
-            }
+            observedStreamsRefreshJob?.cancel()
+            observedStreamsRefreshJob =
+                viewModelScope.launch(dispatchers.io) {
+                    refreshObservedStreamsNow()
+                }
         }
 
         private suspend fun refreshObservedStreamsNow() {
+            val generation: Long = observedStreamsGeneration.incrementAndGet()
             loadingObservedFlow.value = true
             try {
                 when (val result = chatRepository.loadObservedStreams()) {
-                    is ApiResult.Success -> observedStreamsFlow.value = result.value
-                    is ApiResult.Failure -> showError(result.error)
+                    is ApiResult.Success -> {
+                        if (observedStreamsGeneration.get() == generation) {
+                            observedStreamsFlow.value = result.value
+                        }
+                    }
+
+                    is ApiResult.Failure -> {
+                        if (observedStreamsGeneration.get() == generation) {
+                            showError(result.error)
+                        }
+                    }
                 }
             } finally {
-                loadingObservedFlow.value = false
+                if (observedStreamsGeneration.get() == generation) {
+                    loadingObservedFlow.value = false
+                }
             }
         }
 
@@ -1230,6 +1253,10 @@ public class ChatViewModel
                 streamSettingsFlow.update { it.copy(mutating = true) }
                 when (val res = chatRepository.deleteStream(sessionId)) {
                     is ApiResult.Success -> {
+                        observedStreamsGeneration.incrementAndGet()
+                        observedStreamsRefreshJob?.cancel()
+                        observedStreamsRefreshJob = null
+                        loadingObservedFlow.value = false
                         observedStreamsFlow.update { list -> list.filterNot { it.sessionId == sessionId } }
                         streamSettingsFlow.update { it.copy(mutating = false, deleteSummary = res.value) }
                     }
@@ -1260,6 +1287,8 @@ public class ChatViewModel
         }
 
         override fun onCleared() {
+            observedStreamsRefreshJob?.cancel()
+            observedStreamsRefreshJob = null
             stopActiveContextPolling()
             super.onCleared()
         }
