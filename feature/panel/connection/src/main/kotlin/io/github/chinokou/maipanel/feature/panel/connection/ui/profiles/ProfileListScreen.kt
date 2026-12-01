@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -43,6 +44,9 @@ import io.github.chinokou.maipanel.core.designsystem.component.MaiText
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTextTone
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTopBar
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
+import io.github.chinokou.maipanel.core.designsystem.material.MaiSurface
+import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceDock
+import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceKind
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
@@ -52,8 +56,7 @@ import io.github.chinokou.maipanel.feature.panel.connection.ui.ConnectionTestTag
 /**
  * 实例管理页（docs/ARCHITECTURE.md §6.1、§11.2）。
  *
- * 仅管理已有实例档案：每个实例采用单行紧凑卡片布局，左侧展示图标与状态色带，中间展示实例名称、
- * 状态标签与等宽地址，右侧紧贴「切换」与「编辑」按钮；整卡不响应点击，防止误切换；删除集中在编辑页底部完成。
+ * 列表展示全部已保存实例的切换与编辑入口；当前已登录时底栏提供「退出当前登录」操作。
  */
 @Composable
 internal fun ProfileListScreen(
@@ -63,6 +66,7 @@ internal fun ProfileListScreen(
     onDismissFeedback: () -> Unit,
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
+    onLogout: () -> Unit = {},
 ) {
     MaiScaffold(
         modifier = modifier,
@@ -71,6 +75,28 @@ internal fun ProfileListScreen(
                 title = stringResource(R.string.connection_profile_list_title),
                 onBack = onBack,
             )
+        },
+        bottomBar = {
+            if (state.canLogout) {
+                MaiSurface(
+                    kind = MaiSurfaceKind.Panel,
+                    dock = MaiSurfaceDock.Bottom,
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(horizontal = MaiSpacing.page, vertical = MaiSpacing.inline),
+                ) {
+                    Box(modifier = Modifier.fillMaxWidth().navigationBarsPadding()) {
+                        MaiButton(
+                            text = stringResource(R.string.connection_profile_action_logout),
+                            onClick = onLogout,
+                            style = MaiButtonStyle.Danger,
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .testTag(ConnectionTestTags.PROFILE_LIST_LOGOUT),
+                        )
+                    }
+                }
+            }
         },
     ) { innerPadding ->
         if (state.items.isEmpty() && !state.localWriteFailed) {
@@ -152,7 +178,7 @@ private fun ProfileItemCard(
             horizontalArrangement = Arrangement.spacedBy(MaiSpacing.field),
         ) {
             MaiIconBadge(
-                icon = MaiIcons.Domain.server,
+                icon = if (item.isBridge) MaiIcons.Domain.connection else MaiIcons.Domain.server,
                 size = MaiIconBadgeSize.Medium,
                 tone = badgeTone,
             )
@@ -163,7 +189,7 @@ private fun ProfileItemCard(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     MaiText(
                         text = item.displayName,
@@ -192,13 +218,20 @@ private fun ProfileItemCard(
                         )
                     }
                 }
-                MaiText(
-                    text = item.address,
-                    role = MaiTextRole.Code,
-                    tone = MaiTextTone.Secondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                if (item.isBridge) {
+                    MaiTag(
+                        text = stringResource(R.string.connection_badge_bridge),
+                        tone = MaiTagTone.Status(MaiStatus.Info),
+                    )
+                } else {
+                    MaiText(
+                        text = item.address,
+                        role = MaiTextRole.Code,
+                        tone = MaiTextTone.Secondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
 
             Row(
@@ -310,16 +343,19 @@ private fun ProfileListScreenPreview() {
                             ),
                             ProfileListItem(
                                 id = "profile-2",
-                                displayName = "办公室的 MaiBot",
-                                address = "https://maibot.example.com",
+                                displayName = "远程 MaiBot",
+                                address = "tcp://public.easytier.cn:11010",
                                 isCurrent = false,
                                 status = ProfileStatusUi.NotCurrent,
+                                isBridge = true,
                             ),
                         ),
+                    canLogout = true,
                 ),
             onBack = {},
             onEditProfile = {},
             onSelectProfile = {},
+            onLogout = {},
             onDismissFeedback = {},
         )
     }

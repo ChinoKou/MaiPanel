@@ -13,6 +13,7 @@ import io.github.chinokou.maipanel.core.contract.compat.CoreCompatibility
 import io.github.chinokou.maipanel.core.contract.compat.CoreSupport
 import io.github.chinokou.maipanel.core.contract.compat.CoreVersion
 import io.github.chinokou.maipanel.core.contract.compat.classify
+import io.github.chinokou.maipanel.core.network.bridge.BridgeConfig
 import io.github.chinokou.maipanel.core.network.endpoint.CertificateProbe
 import io.github.chinokou.maipanel.core.network.endpoint.PresentedCertificate
 import io.github.chinokou.maipanel.core.network.endpoint.Scheme
@@ -22,6 +23,7 @@ import io.github.chinokou.maipanel.core.network.session.BackendSession
 import io.github.chinokou.maipanel.core.network.session.BackendSessionFactory
 import io.github.chinokou.maipanel.core.session.LocalNetworkAccess
 import io.github.chinokou.maipanel.core.session.LocalNetworkGate
+import java.io.IOException
 
 /** 连接测试的结论（docs/ARCHITECTURE.md §6.1 第 2 条）。 */
 internal sealed interface ConnectionConclusion {
@@ -77,6 +79,21 @@ internal class ConnectionTester(
         }
     }
 
+    /** 测试远程接入桥连接与服务可达性。 */
+    suspend fun testBridge(config: BridgeConfig): ApiResult<ConnectionConclusion> {
+        val session: BackendSession =
+            try {
+                sessionFactory.createAnonymousBridge(config)
+            } catch (_: IOException) {
+                return ApiResult.Failure(ApiError.Network(HEALTH_SUMMARY, NetworkFailure.Unreachable))
+            }
+        return try {
+            inspect(session = session, endpoint = session.endpoint)
+        } finally {
+            session.close()
+        }
+    }
+
     private suspend fun inspect(
         session: BackendSession,
         endpoint: ServerEndpoint,
@@ -124,6 +141,7 @@ internal class ConnectionTester(
     }
 
     private companion object {
+        private val HEALTH_SUMMARY: RequestSummary = RequestSummary("GET", "/api/webui/health")
         private val VERSION_SUMMARY: RequestSummary = RequestSummary("GET", "/api/webui/version-compatibility")
     }
 }

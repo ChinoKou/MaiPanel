@@ -20,6 +20,9 @@ internal enum class TokenInputError {
 
     /** 令牌含无法放进 Cookie 头的字符。 */
     NotTransportable,
+
+    /** 隧道桥接实例更换访问令牌需要联网核验换取会话凭证，不支持仅保存离线明文。 */
+    BridgeRequiresOnlineLogin,
 }
 
 /** 校验显示名称；超过长度限制时返回原因。 */
@@ -53,6 +56,7 @@ internal fun TokenInputError.textResource(): Int =
     when (this) {
         TokenInputError.Required -> R.string.connection_login_token_required_error
         TokenInputError.NotTransportable -> R.string.connection_token_error_not_transportable
+        TokenInputError.BridgeRequiresOnlineLogin -> R.string.connection_bridge_token_requires_online_login
     }
 
 /** 显示名称错误的文案资源。 */

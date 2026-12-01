@@ -113,4 +113,28 @@ internal object ConnectionTestTags {
 
     /** 实例切换面板中的管理实例入口。 */
     const val SWITCHER_MANAGE_PROFILES: String = "connection-switcher-manage-profiles"
+
+    /** 登录页模式分段：地址直连。 */
+    const val LOGIN_MODE_DIRECT: String = "connection-login-mode-direct"
+
+    /** 登录页模式分段：隧道桥接。 */
+    const val LOGIN_MODE_BRIDGE: String = "connection-login-mode-bridge"
+
+    /** 登录页隧道桥接扫码按钮。 */
+    const val LOGIN_BRIDGE_SCAN: String = "connection-login-bridge-scan"
+
+    /** 登录页隧道桥接粘贴按钮。 */
+    const val LOGIN_BRIDGE_PASTE: String = "connection-login-bridge-paste"
+
+    /** 登录页隧道桥接开始配对按钮。 */
+    const val LOGIN_BRIDGE_CONFIRM: String = "connection-login-bridge-confirm"
+
+    /** 登录页隧道桥接终止配对按钮。 */
+    const val LOGIN_BRIDGE_CANCEL: String = "connection-login-bridge-cancel"
+
+    /** 登录页隧道桥接完成登录按钮。 */
+    const val LOGIN_BRIDGE_COMPLETE_LOGIN: String = "connection-login-bridge-complete-login"
+
+    /** 实例管理页底栏退出当前登录按钮。 */
+    const val PROFILE_LIST_LOGOUT: String = "connection-profile-list-logout"
 }

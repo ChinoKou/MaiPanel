@@ -1,10 +1,12 @@
 package io.github.chinokou.maipanel.feature.panel.connection.ui.gate
 
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.chinokou.maipanel.core.common.platform.LocalNetworkPermission
@@ -15,38 +17,52 @@ import io.github.chinokou.maipanel.feature.panel.connection.ui.setup.SetupWizard
 
 /**
  * 连接根页的 Route（docs/ARCHITECTURE.md §10.1、§6.7 第 1 条）。
- *
- * 登录页同时承担首次连接与需要登录两种状态；首次配置未完成时由 Screen 换成配置向导。本地网络授权用
- * 系统对话框请求，结果返回后重新握手；授权结果由下一次握手读取。历史连接由导航浮层承载，选择结果经
- * 选择通道交回登录页。
- *
- * @param onOpenHistory 打开历史连接面板。
- * @param viewModel 登录页的 ViewModel。
  */
 @Composable
-internal fun ConnectionGateRoute(
-    onOpenHistory: () -> Unit,
-    viewModel: LoginViewModel = hiltViewModel(),
-) {
+internal fun ConnectionGateRoute(viewModel: LoginViewModel = hiltViewModel()) {
+    val context = LocalContext.current
     val state: LoginUiState by viewModel.state.collectAsStateWithLifecycle()
-    LaunchedEffect(viewModel) {
-        viewModel.refreshSavedToken()
-    }
     val permissionLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
             viewModel.retryHandshake()
         }
+    val bridgeLocalNetworkPermissionLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+            viewModel.confirmPairing()
+        }
     ConnectionGateScreen(
         state = state,
-        tokenState = viewModel.tokenState,
+        createTokenState = viewModel.createTokenState,
+        editTokenState = viewModel.editTokenState,
         callbacks =
             LoginCallbacks(
-                onOpenHistory = onOpenHistory,
-                onDisplayNameChange = viewModel::onDisplayNameChange,
-                onAddressChange = viewModel::onAddressChange,
-                onAutoLoginChange = viewModel::onAutoLoginChange,
-                onRememberTokenChange = viewModel::onRememberTokenChange,
-                onConnect = viewModel::connect,
+                onOpenCreateDialog = viewModel::openCreateDialog,
+                onDismissCreateDialog = viewModel::dismissCreateDialog,
+                onCreateModeChange = viewModel::onCreateModeChange,
+                onCreateDisplayNameChange = viewModel::onCreateDisplayNameChange,
+                onCreateAddressChange = viewModel::onCreateAddressChange,
+                onCreateAddressFocusLost = viewModel::onCreateAddressFocusLost,
+                onCreateBridgeDisplayNameChange = viewModel::onCreateBridgeDisplayNameChange,
+                onSaveNewDirect = viewModel::saveNewDirect,
+                onCompleteBridgePairing = viewModel::completeBridgePairing,
+                onToggleExpandProfile = viewModel::toggleExpandProfile,
+                onCollapseExpandedProfile = viewModel::collapseExpandedEditor,
+                onEditDisplayNameChange = viewModel::onEditDisplayNameChange,
+                onEditAddressChange = viewModel::onEditAddressChange,
+                onEditAddressFocusLost = viewModel::onEditAddressFocusLost,
+                onEditTokenChanged = viewModel::onEditTokenChanged,
+                onSaveExpandedProfile = { loginAfterSave -> viewModel.saveExpandedProfile(loginAfterSave) },
+                onLoginProfile = viewModel::loginProfile,
+                onCancelLogin = viewModel::cancelLogin,
+                onSetAutoLoginProfile = viewModel::setAutoLoginProfile,
+                onReorderOtherInstances = viewModel::reorderOtherInstances,
+                onMoveOutOfAutoLogin = viewModel::moveOutOfAutoLogin,
+                onToggleSelectionMode = viewModel::toggleSelectionMode,
+                onToggleSelectProfile = viewModel::toggleSelectProfile,
+                onRequestBatchDelete = viewModel::requestBatchDelete,
+                onRequestDeleteProfile = viewModel::requestDeleteProfile,
+                onConfirmDeleteProfiles = viewModel::confirmDeleteProfiles,
+                onDismissDeleteProfiles = viewModel::dismissDeleteProfiles,
                 onShowCertificate = viewModel::loadCertificate,
                 onConfirmCertificate = viewModel::confirmCertificate,
                 onDismissCertificate = viewModel::dismissCertificate,
@@ -55,6 +71,24 @@ internal fun ConnectionGateRoute(
                 },
                 onDismissNotice = viewModel::dismissNotice,
                 onDismissFeedback = viewModel::dismissFeedback,
+                onOpenScanner = viewModel::openScanner,
+                onDismissScanner = viewModel::dismissScanner,
+                onQrScanned = viewModel::onQrScanned,
+                onPairingCodeInputChange = viewModel::onPairingCodeInputChange,
+                onParsePairingCode = viewModel::parsePairingCodeInput,
+                onPastePairingCode = viewModel::pastePairingCode,
+                onConfirmPairing = {
+                    val needsLocalNetworkPermission: Boolean =
+                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN &&
+                            context.checkSelfPermission(LocalNetworkPermission.NAME) != PackageManager.PERMISSION_GRANTED
+                    if (needsLocalNetworkPermission) {
+                        bridgeLocalNetworkPermissionLauncher.launch(LocalNetworkPermission.NAME)
+                    } else {
+                        viewModel.confirmPairing()
+                    }
+                },
+                onClearPendingPairing = viewModel::clearPendingPairing,
+                onCancelBridgePairing = viewModel::cancelBridgePairing,
             ),
         setupRequiredContent = { SetupWizardRoute() },
     )

@@ -9,4 +9,5 @@ package io.github.chinokou.maipanel.feature.panel.connection.ui.profiles
 internal data class ProfileListUiState(
     val items: List<ProfileListItem> = emptyList(),
     val localWriteFailed: Boolean = false,
+    val canLogout: Boolean = false,
 )

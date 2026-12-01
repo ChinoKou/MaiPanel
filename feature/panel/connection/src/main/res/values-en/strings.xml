@@ -57,6 +57,7 @@
     <string name="connection_profile_list_current">Current instance</string>
     <string name="connection_profile_action_switch">Switch to instance</string>
     <string name="connection_profile_action_switch_short">Switch</string>
+    <string name="connection_profile_action_logout">Log out of current session</string>
     <string name="connection_profile_status_ready">Connected</string>
     <string name="connection_profile_status_needs_login">Waiting for login</string>
     <string name="connection_profile_status_setup_required">Waiting for setup</string>
@@ -68,6 +69,8 @@
     <string name="connection_profile_status_not_current">Not in use</string>
     <string name="connection_profile_delete_title">Delete instance</string>
     <string name="connection_profile_delete_summary">Deleting removes the credential and local records of this instance. Server data is not affected.</string>
+    <string name="connection_profile_batch_delete_title">Delete %1$d selected instances</string>
+    <string name="connection_profile_batch_delete_summary">Deleting removes credentials and local records of these %1$d instances. Server data is not affected.</string>
     <string name="connection_profile_delete_confirm">Delete</string>
 
     <string name="connection_editor_title_edit">Edit instance</string>
@@ -79,6 +82,7 @@
     <string name="connection_editor_address_helper">For example http://192.168.1.2:8001; http:// can be omitted</string>
     <string name="connection_editor_display_name">Display name</string>
     <string name="connection_editor_display_name_helper">Defaults to the host name, at most 40 characters</string>
+    <string name="connection_editor_display_name_helper_bridge">At most 40 characters</string>
     <string name="connection_editor_token">Access token</string>
     <string name="connection_editor_token_saved">The access token this instance uses to connect. A token is saved already; leave it empty to keep the current one, or enter a new value to replace it.</string>
     <string name="connection_editor_token_required">The access token this instance uses to connect. No token is saved yet, so the instance cannot connect without one.</string>
@@ -157,4 +161,66 @@
 
     <string name="connection_setup_placeholder_title">Setup wizard</string>
     <string name="connection_setup_placeholder_body">The initial setup wizard is under construction and will be added in a later update.</string>
+
+    <string name="connection_mode_direct">Direct</string>
+    <string name="connection_mode_bridge">Tunnel bridge</string>
+    <string name="connection_badge_bridge">Tunnel</string>
+    <string name="connection_bridge_scan_qr">Scan pairing QR code</string>
+    <string name="connection_bridge_paste_short">Paste</string>
+    <string name="connection_bridge_code_label">Pairing code</string>
+    <string name="connection_bridge_code_placeholder">Code starting with MPB1:</string>
+    <string name="connection_bridge_code_parse">Parse code</string>
+    <string name="connection_bridge_code_invalid">Invalid pairing code. Scan again or paste the full code.</string>
+    <string name="connection_bridge_clipboard_empty">Clipboard is empty. Copy a pairing code from the plugin first.</string>
+    <string name="connection_bridge_confirm_title">Confirm tunnel bridge pairing</string>
+    <string name="connection_bridge_mode_label">Connection</string>
+    <string name="connection_bridge_peers_label">Relay peers</string>
+    <string name="connection_bridge_peers_count">%1$d peers</string>
+    <string name="connection_bridge_bound_hint_short">Bound during pairing. Delete and re-pair to change network.</string>
+    <string name="connection_bridge_fingerprints_label">Fingerprints</string>
+    <string name="connection_bridge_bound_badge">Bound</string>
+    <string name="connection_bridge_cert_fp_label">Gateway cert</string>
+    <string name="connection_bridge_device_id_label">Device ID</string>
+    <string name="connection_bridge_pubkey_fp_label">Device key</string>
+    <string name="connection_bridge_confirm_action">Start pairing</string>
+    <string name="connection_bridge_cancel_pairing">Cancel pairing</string>
+    <string name="connection_bridge_reenter">Scan again</string>
+    <string name="connection_bridge_stage_key">Generate device key</string>
+    <string name="connection_bridge_stage_tunnel">Establish EasyTier tunnel</string>
+    <string name="connection_bridge_stage_exchange">Verify handshake with tunnel bridge</string>
+    <string name="connection_bridge_stage_awaiting_login">Tunnel connected. Enter your WebUI access token to sign in.</string>
+    <string name="connection_bridge_stage_verifying">Verifying access token and authorizing device…</string>
+    <string name="connection_bridge_stage_done">Pairing and sign-in completed</string>
+    <string name="connection_bridge_tunnel_connected_badge">Tunnel ready</string>
+    <string name="connection_bridge_default_instance_name">Remote MaiBot</string>
+
+    <string name="connection_login_auto_section_title">Auto-login</string>
+    <string name="connection_login_auto_slot_empty_hint">Long-press and drag a card here to connect on launch</string>
+    <string name="connection_login_auto_slot_drop_hint">Release to set as auto-login</string>
+    <string name="connection_login_auto_action_pin">Set as auto-login</string>
+    <string name="connection_login_auto_action_unpin">Remove auto-login</string>
+    <string name="connection_login_instances_section_title">Instances</string>
+    <string name="connection_login_instances_empty_hint">Tap "New" at the top right to add a direct or tunnel bridge instance</string>
+    <string name="connection_login_new_card_title">New connection</string>
+    <string name="connection_login_new_action">New</string>
+    <string name="connection_login_action_multi_select">Select</string>
+    <string name="connection_login_action_multi_select_done">Done</string>
+    <string name="connection_login_selected_count">%1$d selected</string>
+    <string name="connection_login_action_delete_count">Delete (%1$d)</string>
+    <string name="connection_login_action_save_only">Save</string>
+    <string name="connection_login_action_save_and_login">Save &amp; Log in</string>
+    <string name="connection_login_action_login">Log in</string>
+    <string name="connection_login_card_token_saved_placeholder">Token saved; leave blank to keep current</string>
+    <string name="connection_login_card_token_missing_hint">No token saved for this instance. Expand and enter one before signing in.</string>
+    <string name="connection_login_http_bridge_hint_prefix">For secure remote access without exposing ports, </string>
+    <string name="connection_login_http_bridge_switch">switch to Tunnel bridge</string>
+    <string name="connection_bridge_intro_summary">Tunnel bridge uses EasyTier virtual LAN to connect securely to MaiBot WebUI without exposing public ports.</string>
+    <string name="connection_bridge_intro_plugin_prefix">Install and enable the </string>
+    <string name="connection_bridge_intro_plugin_suffix"> plugin on MaiBot, then scan the QR code or paste the pairing code from the plugin.</string>
+    <string name="connection_bridge_visual_phone">This device</string>
+    <string name="connection_bridge_visual_host">MaiBot instance</string>
+    <string name="connection_bridge_visual_channel_ready">Encrypted channel</string>
+    <string name="connection_bridge_visual_key_ready">Device key ready</string>
+    <string name="connection_bridge_instance_name_label">Instance name</string>
+    <string name="connection_bridge_token_requires_online_login">Updating a tunnel bridge token requires tapping "Save &amp; Log in" to verify online</string>
 </resources>

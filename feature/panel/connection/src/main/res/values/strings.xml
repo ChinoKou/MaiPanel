@@ -57,6 +57,7 @@
     <string name="connection_profile_list_current">当前实例</string>
     <string name="connection_profile_action_switch">切换至此实例</string>
     <string name="connection_profile_action_switch_short">切换</string>
+    <string name="connection_profile_action_logout">退出当前登录</string>
     <string name="connection_profile_status_ready">已连接</string>
     <string name="connection_profile_status_needs_login">等待登录</string>
     <string name="connection_profile_status_setup_required">等待配置</string>
@@ -68,6 +69,8 @@
     <string name="connection_profile_status_not_current">未使用</string>
     <string name="connection_profile_delete_title">删除实例</string>
     <string name="connection_profile_delete_summary">删除后该实例的凭证与本机记录会被清除，服务端数据不受影响。</string>
+    <string name="connection_profile_batch_delete_title">删除选中的 %1$d 个实例</string>
+    <string name="connection_profile_batch_delete_summary">删除后所选 %1$d 个实例的凭证与本机记录会被清除，服务端数据不受影响。</string>
     <string name="connection_profile_delete_confirm">删除</string>
 
     <string name="connection_editor_title_edit">编辑实例</string>
@@ -79,6 +82,7 @@
     <string name="connection_editor_address_helper">例如 http://192.168.1.2:8001，可以省略 http://</string>
     <string name="connection_editor_display_name">显示名称</string>
     <string name="connection_editor_display_name_helper">留空时使用主机名，最多 40 个字符</string>
+    <string name="connection_editor_display_name_helper_bridge">最多 40 个字符</string>
     <string name="connection_editor_token">访问令牌</string>
     <string name="connection_editor_token_saved">此实例连接时使用的访问令牌。已保存一个令牌，留空保持当前值，输入新值替换它。</string>
     <string name="connection_editor_token_required">此实例连接时使用的访问令牌。还没有保存令牌，填写后才能连接。</string>
@@ -157,4 +161,68 @@
 
     <string name="connection_setup_placeholder_title">首次配置向导</string>
     <string name="connection_setup_placeholder_body">首次配置向导正在施工中，后续版本提供。</string>
+
+    <string name="connection_mode_direct">地址直连</string>
+    <string name="connection_mode_bridge">隧道桥接</string>
+    <string name="connection_badge_bridge">隧道桥</string>
+    <string name="connection_bridge_scan_qr">扫描配对二维码</string>
+    <string name="connection_bridge_paste_short">粘贴</string>
+    <string name="connection_bridge_code_label">配对码</string>
+    <string name="connection_bridge_code_placeholder">MPB1: 开头的配对码</string>
+    <string name="connection_bridge_code_parse">解析配对码</string>
+    <string name="connection_bridge_code_invalid">配对码格式无效，请重新扫码或完整粘贴。</string>
+    <string name="connection_bridge_clipboard_empty">剪贴板为空，请先复制插件生成的配对码。</string>
+    <string name="connection_bridge_confirm_title">确认配对远程实例</string>
+    <string name="connection_bridge_mode_label">连接方式</string>
+    <string name="connection_bridge_peers_label">中转节点</string>
+    <string name="connection_bridge_peers_count">%1$d 个节点</string>
+    <string name="connection_bridge_bound_hint_short">配对时自动绑定，更换网络请删除后重新配对。</string>
+    <string name="connection_bridge_fingerprints_label">安全指纹</string>
+    <string name="connection_bridge_bound_badge">已绑定</string>
+    <string name="connection_bridge_cert_fp_label">网关证书</string>
+    <string name="connection_bridge_device_id_label">设备标识</string>
+    <string name="connection_bridge_pubkey_fp_label">设备密钥</string>
+    <string name="connection_bridge_confirm_action">开始配对</string>
+    <string name="connection_bridge_cancel_pairing">终止配对</string>
+    <string name="connection_bridge_reenter">重新扫码</string>
+    <string name="connection_bridge_stage_key">生成本机设备密钥</string>
+    <string name="connection_bridge_stage_tunnel">建立 EasyTier 安全隧道</string>
+    <string name="connection_bridge_stage_exchange">与远程隧道桥完成握手核验</string>
+    <string name="connection_bridge_stage_awaiting_login">安全隧道已连通，请输入访问令牌完成登录</string>
+    <string name="connection_bridge_stage_verifying">正在核验访问令牌并完成设备授权…</string>
+    <string name="connection_bridge_stage_done">配对与登录已完成</string>
+    <string name="connection_bridge_tunnel_connected_badge">隧道已连通</string>
+    <string name="connection_bridge_default_instance_name">远程 MaiBot</string>
+
+    <string name="connection_bridge_plugin_name" translatable="false">MaiPanel-Bridge</string>
+    <string name="connection_bridge_plugin_repo_url" translatable="false">https://github.com/ChinoKou/MaiPanel-Bridge</string>
+    <string name="connection_login_auto_section_title">自动登录</string>
+    <string name="connection_login_auto_slot_empty_hint">长按下方卡片拖入此处，启动时自动连接</string>
+    <string name="connection_login_auto_slot_drop_hint">松手设为自动登录</string>
+    <string name="connection_login_auto_action_pin">设为自动登录</string>
+    <string name="connection_login_auto_action_unpin">取消自动登录</string>
+    <string name="connection_login_instances_section_title">实例列表</string>
+    <string name="connection_login_instances_empty_hint">点击右上角「新建」添加直连或隧道桥接实例</string>
+    <string name="connection_login_new_card_title">新建连接</string>
+    <string name="connection_login_new_action">新建</string>
+    <string name="connection_login_action_multi_select">多选</string>
+    <string name="connection_login_action_multi_select_done">完成</string>
+    <string name="connection_login_selected_count">已选 %1$d</string>
+    <string name="connection_login_action_delete_count">删除 (%1$d)</string>
+    <string name="connection_login_action_save_only">保存</string>
+    <string name="connection_login_action_save_and_login">保存并登录</string>
+    <string name="connection_login_action_login">登录</string>
+    <string name="connection_login_card_token_saved_placeholder">已保存令牌，留空保持当前值</string>
+    <string name="connection_login_card_token_missing_hint">此实例尚未保存令牌，请展开填写后再登录</string>
+    <string name="connection_login_http_bridge_hint_prefix">如需免暴露端口远程安全访问，可</string>
+    <string name="connection_login_http_bridge_switch">切换至隧道桥接</string>
+    <string name="connection_bridge_intro_summary">隧道桥接基于 EasyTier 虚拟局域网能力，无需公网暴露端口即可安全远程连接 MaiBot WebUI。</string>
+    <string name="connection_bridge_intro_plugin_prefix">使用前请在 MaiBot 侧安装并启用 </string>
+    <string name="connection_bridge_intro_plugin_suffix"> 插件，在插件页扫码或复制配对码即可完成连接。</string>
+    <string name="connection_bridge_visual_phone">本机设备</string>
+    <string name="connection_bridge_visual_host">MaiBot 实例</string>
+    <string name="connection_bridge_visual_channel_ready">端到端加密通道</string>
+    <string name="connection_bridge_visual_key_ready">设备密钥就绪</string>
+    <string name="connection_bridge_instance_name_label">实例名称</string>
+    <string name="connection_bridge_token_requires_online_login">隧道桥接更换令牌需点击「保存并登录」联网核验</string>
 </resources>

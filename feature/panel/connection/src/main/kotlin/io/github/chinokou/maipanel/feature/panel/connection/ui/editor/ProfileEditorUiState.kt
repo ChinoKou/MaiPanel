@@ -17,6 +17,11 @@ import io.github.chinokou.maipanel.feature.panel.connection.ui.model.DisplayName
  */
 internal data class ProfileEditorUiState(
     val loading: Boolean = false,
+    val isBridge: Boolean = false,
+    val bridgeDeviceId: String = "",
+    val bridgePublicKeyShort: String = "",
+    val bridgeCertFingerprintShort: String = "",
+    val bridgePeers: List<String> = emptyList(),
     val address: String = "",
     val displayName: String = "",
     val addressError: EndpointFieldError? = null,

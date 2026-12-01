@@ -21,10 +21,7 @@ import io.github.chinokou.maipanel.feature.panel.connection.ui.switcher.ProfileS
  */
 internal fun EntryProviderScope<NavKey>.connectionEntries() {
     destination<ConnectionDestination.ConnectionGate> {
-        val navigator: MaiNavigator = LocalMaiNavigator.current
-        ConnectionGateRoute(
-            onOpenHistory = { navigator.navigate(ConnectionDestination.ConnectionHistory) },
-        )
+        ConnectionGateRoute()
     }
     destination<ConnectionDestination.ConnectionHistory>(metadata = MaiOverlays.bottomSheet()) {
         val navigator: MaiNavigator = LocalMaiNavigator.current

@@ -65,6 +65,7 @@ import io.github.chinokou.maipanel.feature.panel.connection.R
 import io.github.chinokou.maipanel.feature.panel.connection.domain.TokenRejection
 import io.github.chinokou.maipanel.feature.panel.connection.domain.TokenRules
 import io.github.chinokou.maipanel.feature.panel.connection.ui.ConnectionTestTags
+import io.github.chinokou.maipanel.feature.panel.connection.ui.component.BridgeInstanceMetaPanel
 import io.github.chinokou.maipanel.feature.panel.connection.ui.component.CertificateDetails
 import io.github.chinokou.maipanel.feature.panel.connection.ui.maintenance.ConnectionMaintenanceState
 import io.github.chinokou.maipanel.feature.panel.connection.ui.maintenance.MaintenanceAction
@@ -266,12 +267,28 @@ private fun ConnectionCard(
         contentSpacing = MaiSpacing.field,
         modifier = Modifier.fillMaxWidth().maiHighlightBorder(cardBorderHighlight),
     ) {
+        if (state.isBridge) {
+            BridgeInstanceMetaPanel(
+                deviceId = state.bridgeDeviceId,
+                peers = state.bridgePeers,
+                showModeRow = true,
+                publicKeyShort = state.bridgePublicKeyShort,
+                certFingerprintShort = state.bridgeCertFingerprintShort,
+            )
+        }
         MaiTextField(
             value = state.displayName,
             onValueChange = onDisplayNameChange,
             label = stringResource(R.string.connection_editor_display_name),
             placeholder = stringResource(R.string.connection_login_name_placeholder),
-            helperText = stringResource(R.string.connection_editor_display_name_helper),
+            helperText =
+                stringResource(
+                    if (state.isBridge) {
+                        R.string.connection_editor_display_name_helper_bridge
+                    } else {
+                        R.string.connection_editor_display_name_helper
+                    },
+                ),
             errorText =
                 state.displayNameError?.let {
                     stringResource(R.string.connection_editor_error_name_too_long)
@@ -279,38 +296,42 @@ private fun ConnectionCard(
             labelPlacement = MaiFieldLabelPlacement.Above,
             modifier = Modifier.fillMaxWidth(),
         )
-        MaiTextField(
-            value = state.address,
-            onValueChange = onAddressChange,
-            label = stringResource(R.string.connection_editor_address),
-            placeholder = stringResource(R.string.connection_login_address_placeholder),
-            helperText = stringResource(R.string.connection_editor_address_helper),
-            errorText = state.addressError?.let { error -> stringResource(error.textResource()) },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-            labelPlacement = MaiFieldLabelPlacement.Above,
-            modifier = Modifier.fillMaxWidth().testTag(ConnectionTestTags.EDITOR_ADDRESS),
-        )
-        Column(verticalArrangement = Arrangement.spacedBy(MaiSpacing.inline / 2)) {
-            MaiSecretField(
-                state = connectionToken,
-                label = stringResource(R.string.connection_editor_token),
-                placeholder = stringResource(R.string.connection_login_token_placeholder),
-                errorText = connectionTokenError?.textResource()?.let { resource -> stringResource(resource) },
+        if (!state.isBridge) {
+            MaiTextField(
+                value = state.address,
+                onValueChange = onAddressChange,
+                label = stringResource(R.string.connection_editor_address),
+                placeholder = stringResource(R.string.connection_login_address_placeholder),
+                helperText = stringResource(R.string.connection_editor_address_helper),
+                errorText = state.addressError?.let { error -> stringResource(error.textResource()) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                 labelPlacement = MaiFieldLabelPlacement.Above,
-                modifier = Modifier.fillMaxWidth().testTag(ConnectionTestTags.EDITOR_TOKEN),
+                modifier = Modifier.fillMaxWidth().testTag(ConnectionTestTags.EDITOR_ADDRESS),
             )
-            MaiText(
-                text =
-                    stringResource(
-                        if (state.hasSavedToken) {
-                            R.string.connection_editor_token_saved
-                        } else {
-                            R.string.connection_editor_token_required
-                        },
-                    ),
-                role = MaiTextRole.Caption,
-                tone = MaiTextTone.Secondary,
-            )
+        }
+        if (!state.isBridge) {
+            Column(verticalArrangement = Arrangement.spacedBy(MaiSpacing.inline / 2)) {
+                MaiSecretField(
+                    state = connectionToken,
+                    label = stringResource(R.string.connection_editor_token),
+                    placeholder = stringResource(R.string.connection_login_token_placeholder),
+                    errorText = connectionTokenError?.textResource()?.let { resource -> stringResource(resource) },
+                    labelPlacement = MaiFieldLabelPlacement.Above,
+                    modifier = Modifier.fillMaxWidth().testTag(ConnectionTestTags.EDITOR_TOKEN),
+                )
+                MaiText(
+                    text =
+                        stringResource(
+                            if (state.hasSavedToken) {
+                                R.string.connection_editor_token_saved
+                            } else {
+                                R.string.connection_editor_token_required
+                            },
+                        ),
+                    role = MaiTextRole.Caption,
+                    tone = MaiTextTone.Secondary,
+                )
+            }
         }
 
         val hasTestPanel: Boolean =

@@ -11,6 +11,8 @@ import io.github.chinokou.maipanel.core.common.security.Secret
 import io.github.chinokou.maipanel.core.data.panel.connection.BackendProfile
 import io.github.chinokou.maipanel.core.data.panel.connection.ProfileId
 import io.github.chinokou.maipanel.core.navigation.connection.ConnectionDestination
+import io.github.chinokou.maipanel.core.network.bridge.BridgeConfig
+import io.github.chinokou.maipanel.core.network.bridge.BridgeKeyStore
 import io.github.chinokou.maipanel.core.network.endpoint.PresentedCertificate
 import io.github.chinokou.maipanel.core.network.endpoint.Scheme
 import io.github.chinokou.maipanel.core.network.endpoint.ServerEndpoint
@@ -52,6 +54,7 @@ internal class ProfileEditorViewModel
     constructor(
         private val profileRepository: ProfileRepository,
         private val connectionTester: ConnectionTester,
+        private val bridgeKeyStore: BridgeKeyStore,
         @Assisted private val destination: ConnectionDestination.ProfileEditor,
     ) : ViewModel() {
         private val editingProfileId: String = destination.profileId
@@ -94,6 +97,8 @@ internal class ProfileEditorViewModel
 
         private var loadedDisplayName: String = ""
 
+        private var loadedBridgeConfig: BridgeConfig? = null
+
         init {
             viewModelScope.launch {
                 val profile: BackendProfile? = profileRepository.profile(ProfileId(editingProfileId))
@@ -101,12 +106,29 @@ internal class ProfileEditorViewModel
                     trustPolicy = profile.trustPolicy
                     cleartextAcknowledged = profile.cleartextAcknowledged
                     autoLogin = profile.autoLogin
+                    loadedBridgeConfig = profile.bridgeConfig
                     loadedAddress = profile.endpoint.addressText()
                     loadedDisplayName = profile.displayName
                     val hasToken: Boolean = profileRepository.hasStoredCredential(profile.id)
+                    val bridge: BridgeConfig? = profile.bridgeConfig
+                    val pubKeyShort: String =
+                        bridge?.let { cfg -> bridgeKeyStore.publicKeyFingerprintShort(cfg.keystoreAlias) }.orEmpty()
+                    val certFpShort: String =
+                        bridge
+                            ?.pinnedCertSha256
+                            ?.take(16)
+                            ?.uppercase()
+                            ?.chunked(2)
+                            ?.joinToString(":")
+                            .orEmpty()
                     mutableLocal.update { current ->
                         current.copy(
                             loading = false,
+                            isBridge = profile.isBridge,
+                            bridgeDeviceId = bridge?.deviceId.orEmpty(),
+                            bridgePublicKeyShort = pubKeyShort,
+                            bridgeCertFingerprintShort = certFpShort,
+                            bridgePeers = bridge?.peers.orEmpty(),
                             address = loadedAddress,
                             displayName = loadedDisplayName,
                             hasSavedToken = hasToken,
@@ -144,6 +166,11 @@ internal class ProfileEditorViewModel
 
         /** 测试连接。 */
         fun testConnection() {
+            val bridge: BridgeConfig? = loadedBridgeConfig
+            if (bridge != null) {
+                runBridgeTest(bridge)
+                return
+            }
             val endpoint: ServerEndpoint = parseEndpoint() ?: return
             if (endpoint.scheme == Scheme.Http && !cleartextAcknowledged) {
                 pendingAction = EditorPendingAction.Test
@@ -229,19 +256,81 @@ internal class ProfileEditorViewModel
         }
 
         private fun submit() {
-            val endpoint: ServerEndpoint = parseEndpoint() ?: return
+            val bridge: BridgeConfig? = loadedBridgeConfig
             val name: String = mutableLocal.value.displayName.trim()
             val nameError: DisplayNameError? = validateDisplayName(name)
             if (nameError != null) {
                 mutableLocal.update { current -> current.copy(displayNameError = nameError) }
                 return
             }
+            if (bridge != null) {
+                pendingToken = null
+                performBridgeSave(
+                    bridgeConfig = bridge,
+                    displayName = name.ifEmpty { loadedDisplayName.ifBlank { "远程 MaiBot" } },
+                )
+                return
+            }
+            val endpoint: ServerEndpoint = parseEndpoint() ?: return
             if (endpoint.scheme == Scheme.Http && !cleartextAcknowledged) {
                 pendingAction = EditorPendingAction.Save
                 mutableLocal.update { current -> current.copy(pendingCleartext = true) }
                 return
             }
             performSave(endpoint = endpoint, displayName = name.ifEmpty { endpoint.host }, connectionToken = pendingToken)
+        }
+
+        private fun runBridgeTest(config: BridgeConfig) {
+            viewModelScope.launch {
+                mutableLocal.update { current -> current.copy(testState = SubmitState.Submitting, testResult = null) }
+                when (val result = connectionTester.testBridge(config)) {
+                    is ApiResult.Success -> {
+                        mutableLocal.update { current ->
+                            current.copy(testState = SubmitState.Idle, testResult = result.value.toUi())
+                        }
+                    }
+
+                    is ApiResult.Failure -> {
+                        mutableLocal.update { current ->
+                            current.copy(testState = SubmitState.Failed(result.error))
+                        }
+                    }
+                }
+            }
+        }
+
+        private fun performBridgeSave(
+            bridgeConfig: BridgeConfig,
+            displayName: String,
+        ) {
+            viewModelScope.launch {
+                mutableLocal.update { current -> current.copy(submitState = SubmitState.Submitting) }
+                try {
+                    // 隧道桥接档案只保留网关签发的设备会话凭证，编辑页不覆盖本地凭证。
+                    val outcome: ProfileSaveOutcome =
+                        profileRepository.saveBridge(
+                            profileId = ProfileId(editingProfileId),
+                            displayName = displayName,
+                            bridgeConfig = bridgeConfig,
+                            connectionToken = null,
+                            autoLogin = autoLogin,
+                            rememberToken = true,
+                        )
+                    pendingToken = null
+                    mutableLocal.update { current ->
+                        current.copy(
+                            submitState = SubmitState.Succeeded,
+                            finished = true,
+                            dirty = false,
+                            hasSavedToken = outcome.profile.accessToken != null,
+                        )
+                    }
+                } catch (_: IOException) {
+                    mutableLocal.update { current ->
+                        current.copy(submitState = SubmitState.Idle, localWriteFailed = true)
+                    }
+                }
+            }
         }
 
         private fun runTest(endpoint: ServerEndpoint) {

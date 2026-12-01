@@ -41,9 +41,15 @@ internal class ConnectionHistoryViewModel
                                 ConnectionHistoryItemUi(
                                     id = profile.id.value,
                                     displayName = profile.displayName,
-                                    address = profile.endpoint.addressText(),
+                                    address =
+                                        if (profile.isBridge) {
+                                            profile.bridgeConfig?.peers?.joinToString(" · ") ?: profile.displayAddress()
+                                        } else {
+                                            profile.endpoint.addressText()
+                                        },
                                     autoLogin = profile.autoLogin,
                                     current = profile.id == currentId,
+                                    isBridge = profile.isBridge,
                                 )
                             },
                 )
