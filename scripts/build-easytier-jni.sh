@@ -231,7 +231,7 @@ verify_so() {
     return 0
   fi
 
-  if ! "${readelf_bin}" --dyn-syms -W "${so_path}" | grep -q "Java_com_easytier_jni_EasyTierJNI_runNetworkInstance"; then
+  if ! "${readelf_bin}" --dyn-syms -W "${so_path}" | grep -F "Java_com_easytier_jni_EasyTierJNI_runNetworkInstance" >/dev/null; then
     echo "产物缺少 JNI 导出符号 Java_com_easytier_jni_EasyTierJNI_runNetworkInstance：${so_path}" >&2
     exit 1
   fi
