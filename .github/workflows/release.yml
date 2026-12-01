@@ -60,7 +60,7 @@ jobs:
       - name: Setup Android NDK
         if: steps.jni_cache.outputs.cache-hit != 'true'
         run: |
-          yes | "${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager" "ndk;${ANDROID_NDK_VERSION}"
+          (yes || true) | "${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager" "ndk;${ANDROID_NDK_VERSION}"
           echo "ANDROID_NDK_HOME=${ANDROID_SDK_ROOT}/ndk/${ANDROID_NDK_VERSION}" >> "$GITHUB_ENV"
 
       - name: Checkout EasyTier source (${{ env.EASYTIER_VERSION }})
@@ -175,7 +175,7 @@ jobs:
             echo "未配置 MAIPANEL_RELEASE_KEYSTORE_BASE64，跳过 release 签名准备"
             exit 0
           fi
-          printf '%s' "${KEYSTORE_B64}" | base64 --decode > "${GITHUB_WORKSPACE}/.release.keystore"
+          printf '%s' "${KEYSTORE_B64}" | tr -d '[:space:]' | base64 --decode > "${GITHUB_WORKSPACE}/.release.keystore"
           chmod 600 "${GITHUB_WORKSPACE}/.release.keystore"
           echo "MAIPANEL_RELEASE_STORE_FILE=${GITHUB_WORKSPACE}/.release.keystore" >> "$GITHUB_ENV"
 
