@@ -35,6 +35,7 @@ import org.junit.Rule
 import org.junit.Test
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -490,6 +491,121 @@ class ChatRepositoryAndViewModelTest {
                         null
                     }
                 }
+            }
+        }
+
+    @Test
+    fun staleObservedStreamsRefreshDoesNotRestoreDeletedStream() =
+        runBlocking {
+            FakeMaiBotServer().use { slowServer ->
+                slowServer.start()
+                val sessionsCalls = AtomicInteger(0)
+                val secondRefreshEntered = CountDownLatch(1)
+                val allowSecondRefreshFinish = CountDownLatch(1)
+
+                environment.routeHandshake(target = slowServer)
+                slowServer.on("GET", "/api/chat/info") {
+                    FakeResponse(body = """{"bot_name":"小麦","platform":"webui","active_sessions":1}""")
+                }
+                slowServer.on("GET", "/api/webui/config/bot") {
+                    FakeResponse(body = """{"success":true,"config":{"files":{"enabled":true}}}""")
+                }
+                slowServer.on("GET", "/api/chat/sessions") {
+                    if (sessionsCalls.incrementAndGet() == 2) {
+                        secondRefreshEntered.countDown()
+                        allowSecondRefreshFinish.await(5, TimeUnit.SECONDS)
+                    }
+                    FakeResponse(
+                        body =
+                            """{"success":true,"total":1,"sessions":[{""" +
+                                """"session_id":"sess-qq-100","display_name":"开发测试群","chat_type":"group",""" +
+                                """"platform":"qq","target_id":"100","group_id":"100","message_count":12,""" +
+                                """"expression_count":3,"jargon_count":2,"last_active_at":1700000100.0}]}""",
+                    )
+                }
+                slowServer.on("POST", "/api/chat/sessions/adapter-status") {
+                    FakeResponse(
+                        body =
+                            """{"success":true,"statuses":{"sess-qq-100":{"allowed":true,"reason":"全局默认放行"}}}""",
+                    )
+                }
+                slowServer.on("GET", "/api/chat/adapters/policy/defaults") {
+                    FakeResponse(body = """{"success":true,"defaults":{"group":"allow","private":"block"}}""")
+                }
+                slowServer.on("GET", "/api/chat/sessions/sess-qq-100") {
+                    FakeResponse(body = sampleStreamDetailResponse(talkFreq = 0.6))
+                }
+                slowServer.on("PUT", "/api/chat/sessions/sess-qq-100/talk-frequency") {
+                    FakeResponse(body = sampleStreamDetailResponse(talkFreq = 0.85))
+                }
+                slowServer.on("DELETE", "/api/chat/sessions/sess-qq-100") {
+                    FakeResponse(
+                        body =
+                            """{"success":true,"session_id":"sess-qq-100","deleted_total":18,""" +
+                                """"jargons":{"deleted":1,"unlinked":2},"items":[{"key":"messages","label":"消息","count":15}]}""",
+                    )
+                }
+
+                environment.seedProfile(id = "p-slow", target = slowServer, accessToken = Secret.of("tok-slow"))
+                environment.controller.connect()
+                await(description = "等待会话就绪") {
+                    if (environment.controller.readyProfileId.value
+                            ?.value == "p-slow"
+                    ) {
+                        Unit
+                    } else {
+                        null
+                    }
+                }
+
+                val vm =
+                    ChatViewModel(
+                        profileStore = environment.profileStore,
+                        preferencesStore = environment.preferencesStore,
+                        chatMessageStore = messageStore,
+                        chatConfigStore = configStore,
+                        mediaCacheStore = mediaCache,
+                        realtimeCoordinator = coordinator,
+                        chatCollector = collector,
+                        chatObserveCollector = observeCollector,
+                        chatRepository = repository,
+                        clock = environment.clock,
+                        dispatchers = DefaultAppDispatchers,
+                    )
+                await(description = "等待首次外部聊天流加载完成") {
+                    if (vm.state.value.observedStreams.size == 1) Unit else null
+                }
+
+                vm.openStreamSettings("sess-qq-100")
+                await(description = "等待聊天流详情加载完成") {
+                    if (vm.state.value.streamSettings.detail != null) Unit else null
+                }
+
+                // 保存频率会异步触发一次刷新列表，这里在服务端卡住该刷新，紧接着执行删除。
+                vm.saveTalkFrequencyRule(previousTime = null, time = "09:00-23:00", value = 0.85)
+                assertTrue(secondRefreshEntered.await(5, TimeUnit.SECONDS), "保存频率后应发起刷新列表请求")
+
+                vm.deleteCurrentStream()
+                await(description = "等待聊天流删除完成") {
+                    if (
+                        vm.state.value.streamSettings.deleteSummary != null &&
+                        vm.state.value.observedStreams
+                            .isEmpty()
+                    ) {
+                        Unit
+                    } else {
+                        null
+                    }
+                }
+
+                // 放行早先发出的旧刷新响应，不应把已删除的聊天流写回列表。
+                allowSecondRefreshFinish.countDown()
+                Thread.sleep(150)
+                assertTrue(
+                    vm.state.value.observedStreams
+                        .isEmpty(),
+                    "删除前发出的陈旧列表刷新不得恢复已删除的聊天流",
+                )
             }
         }
 
