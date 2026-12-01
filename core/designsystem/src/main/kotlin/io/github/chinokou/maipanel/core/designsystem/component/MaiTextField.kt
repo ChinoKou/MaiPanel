@@ -17,9 +17,11 @@ import androidx.compose.foundation.text.BasicSecureTextField
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
@@ -27,8 +29,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -55,7 +59,6 @@ import androidx.compose.ui.semantics.setText
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.chinokou.maipanel.core.designsystem.R
@@ -351,15 +354,78 @@ public fun MaiTextField(
     minLines: Int = 1,
     maxLines: Int = 1,
 ) {
+    MaiTextFieldControlled(
+        value = value,
+        onValueChange = onValueChange,
+        label = label,
+        modifier = modifier,
+        helperText = helperText,
+        warningText = warningText,
+        errorText = errorText,
+        errorPulse = errorPulse,
+        onFocusChange = onFocusChange,
+        placeholder = placeholder,
+        enabled = enabled,
+        keyboardOptions = keyboardOptions,
+        labelPlacement = labelPlacement,
+        showLabel = showLabel,
+        minLines = minLines,
+        maxLines = maxLines,
+        inputTransformation = null,
+    )
+}
+
+private class TextFieldValueSync(
+    var lastDispatchedText: String,
+)
+
+@Composable
+private fun MaiTextFieldControlled(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    modifier: Modifier,
+    helperText: String?,
+    warningText: String?,
+    errorText: String?,
+    errorPulse: Boolean,
+    onFocusChange: ((Boolean) -> Unit)?,
+    placeholder: String?,
+    enabled: Boolean,
+    keyboardOptions: KeyboardOptions,
+    labelPlacement: MaiFieldLabelPlacement,
+    showLabel: Boolean,
+    minLines: Int,
+    maxLines: Int,
+    inputTransformation: InputTransformation?,
+) {
     val support: String? = errorText ?: warningText ?: helperText
     val focusRequester = remember { FocusRequester() }
-    var field: TextFieldValue by remember { mutableStateOf(TextFieldValue(text = value)) }
-    LaunchedEffect(value, field.text) {
-        if (field.text != value) {
-            val cursor: Int = field.selection.start.coerceIn(0, value.length)
-            field = TextFieldValue(text = value, selection = TextRange(cursor))
+    val state: TextFieldState = rememberTextFieldState(initialText = value)
+    val syncState: TextFieldValueSync = remember { TextFieldValueSync(lastDispatchedText = value) }
+    val latestOnValueChange: (String) -> Unit by rememberUpdatedState(onValueChange)
+
+    LaunchedEffect(value) {
+        syncState.lastDispatchedText = value
+        if (state.text.toString() != value) {
+            val cursor: Int = state.selection.start.coerceIn(0, value.length)
+            state.edit {
+                replace(0, length, value)
+                selection = TextRange(cursor)
+            }
         }
     }
+
+    LaunchedEffect(state) {
+        snapshotFlow { state.text.toString() }
+            .collect { currentText ->
+                if (currentText != syncState.lastDispatchedText) {
+                    syncState.lastDispatchedText = currentText
+                    latestOnValueChange(currentText)
+                }
+            }
+    }
+
     MaiFieldFrame(
         label = label,
         support = support,
@@ -376,23 +442,23 @@ public fun MaiTextField(
                 label = label,
                 enabled = enabled,
                 focusRequester = focusRequester,
-                shownText = field.text,
+                shownText = state.text.toString(),
                 onSetText = { text ->
-                    field = TextFieldValue(text = text, selection = TextRange(text.length))
-                    onValueChange(text)
+                    state.setTextAndPlaceCursorAtEnd(text)
+                    syncState.lastDispatchedText = text
+                    latestOnValueChange(text)
                 },
                 onInsertText = { inserted ->
-                    val start: Int = field.selection.start.coerceIn(0, field.text.length)
-                    val end: Int = field.selection.end.coerceIn(start, field.text.length)
-                    val updated: String = field.text.replaceRange(start, end, inserted)
-                    field = TextFieldValue(text = updated, selection = TextRange(start + inserted.length))
-                    onValueChange(updated)
+                    state.insertTextAtCursorPosition(inserted)
+                    val updated: String = state.text.toString()
+                    syncState.lastDispatchedText = updated
+                    latestOnValueChange(updated)
                 },
             ),
         focusRequester = focusRequester,
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
-            if (field.text.isEmpty() && placeholder != null) {
+            if (state.text.isEmpty() && placeholder != null) {
                 BasicText(
                     text = placeholder,
                     modifier = Modifier.clearAndSetSemantics {},
@@ -401,18 +467,19 @@ public fun MaiTextField(
                 )
             }
             BasicTextField(
-                value = field,
-                onValueChange = { updated ->
-                    field = updated
-                    onValueChange(updated.text)
-                },
+                state = state,
                 modifier = Modifier.fillMaxWidth().focusRequester(focusRequester).clearAndSetSemantics {},
                 enabled = enabled,
+                inputTransformation = inputTransformation,
                 textStyle = MaiTypography.input.copy(color = if (enabled) MaiColor.screenText else MaiColor.contentDisabled),
                 keyboardOptions = keyboardOptions,
                 cursorBrush = SolidColor(MaiColor.accent),
-                minLines = minLines,
-                maxLines = maxLines,
+                lineLimits =
+                    if (minLines <= 1 && maxLines <= 1) {
+                        TextFieldLineLimits.SingleLine
+                    } else {
+                        TextFieldLineLimits.MultiLine(minHeightInLines = minLines, maxHeightInLines = maxLines)
+                    },
             )
         }
     }
@@ -518,7 +585,22 @@ public fun MaiNumberField(
     enabled: Boolean = true,
     allowDecimal: Boolean = false,
 ) {
-    MaiTextField(
+    val numberFilter: InputTransformation =
+        remember(allowDecimal) {
+            InputTransformation {
+                val current: String = asCharSequence().toString()
+                val filtered: String =
+                    current.filter { character ->
+                        character.isDigit() || character == '+' || character == '-' || (allowDecimal && character == '.')
+                    }
+                if (filtered != current) {
+                    val cursor: Int = selection.start.coerceIn(0, filtered.length)
+                    replace(0, length, filtered)
+                    selection = TextRange(cursor)
+                }
+            }
+        }
+    MaiTextFieldControlled(
         value = value,
         onValueChange = { input ->
             onValueChange(
@@ -530,9 +612,18 @@ public fun MaiNumberField(
         label = label,
         modifier = modifier,
         helperText = helperText,
+        warningText = null,
         errorText = errorText,
+        errorPulse = false,
+        onFocusChange = null,
+        placeholder = null,
         enabled = enabled,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        labelPlacement = MaiFieldLabelPlacement.Inside,
+        showLabel = true,
+        minLines = 1,
+        maxLines = 1,
+        inputTransformation = numberFilter,
     )
 }
 
