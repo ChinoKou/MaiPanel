@@ -90,9 +90,16 @@ internal class EditScopeCoordinator(
     private var overviewSnapshot: OverviewSnapshot = OverviewSnapshot()
     private var focusFieldToken: Long = 0L
     private var focusBlockId: String? = null
+    private var pendingLaunchTarget: PendingLaunchTarget? = null
     private var saving: Boolean = false
     private var loadStarted: Boolean = false
     private var disposed: Boolean = false
+
+    private data class PendingLaunchTarget(
+        val tabId: String,
+        val pageId: String?,
+        val blockId: String?,
+    )
 
     /** 读取 schema，生成目录并选中概览一级行。 */
     fun load() {
@@ -120,6 +127,16 @@ internal class EditScopeCoordinator(
                     selectedPageId = null
                     publish()
                     ensureOverviewSnapshot()
+                    val queued: PendingLaunchTarget? = pendingLaunchTarget
+                    pendingLaunchTarget = null
+                    if (queued != null) {
+                        selectOverviewTarget(
+                            tabId = queued.tabId,
+                            pageId = queued.pageId,
+                            sharedKind = null,
+                            blockId = queued.blockId,
+                        )
+                    }
                 }
             }
         }
@@ -188,6 +205,24 @@ internal class EditScopeCoordinator(
         selectOverviewTarget(tabId = tabId, pageId = null, sharedKind = null)
     }
 
+    /** 跨应用外部直达目标；目录尚未加载完成时暂存并在加载成功后立即跳转与高亮。 */
+    fun applyLaunchTarget(
+        tabId: String,
+        pageId: String? = null,
+        blockId: String? = null,
+    ) {
+        if (content !is ContentState.Content) {
+            pendingLaunchTarget = PendingLaunchTarget(tabId = tabId, pageId = pageId, blockId = blockId)
+            return
+        }
+        selectOverviewTarget(
+            tabId = tabId,
+            pageId = pageId,
+            sharedKind = null,
+            blockId = blockId,
+        )
+    }
+
     /** 概览里的精准跳转：进入指定页签的指定可编辑页面、共享组分类与目标区块；分支目标顺延至首个可编辑子页。 */
     fun selectOverviewTarget(
         tabId: String,
@@ -199,6 +234,26 @@ internal class EditScopeCoordinator(
         selectedPageByTab.remove(tabId)
         val resolvedPageId: String? = resolveEditablePageId(tab = tab, pageId = pageId)
         val afterActivate: EditScopeCommand? = sharedKind?.let { kind -> EditScopeCommand.SelectSharedKind(kind = kind) }
+        if (tab.id == currentTabId) {
+            drawerOpen = false
+            val scope: EditScope? = currentScope()
+            if (resolvedPageId != null && resolvedPageId != selectedPageId) {
+                selectedPageId = resolvedPageId
+                selectedPageByTab[tab.id] = resolvedPageId
+                expandedPageIds = expandedPageIds + tab.tree.ancestorIds(resolvedPageId)
+                expandedTabId = tab.id
+                scope?.handle(EditScopeCommand.ShowPage(resolvedPageId))
+            }
+            if (afterActivate != null && scope?.state?.value?.load is ContentState.Content) {
+                scope.handle(afterActivate)
+            }
+            if (blockId != null && scope?.state?.value?.load is ContentState.Content) {
+                focusBlockId = blockId
+                focusFieldToken += 1
+            }
+            publish()
+            return
+        }
         requestSwitch(
             tabId = tab.id,
             pageId = resolvedPageId,

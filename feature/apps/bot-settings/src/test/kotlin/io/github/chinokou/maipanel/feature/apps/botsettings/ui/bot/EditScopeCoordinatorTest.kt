@@ -656,6 +656,52 @@ class EditScopeCoordinatorTest {
             }
         }
 
+    @Test
+    fun launchTargetBeforeLoadJumpsAndRefocusesSameTab() =
+        runBlocking {
+            val environment = TestSessionEnvironment()
+            val scope = testScope()
+            val coordinator = EditScopeCoordinator(repository = repositoryOf(environment), coroutineScope = scope)
+            try {
+                environment.routeHandshake()
+                environment.seedProfile()
+                environment.controller.connect()
+                environment.routeBotSchema(body = Fixtures.read("config", "bot-schema-real"))
+                environment.routeBotConfig(body = Fixtures.read("config", "bot-config-full"))
+                environment.routeBotRaw(body = Fixtures.read("config", "bot-raw"))
+
+                coordinator.applyLaunchTarget(
+                    tabId = "common.memory",
+                    pageId = "memory",
+                    blockId = "memory-switches",
+                )
+                coordinator.load()
+
+                val focused =
+                    await("加载后定位记忆开关区块") {
+                        coordinator.state.value.takeIf { current ->
+                            current.currentTabId == "common.memory" &&
+                                current.selectedPageId == "memory" &&
+                                current.focusBlockId == "memory-switches" &&
+                                current.focusFieldToken == 1L
+                        }
+                    }
+                assertEquals("memory-switches", focused.focusBlockId)
+
+                coordinator.applyLaunchTarget(
+                    tabId = "common.memory",
+                    pageId = "memory",
+                    blockId = "memory-switches",
+                )
+                assertEquals(2L, coordinator.state.value.focusFieldToken, "同页签重复定位应递增高亮令牌")
+                assertEquals("memory-switches", coordinator.state.value.focusBlockId)
+            } finally {
+                coordinator.dispose()
+                scope.cancel()
+                environment.close()
+            }
+        }
+
     private fun fixedLabelOf(tabId: String): FixedLabel =
         when (tabId) {
             "common.identity" -> FixedLabel.Identity
