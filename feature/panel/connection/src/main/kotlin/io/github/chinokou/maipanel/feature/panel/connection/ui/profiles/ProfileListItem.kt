@@ -7,6 +7,7 @@ internal data class ProfileListItem(
     val address: String,
     val isCurrent: Boolean,
     val status: ProfileStatusUi,
+    val isBridge: Boolean = false,
 )
 
 /** 实例的状态标签；非当前实例显示 [NotCurrent]。 */

@@ -7,6 +7,7 @@ internal data class ConnectionHistoryItemUi(
     val address: String,
     val autoLogin: Boolean,
     val current: Boolean,
+    val isBridge: Boolean = false,
 )
 
 /** 历史连接面板的状态。 */

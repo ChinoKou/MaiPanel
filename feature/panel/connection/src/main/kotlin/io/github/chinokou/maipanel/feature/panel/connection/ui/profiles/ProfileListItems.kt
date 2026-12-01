@@ -19,9 +19,15 @@ internal fun List<BackendProfile>.toProfileItems(
             ProfileListItem(
                 id = profile.id.value,
                 displayName = profile.displayName,
-                address = profile.endpoint.addressText(),
+                address =
+                    if (profile.isBridge) {
+                        profile.bridgeConfig?.peers?.joinToString(" · ") ?: profile.displayAddress()
+                    } else {
+                        profile.endpoint.addressText()
+                    },
                 isCurrent = isCurrent,
                 status = if (isCurrent) session.toProfileStatus() else ProfileStatusUi.NotCurrent,
+                isBridge = profile.isBridge,
             )
         }
 }

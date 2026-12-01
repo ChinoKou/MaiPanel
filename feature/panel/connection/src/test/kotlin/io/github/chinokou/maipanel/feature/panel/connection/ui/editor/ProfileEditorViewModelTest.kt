@@ -7,7 +7,11 @@ import io.github.chinokou.maipanel.core.common.security.Secret
 import io.github.chinokou.maipanel.core.contract.compat.CoreCompatibility
 import io.github.chinokou.maipanel.core.contract.compat.CoreSupport
 import io.github.chinokou.maipanel.core.data.panel.connection.BackendProfile
+import io.github.chinokou.maipanel.core.data.panel.connection.ConnectionProfileType
+import io.github.chinokou.maipanel.core.data.panel.connection.ProfileId
 import io.github.chinokou.maipanel.core.navigation.connection.ConnectionDestination
+import io.github.chinokou.maipanel.core.network.bridge.BridgeConfig
+import io.github.chinokou.maipanel.core.network.bridge.SoftwareBridgeKeyStore
 import io.github.chinokou.maipanel.core.network.endpoint.CertificateProbe
 import io.github.chinokou.maipanel.core.network.endpoint.Scheme
 import io.github.chinokou.maipanel.core.network.endpoint.ServerEndpoint
@@ -388,6 +392,58 @@ class ProfileEditorViewModelTest {
             }
         }
 
+    @Test
+    fun editingBridgeProfileNeverOverwritesSealedSessionWithOfflineToken() =
+        runTest {
+            val environment = TestSessionEnvironment(this)
+            try {
+                val bridgeConfig =
+                    BridgeConfig(
+                        networkName = "mpb-edit-bridge",
+                        networkSecret = Secret.of("secret-edit"),
+                        peers = listOf("tcp://relay-a.example.invalid:11010"),
+                        remoteOverlayHost = BridgeConfig.DEFAULT_OVERLAY_HOST,
+                        remotePort = BridgeConfig.DEFAULT_REMOTE_PORT,
+                        sniHost = BridgeConfig.DEFAULT_SNI_HOST,
+                        pinnedCertSha256 = "ab".repeat(32),
+                        deviceId = "dev-edit-1",
+                        keystoreAlias = "alias-edit-1",
+                    )
+                val bridgeProfile =
+                    BackendProfile(
+                        id = ProfileId("bridge-existing"),
+                        displayName = "原桥接名",
+                        endpoint = ServerEndpoint(Scheme.Https, bridgeConfig.sniHost, bridgeConfig.remotePort, ""),
+                        trustPolicy = TrustPolicy.PinnedCertificate(bridgeConfig.pinnedFingerprintBytes()),
+                        cleartextAcknowledged = false,
+                        accessToken = Secret.of("mpbs1.sealed-keep"),
+                        autoLogin = false,
+                        connectionType = ConnectionProfileType.Bridge,
+                        bridgeConfig = bridgeConfig,
+                    )
+                environment.profileStore.upsert(bridgeProfile)
+                val viewModel = newViewModel(environment, profileId = bridgeProfile.id.value)
+
+                viewModel.state.test {
+                    val loaded = awaitState { state -> !state.loading }
+                    assertTrue(loaded.isBridge)
+                    viewModel.onDisplayNameChange("新桥接名")
+                    viewModel.save(connectionToken = Secret.of("PlaintextToken1!"))
+                    awaitState { state -> state.finished }
+
+                    val saved =
+                        environment.profileStore.profiles
+                            .first()
+                            .single()
+                    assertEquals("新桥接名", saved.displayName)
+                    assertEquals(Secret.of("mpbs1.sealed-keep"), saved.accessToken)
+                    cancelAndIgnoreRemainingEvents()
+                }
+            } finally {
+                environment.close()
+            }
+        }
+
     private fun newViewModel(
         environment: TestSessionEnvironment,
         profileId: String,
@@ -404,6 +460,7 @@ class ProfileEditorViewModelTest {
                     certificateProbe = CertificateProbe(environment.logger, DefaultAppDispatchers),
                     localNetworkGate = environment.localNetworkGate,
                 ),
+            bridgeKeyStore = SoftwareBridgeKeyStore(),
             destination = ConnectionDestination.ProfileEditor(profileId),
         )
 

@@ -4,6 +4,8 @@ import io.github.chinokou.maipanel.core.common.security.Secret
 import io.github.chinokou.maipanel.core.data.panel.connection.BackendProfile
 import io.github.chinokou.maipanel.core.data.panel.connection.ProfileId
 import io.github.chinokou.maipanel.core.data.panel.connection.ProfileStore
+import io.github.chinokou.maipanel.core.network.bridge.BridgeConfig
+import io.github.chinokou.maipanel.core.network.bridge.BridgeTunnelHandle
 import io.github.chinokou.maipanel.core.network.endpoint.ServerEndpoint
 import io.github.chinokou.maipanel.core.network.endpoint.TrustPolicy
 import io.github.chinokou.maipanel.core.session.ProfileSaveOutcome
@@ -51,6 +53,7 @@ internal class ProfileRepository(
         connectionToken: Secret?,
         autoLogin: Boolean = false,
         rememberToken: Boolean = true,
+        connectImmediately: Boolean = true,
     ): ProfileSaveOutcome =
         sessionController.saveProfile(
             profileId = profileId,
@@ -61,11 +64,49 @@ internal class ProfileRepository(
             connectionToken = connectionToken,
             autoLogin = autoLogin,
             rememberToken = rememberToken,
+            connectImmediately = connectImmediately,
         )
+
+    /** 保存远程接入桥实例档案与访问令牌；[reuseTunnelHandle] 非空时直接复用配对阶段活跃隧道。 */
+    suspend fun saveBridge(
+        profileId: ProfileId?,
+        displayName: String,
+        bridgeConfig: BridgeConfig,
+        connectionToken: Secret? = null,
+        autoLogin: Boolean = false,
+        rememberToken: Boolean = true,
+        connectImmediately: Boolean = true,
+        reuseTunnelHandle: BridgeTunnelHandle? = null,
+    ): ProfileSaveOutcome =
+        sessionController.saveBridgeProfile(
+            profileId = profileId,
+            displayName = displayName,
+            bridgeConfig = bridgeConfig,
+            connectionToken = connectionToken,
+            autoLogin = autoLogin,
+            rememberToken = rememberToken,
+            connectImmediately = connectImmediately,
+            reuseTunnelHandle = reuseTunnelHandle,
+        )
+
+    /** 设置全局唯一自动登录实例；[id] 为 null 时取消所有实例自动登录。 */
+    suspend fun setAutoLoginProfile(id: ProfileId?) {
+        profileStore.setAutoLoginProfile(id)
+    }
+
+    /** 按拖拽后的顺序持久化实例列表次序。 */
+    suspend fun reorderProfiles(orderedIds: List<ProfileId>) {
+        profileStore.reorderProfiles(orderedIds)
+    }
 
     /** 删除实例档案；删除当前实例时由 [SessionController] 关闭会话并发布 `NoProfile`。 */
     suspend fun delete(id: ProfileId) {
         sessionController.deleteProfile(id)
+    }
+
+    /** 批量删除多个实例档案。 */
+    suspend fun deleteAll(ids: Collection<ProfileId>) {
+        ids.forEach { id -> sessionController.deleteProfile(id) }
     }
 
     /** 切换当前实例。 */

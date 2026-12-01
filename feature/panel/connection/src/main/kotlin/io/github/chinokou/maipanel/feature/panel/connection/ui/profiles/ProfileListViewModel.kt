@@ -12,13 +12,12 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * 实例列表页的 ViewModel（docs/ARCHITECTURE.md §6.1）。
- *
- * 列表按显示名的本地化顺序排列；当前实例带会话状态标签，只有会话 `Ready` 的当前实例显示为已连接。
- * 点击其他实例切换连接；重复点击已经连接的当前实例不改变任何状态。编辑与删除在实例编辑页完成。
+ * 实例管理页的 ViewModel（docs/ARCHITECTURE.md §6.1）。
  */
 @HiltViewModel
 internal class ProfileListViewModel
@@ -29,7 +28,6 @@ internal class ProfileListViewModel
     ) : ViewModel() {
         private val localWriteFailed: MutableStateFlow<Boolean> = MutableStateFlow(false)
 
-        /** 页面状态。 */
         val state: StateFlow<ProfileListUiState> =
             combine(
                 profileRepository.profiles,
@@ -40,6 +38,7 @@ internal class ProfileListViewModel
                 ProfileListUiState(
                     items = profiles.toProfileItems(currentId = currentId, session = session),
                     localWriteFailed = writeFailed,
+                    canLogout = session is SessionState.Ready,
                 )
             }.stateIn(
                 scope = viewModelScope,
@@ -53,11 +52,20 @@ internal class ProfileListViewModel
             if (sessionController.state.value is SessionState.Ready && item.isCurrent) {
                 return
             }
-            sessionController.selectProfileInBackground(ProfileId(id)) { localWriteFailed.value = true }
+            sessionController.selectProfileInBackground(ProfileId(id)) {
+                localWriteFailed.update { true }
+            }
         }
 
-        /** 关闭本机写入失败的提示。 */
+        /** 退出当前实例的登录，返回连接页。 */
+        fun logout() {
+            viewModelScope.launch {
+                sessionController.logout()
+            }
+        }
+
+        /** 关闭本机写入错误提示。 */
         fun dismissFeedback() {
-            localWriteFailed.value = false
+            localWriteFailed.update { false }
         }
     }
