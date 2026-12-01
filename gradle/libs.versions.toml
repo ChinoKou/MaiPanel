@@ -23,7 +23,8 @@ hiltExt = "1.4.0"
 # @keep
 javaVersion = "11"
 javaxInject = "1"
-jetbrainsMarkdown = "0.7.18.3"
+# @pin 与 multiplatform-markdown-renderer 0.46.0 声明的 Maven Central 版本保持一致
+jetbrainsMarkdown = "0.7.17"
 junit = "4.13.2"
 konsist = "0.18.1"
 kotlin = "2.4.21"
