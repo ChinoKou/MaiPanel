@@ -53,6 +53,7 @@ internal enum class AppMenuItem {
 internal fun AppMenuHost(
     selectedItem: AppMenuItem?,
     menuEnabled: Boolean = true,
+    showProfilesEntry: Boolean = true,
     onOpenSettings: () -> Unit,
     onOpenProfiles: () -> Unit,
     onOpenStorage: () -> Unit,
@@ -92,36 +93,46 @@ internal fun AppMenuHost(
         }
     }
     val entries: List<MaiAppMenuEntry> =
-        listOf(
-            MaiAppMenuEntry(
-                id = MENU_SETTINGS,
-                label = stringResource(R.string.shell_menu_settings),
-                icon = MaiIcons.Navigation.settings,
-                selected = selectedItem == AppMenuItem.Settings,
-                onClick = { closeThen(scope = scope, drawerState = drawerState, action = onOpenSettings) },
-            ),
-            MaiAppMenuEntry(
-                id = MENU_PROFILES,
-                label = stringResource(R.string.shell_menu_profiles),
-                icon = MaiIcons.Domain.connection,
-                selected = selectedItem == AppMenuItem.Profiles,
-                onClick = { closeThen(scope = scope, drawerState = drawerState, action = onOpenProfiles) },
-            ),
-            MaiAppMenuEntry(
-                id = MENU_STORAGE,
-                label = stringResource(R.string.shell_menu_storage),
-                icon = MaiIcons.BotSettings.files,
-                selected = selectedItem == AppMenuItem.Storage,
-                onClick = { closeThen(scope = scope, drawerState = drawerState, action = onOpenStorage) },
-            ),
-            MaiAppMenuEntry(
-                id = MENU_ABOUT,
-                label = stringResource(R.string.shell_menu_about),
-                icon = MaiIcons.Status.info,
-                selected = selectedItem == AppMenuItem.About,
-                onClick = { closeThen(scope = scope, drawerState = drawerState, action = onOpenAbout) },
-            ),
-        )
+        buildList {
+            add(
+                MaiAppMenuEntry(
+                    id = MENU_SETTINGS,
+                    label = stringResource(R.string.shell_menu_settings),
+                    icon = MaiIcons.Navigation.settings,
+                    selected = selectedItem == AppMenuItem.Settings,
+                    onClick = { closeThen(scope = scope, drawerState = drawerState, action = onOpenSettings) },
+                ),
+            )
+            if (showProfilesEntry) {
+                add(
+                    MaiAppMenuEntry(
+                        id = MENU_PROFILES,
+                        label = stringResource(R.string.shell_menu_profiles),
+                        icon = MaiIcons.Domain.connection,
+                        selected = selectedItem == AppMenuItem.Profiles,
+                        onClick = { closeThen(scope = scope, drawerState = drawerState, action = onOpenProfiles) },
+                    ),
+                )
+            }
+            add(
+                MaiAppMenuEntry(
+                    id = MENU_STORAGE,
+                    label = stringResource(R.string.shell_menu_storage),
+                    icon = MaiIcons.BotSettings.files,
+                    selected = selectedItem == AppMenuItem.Storage,
+                    onClick = { closeThen(scope = scope, drawerState = drawerState, action = onOpenStorage) },
+                ),
+            )
+            add(
+                MaiAppMenuEntry(
+                    id = MENU_ABOUT,
+                    label = stringResource(R.string.shell_menu_about),
+                    icon = MaiIcons.Status.info,
+                    selected = selectedItem == AppMenuItem.About,
+                    onClick = { closeThen(scope = scope, drawerState = drawerState, action = onOpenAbout) },
+                ),
+            )
+        }
     val footer: (@Composable () -> Unit)? =
         onLogout?.let { logout ->
             {

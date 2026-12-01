@@ -23,6 +23,9 @@
     <string name="shell_menu_about">About MaiPanel</string>
     <string name="shell_menu_logout">Log out</string>
     <string name="shell_open_app_menu">Open app menu</string>
+    <string name="shell_open_search">Search</string>
+    <string name="shell_open_notifications">Notifications</string>
+    <string name="shell_open_notifications_unread">Notifications, unread alerts</string>
     <string name="crash_report_alert_title">Crash detected in previous session</string>
     <string name="crash_report_alert_fallback_body">An uncaught exception was saved to local panel logs. Tap to inspect details.</string>
     <string name="notification_channel_keepalive_name">Background connection</string>
@@ -54,4 +57,10 @@
     <string name="notification_profile_missing_ack">Got it</string>
     <string name="notification_pending_switch_banner">Sign in to "%1$s" to open the notification page automatically</string>
     <string name="notification_pending_switch_cancel">Cancel jump</string>
+    <string name="qr_scanner_title">Scan pairing QR code</string>
+    <string name="qr_scanner_hint">Align the pairing QR code from the MaiBot plugin page within the frame</string>
+    <string name="qr_scanner_close">Back</string>
+    <string name="qr_scanner_permission_title">Camera permission required</string>
+    <string name="qr_scanner_permission_body">QR scanning runs entirely on-device and never uploads or stores camera frames.</string>
+    <string name="qr_scanner_permission_grant">Grant camera access</string>
 </resources>

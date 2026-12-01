@@ -1,0 +1,16 @@
+{
+  "uniqueId": "maipanel.native:easytier-android-jni",
+  "name": "EasyTier Native Library",
+  "artifactVersion": "2.7.1",
+  "description": "Embedded EasyTier P2P mesh tunnel JNI library for MaiPanel Bridge.",
+  "website": "https://github.com/EasyTier/EasyTier",
+  "developers": [
+    {
+      "name": "EasyTier Contributors",
+      "organisationUrl": "https://github.com/EasyTier/EasyTier"
+    }
+  ],
+  "licenses": [
+    "LGPL-3.0-easytier"
+  ]
+}

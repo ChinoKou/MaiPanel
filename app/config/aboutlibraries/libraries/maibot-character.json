@@ -1,0 +1,16 @@
+{
+  "uniqueId": "maipanel.asset:maibot-character",
+  "name": "麦麦形象",
+  "artifactVersion": "MaiBot",
+  "description": "麦麦形象源自 MaiBot 项目团队；MaiPanel 的应用图标与界面麦麦静态矢量基于该形象独立重绘并遵循 GNU GPLv3 开源协议。",
+  "website": "https://github.com/Mai-with-u/MaiBot",
+  "developers": [
+    {
+      "name": "MaiBot 项目团队",
+      "organisationUrl": "https://github.com/Mai-with-u/MaiBot"
+    }
+  ],
+  "licenses": [
+    "LicenseRef-MaiBot-Character"
+  ]
+}

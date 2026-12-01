@@ -186,10 +186,14 @@ internal class ShellViewModel
                 .map { profile -> profile?.id?.value ?: NO_PROFILE_KEY }
                 .stateIn(scope = viewModelScope, started = SharingStarted.Eagerly, initialValue = NO_PROFILE_KEY)
 
-        /** 已登录的实例档案；只在 `Ready` 时给出非 null 值。 */
+        /** 已登录的实例档案；按会话就绪时绑定的实例 id 匹配，切换实例写入新当前项时不提前切到未就绪实例。 */
         val signedInProfile: StateFlow<BackendProfile?> =
-            combine(sessionState, currentProfile) { state, profile ->
-                if (state is SessionState.Ready) profile else null
+            combine(sessionState, sessionController.readyProfileId, profileStore.profiles) { state, readyId, profiles ->
+                if (state is SessionState.Ready && readyId != null) {
+                    profiles.firstOrNull { profile -> profile.id == readyId }
+                } else {
+                    null
+                }
             }.stateIn(scope = viewModelScope, started = SharingStarted.Eagerly, initialValue = null)
 
         private val mutablePreferencesState: MutableStateFlow<PreferencesReadState> = MutableStateFlow(PreferencesReadState.Loading)
@@ -226,13 +230,29 @@ internal class ShellViewModel
         /** 通知指向的面板系统页面（面板日志、存储空间、通知中心）即时跳转请求。 */
         val immediateSystemDestination: StateFlow<Destination?> = mutableImmediateSystemDestination.asStateFlow()
 
+        /** 本地收件箱未读通知数量，用于未登录与已登录顶栏通知入口徽标。 */
+        val unreadNotificationCount: StateFlow<Int> =
+            notificationInboxStore
+                .observeUnreadCount()
+                .catch { emit(0) }
+                .stateIn(
+                    scope = viewModelScope,
+                    started = SharingStarted.Eagerly,
+                    initialValue = 0,
+                )
+
         private var preferencesJob: Job? = null
 
         init {
             readPreferences()
             viewModelScope.launch {
-                val profile: BackendProfile? = profileStore.currentProfile()
-                if (profile?.autoLogin == true && sessionController.state.value is SessionState.NoProfile) {
+                val profiles: List<BackendProfile> = profileStore.profiles.first()
+                val autoProfile: BackendProfile? =
+                    profiles.firstOrNull { candidate -> candidate.autoLogin && candidate.accessToken != null }
+                if (autoProfile != null && sessionController.state.value is SessionState.NoProfile) {
+                    if (profileStore.currentProfile()?.id != autoProfile.id) {
+                        profileStore.setCurrent(autoProfile.id)
+                    }
                     sessionController.connect()
                 }
             }

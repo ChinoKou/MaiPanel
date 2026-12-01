@@ -1,0 +1,16 @@
+{
+  "uniqueId": "maipanel.icon:lucide",
+  "name": "Lucide Icons",
+  "artifactVersion": "ISC",
+  "description": "Open-source SVG icon set bundled with MaiPanel.",
+  "website": "https://lucide.dev",
+  "developers": [
+    {
+      "name": "Lucide Icons and Contributors",
+      "organisationUrl": "https://lucide.dev"
+    }
+  ],
+  "licenses": [
+    "ISC-lucide"
+  ]
+}
