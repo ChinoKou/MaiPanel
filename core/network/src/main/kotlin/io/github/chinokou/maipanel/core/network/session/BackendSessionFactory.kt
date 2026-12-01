@@ -6,6 +6,13 @@ import io.github.chinokou.maipanel.core.common.logging.Logger
 import io.github.chinokou.maipanel.core.common.time.Clock
 import io.github.chinokou.maipanel.core.contract.ContractJson
 import io.github.chinokou.maipanel.core.network.auth.AuthEvents
+import io.github.chinokou.maipanel.core.network.bridge.BridgeConfig
+import io.github.chinokou.maipanel.core.network.bridge.BridgeKeyStore
+import io.github.chinokou.maipanel.core.network.bridge.BridgeSigningInterceptor
+import io.github.chinokou.maipanel.core.network.bridge.BridgeTunnelHandle
+import io.github.chinokou.maipanel.core.network.bridge.BridgeTunnelManager
+import io.github.chinokou.maipanel.core.network.bridge.BridgeTunnelTelemetry
+import io.github.chinokou.maipanel.core.network.bridge.LoopbackOverrideDns
 import io.github.chinokou.maipanel.core.network.endpoint.Scheme
 import io.github.chinokou.maipanel.core.network.endpoint.ServerEndpoint
 import io.github.chinokou.maipanel.core.network.endpoint.TrustPolicy
@@ -31,7 +38,9 @@ import java.security.SecureRandom
 import java.security.cert.CertificateException
 import java.security.cert.X509Certificate
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicReference
 import javax.net.ssl.SSLContext
+import javax.net.ssl.SSLSocketFactory
 import javax.net.ssl.TrustManager
 import javax.net.ssl.X509TrustManager
 
@@ -51,9 +60,11 @@ public class BackendSessionFactory(
     private val secretProvider: SecretProvider,
     private val issuedSecretSink: IssuedSecretSink,
     private val dispatchers: AppDispatchers = DefaultAppDispatchers,
+    private val bridgeTunnelManager: BridgeTunnelManager? = null,
+    private val bridgeKeyStore: BridgeKeyStore? = null,
 ) {
     /**
-     * 为 [endpoint] 构建会话。
+     * 为 [endpoint] 构建直连会话。
      *
      * 明文端点必须经用户确认后才允许构建会话，未确认时抛出 [IllegalArgumentException]（编程错误）。
      */
@@ -69,30 +80,154 @@ public class BackendSessionFactory(
         val dispatcher: Dispatcher = Dispatcher()
         val connectionPool: ConnectionPool = ConnectionPool()
         val clientBuilder: OkHttpClient.Builder =
-            OkHttpClient
-                .Builder()
-                .dispatcher(dispatcher)
-                .connectionPool(connectionPool)
-                .followRedirects(false)
-                .followSslRedirects(false)
-                .cookieJar(CookieJar.NO_COOKIES)
-                .connectTimeout(CONNECT_TIMEOUT)
-                // 单次调用的时限由 ApiResultCallAdapter 按端点注解或默认值设置；读取超时取端点上限，
-                // 留出服务端调用供应商的时间（docs/ARCHITECTURE.md §6.4 第 5 条）。
-                .readTimeout(ENDPOINT_TIMEOUT_MAX)
-                .writeTimeout(WRITE_TIMEOUT)
-                .addInterceptor(SessionHeadersInterceptor(endpoint, userAgent, secretProvider))
-                .addInterceptor(AuthEventInterceptor(clock, authEvents))
+            baseClientBuilder(
+                endpoint = endpoint,
+                dispatcher = dispatcher,
+                connectionPool = connectionPool,
+            ).addInterceptor(AuthEventInterceptor(clock, authEvents))
                 .addInterceptor(IssuedCookieInterceptor(clock, issuedSecretSink))
 
         if (trustPolicy is TrustPolicy.PinnedCertificate) {
-            val trustManager: X509TrustManager = CertificateFingerprintTrustManager(trustPolicy.sha256)
-            val sslContext: SSLContext = SSLContext.getInstance("TLS")
-            sslContext.init(null, arrayOf<TrustManager>(trustManager), SecureRandom())
-            clientBuilder.sslSocketFactory(sslContext.socketFactory, trustManager)
+            val (socketFactory, trustManager) = createPinnedSslConfig(trustPolicy.sha256)
+            clientBuilder.sslSocketFactory(socketFactory, trustManager)
         }
 
         val client: OkHttpClient = clientBuilder.build()
+        return buildSession(
+            endpoint = endpoint,
+            dispatcher = dispatcher,
+            connectionPool = connectionPool,
+            client = client,
+            onClose = {},
+        )
+    }
+
+    /**
+     * 为远程接入桥配置构建会话。
+     *
+     * 若传入了已连通的 [reuseTunnelHandle] 则直接复用，否则启动独立隧道；会话关闭时若隧道未被移交，
+     * 同步释放对应隧道实例。
+     */
+    public suspend fun createBridge(
+        config: BridgeConfig,
+        reuseTunnelHandle: BridgeTunnelHandle? = null,
+    ): BackendSession {
+        val tunnelManager: BridgeTunnelManager =
+            checkNotNull(bridgeTunnelManager) { "未配置远程隧道管理器，无法建立远程会话" }
+        val keyStore: BridgeKeyStore =
+            checkNotNull(bridgeKeyStore) { "未配置设备密钥存储，无法建立远程会话" }
+        val tunnelHandle: BridgeTunnelHandle =
+            reuseTunnelHandle?.takeIf { handle -> handle.isActive() } ?: tunnelManager.open(config)
+        val ownedHandle: AtomicReference<BridgeTunnelHandle?> = AtomicReference<BridgeTunnelHandle?>(tunnelHandle)
+        val effectiveEndpoint =
+            ServerEndpoint(
+                scheme = Scheme.Https,
+                host = config.sniHost,
+                port = tunnelHandle.endpoint.localPort,
+                basePath = "",
+            )
+        val dispatcher: Dispatcher = Dispatcher()
+        val connectionPool: ConnectionPool = ConnectionPool()
+        return try {
+            val (socketFactory, trustManager) = createPinnedSslConfig(config.pinnedFingerprintBytes())
+            val client: OkHttpClient =
+                baseClientBuilder(
+                    endpoint = effectiveEndpoint,
+                    dispatcher = dispatcher,
+                    connectionPool = connectionPool,
+                ).dns(LoopbackOverrideDns(config.sniHost))
+                    .sslSocketFactory(socketFactory, trustManager)
+                    .addInterceptor(
+                        BridgeSigningInterceptor(
+                            deviceId = config.deviceId,
+                            keystoreAlias = config.keystoreAlias,
+                            keyStore = keyStore,
+                            clock = clock,
+                        ),
+                    ).addInterceptor(AuthEventInterceptor(clock, authEvents))
+                    .addInterceptor(IssuedCookieInterceptor(clock, issuedSecretSink))
+                    .build()
+            buildSession(
+                endpoint = effectiveEndpoint,
+                dispatcher = dispatcher,
+                connectionPool = connectionPool,
+                client = client,
+                isBridgeSession = true,
+                bridgeTelemetryProvider = { ownedHandle.get()?.readTelemetry() ?: tunnelHandle.readTelemetry() },
+                detachTunnelHandle = {
+                    val current: BridgeTunnelHandle? = ownedHandle.getAndSet(null)
+                    current?.takeIf { handle -> handle.isActive() }
+                },
+                onClose = { ownedHandle.getAndSet(null)?.close() },
+            )
+        } catch (error: Throwable) {
+            ownedHandle.getAndSet(null)?.close()
+            throw error
+        }
+    }
+
+    /**
+     * 为未保存的直连输入构建临时会话（docs/ARCHITECTURE.md §6.1 第 2 条）。
+     *
+     * 实例编辑页的"测试连接"用它处理尚未保存的端点：不携带当前凭证，401 与 429 不进入当前会话的
+     * 鉴权事件通道，服务端签发的凭证被忽略。返回的会话由调用方关闭。
+     */
+    public fun createAnonymous(
+        endpoint: ServerEndpoint,
+        trustPolicy: TrustPolicy,
+        cleartextAcknowledged: Boolean,
+    ): BackendSession =
+        anonymousFactory().create(
+            endpoint = endpoint,
+            trustPolicy = trustPolicy,
+            cleartextAcknowledged = cleartextAcknowledged,
+        )
+
+    /** 为远程接入桥档案构建不携带当前 WebUI 凭证的临时会话，供连通性测试使用。 */
+    public suspend fun createAnonymousBridge(config: BridgeConfig): BackendSession = anonymousFactory().createBridge(config)
+
+    private fun anonymousFactory(): BackendSessionFactory =
+        BackendSessionFactory(
+            logger = logger,
+            clock = clock,
+            authEvents = AuthEvents(),
+            userAgent = userAgent,
+            secretProvider = SecretProvider { null },
+            issuedSecretSink = IssuedSecretSink { },
+            dispatchers = dispatchers,
+            bridgeTunnelManager = bridgeTunnelManager,
+            bridgeKeyStore = bridgeKeyStore,
+        )
+
+    private fun baseClientBuilder(
+        endpoint: ServerEndpoint,
+        dispatcher: Dispatcher,
+        connectionPool: ConnectionPool,
+    ): OkHttpClient.Builder =
+        OkHttpClient
+            .Builder()
+            .dispatcher(dispatcher)
+            .connectionPool(connectionPool)
+            .followRedirects(false)
+            .followSslRedirects(false)
+            .cookieJar(CookieJar.NO_COOKIES)
+            .connectTimeout(CONNECT_TIMEOUT)
+            // 单次调用的时限由 ApiResultCallAdapter 按端点注解或默认值设置；读取超时取端点上限，
+            // 留出服务端调用供应商的时间（docs/ARCHITECTURE.md §6.4 第 5 条）。
+            .readTimeout(ENDPOINT_TIMEOUT_MAX)
+            .writeTimeout(WRITE_TIMEOUT)
+            .addInterceptor(SessionHeadersInterceptor(endpoint, userAgent, secretProvider))
+
+    private fun buildSession(
+        endpoint: ServerEndpoint,
+        dispatcher: Dispatcher,
+        connectionPool: ConnectionPool,
+        client: OkHttpClient,
+        isBridgeSession: Boolean = false,
+        bridgeTelemetryProvider: (() -> BridgeTunnelTelemetry)? = null,
+        detachTunnelHandle: (() -> BridgeTunnelHandle?)? = null,
+        onClose: () -> Unit,
+    ): BackendSession {
         val retrofit: Retrofit =
             Retrofit
                 .Builder()
@@ -114,29 +249,12 @@ public class BackendSessionFactory(
             dispatchers = dispatchers,
             authEvents = authEvents,
             clock = clock,
+            isBridgeSession = isBridgeSession,
+            bridgeTelemetryProvider = bridgeTelemetryProvider,
+            detachTunnelHandle = detachTunnelHandle,
+            onClose = onClose,
         )
     }
-
-    /**
-     * 为未保存的输入构建临时会话（docs/ARCHITECTURE.md §6.1 第 2 条）。
-     *
-     * 实例编辑页的"测试连接"用它处理尚未保存的端点：不携带当前凭证，401 与 429 不进入当前会话的
-     * 鉴权事件通道，服务端签发的凭证被忽略。返回的会话由调用方关闭。
-     */
-    public fun createAnonymous(
-        endpoint: ServerEndpoint,
-        trustPolicy: TrustPolicy,
-        cleartextAcknowledged: Boolean,
-    ): BackendSession =
-        BackendSessionFactory(
-            logger = logger,
-            clock = clock,
-            authEvents = AuthEvents(),
-            userAgent = userAgent,
-            secretProvider = SecretProvider { null },
-            issuedSecretSink = IssuedSecretSink { },
-            dispatchers = dispatchers,
-        ).create(endpoint = endpoint, trustPolicy = trustPolicy, cleartextAcknowledged = cleartextAcknowledged)
 }
 
 private val JSON_MEDIA_TYPE = "application/json".toMediaType()
@@ -153,7 +271,15 @@ private fun baseUrl(endpoint: ServerEndpoint): HttpUrl =
         .port(endpoint.port)
         .build()
 
-/** 只信任指定证书 DER 的 SHA-256；主机名校验由 OkHttp 在握手后执行（docs/ARCHITECTURE.md §6.7 第 3 条）。 */
+/** 构建仅信任指定证书指纹的 TLS 套接字配置。 */
+internal fun createPinnedSslConfig(expectedSha256: ByteArray): Pair<SSLSocketFactory, X509TrustManager> {
+    val trustManager: X509TrustManager = CertificateFingerprintTrustManager(expectedSha256)
+    val sslContext: SSLContext = SSLContext.getInstance("TLS")
+    sslContext.init(null, arrayOf<TrustManager>(trustManager), SecureRandom())
+    return sslContext.socketFactory to trustManager
+}
+
+/** 只信任指定证书指纹；主机名校验由 OkHttp 在握手后执行（docs/ARCHITECTURE.md §6.7 第 3 条）。 */
 private class CertificateFingerprintTrustManager(
     private val expectedSha256: ByteArray,
 ) : X509TrustManager {
