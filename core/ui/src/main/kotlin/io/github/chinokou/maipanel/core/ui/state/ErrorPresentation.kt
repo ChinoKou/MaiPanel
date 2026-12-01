@@ -88,6 +88,21 @@ internal fun ApiError.presentation(resources: Resources): ErrorPresentation =
  */
 public fun ApiError.summaryTitle(resources: Resources): String = presentation(resources).title
 
+/**
+ * 失败原因的紧凑摘要，供卡片内联提示条使用。
+ *
+ * 与 `MaiSubmitFeedback` 共用同一份映射；存在详细说明时以 `·` 连接标题与说明，`Unauthorized` 返回空串。
+ */
+public fun ApiError.summaryText(resources: Resources): String {
+    val info: ErrorPresentation = presentation(resources)
+    val message: String? = info.message?.takeIf { text -> text.isNotBlank() && text != info.title }
+    return when {
+        info.title.isBlank() -> message.orEmpty()
+        message != null -> "${info.title} · $message"
+        else -> info.title
+    }
+}
+
 /** 倒计时文案由界面语言决定，秒数向上取整。 */
 internal fun countdownText(
     resources: Resources,

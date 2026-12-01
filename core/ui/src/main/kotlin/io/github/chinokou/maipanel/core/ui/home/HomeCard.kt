@@ -120,12 +120,15 @@ public fun rememberPreparedHomeCards(
 public fun LazyStaggeredGridScope.homeCards(
     cards: List<PreparedHomeCard>,
     modifier: Modifier = Modifier,
+    itemWrapper: @Composable (index: Int, content: @Composable () -> Unit) -> Unit = { _, content -> content() },
 ) {
     cards
         .filter { card -> card.presentation.visible }
-        .forEach { card ->
+        .forEachIndexed { index, card ->
             item(key = homeCardItemKey(card.id)) {
-                HomeCardHost(card = card, modifier = modifier)
+                itemWrapper(index) {
+                    HomeCardHost(card = card, modifier = modifier)
+                }
             }
         }
 }

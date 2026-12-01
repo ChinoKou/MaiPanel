@@ -101,6 +101,8 @@
     <string name="mai_scroll_to_top">回到顶部</string>
     <string name="mai_json_expand_raw_lines">展开全部（共 %1$d 行）</string>
     <string name="mai_json_collapse_raw">收起源码</string>
+    <string name="mai_qr_scanner_preview_title">二维码扫描</string>
+    <string name="mai_qr_scanner_preview_body">当前预览环境不可调用相机，请直接在页面粘贴配对码。</string>
     <string-array name="mai_time_weekdays">
         <item>一</item>
         <item>二</item>
