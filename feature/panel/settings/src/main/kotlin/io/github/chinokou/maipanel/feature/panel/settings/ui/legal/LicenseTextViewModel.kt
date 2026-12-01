@@ -11,14 +11,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.IOException
 import javax.inject.Inject
 
 /**
- * 许可全文的 ViewModel（docs/ARCHITECTURE.md §11.5）。
- *
- * 打开时读取一次 assets；读取失败表示本机文件缺失，状态是 [LicenseTextUiState.Missing]，可以重试。
- * 文本按等宽字体显示。
+ * 开源许可详情与全文页的 ViewModel（docs/ARCHITECTURE.md §11.5）。
  */
 @HiltViewModel
 internal class LicenseTextViewModel
@@ -29,47 +25,43 @@ internal class LicenseTextViewModel
     ) : ViewModel() {
         private val mutableState: MutableStateFlow<LicenseTextUiState> = MutableStateFlow(LicenseTextUiState.Loading)
 
-        /** 许可全文。 */
+        /** 当前条目详情与许可全文。 */
         val state: StateFlow<LicenseTextUiState> = mutableState.asStateFlow()
 
-        /** 读取一份授权文本；相同路径只读取一次。 */
-        fun load(textAsset: String) {
-            if (textAsset == currentAsset) {
+        /** 读取指定条目的元信息与许可全文；同一条目只读取一次。 */
+        fun load(libraryId: String) {
+            if (libraryId == currentLibraryId) {
                 return
             }
-            lastAsset = textAsset
-            currentAsset = textAsset
+            lastLibraryId = libraryId
+            currentLibraryId = libraryId
             mutableState.value = LicenseTextUiState.Loading
-            read(textAsset)
+            read(libraryId)
         }
 
         /** 读取失败后重试。 */
         fun retry() {
-            val asset: String = lastAsset ?: return
-            currentAsset = asset
+            val targetId: String = lastLibraryId ?: return
+            currentLibraryId = targetId
             mutableState.value = LicenseTextUiState.Loading
-            read(asset)
+            read(targetId)
         }
 
-        private fun read(textAsset: String) {
+        private fun read(libraryId: String) {
             viewModelScope.launch {
                 mutableState.value =
                     withContext(dispatchers.io) {
-                        try {
-                            LicenseTextUiState.Content(
-                                context.assets
-                                    .open(textAsset)
-                                    .bufferedReader()
-                                    .use { reader -> reader.readText() },
-                            )
-                        } catch (error: IOException) {
-                            LicenseTextUiState.Missing(textAsset = textAsset)
+                        runCatching {
+                            val libs = AboutLibrariesLoader.load(context)
+                            AboutLibrariesLoader.toDetailState(libs = libs, libraryId = libraryId)
+                        }.getOrElse {
+                            LicenseTextUiState.Missing(libraryId = libraryId)
                         }
                     }
             }
         }
 
-        private var currentAsset: String? = null
+        private var currentLibraryId: String? = null
 
-        private var lastAsset: String? = null
+        private var lastLibraryId: String? = null
     }

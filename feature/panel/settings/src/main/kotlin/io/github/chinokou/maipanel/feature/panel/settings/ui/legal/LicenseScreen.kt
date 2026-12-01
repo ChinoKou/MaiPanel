@@ -28,13 +28,13 @@ import io.github.chinokou.maipanel.feature.panel.settings.R
 /**
  * 开源许可清单页（docs/ARCHITECTURE.md §11.5）。
  *
- * 将运行时依赖库、内置字体与矢量图标集分卡整理，点击任一条目进入对应授权全文查阅页。
+ * 将形象与字体图标资源、内嵌原生网络组件及运行时第三方开源库分卡展示，点击任一条目进入对应许可详情与全文页。
  */
 @Composable
 internal fun LicenseScreen(
     state: LicensePageUiState,
     onBack: () -> Unit,
-    onOpenLicenseText: (textAsset: String) -> Unit,
+    onOpenLibrary: (libraryId: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     MaiScaffold(
@@ -70,33 +70,33 @@ internal fun LicenseScreen(
                         accentColor = MaiColor.accent,
                     ) {}
                 }
+                if (state.assets.isNotEmpty()) {
+                    item(key = "license-assets") {
+                        LicenseCategoryCard(
+                            title = stringResource(R.string.settings_license_section_assets),
+                            subtitle = stringResource(R.string.settings_license_section_assets_desc),
+                            entries = state.assets,
+                            onOpenLibrary = onOpenLibrary,
+                        )
+                    }
+                }
+                if (state.nativeLibs.isNotEmpty()) {
+                    item(key = "license-native") {
+                        LicenseCategoryCard(
+                            title = stringResource(R.string.settings_license_section_native),
+                            subtitle = stringResource(R.string.settings_license_section_native_desc),
+                            entries = state.nativeLibs,
+                            onOpenLibrary = onOpenLibrary,
+                        )
+                    }
+                }
                 if (state.runtime.isNotEmpty()) {
                     item(key = "license-runtime") {
                         LicenseCategoryCard(
                             title = stringResource(R.string.settings_license_section_runtime),
                             subtitle = stringResource(R.string.settings_license_section_runtime_desc),
                             entries = state.runtime,
-                            onOpenLicenseText = onOpenLicenseText,
-                        )
-                    }
-                }
-                if (state.fonts.isNotEmpty()) {
-                    item(key = "license-fonts") {
-                        LicenseCategoryCard(
-                            title = stringResource(R.string.settings_license_section_fonts),
-                            subtitle = stringResource(R.string.settings_license_section_fonts_desc),
-                            entries = state.fonts,
-                            onOpenLicenseText = onOpenLicenseText,
-                        )
-                    }
-                }
-                if (state.icons.isNotEmpty()) {
-                    item(key = "license-icons") {
-                        LicenseCategoryCard(
-                            title = stringResource(R.string.settings_license_section_icons),
-                            subtitle = stringResource(R.string.settings_license_section_icons_desc),
-                            entries = state.icons,
-                            onOpenLicenseText = onOpenLicenseText,
+                            onOpenLibrary = onOpenLibrary,
                         )
                     }
                 }
@@ -110,7 +110,7 @@ private fun LicenseCategoryCard(
     title: String,
     subtitle: String,
     entries: List<LegalEntryUi>,
-    onOpenLicenseText: (String) -> Unit,
+    onOpenLibrary: (String) -> Unit,
 ) {
     MaiCard(
         title = title,
@@ -120,13 +120,19 @@ private fun LicenseCategoryCard(
         },
     ) {
         entries.forEachIndexed { index, entry ->
+            val subtitleText: String =
+                buildList {
+                    entry.author?.let(::add)
+                    entry.version?.let(::add)
+                    add(entry.licenseName)
+                }.joinToString(separator = " · ")
             MaiListRow(
                 title = entry.name,
-                subtitle = entry.licenseName,
+                subtitle = subtitleText,
                 trailing = {
                     MaiIcon(ref = MaiIcons.Navigation.forward, contentDescription = null)
                 },
-                onClick = { onOpenLicenseText(entry.textAsset) },
+                onClick = { onOpenLibrary(entry.libraryId) },
             )
             if (index < entries.lastIndex) {
                 MaiDivider()
@@ -142,16 +148,46 @@ private fun LicenseScreenPreview() {
         LicenseScreen(
             state =
                 LicensePageUiState(
+                    assets =
+                        listOf(
+                            LegalEntryUi(
+                                libraryId = "maipanel.asset:maibot-character",
+                                name = "麦麦形象",
+                                version = "MaiBot",
+                                author = "MaiBot 项目团队",
+                                licenseName = "MaiBot 麦麦形象来源声明（GNU GPLv3）",
+                            ),
+                            LegalEntryUi(
+                                libraryId = "maipanel.font:jetbrains-mono",
+                                name = "JetBrains Mono",
+                                version = "OFL-1.1",
+                                author = "JetBrains s.r.o.",
+                                licenseName = "SIL Open Font License 1.1",
+                            ),
+                        ),
+                    nativeLibs =
+                        listOf(
+                            LegalEntryUi(
+                                libraryId = "maipanel.native:easytier-android-jni",
+                                name = "EasyTier Native Library",
+                                version = "2.7.1",
+                                author = "EasyTier Contributors",
+                                licenseName = "GNU Lesser General Public License v3.0",
+                            ),
+                        ),
                     runtime =
                         listOf(
-                            LegalEntryUi("12 个构件", "Apache License 2.0", "licenses/apache-2.0.txt"),
-                            LegalEntryUi("2 个构件", "MIT License", "licenses/mit.txt"),
+                            LegalEntryUi(
+                                libraryId = "com.squareup.okhttp3:okhttp",
+                                name = "OkHttp",
+                                version = "5.5.1",
+                                author = "Square, Inc.",
+                                licenseName = "Apache License 2.0",
+                            ),
                         ),
-                    fonts = listOf(LegalEntryUi("JetBrains Mono", "SIL Open Font License 1.1", "licenses/ofl.txt")),
-                    icons = listOf(LegalEntryUi("Lucide Icons", "ISC License", "licenses/isc.txt")),
                 ),
             onBack = {},
-            onOpenLicenseText = {},
+            onOpenLibrary = {},
         )
     }
 }

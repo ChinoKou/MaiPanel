@@ -99,13 +99,13 @@ internal fun EntryProviderScope<NavKey>.settingsEntries() {
         val navigator: MaiNavigator = LocalMaiNavigator.current
         LicenseRoute(
             onBack = navigator::goBack,
-            onOpenLicenseText = { textAsset -> navigator.navigate(LicenseText(textAsset = textAsset)) },
+            onOpenLibrary = { libraryId -> navigator.navigate(LicenseText(libraryId = libraryId)) },
         )
     }
     destination<LicenseText>(metadata = EntryMetadata.None) { key ->
         val navigator: MaiNavigator = LocalMaiNavigator.current
         LicenseTextRoute(
-            textAsset = key.textAsset,
+            libraryId = key.libraryId,
             onBack = navigator::goBack,
         )
     }

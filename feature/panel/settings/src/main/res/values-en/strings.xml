@@ -39,17 +39,27 @@
     <string name="settings_about_link_unsupported">Unsupported link</string>
     <string name="settings_about_section_legal">Open source licenses</string>
     <string name="settings_about_license_label">Open source licenses</string>
-    <string name="settings_about_license_subtitle">Licenses of runtime libraries, fonts and icon sets</string>
+    <string name="settings_about_license_subtitle">Character artwork, native libraries and runtime dependencies</string>
 
     <string name="settings_license_title">Open source licenses</string>
-    <string name="settings_license_load_failed">The runtime dependency list cannot be read.</string>
+    <string name="settings_license_load_failed">Unable to load open source license metadata.</string>
+    <string name="settings_license_section_assets">Artwork, fonts and icons</string>
+    <string name="settings_license_section_assets_desc">MaiMai character artwork (from the MaiBot team), bundled fonts and vector icons</string>
+    <string name="settings_license_section_native">Native networking components</string>
+    <string name="settings_license_section_native_desc">Bundled cross-platform native mesh tunnel libraries</string>
     <string name="settings_license_section_runtime">Runtime libraries</string>
-    <string name="settings_license_section_fonts">Fonts</string>
-    <string name="settings_license_section_icons">Icon sets</string>
-    <string name="settings_license_runtime_count">%1$d artifacts</string>
-    <string name="settings_license_text_title">License text</string>
-    <string name="settings_license_text_missing">The license text file is missing</string>
+    <string name="settings_license_section_runtime_desc">Third-party dependencies collected automatically with upstream copyright notices</string>
+    <string name="settings_license_unknown">Unspecified license</string>
+    <string name="settings_license_text_title">License details</string>
+    <string name="settings_license_text_missing">License entry not found</string>
     <string name="settings_license_text_retry">Try again</string>
+    <string name="settings_license_detail_meta_title">Library metadata</string>
+    <string name="settings_license_detail_version">Version</string>
+    <string name="settings_license_detail_author">Author / Organization</string>
+    <string name="settings_license_detail_artifact">Artifact ID</string>
+    <string name="settings_license_detail_website">Website</string>
+    <string name="settings_license_detail_open_link">Open in browser</string>
+    <string name="settings_license_detail_no_inline_text">Upstream metadata did not embed full license text. Use the link above to view the full license.</string>
 
     <string name="settings_overview_subtitle">Appearance, background keep-alive, notification channels and local storage</string>
     <string name="settings_badge_keepalive_on">Keep-alive</string>
@@ -173,11 +183,8 @@
     <string name="dev_crash_confirm_title">Confirm exception trigger</string>
     <string name="dev_crash_confirm_body">This will immediately throw an uncaught exception and exit the app. Use only when you fully understand its purpose and consequences; improper use may lead to serious consequences such as loss of unsaved data, and this app bears no responsibility.</string>
     <string name="dev_crash_confirm_action">Continue</string>
-    <string name="settings_license_hero_title">Third-party libraries, fonts, and icon licenses</string>
-    <string name="settings_license_hero_desc">Select any license entry below to read the full bundled license text.</string>
-    <string name="settings_license_section_runtime_desc">Bundled runtime dependencies grouped by license</string>
-    <string name="settings_license_section_fonts_desc">Bundled typography font licenses</string>
-    <string name="settings_license_section_icons_desc">Bundled vector icon set licenses</string>
+    <string name="settings_license_hero_title">Third-party libraries and bundled assets</string>
+    <string name="settings_license_hero_desc">Each entry preserves upstream copyright notices and license terms. Select any item to view full details.</string>
     <string name="settings_license_text_card_title">License document</string>
 
     <string name="storage_meta_section_title">Domain metadata</string>
