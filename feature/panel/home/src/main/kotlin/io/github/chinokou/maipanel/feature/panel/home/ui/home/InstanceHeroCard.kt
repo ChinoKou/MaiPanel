@@ -1,7 +1,9 @@
 package io.github.chinokou.maipanel.feature.panel.home.ui.home
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -9,6 +11,11 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
@@ -27,6 +34,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -43,16 +51,24 @@ import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.chinokou.maipanel.core.contract.compat.CoreCompatibility
+import io.github.chinokou.maipanel.core.contract.config.FeatureSwitchState
+import io.github.chinokou.maipanel.core.designsystem.component.MaiButton
+import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonSize
+import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonStyle
 import io.github.chinokou.maipanel.core.designsystem.component.MaiCard
+import io.github.chinokou.maipanel.core.designsystem.component.MaiDivider
 import io.github.chinokou.maipanel.core.designsystem.component.MaiIconBadge
 import io.github.chinokou.maipanel.core.designsystem.component.MaiIconBadgeSize
 import io.github.chinokou.maipanel.core.designsystem.component.MaiIconBadgeTone
 import io.github.chinokou.maipanel.core.designsystem.component.MaiStatus
+import io.github.chinokou.maipanel.core.designsystem.component.MaiStatusLed
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTag
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTagTone
 import io.github.chinokou.maipanel.core.designsystem.component.MaiText
@@ -63,6 +79,7 @@ import io.github.chinokou.maipanel.core.designsystem.material.MaiSurface
 import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceKind
 import io.github.chinokou.maipanel.core.designsystem.token.LocalMaiThemeTokens
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
+import io.github.chinokou.maipanel.core.designsystem.token.MaiMotion
 import io.github.chinokou.maipanel.core.designsystem.token.MaiShape
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
@@ -72,20 +89,29 @@ import io.github.chinokou.maipanel.feature.panel.home.domain.HomeRuntime
 import io.github.chinokou.maipanel.feature.panel.home.domain.InstancePulse
 import io.github.chinokou.maipanel.feature.panel.home.domain.InstancePulseStatus
 import io.github.chinokou.maipanel.feature.panel.home.ui.HomeTestTags
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import java.time.Duration
 import kotlin.math.PI
 import kotlin.math.max
 import kotlin.math.sin
 
 /**
- * 首页实例卡（docs/ARCHITECTURE.md §10.2）：
- * 顶部呈现当前实例名、Core 版本与兼容结论，下方以两行紧凑遥测分别展示 HTTP 健康探测脉冲与
- * WebSocket 双向连接状态；点击整卡打开实例切换，点击重连键帽触发立即重连。
+ * 首页统一实例总览卡（docs/ARCHITECTURE.md §10.2、§11.2）：
+ *
+ * 将实例连接身份与运行状态合并为一张主总览仪表卡：
+ * 1. 顶栏：实例名、Core 版本与兼容结论、运行中状态灯、切换箭头；
+ * 2. 中部凹槽屏：动态运行时长与启动时间 + HTTP/WebSocket 双轨实时链路遥测（直连与桥接模式一致完整展示）；
+ * 3. 底部功能栏：记忆与视觉模块状态并排展示。
  */
 @Composable
 internal fun InstanceCard(
     state: HomeUiState,
     onOpenSwitcher: () -> Unit,
     onReconnectRealtime: () -> Unit,
+    onRetryRuntime: () -> Unit = {},
+    onOpenMemorySettings: () -> Unit = {},
+    onOpenVisionSettings: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val version: String = versionText(state.runtime)
@@ -100,16 +126,18 @@ internal fun InstanceCard(
         }
     val accentColor: Color = instanceBadgeTint(state.pulse, state.realtimeStatus)
     val badgeTone: MaiIconBadgeTone = instanceBadgeTone(state.pulse, state.realtimeStatus)
+    val runtimeData: HomeRuntime? = (state.runtime as? ContentState.Content)?.value
 
     MaiCard(
         onClick = onOpenSwitcher,
         accentColor = accentColor,
-        contentSpacing = MaiSpacing.field,
+        contentSpacing = MaiSpacing.inline,
         modifier = modifier.fillMaxWidth().testTag(HomeTestTags.INSTANCE_ROW),
     ) {
         InstanceIdentityHeader(
             instanceName = state.instanceName,
             subtitle = subtitleText,
+            running = runtimeData?.status?.running,
             compatibility = state.compatibility,
             badgeTone = badgeTone,
         )
@@ -120,13 +148,40 @@ internal fun InstanceCard(
             modifier = Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(horizontal = MaiSpacing.field, vertical = MaiSpacing.inline),
         ) {
-            ChannelTelemetryGrid(
-                pulse = state.pulse,
-                realtimeStatus = state.realtimeStatus,
-                reconnectAttempt = state.realtimeReconnectAttempt,
-                lastInboundEpochMillis = state.realtimeLastInboundEpochMillis,
-                onReconnect = onReconnectRealtime,
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(MaiSpacing.inline)) {
+                RuntimeOverviewRow(
+                    runtime = state.runtime,
+                    onRetry = onRetryRuntime,
+                )
+                MaiDivider(engraved = false)
+                ChannelTelemetryGrid(
+                    pulse = state.pulse,
+                    realtimeStatus = state.realtimeStatus,
+                    reconnectAttempt = state.realtimeReconnectAttempt,
+                    lastInboundEpochMillis = state.realtimeLastInboundEpochMillis,
+                    onReconnect = onReconnectRealtime,
+                )
+            }
+        }
+
+        if (runtimeData != null) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
+            ) {
+                FeatureStatusCell(
+                    label = stringResource(R.string.home_status_memory_short),
+                    state = runtimeData.memoryEnabled,
+                    onClick = onOpenMemorySettings,
+                    modifier = Modifier.weight(1f).testTag(HomeTestTags.INSTANCE_FEATURE_MEMORY),
+                )
+                FeatureStatusCell(
+                    label = stringResource(R.string.home_status_vlm_short),
+                    state = runtimeData.vlmEnabled,
+                    onClick = onOpenVisionSettings,
+                    modifier = Modifier.weight(1f).testTag(HomeTestTags.INSTANCE_FEATURE_VISION),
+                )
+            }
         }
     }
 }
@@ -135,6 +190,7 @@ internal fun InstanceCard(
 private fun InstanceIdentityHeader(
     instanceName: String,
     subtitle: String,
+    running: Boolean?,
     compatibility: HomeCompatibility,
     badgeTone: MaiIconBadgeTone,
 ) {
@@ -152,12 +208,24 @@ private fun InstanceIdentityHeader(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            MaiText(
-                text = instanceName,
-                role = MaiTextRole.Subtitle,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                MaiText(
+                    text = instanceName,
+                    role = MaiTextRole.Subtitle,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (running != null) {
+                    MaiStatusLed(
+                        active = running,
+                        activeColor = if (running) MaiColor.success else MaiColor.danger,
+                    )
+                }
+            }
             MaiText(
                 text = subtitle,
                 role = MaiTextRole.Caption,
@@ -170,6 +238,12 @@ private fun InstanceIdentityHeader(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline / 2),
         ) {
+            if (running != null) {
+                MaiTag(
+                    text = stringResource(if (running) R.string.home_status_running else R.string.home_status_stopped),
+                    tone = MaiTagTone.Status(if (running) MaiStatus.Success else MaiStatus.Danger),
+                )
+            }
             val status: MaiStatus = compatibilityStatus(compatibility)
             MaiTag(
                 text = stringResource(compatibilityTextRes(compatibility)),
@@ -179,18 +253,220 @@ private fun InstanceIdentityHeader(
                         else -> MaiTagTone.Status(status)
                     },
             )
-            MaiIcon(
-                ref = MaiIcons.Navigation.forward,
-                contentDescription = null,
-                tint = MaiColor.contentSecondary,
-                modifier = Modifier.size(SWITCH_CHEVRON_DP.dp),
+        }
+    }
+}
+
+/** 凹槽仪表屏上半区：动态运行时长与启动时间（读取中或失败时呈现轻量提示，不影响下方链路遥测）。 */
+@Composable
+private fun RuntimeOverviewRow(
+    runtime: ContentState<HomeRuntime>,
+    onRetry: () -> Unit,
+) {
+    when (runtime) {
+        is ContentState.Content -> {
+            val status = runtime.value.status
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                UptimeBlock(uptime = status.uptime, running = status.running)
+                status.startedAt?.let { startedAt ->
+                    MaiText(
+                        text = stringResource(R.string.home_status_started_at, serverDateTimeText(startedAt)),
+                        role = MaiTextRole.Caption,
+                        tone = MaiTextTone.ScreenSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+
+        ContentState.Loading -> {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                MaiText(
+                    text = stringResource(R.string.home_status_uptime_label),
+                    role = MaiTextRole.Caption,
+                    tone = MaiTextTone.ScreenSecondary,
+                )
+                MaiText(
+                    text = stringResource(R.string.home_version_loading),
+                    role = MaiTextRole.Caption,
+                    tone = MaiTextTone.ScreenSecondary,
+                )
+            }
+        }
+
+        ContentState.Empty, is ContentState.Failed -> {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                MaiText(
+                    text = stringResource(R.string.home_status_load_failed),
+                    role = MaiTextRole.Caption,
+                    tone = MaiTextTone.WarningText,
+                )
+                MaiButton(
+                    text = stringResource(R.string.home_status_retry),
+                    onClick = onRetry,
+                    style = MaiButtonStyle.Text,
+                    size = MaiButtonSize.Small,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun UptimeBlock(
+    uptime: Duration,
+    running: Boolean,
+) {
+    val live: Duration = rememberLiveUptime(uptime = uptime, running = running)
+    val segments: List<UptimeSegment> = uptimeSegments(live)
+    val accessibleText: String = uptimeText(live)
+    val mediumMillis: Int = MaiMotion.medium
+    val mediumEasing: Easing = MaiMotion.mediumEasing
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        MaiText(
+            text = stringResource(R.string.home_status_uptime_label),
+            role = MaiTextRole.Caption,
+            tone = MaiTextTone.ScreenSecondary,
+        )
+        AnimatedContent(
+            targetState = segments,
+            transitionSpec = {
+                (
+                    fadeIn(tween(durationMillis = mediumMillis)) +
+                        slideInVertically(tween(durationMillis = mediumMillis, easing = mediumEasing)) { height -> height / 2 }
+                ).togetherWith(
+                    fadeOut(tween(durationMillis = mediumMillis)) +
+                        slideOutVertically(tween(durationMillis = mediumMillis, easing = mediumEasing)) { height -> -height / 2 },
+                )
+            },
+            label = "mergedInstanceUptime",
+        ) { shownSegments: List<UptimeSegment> ->
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .semantics(mergeDescendants = true) {
+                            contentDescription = accessibleText
+                        },
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                shownSegments.forEach { segment ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        MaiText(
+                            text = segment.value.toString(),
+                            role = MaiTextRole.Numeric,
+                            tone = MaiTextTone.ScreenContent,
+                            maxLines = 1,
+                            modifier = Modifier.alignByBaseline(),
+                        )
+                        MaiText(
+                            text = stringResource(segment.unitRes),
+                            role = MaiTextRole.Label,
+                            tone = MaiTextTone.ScreenSecondary,
+                            maxLines = 1,
+                            modifier = Modifier.alignByBaseline(),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun rememberLiveUptime(
+    uptime: Duration,
+    running: Boolean,
+): Duration {
+    var elapsedSeconds: Long by remember(uptime) { mutableLongStateOf(0L) }
+    LaunchedEffect(uptime, running) {
+        elapsedSeconds = 0L
+        if (!running) {
+            return@LaunchedEffect
+        }
+        while (isActive) {
+            delay(SECONDS_PER_TICK_MILLIS)
+            elapsedSeconds += 1
+        }
+    }
+    return if (running) uptime.plusSeconds(elapsedSeconds) else uptime
+}
+
+@Composable
+private fun FeatureStatusCell(
+    label: String,
+    state: FeatureSwitchState,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val dotColor: Color =
+        when (state) {
+            FeatureSwitchState.Enabled -> MaiColor.success
+            FeatureSwitchState.Disabled -> MaiColor.contentDisabled
+            FeatureSwitchState.Unknown -> MaiColor.warning
+        }
+    val tagTone: MaiTagTone =
+        when (state) {
+            FeatureSwitchState.Enabled -> MaiTagTone.Status(MaiStatus.Success)
+            FeatureSwitchState.Disabled -> MaiTagTone.Neutral
+            FeatureSwitchState.Unknown -> MaiTagTone.Status(MaiStatus.Warning)
+        }
+    MaiSurface(
+        kind = MaiSurfaceKind.Screen,
+        shape = MaiShape.field,
+        modifier =
+            modifier
+                .clip(MaiShape.field)
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = LocalIndication.current,
+                    role = Role.Button,
+                    onClick = onClick,
+                ),
+        contentPadding = PaddingValues(horizontal = MaiSpacing.inline, vertical = MaiSpacing.inline),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            MaiText(
+                text = label,
+                role = MaiTextRole.Label,
+                tone = MaiTextTone.ScreenSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            MaiTag(
+                text = switchStateText(state),
+                tone = tagTone,
+                leadingDotColor = dotColor,
             )
         }
     }
 }
 
+@Composable
+private fun switchStateText(state: FeatureSwitchState): String =
+    when (state) {
+        FeatureSwitchState.Enabled -> stringResource(R.string.home_feature_enabled)
+        FeatureSwitchState.Disabled -> stringResource(R.string.home_feature_disabled)
+        FeatureSwitchState.Unknown -> stringResource(R.string.home_feature_unknown)
+    }
+
 /**
- * 双通道紧凑遥测栅格：保持 HTTP 与 WebSocket 两条动态轨道起止宽度一致，右侧状态贴边排布。
+ * 通道遥测栅格（docs/ARCHITECTURE.md §10.2）：以单 Layout 统一测量三列网格，
+ * 依次展示 HTTP 与 WebSocket 两条轨道，左右起止宽度保持一致。
  */
 @Composable
 private fun ChannelTelemetryGrid(
@@ -220,6 +496,8 @@ private fun ChannelTelemetryGrid(
         realtimeStatus == HomeRealtimeStatus.Reconnecting ||
             realtimeStatus == HomeRealtimeStatus.Paused ||
             realtimeStatus == HomeRealtimeStatus.Idle
+
+    val rowCount: Int = 2
 
     Layout(
         modifier = Modifier.fillMaxWidth(),
@@ -279,9 +557,8 @@ private fun ChannelTelemetryGrid(
         val minTrackPx: Int = TELEMETRY_MIN_TRACK_DP.dp.roundToPx()
         val looseConstraints: Constraints = constraints.copy(minWidth = 0, minHeight = 0)
 
-        val httpLabel: Placeable = measurables[0].measure(looseConstraints)
-        val wsLabel: Placeable = measurables[3].measure(looseConstraints)
-        val leftColWidth: Int = max(httpLabel.width, wsLabel.width)
+        val labels: List<Placeable> = List(rowCount) { row -> measurables[row * 3].measure(looseConstraints) }
+        val leftColWidth: Int = labels.maxOf { it.width }
 
         val maxRightWidth: Int =
             if (constraints.hasBoundedWidth) {
@@ -290,9 +567,8 @@ private fun ChannelTelemetryGrid(
                 Constraints.Infinity
             }
         val rightConstraints: Constraints = looseConstraints.copy(maxWidth = maxRightWidth)
-        val httpStatus: Placeable = measurables[2].measure(rightConstraints)
-        val wsStatus: Placeable = measurables[5].measure(rightConstraints)
-        val rightColWidth: Int = max(httpStatus.width, wsStatus.width)
+        val statuses: List<Placeable> = List(rowCount) { row -> measurables[row * 3 + 2].measure(rightConstraints) }
+        val rightColWidth: Int = statuses.maxOf { it.width }
 
         val totalWidth: Int =
             if (constraints.hasBoundedWidth) {
@@ -308,23 +584,22 @@ private fun ChannelTelemetryGrid(
                 minHeight = 0,
                 maxHeight = constraints.maxHeight,
             )
-        val httpTrack: Placeable = measurables[1].measure(trackConstraints)
-        val wsTrack: Placeable = measurables[4].measure(trackConstraints)
+        val tracks: List<Placeable> = List(rowCount) { row -> measurables[row * 3 + 1].measure(trackConstraints) }
 
-        val row1Height: Int = maxOf(httpLabel.height, httpTrack.height, httpStatus.height)
-        val row2Height: Int = maxOf(wsLabel.height, wsTrack.height, wsStatus.height)
-        val totalHeight: Int = row1Height + rowGapPx + row2Height
+        val rowHeights: List<Int> =
+            List(rowCount) { row -> maxOf(labels[row].height, tracks[row].height, statuses[row].height) }
+        val totalHeight: Int = rowHeights.sum() + rowGapPx * (rowCount - 1)
         val trackX: Int = leftColWidth + colGapPx
-        val row2Top: Int = row1Height + rowGapPx
 
         layout(width = totalWidth, height = totalHeight) {
-            httpLabel.placeRelative(0, (row1Height - httpLabel.height) / 2)
-            httpTrack.placeRelative(trackX, (row1Height - httpTrack.height) / 2)
-            httpStatus.placeRelative(totalWidth - httpStatus.width, (row1Height - httpStatus.height) / 2)
-
-            wsLabel.placeRelative(0, row2Top + (row2Height - wsLabel.height) / 2)
-            wsTrack.placeRelative(trackX, row2Top + (row2Height - wsTrack.height) / 2)
-            wsStatus.placeRelative(totalWidth - wsStatus.width, row2Top + (row2Height - wsStatus.height) / 2)
+            var y = 0
+            for (row in 0 until rowCount) {
+                val h: Int = rowHeights[row]
+                labels[row].placeRelative(0, y + (h - labels[row].height) / 2)
+                tracks[row].placeRelative(trackX, y + (h - tracks[row].height) / 2)
+                statuses[row].placeRelative(totalWidth - statuses[row].width, y + (h - statuses[row].height) / 2)
+                y += h + rowGapPx
+            }
         }
     }
 }
@@ -783,7 +1058,7 @@ private fun compatibilityStatus(compatibility: HomeCompatibility): MaiStatus =
         HomeCompatibility.Unknown -> MaiStatus.Neutral
     }
 
-private const val SWITCH_CHEVRON_DP: Int = 16
+private const val SECONDS_PER_TICK_MILLIS: Long = 1_000L
 private const val TELEMETRY_COL_GAP_DP: Int = 10
 private const val TELEMETRY_ROW_GAP_DP: Int = 8
 private const val TELEMETRY_BADGE_GAP_DP: Int = 6

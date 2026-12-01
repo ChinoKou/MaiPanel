@@ -13,18 +13,29 @@ import io.github.chinokou.maipanel.core.contract.system.startLocalDateTime
 import io.github.chinokou.maipanel.core.contract.system.updateStatusKind
 import io.github.chinokou.maipanel.core.network.session.BackendSession
 import io.github.chinokou.maipanel.core.session.SessionController
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import java.time.Duration
 import kotlin.math.roundToLong
 
 /**
- * 首页卡片的领域入口（docs/ARCHITECTURE.md §7.1 的系统行）。
+ * 首页卡片与通知中心的领域入口（docs/ARCHITECTURE.md §7.1 的系统行）。
  *
- * 经当前会话调用 `SystemApi`，把 DTO 映射为领域模型；`ApiResult` 原样传递。首页只在 `Ready` 状态下显示，
- * 此时活动会话必然存在，不存在属于编程错误。
+ * 经当前会话调用 `SystemApi`，把 DTO 映射为领域模型；`ApiResult` 原样传递。
  */
 internal class HomeRepository(
     private val sessionController: SessionController,
 ) {
+    /** 当前是否存在可用会话；供未登录状态下打开通知中心时安全分支。 */
+    fun hasActiveSession(): Boolean = sessionController.activeSession.value != null
+
+    /** 持续观察当前是否处于已登录会话态。 */
+    fun observeHasActiveSession(): Flow<Boolean> =
+        sessionController.activeSession
+            .map { session -> session != null }
+            .distinctUntilChanged()
+
     /** 读取实例状态。 */
     suspend fun instanceStatus(): ApiResult<InstanceStatus> = systemApi().status().map { dto -> dto.toDomain() }
 

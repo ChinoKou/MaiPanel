@@ -11,10 +11,13 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import io.github.chinokou.maipanel.core.navigation.Destination
+import io.github.chinokou.maipanel.core.navigation.apps.AppDestination
+import io.github.chinokou.maipanel.core.navigation.apps.AppLaunchKeys
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import java.util.UUID
 
 /**
  * 首页的 Route（docs/ARCHITECTURE.md §11.1）。
@@ -44,7 +47,10 @@ internal fun HomeRoute(
     val state: HomeUiState by viewModel.state.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
     val refreshScope = rememberCoroutineScope()
-    LaunchedEffect(viewModel, lifecycleOwner) {
+    LaunchedEffect(viewModel, lifecycleOwner, state.connection) {
+        if (state.connection != HomeConnection.Connected) {
+            return@LaunchedEffect
+        }
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (isActive) {
                 viewModel.refreshRuntime()
@@ -79,6 +85,34 @@ internal fun HomeRoute(
                 onOpenProfileSwitcher = onOpenProfileSwitcher,
                 onRefresh = { refreshScope.launch { viewModel.pullRefresh() } },
                 onReconnectRealtime = viewModel::reconnectRealtime,
+                onRetryRuntime = viewModel::retryRuntime,
+                onRefreshBridgeTelemetry = viewModel::refreshBridgeTelemetry,
+                onOpenMemorySettings = {
+                    onOpenModule(
+                        AppDestination(
+                            appId = MEMORY_SETTINGS_APP_ID,
+                            args =
+                                mapOf(
+                                    AppLaunchKeys.TAB_ID to MEMORY_SETTINGS_TAB_ID,
+                                    AppLaunchKeys.PAGE_ID to MEMORY_SETTINGS_PAGE_ID,
+                                    AppLaunchKeys.BLOCK_ID to MEMORY_SETTINGS_BLOCK_ID,
+                                    AppLaunchKeys.LAUNCH_TOKEN to UUID.randomUUID().toString(),
+                                ),
+                        ),
+                    )
+                },
+                onOpenVisionSettings = {
+                    onOpenModule(
+                        AppDestination(
+                            appId = MODEL_MANAGER_APP_ID,
+                            args =
+                                mapOf(
+                                    AppLaunchKeys.TASK_NAME to MODEL_VLM_TASK_NAME,
+                                    AppLaunchKeys.LAUNCH_TOKEN to UUID.randomUUID().toString(),
+                                ),
+                        ),
+                    )
+                },
             ),
         modifier = modifier,
     )
@@ -86,3 +120,9 @@ internal fun HomeRoute(
 
 /** 运行信息的刷新间隔；共享来源按同一间隔合并请求。 */
 private const val RUNTIME_REFRESH_INTERVAL_MILLIS: Long = 30_000L
+private const val MEMORY_SETTINGS_APP_ID: String = "maibot-settings"
+private const val MEMORY_SETTINGS_TAB_ID: String = "common.memory"
+private const val MEMORY_SETTINGS_PAGE_ID: String = "memory"
+private const val MEMORY_SETTINGS_BLOCK_ID: String = "memory-switches"
+private const val MODEL_MANAGER_APP_ID: String = "model-config"
+private const val MODEL_VLM_TASK_NAME: String = "vlm"

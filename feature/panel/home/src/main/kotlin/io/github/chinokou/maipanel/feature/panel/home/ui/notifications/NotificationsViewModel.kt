@@ -71,11 +71,30 @@ internal class NotificationsViewModel
                     }
                 }
             }
-            refreshNews(force = false)
-            noticeRepository.refresh()
+            viewModelScope.launch {
+                repository.observeHasActiveSession().collect { signedIn ->
+                    if (signedIn) {
+                        mutableState.update { state -> state.copy(isSignedIn = true) }
+                        refreshNews(force = false)
+                        noticeRepository.refresh()
+                    } else {
+                        mutableState.update { state ->
+                            state.copy(
+                                isSignedIn = false,
+                                news = ContentState.Empty,
+                            )
+                        }
+                        noticeRepository.refresh()
+                    }
+                }
+            }
         }
 
         fun refresh() {
+            if (!repository.hasActiveSession()) {
+                mutableState.update { state -> state.copy(isSignedIn = false, news = ContentState.Empty) }
+                return
+            }
             refreshNews(force = true)
             noticeRepository.refresh()
         }
@@ -143,6 +162,10 @@ internal class NotificationsViewModel
             )
 
         private fun refreshNews(force: Boolean) {
+            if (!repository.hasActiveSession()) {
+                mutableState.update { state -> state.copy(isSignedIn = false, news = ContentState.Empty) }
+                return
+            }
             if (!force && mutableState.value.news is ContentState.Content) {
                 return
             }

@@ -23,7 +23,6 @@ import io.github.chinokou.maipanel.feature.panel.home.domain.InstancePulseReposi
 import io.github.chinokou.maipanel.feature.panel.home.domain.statistics.StatisticsRepository
 import io.github.chinokou.maipanel.feature.panel.home.domain.storage.SystemStorageRepository
 import io.github.chinokou.maipanel.feature.panel.home.navigation.homeEntries
-import io.github.chinokou.maipanel.feature.panel.home.ui.cards.instanceStatusPresentation
 import io.github.chinokou.maipanel.feature.panel.home.ui.cards.newsPresentation
 import io.github.chinokou.maipanel.feature.panel.home.ui.cards.statistics.modelUsagePresentation
 import io.github.chinokou.maipanel.feature.panel.home.ui.cards.statistics.overviewPresentation
@@ -109,20 +108,6 @@ internal object HomeModule {
             defaultVisible = true,
             prepare = { scope -> updateNoticePresentation(scope) },
             accentDomain = MaiDomain.Connection,
-        )
-
-    /** 运行状态卡片；内容由共享运行来源提供。 */
-    @Provides
-    @IntoSet
-    fun instanceStatusCard(): HomeCard =
-        HomeCard(
-            id = "instance-status",
-            title = R.string.home_status_title,
-            icon = MaiIcons.Domain.monitor,
-            defaultOrder = 20,
-            defaultVisible = true,
-            prepare = { scope -> instanceStatusPresentation(scope) },
-            accentDomain = MaiDomain.Monitor,
         )
 
     /** 统计总览卡片（内置总览与 Prompt 缓存双视图切换）。 */
