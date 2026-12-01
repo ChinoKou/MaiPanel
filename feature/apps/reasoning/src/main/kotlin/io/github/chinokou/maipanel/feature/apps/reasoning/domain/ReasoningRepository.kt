@@ -9,8 +9,10 @@ import io.github.chinokou.maipanel.core.contract.reasoning.ReasoningFileDto
 import io.github.chinokou.maipanel.core.contract.reasoning.ReasoningFileListDto
 import io.github.chinokou.maipanel.core.contract.reasoning.ReasoningReplayRequestDto
 import io.github.chinokou.maipanel.core.contract.reasoning.ReasoningToolCallRecordDto
+import io.github.chinokou.maipanel.core.data.panel.connection.ProfileId
 import io.github.chinokou.maipanel.core.network.session.BackendSession
 import io.github.chinokou.maipanel.core.session.SessionController
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -24,6 +26,10 @@ public class ReasoningRepository
     constructor(
         private val sessionController: SessionController,
     ) {
+        /** 当前已就绪会话所属的实例 id；仅在 `SessionState.Ready` 时非空。 */
+        public val readyProfileId: StateFlow<ProfileId?>
+            get() = sessionController.readyProfileId
+
         private fun activeSession(): BackendSession =
             sessionController.activeSession.value
                 ?: error("推理过程仓库要求当前存在活跃的 BackendSession")

@@ -4,7 +4,10 @@ import io.github.chinokou.maipanel.core.common.coroutines.DefaultAppDispatchers
 import io.github.chinokou.maipanel.core.common.security.Secret
 import io.github.chinokou.maipanel.core.navigation.apps.AppDestination
 import io.github.chinokou.maipanel.core.navigation.apps.AppLaunchKeys
+import io.github.chinokou.maipanel.core.session.SessionState
+import io.github.chinokou.maipanel.core.testing.FakeMaiBotServer
 import io.github.chinokou.maipanel.core.testing.FakeResponse
+import io.github.chinokou.maipanel.core.testing.Fixtures
 import io.github.chinokou.maipanel.core.testing.InMemoryAppReasoningConfigStore
 import io.github.chinokou.maipanel.core.testing.MainDispatcherRule
 import io.github.chinokou.maipanel.core.testing.TestSessionEnvironment
@@ -17,11 +20,15 @@ import io.github.chinokou.maipanel.feature.apps.reasoning.domain.ReplayToolMode
 import io.github.chinokou.maipanel.feature.apps.reasoning.ui.records.formatContextItemTimestamp
 import io.github.chinokou.maipanel.feature.apps.reasoning.ui.records.formatShortRecordTime
 import io.github.chinokou.maipanel.feature.apps.reasoning.ui.records.resolveDetailHeaderTime
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -514,4 +521,96 @@ class ReasoningViewModelTest {
             )
         assertEquals(listOf(ReasoningDetailTab.PlainText), plainOnly)
     }
+
+    @Test
+    fun switchingProfileDuringConnectingDoesNotCrashAndReloadsAfterReady() =
+        runBlocking {
+            FakeMaiBotServer().apply { start() }.use { secondServer ->
+                val healthEntered = CountDownLatch(1)
+                val allowHealthFinish = CountDownLatch(1)
+                secondServer.on("GET", "/api/webui/health") {
+                    healthEntered.countDown()
+                    allowHealthFinish.await(5, TimeUnit.SECONDS)
+                    FakeResponse(body = Fixtures.read("auth", "health-ok"))
+                }
+                environment.routeVersion(target = secondServer)
+                environment.routeAuthCheck(target = secondServer)
+                environment.routeSetupStatus(target = secondServer)
+                secondServer.on("GET", "/api/webui/reasoning-process/stages") {
+                    FakeResponse(
+                        body =
+                            """{"stages":["planner"],"stage_infos":[""" +
+                                """{"name":"planner","session_count":5,"latest_modified_at":1730000100.0}]}""",
+                    )
+                }
+
+                environment.seedProfile(id = "p1", accessToken = Secret.of("tok-1"))
+                val secondProfile =
+                    environment.seedProfile(
+                        id = "p2",
+                        target = secondServer,
+                        current = false,
+                        accessToken = Secret.of("tok-2"),
+                    )
+                environment.controller.connect()
+                await(description = "等待实例 p1 就绪") {
+                    if (environment.controller.readyProfileId.value
+                            ?.value == "p1"
+                    ) {
+                        Unit
+                    } else {
+                        null
+                    }
+                }
+
+                val vm =
+                    ReasoningViewModel(
+                        profileStore = environment.profileStore,
+                        configStore = configStore,
+                        reasoningRepository = repository,
+                        dispatchers = DefaultAppDispatchers,
+                    )
+                await(description = "等待实例 p1 阶段列表加载完成") {
+                    if (vm.state.value.records.stageGroups
+                            .isNotEmpty()
+                    ) {
+                        Unit
+                    } else {
+                        null
+                    }
+                }
+
+                val switchJob = async(Dispatchers.Default) { environment.controller.selectProfile(secondProfile.id) }
+                assertTrue(healthEntered.await(5, TimeUnit.SECONDS), "切换实例握手应进入 health 请求")
+                await(description = "等待会话进入 Connecting 且旧阶段数据清空") {
+                    if (
+                        environment.controller.state.value is SessionState.Connecting &&
+                        environment.controller.activeSession.value == null &&
+                        vm.state.value.records.stageGroups
+                            .isEmpty()
+                    ) {
+                        Unit
+                    } else {
+                        null
+                    }
+                }
+
+                allowHealthFinish.countDown()
+                switchJob.await()
+                await(description = "等待实例 p2 就绪并重新加载阶段列表") {
+                    if (
+                        environment.controller.readyProfileId.value == secondProfile.id &&
+                        vm.state.value.records.stageGroups
+                            .firstOrNull()
+                            ?.stages
+                            ?.singleOrNull()
+                            ?.sessionCount == 5
+                    ) {
+                        Unit
+                    } else {
+                        null
+                    }
+                }
+            }
+        }
 }

@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
@@ -98,7 +99,9 @@ public class ReasoningViewModel
 
         init {
             viewModelScope.launch(dispatchers.io) {
-                currentProfileFlow.collect { profile ->
+                combine(currentProfileFlow, reasoningRepository.readyProfileId) { profile, readyId ->
+                    profile?.takeIf { it.id == readyId }
+                }.distinctUntilChanged().collectLatest { profile ->
                     if (profile == null) {
                         lastLoadedProfileId = null
                         replayJob?.cancel()
@@ -112,7 +115,7 @@ public class ReasoningViewModel
                             recordsStateFlow.value = ReasoningRecordsUiState()
                             replayStateFlow.value = ReasoningReplayUiState()
                         }
-                        loadReasoningStages()
+                        loadReasoningStagesNow()
                     }
                 }
             }
@@ -187,8 +190,15 @@ public class ReasoningViewModel
         }
 
         public fun loadReasoningStages() {
+            if (reasoningRepository.readyProfileId.value == null) return
             viewModelScope.launch(dispatchers.io) {
-                recordsStateFlow.update { it.copy(loadingStages = true) }
+                loadReasoningStagesNow()
+            }
+        }
+
+        private suspend fun loadReasoningStagesNow() {
+            recordsStateFlow.update { it.copy(loadingStages = true) }
+            try {
                 when (val res = reasoningRepository.loadStages()) {
                     is ApiResult.Success -> {
                         val groups = ReasoningSchemaParser.buildStageGroups(res.value)
@@ -200,6 +210,8 @@ public class ReasoningViewModel
                         showError(res.error)
                     }
                 }
+            } finally {
+                recordsStateFlow.update { it.copy(loadingStages = false) }
             }
         }
 
