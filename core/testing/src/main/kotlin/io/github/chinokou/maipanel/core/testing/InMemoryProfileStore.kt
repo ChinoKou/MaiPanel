@@ -34,10 +34,22 @@ public class InMemoryProfileStore : ProfileStore {
     override suspend fun upsert(profile: BackendProfile) {
         upsertFailure?.let { failure -> throw failure }
         mutableProfiles.update { existing ->
-            if (existing.any { candidate -> candidate.id == profile.id }) {
-                existing.map { candidate -> if (candidate.id == profile.id) profile else candidate }
+            val normalized: List<BackendProfile> =
+                if (profile.autoLogin) {
+                    existing.map { candidate ->
+                        if (candidate.id != profile.id && candidate.autoLogin) {
+                            candidate.copy(autoLogin = false)
+                        } else {
+                            candidate
+                        }
+                    }
+                } else {
+                    existing
+                }
+            if (normalized.any { candidate -> candidate.id == profile.id }) {
+                normalized.map { candidate -> if (candidate.id == profile.id) profile else candidate }
             } else {
-                existing + profile
+                normalized + profile
             }
         }
     }
@@ -68,5 +80,33 @@ public class InMemoryProfileStore : ProfileStore {
             "当前实例必须存在于档案列表：${id?.value}"
         }
         mutableCurrentProfileId.value = id
+    }
+
+    override suspend fun setAutoLoginProfile(id: ProfileId?) {
+        upsertFailure?.let { failure -> throw failure }
+        require(id == null || mutableProfiles.value.any { profile -> profile.id == id }) {
+            "自动登录实例必须存在于档案列表：${id?.value}"
+        }
+        mutableProfiles.update { existing ->
+            existing.map { candidate ->
+                val shouldAutoLogin: Boolean = id != null && candidate.id == id
+                if (candidate.autoLogin == shouldAutoLogin) {
+                    candidate
+                } else {
+                    candidate.copy(autoLogin = shouldAutoLogin)
+                }
+            }
+        }
+    }
+
+    override suspend fun reorderProfiles(orderedIds: List<ProfileId>) {
+        upsertFailure?.let { failure -> throw failure }
+        mutableProfiles.update { existing ->
+            val byId: Map<ProfileId, BackendProfile> = existing.associateBy(BackendProfile::id)
+            val reordered: List<BackendProfile> =
+                orderedIds.distinct().mapNotNull { id -> byId[id] }
+            val placedIds: Set<ProfileId> = reordered.map(BackendProfile::id).toSet()
+            reordered + existing.filterNot { profile -> profile.id in placedIds }
+        }
     }
 }

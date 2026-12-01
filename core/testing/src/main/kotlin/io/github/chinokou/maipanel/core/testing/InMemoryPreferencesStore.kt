@@ -30,9 +30,11 @@ public class InMemoryPreferencesStore(
     private val writeFailure: IOException? = null,
     holdRead: Boolean = false,
     private var readFailure: IOException? = null,
+    private var clientDeviceId: String? = null,
 ) : PreferencesStore {
     private val mutable: MutableStateFlow<AppPreferences> = MutableStateFlow(initial)
     private val gate: CompletableDeferred<Unit> = CompletableDeferred()
+    private val clientIdLock: Any = Any()
 
     init {
         if (!holdRead) {
@@ -51,6 +53,11 @@ public class InMemoryPreferencesStore(
         writeFailure?.let { failure -> throw failure }
         mutable.update(transform)
     }
+
+    override suspend fun ensureClientDeviceId(): String =
+        synchronized(clientIdLock) {
+            clientDeviceId ?: "maipanel-test00000001".also { generated -> clientDeviceId = generated }
+        }
 
     /** 放行第一次读取；重复调用没有副作用。 */
     public fun allowRead() {
