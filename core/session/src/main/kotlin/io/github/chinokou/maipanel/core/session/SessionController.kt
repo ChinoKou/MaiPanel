@@ -4,6 +4,7 @@ import io.github.chinokou.maipanel.core.common.coroutines.AppDispatchers
 import io.github.chinokou.maipanel.core.common.logging.Logger
 import io.github.chinokou.maipanel.core.common.result.ApiError
 import io.github.chinokou.maipanel.core.common.result.ApiResult
+import io.github.chinokou.maipanel.core.common.result.NetworkFailure
 import io.github.chinokou.maipanel.core.common.result.RequestSummary
 import io.github.chinokou.maipanel.core.common.result.isCredentialRejection
 import io.github.chinokou.maipanel.core.common.security.Secret
@@ -23,26 +24,38 @@ import io.github.chinokou.maipanel.core.contract.auth.coreVersion
 import io.github.chinokou.maipanel.core.contract.auth.isCustomTokenRequired
 import io.github.chinokou.maipanel.core.contract.auth.isMaiBotWebUi
 import io.github.chinokou.maipanel.core.contract.auth.isSetupRequired
+import io.github.chinokou.maipanel.core.contract.bridge.BridgeRuntimeProfileDto
 import io.github.chinokou.maipanel.core.contract.compat.CoreCompatibility
 import io.github.chinokou.maipanel.core.contract.compat.CoreSupport
 import io.github.chinokou.maipanel.core.contract.compat.CoreVersion
 import io.github.chinokou.maipanel.core.contract.compat.classify
 import io.github.chinokou.maipanel.core.contract.envelope.MessageResponseDto
 import io.github.chinokou.maipanel.core.data.panel.connection.BackendProfile
+import io.github.chinokou.maipanel.core.data.panel.connection.ConnectionProfileType
 import io.github.chinokou.maipanel.core.data.panel.connection.ProfileId
 import io.github.chinokou.maipanel.core.data.panel.connection.ProfileStore
 import io.github.chinokou.maipanel.core.network.auth.AuthEvent
 import io.github.chinokou.maipanel.core.network.auth.AuthEvents
+import io.github.chinokou.maipanel.core.network.bridge.BridgeConfig
+import io.github.chinokou.maipanel.core.network.bridge.BridgeKeyStore
+import io.github.chinokou.maipanel.core.network.bridge.BridgeTunnelFlags
+import io.github.chinokou.maipanel.core.network.bridge.BridgeTunnelHandle
+import io.github.chinokou.maipanel.core.network.bridge.normalizeBridgePeerUri
+import io.github.chinokou.maipanel.core.network.endpoint.Scheme
 import io.github.chinokou.maipanel.core.network.endpoint.ServerEndpoint
 import io.github.chinokou.maipanel.core.network.endpoint.TrustPolicy
 import io.github.chinokou.maipanel.core.network.session.BackendSession
 import io.github.chinokou.maipanel.core.network.session.BackendSessionFactory
 import io.github.chinokou.maipanel.core.network.session.IssuedSecretSink
 import io.github.chinokou.maipanel.core.network.session.SecretProvider
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -50,6 +63,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.time.Duration
 import java.time.Instant
@@ -65,14 +79,14 @@ import java.util.concurrent.atomic.AtomicReference
  *
  * 装配方把它同时交给 `BackendSessionFactory`（作为 `SecretProvider` 与 [IssuedSecretSink]）与
  * `SessionController`（作为缓存），两者因此引用同一份凭证。平时 [accept] 忽略服务端签发的值；
- * 重置首次配置并换新令牌的请求期间进入接收状态，请求结束后由控制器取出收到的值。
+ * 重置首次配置并换新令牌、以及隧道桥接签发 `mpbs1.` 设备会话凭证的请求期间进入接收状态，请求结束后由控制器取出收到的值。
  */
 public class SessionCredentialCache :
     SecretProvider,
     IssuedSecretSink {
     private val reference: AtomicReference<Secret?> = AtomicReference<Secret?>(null)
 
-    /** 是否在接收签发凭证；只有重置首次配置的请求期间为 true。 */
+    /** 是否在接收签发凭证；重置首次配置或桥接会话换发凭证的请求期间为 true。 */
     private val receiving: AtomicBoolean = AtomicBoolean(false)
 
     private val issued: AtomicReference<Secret?> = AtomicReference<Secret?>(null)
@@ -134,12 +148,16 @@ public class SessionController(
     private val dispatchers: AppDispatchers,
     private val logger: Logger,
     private val clock: Clock,
+    private val bridgeKeyStore: BridgeKeyStore? = null,
 ) : AutoCloseable {
     private val mutex: Mutex = Mutex()
 
     /** 终止标志：置位后握手不再建立会话、状态转移不再发布（`close` 之后控制器不再可用）。 */
     @Volatile
     private var closed: Boolean = false
+
+    /** 当前持有互斥量且正在执行握手或登录的协程任务，用于响应用户主动取消。 */
+    private val activeOperationJob: AtomicReference<Job?> = AtomicReference<Job?>(null)
 
     private val mutableState: MutableStateFlow<SessionState> = MutableStateFlow<SessionState>(SessionState.NoProfile)
 
@@ -148,6 +166,11 @@ public class SessionController(
 
     private val mutableReadyTarget = MutableStateFlow<ReadyTarget?>(null)
     internal val readyTarget: StateFlow<ReadyTarget?> = mutableReadyTarget.asStateFlow()
+
+    private val mutableReadyProfileId: MutableStateFlow<ProfileId?> = MutableStateFlow(null)
+
+    /** 当前已就绪会话所属的实例 id；仅在 [SessionState.Ready] 时非空，切换实例写入新当前项时不提前变化。 */
+    public val readyProfileId: StateFlow<ProfileId?> = mutableReadyProfileId.asStateFlow()
 
     private val mutableActiveSession: MutableStateFlow<BackendSession?> = MutableStateFlow<BackendSession?>(null)
 
@@ -187,35 +210,72 @@ public class SessionController(
 
     /** 按当前档案执行握手并发布状态。 */
     public suspend fun connect() {
-        mutex.withLock { handshake() }
+        withContext(dispatchers.io) {
+            mutex.withLock { handshake() }
+        }
     }
 
     /** 重新执行握手；用于本地网络授权后的重试、网络恢复后的重连与首次配置向导完成之后。 */
     public suspend fun retry() {
-        mutex.withLock { handshake() }
+        withContext(dispatchers.io) {
+            mutex.withLock { handshake() }
+        }
     }
 
     /**
-     * 提交用户输入的原始 Token（docs/ARCHITECTURE.md §6.3 第 2 条）。
+     * 主动取消正在进行的握手或登录请求。
+     *
+     * 中止在途网络调用与远程隧道等待，退出连接状态并平静回到空闲态，不发布错误状态；
+     * 当前没有进行中的连接操作时为空操作。
+     */
+    public fun cancelConnection() {
+        val job: Job? = activeOperationJob.get()
+        if (job != null) {
+            logger.info("用户取消当前连接或登录流程")
+            job.cancel(CancellationException("用户取消连接"))
+        }
+    }
+
+    /**
+     * 提交用户输入的访问令牌或待续签的桥接会话凭证（docs/ARCHITECTURE.md §6.3 第 2 条）。
      *
      * 前置条件：状态为 [SessionState.NeedsLogin] 且存在活动会话；不满足时抛出 [IllegalStateException]。
-     * 成功后把凭证写入当前实例档案并重新握手：`setup/status` 需要 Cookie，只有新会话才带上凭证。
-     * [rememberToken] 为 false 时令牌只留在内存缓存，不写入档案。
+     * 直连档案成功后把提交的令牌写入档案并重新握手；隧道桥接档案必须采用响应 `Set-Cookie` 下发的
+     * `mpbs1.` 设备会话凭证入库，绝不持久化明文令牌。
+     * [rememberToken] 为 false 时凭证只留在内存缓存，不写入档案。
      */
     public suspend fun login(
         token: Secret,
         rememberToken: Boolean = true,
     ): ApiResult<Unit> =
-        mutex.withLock {
-            val session: BackendSession = activeSessionForLogin()
-            val api: AuthApi = session.api(AuthApi::class)
-            when (val result: ApiResult<VerifyResponseDto> = api.verify(VerifyRequestDto(token = token))) {
-                is ApiResult.Success -> {
-                    acceptToken(token = token, rememberToken = rememberToken)
-                }
+        withContext(dispatchers.io) {
+            mutex.withLock {
+                withCancellableOperation {
+                    val session: BackendSession = activeSessionForLogin()
+                    val profile: BackendProfile = profileStore.currentProfile() ?: error("没有当前实例档案，不能提交登录")
+                    val api: AuthApi = session.api(AuthApi::class)
+                    val (result: ApiResult<VerifyResponseDto>, received: Secret?) =
+                        executeWithCredentialReceiving(enabled = profile.isBridge) {
+                            api.verify(VerifyRequestDto(token = token))
+                        }
+                    when (result) {
+                        is ApiResult.Success -> {
+                            if (profile.isBridge) {
+                                val issued: Secret =
+                                    received
+                                        ?: return@withCancellableOperation ApiResult.Failure(
+                                            ApiError.Contract(VERIFY_SUMMARY, "桥接登录成功但响应缺少设备会话凭证"),
+                                        )
+                                acceptToken(token = issued, rememberToken = rememberToken)
+                            } else {
+                                acceptToken(token = token, rememberToken = rememberToken)
+                            }
+                        }
 
-                is ApiResult.Failure -> {
-                    rejectToken(result.error)
+                        is ApiResult.Failure -> {
+                            rejectToken(result.error)
+                        }
+                    }
                 }
             }
         }
@@ -228,17 +288,21 @@ public class SessionController(
      * 保留供登录页回填（docs/ARCHITECTURE.md §6.3 第 4 条）。请求结果记入日志，不返回给调用方。
      */
     public suspend fun logout() {
-        mutex.withLock {
-            logoutLocked()
+        withContext(dispatchers.io) {
+            mutex.withLock {
+                logoutLocked()
+            }
         }
     }
 
     /** 切换当前实例：先写入当前项，再关闭旧会话并执行握手；不存在的 id 在关闭任何会话之前抛出。 */
     public suspend fun selectProfile(id: ProfileId) {
-        mutex.withLock {
-            profileStore.setCurrent(id)
-            ephemeralCredentialProfile = ephemeralCredentialProfile?.takeIf { current -> current == id }
-            handshake()
+        withContext(dispatchers.io) {
+            mutex.withLock {
+                profileStore.setCurrent(id)
+                ephemeralCredentialProfile = ephemeralCredentialProfile?.takeIf { current -> current == id }
+                handshake()
+            }
         }
     }
 
@@ -281,91 +345,206 @@ public class SessionController(
         connectionToken: Secret?,
         autoLogin: Boolean = false,
         rememberToken: Boolean = true,
+        connectImmediately: Boolean = true,
     ): ProfileSaveOutcome =
-        mutex.withLock {
-            check(!closed) { "控制器已关闭，不能保存实例档案" }
-            val existing: BackendProfile? =
-                profileId?.let { id -> profileStore.profiles.first().firstOrNull { profile -> profile.id == id } }
-            require(profileId == null || existing != null) { "编辑的实例不存在：${profileId?.value}" }
-            val id: ProfileId = existing?.id ?: ProfileId(UUID.randomUUID().toString())
-            val storedToken: Secret? =
-                when {
-                    !rememberToken -> null
-                    connectionToken != null -> connectionToken
-                    else -> existing?.accessToken
-                }
-            val profile: BackendProfile =
-                BackendProfile(
-                    id = id,
-                    displayName = displayName,
-                    endpoint = endpoint,
-                    trustPolicy = trustPolicy,
-                    cleartextAcknowledged = cleartextAcknowledged,
-                    accessToken = storedToken,
-                    autoLogin = autoLogin,
-                )
-            profileStore.upsert(profile)
-            if (connectionToken != null) {
-                credentialCache.replace(connectionToken)
-                ephemeralCredentialProfile = if (rememberToken) null else id
-            } else if (!rememberToken) {
-                ephemeralCredentialProfile = id
-            }
-            var sessionState: SessionState? = null
-            when {
-                existing == null -> {
-                    profileStore.setCurrent(id)
-                    handshake()
-                    sessionState = mutableState.value
-                }
+        withContext(dispatchers.io) {
+            mutex.withLock {
+                check(!closed) { "控制器已关闭，不能保存实例档案" }
+                val existing: BackendProfile? =
+                    profileId?.let { id -> profileStore.profiles.first().firstOrNull { profile -> profile.id == id } }
+                require(profileId == null || existing != null) { "编辑的实例不存在：${profileId?.value}" }
+                val id: ProfileId = existing?.id ?: ProfileId(UUID.randomUUID().toString())
+                val storedToken: Secret? =
+                    when {
+                        !rememberToken -> null
+                        connectionToken != null -> connectionToken
+                        else -> existing?.accessToken
+                    }
+                val profile: BackendProfile =
+                    BackendProfile(
+                        id = id,
+                        displayName = displayName,
+                        endpoint = endpoint,
+                        trustPolicy = trustPolicy,
+                        cleartextAcknowledged = cleartextAcknowledged,
+                        accessToken = storedToken,
+                        autoLogin = autoLogin,
+                    )
+                profileStore.upsert(profile)
+                var sessionState: SessionState? = null
+                if (connectImmediately) {
+                    if (connectionToken != null) {
+                        credentialCache.replace(connectionToken)
+                        ephemeralCredentialProfile = if (rememberToken) null else id
+                    } else if (!rememberToken) {
+                        ephemeralCredentialProfile = id
+                    }
+                    when {
+                        existing == null -> {
+                            profileStore.setCurrent(id)
+                            handshake()
+                            sessionState = mutableState.value
+                        }
 
-                isCurrentProfile(id) -> {
-                    val reconnect: Boolean =
-                        connectionChanged(existing = existing, profile = profile, token = connectionToken) ||
-                            mutableState.value !is SessionState.Ready
-                    if (reconnect) {
-                        handshake()
-                        sessionState = mutableState.value
+                        isCurrentProfile(id) -> {
+                            val reconnect: Boolean =
+                                connectionChanged(existing = existing, profile = profile, token = connectionToken) ||
+                                    mutableState.value !is SessionState.Ready
+                            if (reconnect) {
+                                handshake()
+                                sessionState = mutableState.value
+                            }
+                        }
+
+                        else -> {}
                     }
                 }
-
-                else -> {}
+                ProfileSaveOutcome(
+                    profile = profile,
+                    sessionState = sessionState,
+                )
             }
-            ProfileSaveOutcome(
-                profile = profile,
-                sessionState = sessionState,
-            )
+        }
+
+    /**
+     * 保存远程接入桥实例档案；[connectImmediately] 为 true 时在同一互斥量内切换当前项并建立会话，
+     * 若传入了配对阶段移交的 [reuseTunnelHandle] 则免重启直接复用同一 EasyTier 隧道。
+     */
+    public suspend fun saveBridgeProfile(
+        profileId: ProfileId?,
+        displayName: String,
+        bridgeConfig: BridgeConfig,
+        connectionToken: Secret? = null,
+        autoLogin: Boolean = false,
+        rememberToken: Boolean = true,
+        connectImmediately: Boolean = true,
+        reuseTunnelHandle: BridgeTunnelHandle? = null,
+    ): ProfileSaveOutcome =
+        withContext(dispatchers.io) {
+            mutex.withLock {
+                var handedOffHandle: BridgeTunnelHandle? = reuseTunnelHandle
+                try {
+                    check(!closed) { "控制器已关闭，不能保存实例档案" }
+                    val existing: BackendProfile? =
+                        profileId?.let { id -> profileStore.profiles.first().firstOrNull { profile -> profile.id == id } }
+                    require(profileId == null || existing != null) { "编辑的实例不存在：${profileId?.value}" }
+                    val id: ProfileId = existing?.id ?: ProfileId(UUID.randomUUID().toString())
+                    val storedToken: Secret? =
+                        when {
+                            !rememberToken -> null
+                            connectionToken != null -> connectionToken
+                            else -> existing?.accessToken
+                        }
+                    val profile =
+                        BackendProfile(
+                            id = id,
+                            displayName = displayName,
+                            endpoint =
+                                ServerEndpoint(
+                                    scheme = Scheme.Https,
+                                    host = bridgeConfig.sniHost,
+                                    port = bridgeConfig.remotePort,
+                                    basePath = "",
+                                ),
+                            trustPolicy = TrustPolicy.PinnedCertificate(bridgeConfig.pinnedFingerprintBytes()),
+                            cleartextAcknowledged = false,
+                            accessToken = storedToken,
+                            autoLogin = autoLogin,
+                            connectionType = ConnectionProfileType.Bridge,
+                            bridgeConfig = bridgeConfig,
+                        )
+                    profileStore.upsert(profile)
+                    var sessionState: SessionState? = null
+                    if (connectImmediately) {
+                        if (connectionToken != null) {
+                            credentialCache.replace(connectionToken)
+                            ephemeralCredentialProfile = if (rememberToken) null else id
+                        } else if (!rememberToken) {
+                            ephemeralCredentialProfile = id
+                        }
+                        when {
+                            existing == null -> {
+                                profileStore.setCurrent(id)
+                                val handleToUse: BridgeTunnelHandle? = handedOffHandle
+                                handedOffHandle = null
+                                handshake(reuseBridgeTunnel = handleToUse)
+                                sessionState = mutableState.value
+                            }
+
+                            isCurrentProfile(id) -> {
+                                val reconnect: Boolean =
+                                    connectionChanged(existing = existing, profile = profile, token = connectionToken) ||
+                                        mutableState.value !is SessionState.Ready
+                                if (reconnect) {
+                                    val handleToUse: BridgeTunnelHandle? = handedOffHandle
+                                    handedOffHandle = null
+                                    handshake(reuseBridgeTunnel = handleToUse)
+                                    sessionState = mutableState.value
+                                }
+                            }
+
+                            else -> {}
+                        }
+                    }
+                    ProfileSaveOutcome(
+                        profile = profile,
+                        sessionState = sessionState,
+                    )
+                } finally {
+                    handedOffHandle?.close()
+                }
+            }
         }
 
     /**
      * 修改访问令牌（docs/ARCHITECTURE.md §6.3 第 5 条）。
      *
-     * 成功后先更新内存缓存与本地档案中的访问令牌，再重新握手。
+     * 成功后先更新内存缓存与本地档案中的凭证，再重新握手；隧道桥接档案只保存响应下发的 `mpbs1.` 设备会话凭证。
      */
     public suspend fun changeToken(
         targetProfileId: ProfileId,
         newToken: Secret,
     ): MaintenanceOutcome<Unit> =
-        mutex.withLock {
-            check(!closed) { "控制器已关闭，不能修改访问令牌" }
-            if (!isCurrentProfile(targetProfileId)) {
-                return@withLock MaintenanceOutcome.TargetChanged
-            }
-            val api: AuthApi = maintenanceApi()
-            when (val result: ApiResult<MessageResponseDto> = api.updateToken(UpdateTokenRequestDto(newToken = newToken))) {
-                is ApiResult.Success -> {
-                    credentialCache.replace(newToken)
-                    ephemeralCredentialProfile = null
-                    profileStore.updateAccessToken(targetProfileId, newToken)
-                    handshake()
-                    MaintenanceOutcome.Completed(
-                        value = Unit,
-                        sessionState = mutableState.value,
-                    )
+        withContext(dispatchers.io) {
+            mutex.withLock {
+                check(!closed) { "控制器已关闭，不能修改访问令牌" }
+                val profile: BackendProfile = profileStore.currentProfile() ?: return@withLock MaintenanceOutcome.TargetChanged
+                if (profile.id != targetProfileId) {
+                    return@withLock MaintenanceOutcome.TargetChanged
                 }
+                val api: AuthApi = maintenanceApi()
+                val (result: ApiResult<MessageResponseDto>, received: Secret?) =
+                    executeWithCredentialReceiving(enabled = profile.isBridge) {
+                        api.updateToken(UpdateTokenRequestDto(newToken = newToken))
+                    }
+                when (result) {
+                    is ApiResult.Success -> {
+                        val tokenToStore: Secret =
+                            if (profile.isBridge) {
+                                received ?: run {
+                                    credentialCache.replace(null)
+                                    transitionTo(SessionState.NeedsLogin())
+                                    return@withLock MaintenanceOutcome.Failed(
+                                        ApiError.Contract(UPDATE_TOKEN_SUMMARY, "修改令牌成功但响应缺少设备会话凭证"),
+                                    )
+                                }
+                            } else {
+                                newToken
+                            }
+                        credentialCache.replace(tokenToStore)
+                        ephemeralCredentialProfile = null
+                        profileStore.updateAccessToken(targetProfileId, tokenToStore)
+                        val reusedTunnel: BridgeTunnelHandle? = mutableActiveSession.value?.detachBridgeTunnelHandle()
+                        handshake(reuseBridgeTunnel = reusedTunnel)
+                        MaintenanceOutcome.Completed(
+                            value = Unit,
+                            sessionState = mutableState.value,
+                        )
+                    }
 
-                is ApiResult.Failure -> {
-                    MaintenanceOutcome.Failed(result.error)
+                    is ApiResult.Failure -> {
+                        MaintenanceOutcome.Failed(result.error)
+                    }
                 }
             }
         }
@@ -374,28 +553,48 @@ public class SessionController(
      * 重新生成访问令牌（docs/ARCHITECTURE.md §6.3 第 5 条）。
      */
     public suspend fun regenerateToken(targetProfileId: ProfileId): MaintenanceOutcome<Secret> =
-        mutex.withLock {
-            check(!closed) { "控制器已关闭，不能重新生成访问令牌" }
-            if (!isCurrentProfile(targetProfileId)) {
-                return@withLock MaintenanceOutcome.TargetChanged
-            }
-            val api: AuthApi = maintenanceApi()
-            when (val result: ApiResult<RegenerateTokenResponseDto> = api.regenerateToken()) {
-                is ApiResult.Success -> {
-                    val newToken: Secret = result.value.token
-                    credentialCache.replace(newToken)
-                    ephemeralCredentialProfile = null
-                    mutableIssuedCredential.value = newToken
-                    profileStore.updateAccessToken(targetProfileId, newToken)
-                    handshake()
-                    MaintenanceOutcome.Completed(
-                        value = newToken,
-                        sessionState = mutableState.value,
-                    )
+        withContext(dispatchers.io) {
+            mutex.withLock {
+                check(!closed) { "控制器已关闭，不能重新生成访问令牌" }
+                val profile: BackendProfile = profileStore.currentProfile() ?: return@withLock MaintenanceOutcome.TargetChanged
+                if (profile.id != targetProfileId) {
+                    return@withLock MaintenanceOutcome.TargetChanged
                 }
+                val api: AuthApi = maintenanceApi()
+                val (result: ApiResult<RegenerateTokenResponseDto>, received: Secret?) =
+                    executeWithCredentialReceiving(enabled = profile.isBridge) {
+                        api.regenerateToken()
+                    }
+                when (result) {
+                    is ApiResult.Success -> {
+                        val newToken: Secret = result.value.token
+                        mutableIssuedCredential.value = newToken
+                        val tokenToStore: Secret =
+                            if (profile.isBridge) {
+                                received ?: run {
+                                    credentialCache.replace(null)
+                                    transitionTo(SessionState.NeedsLogin())
+                                    return@withLock MaintenanceOutcome.Failed(
+                                        ApiError.Contract(REGENERATE_TOKEN_SUMMARY, "重新生成令牌成功但响应缺少设备会话凭证"),
+                                    )
+                                }
+                            } else {
+                                newToken
+                            }
+                        credentialCache.replace(tokenToStore)
+                        ephemeralCredentialProfile = null
+                        profileStore.updateAccessToken(targetProfileId, tokenToStore)
+                        val reusedTunnel: BridgeTunnelHandle? = mutableActiveSession.value?.detachBridgeTunnelHandle()
+                        handshake(reuseBridgeTunnel = reusedTunnel)
+                        MaintenanceOutcome.Completed(
+                            value = newToken,
+                            sessionState = mutableState.value,
+                        )
+                    }
 
-                is ApiResult.Failure -> {
-                    MaintenanceOutcome.Failed(result.error)
+                    is ApiResult.Failure -> {
+                        MaintenanceOutcome.Failed(result.error)
+                    }
                 }
             }
         }
@@ -404,22 +603,25 @@ public class SessionController(
      * 标记首次配置已完成（docs/ARCHITECTURE.md §6.2、§6.3）。
      */
     public suspend fun completeSetup(): ApiResult<Unit> =
-        mutex.withLock {
-            val current: SessionState = mutableState.value
-            check(
-                current is SessionState.SetupRequired && !current.customTokenRequired,
-            ) {
-                "完成首次配置要求状态为 SetupRequired 且不需要自定义令牌：当前状态 $current"
-            }
-            val api: AuthApi = maintenanceApi()
-            when (val result: ApiResult<MessageResponseDto> = api.completeSetup()) {
-                is ApiResult.Success -> {
-                    handshake()
-                    ApiResult.Success(Unit)
+        withContext(dispatchers.io) {
+            mutex.withLock {
+                val current: SessionState = mutableState.value
+                check(
+                    current is SessionState.SetupRequired && !current.customTokenRequired,
+                ) {
+                    "完成首次配置要求状态为 SetupRequired 且不需要自定义令牌：当前状态 $current"
                 }
+                val api: AuthApi = maintenanceApi()
+                when (val result: ApiResult<MessageResponseDto> = api.completeSetup()) {
+                    is ApiResult.Success -> {
+                        val reusedTunnel: BridgeTunnelHandle? = mutableActiveSession.value?.detachBridgeTunnelHandle()
+                        handshake(reuseBridgeTunnel = reusedTunnel)
+                        ApiResult.Success(Unit)
+                    }
 
-                is ApiResult.Failure -> {
-                    result
+                    is ApiResult.Failure -> {
+                        result
+                    }
                 }
             }
         }
@@ -431,44 +633,39 @@ public class SessionController(
         targetProfileId: ProfileId,
         resetToken: Boolean,
     ): MaintenanceOutcome<Unit> =
-        mutex.withLock {
-            check(!closed) { "控制器已关闭，不能重置首次配置" }
-            if (!isCurrentProfile(targetProfileId)) {
-                return@withLock MaintenanceOutcome.TargetChanged
-            }
-            val api: AuthApi = maintenanceApi()
-            if (resetToken) {
-                credentialCache.beginReceiving()
-            }
-            var received: Secret? = null
-            val result: ApiResult<MessageResponseDto> =
-                try {
-                    api.resetSetup(ResetSetupRequestDto(resetPassword = resetToken))
-                } finally {
-                    if (resetToken) {
-                        received = credentialCache.endReceiving()
-                    }
+        withContext(dispatchers.io) {
+            mutex.withLock {
+                check(!closed) { "控制器已关闭，不能重置首次配置" }
+                if (!isCurrentProfile(targetProfileId)) {
+                    return@withLock MaintenanceOutcome.TargetChanged
                 }
-            if (result is ApiResult.Failure) {
-                return@withLock MaintenanceOutcome.Failed(result.error)
-            }
-            val issued: Secret? = received
-            if (resetToken && issued == null) {
-                transitionTo(SessionState.NeedsLogin())
-                return@withLock MaintenanceOutcome.Failed(
-                    ApiError.Contract(RESET_SETUP_SUMMARY, "重置成功但响应没有下发新令牌"),
+                val api: AuthApi = maintenanceApi()
+                val (result: ApiResult<MessageResponseDto>, received: Secret?) =
+                    executeWithCredentialReceiving(enabled = resetToken) {
+                        api.resetSetup(ResetSetupRequestDto(resetPassword = resetToken))
+                    }
+                if (result is ApiResult.Failure) {
+                    return@withLock MaintenanceOutcome.Failed(result.error)
+                }
+                val issued: Secret? = received
+                if (resetToken && issued == null) {
+                    transitionTo(SessionState.NeedsLogin())
+                    return@withLock MaintenanceOutcome.Failed(
+                        ApiError.Contract(RESET_SETUP_SUMMARY, "重置成功但响应没有下发新令牌"),
+                    )
+                }
+                if (issued != null) {
+                    credentialCache.replace(issued)
+                    ephemeralCredentialProfile = null
+                    profileStore.updateAccessToken(targetProfileId, issued)
+                }
+                val reusedTunnel: BridgeTunnelHandle? = mutableActiveSession.value?.detachBridgeTunnelHandle()
+                handshake(reuseBridgeTunnel = reusedTunnel)
+                MaintenanceOutcome.Completed(
+                    value = Unit,
+                    sessionState = mutableState.value,
                 )
             }
-            if (issued != null) {
-                credentialCache.replace(issued)
-                ephemeralCredentialProfile = null
-                profileStore.updateAccessToken(targetProfileId, issued)
-            }
-            handshake()
-            MaintenanceOutcome.Completed(
-                value = Unit,
-                sessionState = mutableState.value,
-            )
         }
 
     /**
@@ -480,12 +677,14 @@ public class SessionController(
      * 凭证删除失败只记日志；[ProfileStore] 的 `IOException` 原样抛出，此时状态仍是删除前的值。
      */
     public suspend fun deleteProfile(id: ProfileId) {
-        mutex.withLock {
-            val current: BackendProfile? = profileStore.currentProfile()
-            if (current != null && current.id == id) {
-                deleteCurrentProfile(current)
-            } else {
-                deleteOtherProfile(id)
+        withContext(dispatchers.io) {
+            mutex.withLock {
+                val current: BackendProfile? = profileStore.currentProfile()
+                if (current != null && current.id == id) {
+                    deleteCurrentProfile(current)
+                } else {
+                    deleteOtherProfile(id)
+                }
             }
         }
     }
@@ -505,76 +704,184 @@ public class SessionController(
      * [preserveCachedCredential] 为 true 时保留内存缓存中已有的凭证：令牌刚更换而本机写入失败时，
      * 缓存中的新令牌是唯一可用的凭证，不能被 vault 里的旧值覆盖（docs/ARCHITECTURE.md §6.3 第 5 条）。
      */
-    private suspend fun handshake(preserveCachedCredential: Boolean = false) {
+    private suspend fun handshake(
+        preserveCachedCredential: Boolean = false,
+        reuseBridgeTunnel: BridgeTunnelHandle? = null,
+    ) {
         // 调用方必须持有 mutex。
         if (closed) {
+            reuseBridgeTunnel?.close()
             return
         }
         val startedAt: Instant = clock.now()
         try {
-            runHandshake(preserveCachedCredential)
+            withCancellableOperation {
+                runHandshake(
+                    preserveCachedCredential = preserveCachedCredential,
+                    reuseBridgeTunnel = reuseBridgeTunnel,
+                )
+            }
         } finally {
             val elapsedMillis: Long = Duration.between(startedAt, clock.now()).toMillis()
             logger.debug("握手处理结束，用时 $elapsedMillis 毫秒")
         }
     }
 
-    private suspend fun runHandshake(preserveCachedCredential: Boolean) {
-        val profile: BackendProfile? = profileStore.currentProfile()
-        if (profile == null) {
-            transitionTo(SessionState.NoProfile)
-            return
+    private suspend inline fun <T> withCancellableOperation(block: suspend () -> T): T {
+        val currentJob: Job? = currentCoroutineContext()[Job]
+        val previous: Job? = activeOperationJob.getAndSet(currentJob)
+        return try {
+            block()
+        } finally {
+            activeOperationJob.compareAndSet(currentJob, previous)
         }
-        // 进入 Connecting 时关闭旧会话：门禁拦截、握手失败与就绪分支由状态转移统一维护会话存在性。
-        transitionTo(SessionState.Connecting)
-        if (isLocalNetworkBlocked(profile)) {
-            transitionTo(SessionState.LocalNetworkPermissionRequired)
-            return
-        }
-        if (!preserveCachedCredential && ephemeralCredentialProfile != profile.id) {
+    }
+
+    private suspend fun runHandshake(
+        preserveCachedCredential: Boolean,
+        reuseBridgeTunnel: BridgeTunnelHandle? = null,
+    ) {
+        var unusedTunnel: BridgeTunnelHandle? = reuseBridgeTunnel
+        try {
+            val profile: BackendProfile? = profileStore.currentProfile()
+            if (profile == null) {
+                transitionTo(SessionState.NoProfile)
+                return
+            }
+            // 进入 Connecting 时关闭旧会话：门禁拦截、握手失败与就绪分支由状态转移统一维护会话存在性。
+            transitionTo(SessionState.Connecting)
+            if (isLocalNetworkBlocked(profile)) {
+                transitionTo(SessionState.LocalNetworkPermissionRequired)
+                return
+            }
+            if (!preserveCachedCredential && ephemeralCredentialProfile != profile.id) {
+                if (closed) {
+                    return
+                }
+                credentialCache.replace(profile.accessToken)
+                if (closed) {
+                    credentialCache.replace(null)
+                }
+            }
+            // 关闭之后不再建立新会话，进行中的握手到此结束。
             if (closed) {
                 return
             }
-            credentialCache.replace(profile.accessToken)
-            if (closed) {
-                credentialCache.replace(null)
+            val session: BackendSession =
+                if (profile.isBridge) {
+                    val bridgeConfig: BridgeConfig = requireNotNull(profile.bridgeConfig)
+                    val handleToAdopt: BridgeTunnelHandle? = unusedTunnel
+                    unusedTunnel = null
+                    try {
+                        sessionFactory.createBridge(config = bridgeConfig, reuseTunnelHandle = handleToAdopt)
+                    } catch (error: IOException) {
+                        logger.error("远程隧道建立失败", error)
+                        transitionTo(SessionState.Unreachable(failure = NetworkFailure.Unreachable))
+                        return
+                    }
+                } else {
+                    sessionFactory.create(
+                        endpoint = profile.endpoint,
+                        trustPolicy = profile.trustPolicy,
+                        cleartextAcknowledged = profile.cleartextAcknowledged,
+                    )
+                }
+            var currentSession: BackendSession = session
+            var currentProfile: BackendProfile = profile
+            try {
+                val healthApi: AuthApi = currentSession.api(AuthApi::class)
+                val healthResult: ApiResult<HealthDto> = fetchHealthWithBridgeWarmup(profile = currentProfile, api = healthApi)
+                if (currentProfile.isBridge && healthResult is ApiResult.Success && !closed) {
+                    val updatedProfile: BackendProfile? = syncBridgeRuntimeProfile(profile = currentProfile, session = currentSession)
+                    if (updatedProfile != null && updatedProfile != currentProfile && !closed) {
+                        currentProfile = updatedProfile
+                        val refreshedBridge: BridgeConfig = requireNotNull(currentProfile.bridgeConfig)
+                        currentSession.close()
+                        currentSession =
+                            try {
+                                sessionFactory.createBridge(refreshedBridge)
+                            } catch (error: IOException) {
+                                logger.error("应用新隧道配置重连失败", error)
+                                transitionTo(SessionState.Unreachable(failure = NetworkFailure.Unreachable))
+                                return
+                            }
+                        val refreshedHealth: ApiResult<HealthDto> =
+                            fetchHealthWithBridgeWarmup(profile = currentProfile, api = currentSession.api(AuthApi::class))
+                        runHandshakeRequests(profile = currentProfile, session = currentSession, initialHealthResult = refreshedHealth)
+                        return
+                    }
+                }
+                runHandshakeRequests(profile = currentProfile, session = currentSession, initialHealthResult = healthResult)
+            } finally {
+                // 没有转为活动会话的会话（失败或取消分支）在这里释放。
+                if (mutableActiveSession.value !== currentSession) {
+                    currentSession.close()
+                }
             }
-        }
-        // 关闭之后不再建立新会话，进行中的握手到此结束。
-        if (closed) {
-            return
-        }
-        val session: BackendSession =
-            sessionFactory.create(
-                endpoint = profile.endpoint,
-                trustPolicy = profile.trustPolicy,
-                cleartextAcknowledged = profile.cleartextAcknowledged,
-            )
-        try {
-            runHandshakeRequests(profile = profile, session = session)
+        } catch (cancelled: CancellationException) {
+            if (mutableState.value is SessionState.Connecting) {
+                transitionTo(SessionState.NoProfile)
+            }
+            throw cancelled
         } finally {
-            // 没有转为活动会话的会话（失败分支）在这里释放。
-            if (mutableActiveSession.value !== session) {
-                session.close()
-            }
+            unusedTunnel?.close()
         }
+    }
+
+    private suspend fun syncBridgeRuntimeProfile(
+        profile: BackendProfile,
+        session: BackendSession,
+    ): BackendProfile? {
+        val currentConfig: BridgeConfig = profile.bridgeConfig ?: return null
+        val response: ApiResult<BridgeRuntimeProfileDto> = session.fetchBridgeRuntimeProfile() ?: return null
+        if (response !is ApiResult.Success) {
+            return null
+        }
+        val dto: BridgeRuntimeProfileDto = response.value
+        val nextFlags: BridgeTunnelFlags =
+            dto.tunnelFlags?.let(BridgeTunnelFlags::fromDto) ?: currentConfig.tunnelFlags
+        val nextPeers: List<String> =
+            dto.peers
+                .map(::normalizeBridgePeerUri)
+                .filter(String::isNotEmpty)
+                .distinct()
+                .ifEmpty { currentConfig.peers }
+        val updatedConfig: BridgeConfig =
+            currentConfig.copy(
+                peers = nextPeers,
+                tunnelFlags = nextFlags,
+            )
+        if (updatedConfig == currentConfig) {
+            return null
+        }
+        val updatedProfile: BackendProfile = profile.copy(bridgeConfig = updatedConfig)
+        try {
+            profileStore.upsert(updatedProfile)
+        } catch (error: IOException) {
+            logger.warn("持久化宿主机下发的隧道配置失败：${error.message}")
+            return null
+        }
+        logger.info("已同步宿主机下发的 EasyTier 传输配置与节点列表")
+        return updatedProfile
     }
 
     private suspend fun runHandshakeRequests(
         profile: BackendProfile,
         session: BackendSession,
+        initialHealthResult: ApiResult<HealthDto>,
     ) {
         val api: AuthApi = session.api(AuthApi::class)
 
+        val healthResult: ApiResult<HealthDto> = initialHealthResult
         val serviceIsMaiBot: Boolean =
-            when (val health: ApiResult<HealthDto> = api.health()) {
+            when (healthResult) {
                 is ApiResult.Failure -> {
-                    failHandshake(profile = profile, session = session, error = health.error)
+                    failHandshake(profile = profile, session = session, error = healthResult.error)
                     return
                 }
 
                 is ApiResult.Success -> {
-                    health.value.isMaiBotWebUi()
+                    healthResult.value.isMaiBotWebUi()
                 }
             }
         if (!serviceIsMaiBot) {
@@ -721,7 +1028,12 @@ public class SessionController(
             ephemeralCredentialProfile = profile.id
         }
         credentialCache.replace(token)
-        handshake(preserveCachedCredential = !rememberToken)
+        // 桥接会话登录成功后移交并复用已有活跃隧道，不重复关闭与重启 EasyTier 实例。
+        val reusedTunnel: BridgeTunnelHandle? = mutableActiveSession.value?.detachBridgeTunnelHandle()
+        handshake(
+            preserveCachedCredential = !rememberToken,
+            reuseBridgeTunnel = reusedTunnel,
+        )
         return ApiResult.Success(Unit)
     }
 
@@ -764,6 +1076,25 @@ public class SessionController(
         transitionTo(SessionState.NeedsLogin())
     }
 
+    private suspend fun <T> executeWithCredentialReceiving(
+        enabled: Boolean,
+        block: suspend () -> ApiResult<T>,
+    ): Pair<ApiResult<T>, Secret?> {
+        if (enabled) {
+            credentialCache.beginReceiving()
+        }
+        var received: Secret? = null
+        val result: ApiResult<T> =
+            try {
+                block()
+            } finally {
+                if (enabled) {
+                    received = credentialCache.endReceiving()
+                }
+            }
+        return result to received
+    }
+
     /** 令牌管理与首次配置完成共用前置条件：状态为 Ready 或 SetupRequired 且存在活动会话。 */
     private fun maintenanceApi(): AuthApi {
         check(!closed) { "控制器已关闭，不能管理访问令牌" }
@@ -785,9 +1116,32 @@ public class SessionController(
         token: Secret?,
     ): Boolean =
         token != null ||
+            existing.connectionType != profile.connectionType ||
+            existing.bridgeConfig != profile.bridgeConfig ||
             existing.endpoint != profile.endpoint ||
             existing.trustPolicy != profile.trustPolicy ||
             existing.cleartextAcknowledged != profile.cleartextAcknowledged
+
+    private suspend fun fetchHealthWithBridgeWarmup(
+        profile: BackendProfile,
+        api: AuthApi,
+    ): ApiResult<HealthDto> {
+        val maxAttempts: Int = if (profile.isBridge) BRIDGE_HEALTH_RETRY_COUNT else 1
+        var result: ApiResult<HealthDto> = api.health()
+        var attempt = 1
+        while (attempt < maxAttempts && result is ApiResult.Failure) {
+            val error: ApiError = result.error
+            val retryable: Boolean =
+                error is ApiError.Network && error.failure != NetworkFailure.UntrustedCertificate
+            if (!retryable) {
+                return result
+            }
+            delay(BRIDGE_HEALTH_RETRY_DELAY_MS)
+            result = api.health()
+            attempt += 1
+        }
+        return result
+    }
 
     /**
      * 删除当前实例：有活动会话先做不发状态事件的内部登出，随后删除档案，由 [handshake] 发布
@@ -804,6 +1158,7 @@ public class SessionController(
         }
         ephemeralCredentialProfile = null
         profileStore.delete(profile.id)
+        cleanupBridgeKey(profile)
         handshake()
     }
 
@@ -822,6 +1177,12 @@ public class SessionController(
             return
         }
         profileStore.delete(id)
+        cleanupBridgeKey(profile)
+    }
+
+    private fun cleanupBridgeKey(profile: BackendProfile) {
+        val alias: String = profile.bridgeConfig?.keystoreAlias ?: return
+        bridgeKeyStore?.deleteKeyPair(alias)
     }
 
     private fun handleAuthEvent(event: AuthEvent) {
@@ -856,6 +1217,7 @@ public class SessionController(
             }
             if (mutableState.compareAndSet(current, next)) {
                 mutableReadyTarget.value = null
+                mutableReadyProfileId.value = null
                 return
             }
         }
@@ -898,6 +1260,7 @@ public class SessionController(
         }
         mutableState.value = next
         mutableReadyTarget.value = target
+        mutableReadyProfileId.value = target?.profile?.id
     }
 
     private fun SessionState.requiresSession(): Boolean =
@@ -916,7 +1279,11 @@ public class SessionController(
     private fun SessionState.holdsAuthenticatedSession(): Boolean = this is SessionState.Ready || this is SessionState.SetupRequired
 
     private suspend fun isLocalNetworkBlocked(profile: BackendProfile): Boolean =
-        localNetworkGate.check(profile.endpoint) == LocalNetworkAccess.PermissionRequired
+        if (profile.isBridge) {
+            false
+        } else {
+            localNetworkGate.check(profile.endpoint) == LocalNetworkAccess.PermissionRequired
+        }
 
     @Synchronized
     private fun closeSession() {
@@ -934,4 +1301,9 @@ internal data class ReadyTarget(
     val session: BackendSession,
 )
 
+private val VERIFY_SUMMARY: RequestSummary = RequestSummary(method = "POST", pathTemplate = "/api/webui/auth/verify")
+private val UPDATE_TOKEN_SUMMARY: RequestSummary = RequestSummary(method = "POST", pathTemplate = "/api/webui/auth/update")
+private val REGENERATE_TOKEN_SUMMARY: RequestSummary = RequestSummary(method = "POST", pathTemplate = "/api/webui/auth/regenerate")
 private val RESET_SETUP_SUMMARY: RequestSummary = RequestSummary(method = "POST", pathTemplate = "/api/webui/setup/reset")
+private const val BRIDGE_HEALTH_RETRY_COUNT: Int = 3
+private const val BRIDGE_HEALTH_RETRY_DELAY_MS: Long = 1_200L
