@@ -1,6 +1,15 @@
+val runningOnCi: Boolean =
+    providers.environmentVariable("CI").orNull.equals("true", ignoreCase = true) ||
+        providers.environmentVariable("GITHUB_ACTIONS").orNull.equals("true", ignoreCase = true)
+
 pluginManagement {
+    val onCi: Boolean =
+        providers.environmentVariable("CI").orNull.equals("true", ignoreCase = true) ||
+            providers.environmentVariable("GITHUB_ACTIONS").orNull.equals("true", ignoreCase = true)
     repositories {
-        maven("https://maven.aliyun.com/repository/gradle-plugin")
+        if (!onCi) {
+            maven("https://maven.aliyun.com/repository/gradle-plugin")
+        }
         mavenCentral()
         gradlePluginPortal()
     }
@@ -8,8 +17,10 @@ pluginManagement {
 
 dependencyResolutionManagement {
     repositories {
-        maven("https://maven.aliyun.com/repository/public")
-        maven("https://mirrors.cloud.tencent.com/nexus/repository/maven-public")
+        if (!runningOnCi) {
+            maven("https://maven.aliyun.com/repository/public")
+            maven("https://mirrors.cloud.tencent.com/nexus/repository/maven-public")
+        }
         google()
         mavenCentral()
     }
