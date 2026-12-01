@@ -14,4 +14,7 @@ public interface PreferencesStore {
 
     /** 以 [transform] 修改设置并原子提交；[transform] 必须是纯函数。 */
     public suspend fun update(transform: (AppPreferences) -> AppPreferences)
+
+    /** 读取或首次生成本机持久化的稳定客户端设备标识（形如 `maipanel-xxxxxxxxxxxx`）。 */
+    public suspend fun ensureClientDeviceId(): String
 }

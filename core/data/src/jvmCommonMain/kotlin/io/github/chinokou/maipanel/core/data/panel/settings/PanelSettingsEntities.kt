@@ -49,6 +49,8 @@ internal data class PanelSettingsEntity(
     val realtimeBackgroundKeepAlive: Boolean = false,
     @ColumnInfo(name = "in_app_notification_banner_enabled", defaultValue = "1")
     val inAppNotificationBannerEnabled: Boolean = true,
+    @ColumnInfo(name = "client_device_id")
+    val clientDeviceId: String? = null,
 ) {
     companion object {
         const val SINGLETON_ID: Int = 1
@@ -158,6 +160,12 @@ internal interface PanelSettingsDao {
 
     @Query("UPDATE ${DatabaseTables.PANEL_SETTINGS_GENERAL} SET current_profile_id = :profileId WHERE singleton_id = 1")
     suspend fun updateCurrentProfileId(profileId: String?)
+
+    @Query("SELECT client_device_id FROM ${DatabaseTables.PANEL_SETTINGS_GENERAL} WHERE singleton_id = 1")
+    suspend fun getClientDeviceId(): String?
+
+    @Query("UPDATE ${DatabaseTables.PANEL_SETTINGS_GENERAL} SET client_device_id = :clientDeviceId WHERE singleton_id = 1")
+    suspend fun updateClientDeviceId(clientDeviceId: String)
 
     @Query("SELECT * FROM ${DatabaseTables.PANEL_HOME_LAYOUT} WHERE singleton_id = 1")
     fun observeHomeLayout(): Flow<PanelHomeLayoutEntity?>

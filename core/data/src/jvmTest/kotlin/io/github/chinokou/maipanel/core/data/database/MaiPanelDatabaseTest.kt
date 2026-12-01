@@ -231,7 +231,7 @@ class MaiPanelDatabaseTest {
             val dir: Path = tempFolder.newFolder("downgrade").toPath()
             val dbFile: Path = dir.resolve(MaiPanelDatabase.DEFAULT_FILE_NAME)
             TestMaiPanelDatabase.create(dir).use { db ->
-                assertEquals(1, db.schemaVersion())
+                assertEquals(MaiPanelMigrations.CURRENT_VERSION, db.schemaVersion())
             }
             BundledSQLiteDriver().open(dbFile.toAbsolutePath().toString()).use { conn ->
                 conn.execSQL("PRAGMA user_version = 99")
@@ -377,7 +377,7 @@ class MaiPanelDatabaseTest {
         runBlocking {
             TestMaiPanelDatabase.inMemory().use { db ->
                 assertEquals(0L, db.databaseSizeBytes())
-                assertEquals(1, db.schemaVersion())
+                assertEquals(MaiPanelMigrations.CURRENT_VERSION, db.schemaVersion())
                 val store = RoomProfileStore(db)
                 store.upsert(
                     BackendProfile(
