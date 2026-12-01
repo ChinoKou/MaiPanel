@@ -131,9 +131,7 @@ internal class ModelConfigRepository
                             }
                         }
 
-                        is ApiResult.Success -> {
-                            Unit
-                        }
+                        is ApiResult.Success -> {}
                     }
                 }
                 when (val finalRead: ApiResult<ModelConfigDocument> = readDocument()) {

@@ -396,9 +396,7 @@ internal class ModelConfigViewModel
                     mutableState.update { current -> current.copy(unsavedSummaryOpen = true) }
                 }
 
-                else -> {
-                    Unit
-                }
+                else -> {}
             }
         }
 
