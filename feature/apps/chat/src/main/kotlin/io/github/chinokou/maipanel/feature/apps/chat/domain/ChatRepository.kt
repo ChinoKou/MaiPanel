@@ -38,6 +38,7 @@ import io.github.chinokou.maipanel.core.network.transfer.TransferSink
 import io.github.chinokou.maipanel.core.network.transfer.TransferSources
 import io.github.chinokou.maipanel.core.session.SessionController
 import io.github.chinokou.maipanel.feature.apps.chat.data.ChatMediaCacheStore
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.last
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.JsonObject
@@ -55,6 +56,10 @@ public class ChatRepository
         private val sessionController: SessionController,
         private val mediaCacheStore: ChatMediaCacheStore,
     ) {
+        /** 当前已就绪会话所属的实例 id；仅在 `SessionState.Ready` 时非空。 */
+        public val readyProfileId: StateFlow<ProfileId?>
+            get() = sessionController.readyProfileId
+
         private fun activeSession(): BackendSession =
             sessionController.activeSession.value
                 ?: error("聊天仓库要求当前存在活跃的 BackendSession")

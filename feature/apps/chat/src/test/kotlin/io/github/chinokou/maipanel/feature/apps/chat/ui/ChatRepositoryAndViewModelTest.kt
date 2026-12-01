@@ -6,7 +6,10 @@ import io.github.chinokou.maipanel.core.common.security.Secret
 import io.github.chinokou.maipanel.core.navigation.apps.AppDestination
 import io.github.chinokou.maipanel.core.navigation.apps.AppLaunchKeys
 import io.github.chinokou.maipanel.core.session.RealtimeCoordinator
+import io.github.chinokou.maipanel.core.session.SessionState
+import io.github.chinokou.maipanel.core.testing.FakeMaiBotServer
 import io.github.chinokou.maipanel.core.testing.FakeResponse
+import io.github.chinokou.maipanel.core.testing.Fixtures
 import io.github.chinokou.maipanel.core.testing.InMemoryAppChatConfigStore
 import io.github.chinokou.maipanel.core.testing.InMemoryAppChatMessageStore
 import io.github.chinokou.maipanel.core.testing.InMemoryAppChatObserveEventStore
@@ -23,11 +26,15 @@ import io.github.chinokou.maipanel.feature.apps.chat.domain.ChatObserveSessionIn
 import io.github.chinokou.maipanel.feature.apps.chat.domain.ChatObserveSessionMatcher
 import io.github.chinokou.maipanel.feature.apps.chat.domain.ChatObserveTimelineItem
 import io.github.chinokou.maipanel.feature.apps.chat.domain.ChatRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -380,6 +387,111 @@ class ChatRepositoryAndViewModelTest {
         assertTrue(merged[1] is ChatRoomTimelineEntry.Reaction)
         assertTrue(merged[2] is ChatRoomTimelineEntry.Message && !(merged[2] as ChatRoomTimelineEntry.Message).item.isOutgoing)
     }
+
+    @Test
+    fun switchingProfileDuringConnectingDoesNotCrashAndReloadsAfterReady() =
+        runBlocking {
+            FakeMaiBotServer().apply { start() }.use { secondServer ->
+                val healthEntered = CountDownLatch(1)
+                val allowHealthFinish = CountDownLatch(1)
+                secondServer.on("GET", "/api/webui/health") {
+                    healthEntered.countDown()
+                    allowHealthFinish.await(5, TimeUnit.SECONDS)
+                    FakeResponse(body = Fixtures.read("auth", "health-ok"))
+                }
+                environment.routeVersion(target = secondServer)
+                environment.routeAuthCheck(target = secondServer)
+                environment.routeSetupStatus(target = secondServer)
+                secondServer.on("GET", "/api/chat/info") {
+                    FakeResponse(body = """{"bot_name":"二号小麦","platform":"webui","active_sessions":1}""")
+                }
+                secondServer.on("GET", "/api/webui/config/bot") {
+                    FakeResponse(body = """{"success":true,"config":{"files":{"enabled":true}}}""")
+                }
+                secondServer.on("GET", "/api/chat/sessions") {
+                    FakeResponse(
+                        body =
+                            """{"success":true,"total":1,"sessions":[{""" +
+                                """"session_id":"sess-qq-200","display_name":"二号测试群","chat_type":"group",""" +
+                                """"platform":"qq","target_id":"200","group_id":"200","message_count":3,""" +
+                                """"expression_count":0,"jargon_count":0,"last_active_at":1700000200.0}]}""",
+                    )
+                }
+                secondServer.on("POST", "/api/chat/sessions/adapter-status") {
+                    FakeResponse(
+                        body = """{"success":true,"statuses":{"sess-qq-200":{"allowed":true,"reason":"默认放行"}}}""",
+                    )
+                }
+
+                environment.seedProfile(id = "p1", accessToken = Secret.of("tok-1"))
+                val secondProfile =
+                    environment.seedProfile(
+                        id = "p2",
+                        target = secondServer,
+                        current = false,
+                        accessToken = Secret.of("tok-2"),
+                    )
+                environment.controller.connect()
+                await(description = "等待实例 p1 会话就绪") {
+                    if (environment.controller.readyProfileId.value
+                            ?.value == "p1"
+                    ) {
+                        Unit
+                    } else {
+                        null
+                    }
+                }
+
+                val vm =
+                    ChatViewModel(
+                        profileStore = environment.profileStore,
+                        preferencesStore = environment.preferencesStore,
+                        chatMessageStore = messageStore,
+                        chatConfigStore = configStore,
+                        mediaCacheStore = mediaCache,
+                        realtimeCoordinator = coordinator,
+                        chatCollector = collector,
+                        chatObserveCollector = observeCollector,
+                        chatRepository = repository,
+                        clock = environment.clock,
+                        dispatchers = DefaultAppDispatchers,
+                    )
+                await(description = "等待实例 p1 数据加载完成") {
+                    if (vm.state.value.observedStreams.size == 1 && vm.state.value.filesFeatureEnabled) Unit else null
+                }
+
+                val switchJob = async(Dispatchers.Default) { environment.controller.selectProfile(secondProfile.id) }
+                assertTrue(healthEntered.await(5, TimeUnit.SECONDS), "切换实例握手应进入 health 请求")
+                await(description = "等待会话进入 Connecting 且旧会话清空") {
+                    if (
+                        environment.controller.state.value is SessionState.Connecting &&
+                        environment.controller.activeSession.value == null &&
+                        vm.state.value.observedStreams
+                            .isEmpty()
+                    ) {
+                        Unit
+                    } else {
+                        null
+                    }
+                }
+
+                allowHealthFinish.countDown()
+                switchJob.await()
+                await(description = "等待实例 p2 就绪并重新加载观察流") {
+                    if (
+                        environment.controller.readyProfileId.value == secondProfile.id &&
+                        vm.state.value.observedStreams
+                            .singleOrNull()
+                            ?.stream
+                            ?.displayName == "二号测试群"
+                    ) {
+                        Unit
+                    } else {
+                        null
+                    }
+                }
+            }
+        }
 
     private fun sampleStreamDetailResponse(talkFreq: Double): String =
         """{"success":true,"detail":{""" +
