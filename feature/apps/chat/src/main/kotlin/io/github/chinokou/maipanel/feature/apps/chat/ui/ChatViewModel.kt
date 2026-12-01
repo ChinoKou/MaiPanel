@@ -56,6 +56,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -302,7 +303,9 @@ public class ChatViewModel
 
         init {
             viewModelScope.launch(dispatchers.io) {
-                currentProfileFlow.collect { profile ->
+                combine(currentProfileFlow, chatRepository.readyProfileId) { profile, readyId ->
+                    profile?.takeIf { it.id == readyId }
+                }.distinctUntilChanged().collectLatest { profile ->
                     if (profile == null) {
                         lastLoadedProfileId = null
                         observedStreamsFlow.value = emptyList()
@@ -575,12 +578,20 @@ public class ChatViewModel
         }
 
         public fun refreshObservedStreams() {
+            if (chatRepository.readyProfileId.value == null) return
             viewModelScope.launch(dispatchers.io) {
-                loadingObservedFlow.value = true
+                refreshObservedStreamsNow()
+            }
+        }
+
+        private suspend fun refreshObservedStreamsNow() {
+            loadingObservedFlow.value = true
+            try {
                 when (val result = chatRepository.loadObservedStreams()) {
                     is ApiResult.Success -> observedStreamsFlow.value = result.value
                     is ApiResult.Failure -> showError(result.error)
                 }
+            } finally {
                 loadingObservedFlow.value = false
             }
         }
@@ -1355,7 +1366,7 @@ public class ChatViewModel
                 botInfoNameFlow.value = info.value.botName
             }
             filesEnabledFlow.value = chatRepository.isFilesFeatureEnabled()
-            refreshObservedStreams()
+            refreshObservedStreamsNow()
         }
 
         private fun buildUiState(
