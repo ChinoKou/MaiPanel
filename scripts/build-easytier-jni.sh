@@ -305,7 +305,8 @@ for abi in "${RESOLVED_ABIS[@]}"; do
   include_subdir="$(abi_include_subdir "${abi}")"
 
   export "CARGO_TARGET_${env_key}_RUSTFLAGS=-C link-arg=-Wl,-z,max-page-size=16384"
-  export "BINDGEN_EXTRA_CLANG_ARGS_${rust_target_env}=--target=${clang_target} --sysroot=${NDK_SYSROOT} -I${NDK_SYSROOT}/usr/include/${include_subdir}"
+  bindgen_clang_args="--target=${clang_target} --sysroot=${NDK_SYSROOT} -I${NDK_SYSROOT}/usr/include/${include_subdir}"
+  export "BINDGEN_EXTRA_CLANG_ARGS_${rust_target_env}=${bindgen_clang_args}"
 
   echo "=== 编译 EasyTier Android JNI [${abi}] (${rust_target}) ==="
   (
@@ -314,7 +315,10 @@ for abi in "${RESOLVED_ABIS[@]}"; do
       rustup target add "${rust_target}"
     fi
     rustc --version
-    cargo ndk -t "${abi}" -P 29 -o "${RESOLVED_OUT_ROOT}" build --release
+    # cargo-ndk v4.1.2 会覆写下划线键名 BINDGEN_EXTRA_CLANG_ARGS_<target_underscored> 且省略 --target API 级别，
+    # bindgen 优先读取带连字符的原始 target 键名，经 env 透传可避免 NDK r30 cdefs.h 报无版本号三元组错误。
+    env "BINDGEN_EXTRA_CLANG_ARGS_${rust_target}=${bindgen_clang_args}" \
+      cargo ndk -t "${abi}" -P 29 -o "${RESOLVED_OUT_ROOT}" build --release
   )
 
   verify_so "${abi}" "${RESOLVED_OUT_ROOT}/${abi}/libeasytier_android_jni.so" "${READELF_BIN}"
