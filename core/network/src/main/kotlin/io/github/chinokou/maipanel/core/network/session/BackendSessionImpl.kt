@@ -7,11 +7,18 @@ import io.github.chinokou.maipanel.core.common.result.ApiResult
 import io.github.chinokou.maipanel.core.common.result.RequestSummary
 import io.github.chinokou.maipanel.core.common.security.Secret
 import io.github.chinokou.maipanel.core.common.time.Clock
+import io.github.chinokou.maipanel.core.contract.ContractJson
 import io.github.chinokou.maipanel.core.contract.RealtimeEndpoint
 import io.github.chinokou.maipanel.core.contract.auth.AuthApi
 import io.github.chinokou.maipanel.core.contract.auth.WsTokenDto
+import io.github.chinokou.maipanel.core.contract.bridge.BridgeRuntimeProfileDto
 import io.github.chinokou.maipanel.core.network.auth.AuthEvents
+import io.github.chinokou.maipanel.core.network.bridge.BridgeTunnelHandle
+import io.github.chinokou.maipanel.core.network.bridge.BridgeTunnelTelemetry
+import io.github.chinokou.maipanel.core.network.endpoint.Scheme
 import io.github.chinokou.maipanel.core.network.endpoint.ServerEndpoint
+import io.github.chinokou.maipanel.core.network.pipeline.httpErrorFor
+import io.github.chinokou.maipanel.core.network.pipeline.mapNetworkFailure
 import io.github.chinokou.maipanel.core.network.realtime.OkHttpRealtimeChannel
 import io.github.chinokou.maipanel.core.network.realtime.RealtimeChannel
 import io.github.chinokou.maipanel.core.network.realtime.RealtimeTiming
@@ -20,11 +27,17 @@ import io.github.chinokou.maipanel.core.network.stream.OkHttpStreamReader
 import io.github.chinokou.maipanel.core.network.stream.StreamReader
 import io.github.chinokou.maipanel.core.network.transfer.OkHttpTransferChannel
 import io.github.chinokou.maipanel.core.network.transfer.TransferChannel
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.SerializationException
 import okhttp3.Call
 import okhttp3.ConnectionPool
 import okhttp3.Dispatcher
+import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.Response
 import retrofit2.Retrofit
+import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlin.reflect.KClass
 
@@ -48,6 +61,10 @@ internal class BackendSessionImpl(
     private val dispatchers: AppDispatchers,
     private val authEvents: AuthEvents,
     private val clock: Clock,
+    override val isBridgeSession: Boolean = false,
+    private val bridgeTelemetryProvider: (() -> BridgeTunnelTelemetry)? = null,
+    private val detachTunnelHandle: (() -> BridgeTunnelHandle?)? = null,
+    private val onClose: () -> Unit = {},
 ) : BackendSession,
     PlatformCallFactoryOwner {
     @Volatile
@@ -79,6 +96,72 @@ internal class BackendSessionImpl(
     override fun <T : Any> api(service: KClass<T>): T {
         check(!closed) { "会话已关闭，不能再取得 Api 实现" }
         return retrofit.create(service.java)
+    }
+
+    override suspend fun fetchBridgeRuntimeProfile(): ApiResult<BridgeRuntimeProfileDto>? {
+        check(!closed) { "会话已关闭，不能读取远程桥运行配置" }
+        if (!isBridgeSession) {
+            return null
+        }
+        val summary = RequestSummary(method = "GET", pathTemplate = "/_bridge/v1/profile")
+        val url: HttpUrl =
+            HttpUrl
+                .Builder()
+                .scheme(if (endpoint.scheme == Scheme.Https) "https" else "http")
+                .host(endpoint.host)
+                .port(endpoint.port)
+                .addPathSegment("_bridge")
+                .addPathSegment("v1")
+                .addPathSegment("profile")
+                .build()
+        val request: Request =
+            Request
+                .Builder()
+                .url(url)
+                .get()
+                .build()
+        return withContext(dispatchers.io) {
+            try {
+                client.newCall(request).execute().use { response: Response ->
+                    val text: String = response.body.string()
+                    if (!response.isSuccessful) {
+                        ApiResult.Failure(
+                            httpErrorFor(
+                                code = response.code,
+                                errorBodyText = text,
+                                headers = response.headers,
+                                now = clock.now(),
+                                summary = summary,
+                            ),
+                        )
+                    } else {
+                        try {
+                            ApiResult.Success(
+                                ContractJson.decodeFromString(BridgeRuntimeProfileDto.serializer(), text),
+                            )
+                        } catch (_: SerializationException) {
+                            ApiResult.Failure(ApiError.Contract(summary, "远程桥运行配置格式不合法"))
+                        }
+                    }
+                }
+            } catch (error: IOException) {
+                ApiResult.Failure(ApiError.Network(summary, mapNetworkFailure(error)))
+            }
+        }
+    }
+
+    override fun readBridgeTunnelTelemetry(): BridgeTunnelTelemetry? {
+        if (closed || !isBridgeSession) {
+            return null
+        }
+        return bridgeTelemetryProvider?.invoke()
+    }
+
+    override fun detachBridgeTunnelHandle(): BridgeTunnelHandle? {
+        if (closed || !isBridgeSession) {
+            return null
+        }
+        return detachTunnelHandle?.invoke()
     }
 
     override fun callFactoryForPlatform(): Call.Factory {
@@ -160,14 +243,17 @@ internal class BackendSessionImpl(
             synchronized(realtimeLock) {
                 realtimeChannel.also { realtimeChannel = null }
             }
-        channel?.close()
-        dispatcher.cancelAll()
-        dispatcher.executorService.shutdown()
-        try {
-            dispatcher.executorService.awaitTermination(CLOSE_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)
-        } catch (_: InterruptedException) {
-            Thread.currentThread().interrupt()
+        runNetworkCloseOffMainThread(dispatchers.io) {
+            channel?.close()
+            dispatcher.cancelAll()
+            dispatcher.executorService.shutdown()
+            try {
+                dispatcher.executorService.awaitTermination(CLOSE_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)
+            } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
+            }
+            connectionPool.evictAll()
+            onClose()
         }
-        connectionPool.evictAll()
     }
 }

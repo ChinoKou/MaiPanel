@@ -1,6 +1,10 @@
 package io.github.chinokou.maipanel.core.network.session
 
+import io.github.chinokou.maipanel.core.common.result.ApiResult
 import io.github.chinokou.maipanel.core.contract.RealtimeEndpoint
+import io.github.chinokou.maipanel.core.contract.bridge.BridgeRuntimeProfileDto
+import io.github.chinokou.maipanel.core.network.bridge.BridgeTunnelHandle
+import io.github.chinokou.maipanel.core.network.bridge.BridgeTunnelTelemetry
 import io.github.chinokou.maipanel.core.network.endpoint.ServerEndpoint
 import io.github.chinokou.maipanel.core.network.realtime.RealtimeChannel
 import io.github.chinokou.maipanel.core.network.realtime.RealtimeTiming
@@ -59,6 +63,27 @@ public interface BackendSession : AutoCloseable {
 
     /** 取得 [service] 的 Retrofit 实现。 */
     public fun <T : Any> api(service: KClass<T>): T
+
+    /**
+     * 读取远程隧道桥网关下发的最新运行参数（`GET /_bridge/v1/profile`）。
+     *
+     * 直连会话返回 `null`；远程隧道桥会话返回网关当前节点列表与 EasyTier 传输 Flag。
+     */
+    public suspend fun fetchBridgeRuntimeProfile(): ApiResult<BridgeRuntimeProfileDto>? = null
+
+    /** 当前会话是否经由 EasyTier 远程隧道桥建立。 */
+    public val isBridgeSession: Boolean
+        get() = false
+
+    /** 读取当前远程隧道桥的 EasyTier 实时遥测快照；直连会话返回 `null`。 */
+    public fun readBridgeTunnelTelemetry(): BridgeTunnelTelemetry? = null
+
+    /**
+     * 剥离并移交当前会话持有的活跃 EasyTier 隧道句柄；仅用于登录完成重建会话时免重启隧道。
+     *
+     * 移交成功后当前会话关闭时不再终止该隧道实例；直连会话或未持有活跃句柄时返回 `null`。
+     */
+    public fun detachBridgeTunnelHandle(): BridgeTunnelHandle? = null
 
     /** 关闭会话：取消全部调用并释放连接池与调度器。 */
     override fun close()
