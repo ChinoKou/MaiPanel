@@ -325,36 +325,48 @@ internal fun NotificationsScreen(
                     }
 
                     NotificationCenterTab.Announcements -> {
-                        if (notice != null) {
-                            item(key = "notifications-update-notice") {
-                                MaiCard(
-                                    title = stringResource(R.string.home_update_title),
-                                    icon = MaiIcons.Status.warning,
-                                    accentColor = MaiColor.warning,
-                                    headerTrailing = {
-                                        MaiTag(
-                                            text = stringResource(R.string.home_notifications_unread),
-                                            tone = MaiTagTone.Status(MaiStatus.Warning),
-                                        )
-                                    },
-                                    onClick = { callbacks.onOpenNotice(UPDATE_NOTICE_ID) },
-                                ) {
-                                    MaiBanner(
-                                        title =
-                                            stringResource(
-                                                R.string.home_update_versions,
-                                                notice.versions.joinToString(),
-                                            ),
-                                        status = MaiStatus.Warning,
-                                        actionLabel = stringResource(R.string.home_action_view_detail),
-                                        onAction = { callbacks.onOpenNotice(UPDATE_NOTICE_ID) },
+                        if (!state.isSignedIn) {
+                            item(key = "notifications-signed-out") {
+                                MaiCard(modifier = Modifier.fillMaxWidth()) {
+                                    MaiEmptyState(
+                                        title = stringResource(R.string.home_notifications_signed_out_title),
+                                        description = stringResource(R.string.home_notifications_signed_out_desc),
+                                        icon = MaiIcons.Domain.connection,
                                     )
                                 }
                             }
-                        }
+                        } else {
+                            if (notice != null) {
+                                item(key = "notifications-update-notice") {
+                                    MaiCard(
+                                        title = stringResource(R.string.home_update_title),
+                                        icon = MaiIcons.Status.warning,
+                                        accentColor = MaiColor.warning,
+                                        headerTrailing = {
+                                            MaiTag(
+                                                text = stringResource(R.string.home_notifications_unread),
+                                                tone = MaiTagTone.Status(MaiStatus.Warning),
+                                            )
+                                        },
+                                        onClick = { callbacks.onOpenNotice(UPDATE_NOTICE_ID) },
+                                    ) {
+                                        MaiBanner(
+                                            title =
+                                                stringResource(
+                                                    R.string.home_update_versions,
+                                                    notice.versions.joinToString(),
+                                                ),
+                                            status = MaiStatus.Warning,
+                                            actionLabel = stringResource(R.string.home_action_view_detail),
+                                            onAction = { callbacks.onOpenNotice(UPDATE_NOTICE_ID) },
+                                        )
+                                    }
+                                }
+                            }
 
-                        item(key = "notifications-news") {
-                            NewsStateBlock(state = state, callbacks = callbacks)
+                            item(key = "notifications-news") {
+                                NewsStateBlock(state = state, callbacks = callbacks)
+                            }
                         }
                     }
                 }

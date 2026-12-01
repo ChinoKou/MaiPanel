@@ -111,4 +111,41 @@ class NotificationsViewModelTest {
                     .isEmpty(),
             )
         }
+
+    @Test
+    fun signedOutModeLoadsLocalInboxSafelyWithoutActiveSession() =
+        runBlocking {
+            val environment = TestSessionEnvironment().also { env = it }
+            environment.notificationInboxStore.record(
+                StoredNotificationEntry(
+                    id = "n-local-crash",
+                    channelId = CoreAlertChannels.SYSTEM_CRASH,
+                    title = "Crash report",
+                    body = "Runtime crash",
+                    severity = "High",
+                    timestampEpochMillis = 4_000L,
+                    targetRouteKey = SystemNotificationRoutes.PANEL_LOGS,
+                ),
+            )
+
+            val homeRepo = HomeRepository(sessionController = environment.controller)
+            val viewModel =
+                NotificationsViewModel(
+                    repository = homeRepo,
+                    noticeRepository = UpdateNoticeRepository(homeRepo, DefaultAppDispatchers),
+                    inboxStore = environment.notificationInboxStore,
+                )
+
+            await("未登录时本地收件箱仍正常加载且不崩溃") {
+                viewModel.state.value.takeIf { it.unreadInboxCount == 1 && !it.isSignedIn }
+            }
+            assertEquals(
+                "n-local-crash",
+                viewModel.state.value.inboxEntries
+                    .single()
+                    .id,
+            )
+            viewModel.refresh()
+            assertEquals(false, viewModel.state.value.isSignedIn)
+        }
 }

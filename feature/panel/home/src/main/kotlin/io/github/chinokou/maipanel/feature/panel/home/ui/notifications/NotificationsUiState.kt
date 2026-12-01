@@ -23,6 +23,7 @@ internal data class InboxNotificationItem(
  * 整合本机收件箱通知（系统崩溃报告、各功能模块实时告警）、服务端版本更新提示与公告流。
  */
 internal data class NotificationsUiState(
+    val isSignedIn: Boolean = false,
     val inboxEntries: List<InboxNotificationItem> = emptyList(),
     val unreadInboxCount: Int = 0,
     val news: ContentState<List<NewsEntry>> = ContentState.Loading,

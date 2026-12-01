@@ -14,11 +14,20 @@ internal object HomeTestTags {
     /** 实例卡。 */
     const val INSTANCE_ROW: String = "home-instance-row"
 
+    /** 远程桥 EasyTier 隧道状态卡。 */
+    const val BRIDGE_TUNNEL_CARD: String = "home-bridge-tunnel-card"
+
     /** 实例卡的心跳点。 */
     const val INSTANCE_PULSE_DOT: String = "home-instance-pulse"
 
     /** 实例卡的 WS 实时通道重连按钮。 */
     const val INSTANCE_WS_RECONNECT: String = "home-instance-ws-reconnect"
+
+    /** 实例卡的记忆快捷入口。 */
+    const val INSTANCE_FEATURE_MEMORY: String = "home-instance-feature-memory"
+
+    /** 实例卡的视觉快捷入口。 */
+    const val INSTANCE_FEATURE_VISION: String = "home-instance-feature-vision"
 
     /** 固定抽屉卡。 */
     const val DRAWER_CARD: String = "home-drawer-card"

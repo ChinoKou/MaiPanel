@@ -13,9 +13,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -36,6 +40,8 @@ import io.github.chinokou.maipanel.core.designsystem.token.MaiSize
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
 import io.github.chinokou.maipanel.core.navigation.Destination
+import io.github.chinokou.maipanel.core.ui.home.HomeRootTopBarBridge
+import io.github.chinokou.maipanel.core.ui.home.LocalHomeRootTopBarBridge
 import io.github.chinokou.maipanel.core.ui.home.MaiHomeTemplate
 import io.github.chinokou.maipanel.core.ui.home.homeGridColumns
 import io.github.chinokou.maipanel.core.ui.home.rememberPreparedHomeCards
@@ -53,6 +59,10 @@ internal class HomeCallbacks(
     val onOpenProfileSwitcher: () -> Unit,
     val onRefresh: () -> Unit,
     val onReconnectRealtime: () -> Unit = {},
+    val onRetryRuntime: () -> Unit = {},
+    val onRefreshBridgeTelemetry: () -> Unit = {},
+    val onOpenMemorySettings: () -> Unit = {},
+    val onOpenVisionSettings: () -> Unit = {},
 )
 
 /**
@@ -97,6 +107,32 @@ internal fun HomeScreen(
             homeActive = homeActive,
             refreshToken = state.refreshToken,
         )
+    var bridgeDialogOpen: Boolean by remember { mutableStateOf(false) }
+    val rootTopBarBridge: HomeRootTopBarBridge? = LocalHomeRootTopBarBridge.current
+    val bridgeTunnelForTopBar: HomeBridgeTunnelUi? = state.bridgeTunnel
+    if (rootTopBarBridge != null) {
+        SideEffect {
+            rootTopBarBridge.hasNoticeBadge = state.hasNoticeBadge
+            rootTopBarBridge.titleSuffix =
+                bridgeTunnelForTopBar?.let { tunnel ->
+                    {
+                        EasyTierTopBarPill(
+                            tunnel = tunnel,
+                            onClick = {
+                                callbacks.onRefreshBridgeTelemetry()
+                                bridgeDialogOpen = true
+                            },
+                        )
+                    }
+                }
+        }
+        DisposableEffect(rootTopBarBridge) {
+            onDispose {
+                rootTopBarBridge.clear()
+            }
+        }
+    }
+
     Box(modifier = modifier.fillMaxSize()) {
         MaiHomeTemplate(
             gridState = gridState,
@@ -108,6 +144,10 @@ internal fun HomeScreen(
                     onOpenMenu = callbacks.onOpenMenu,
                     onOpenSearch = callbacks.onOpenSearch,
                     onOpenNotifications = callbacks.onOpenNotifications,
+                    onOpenBridgeDialog = {
+                        callbacks.onRefreshBridgeTelemetry()
+                        bridgeDialogOpen = true
+                    },
                 )
             },
             instanceRow = {
@@ -115,6 +155,9 @@ internal fun HomeScreen(
                     state = state,
                     onOpenSwitcher = callbacks.onOpenProfileSwitcher,
                     onReconnectRealtime = callbacks.onReconnectRealtime,
+                    onRetryRuntime = callbacks.onRetryRuntime,
+                    onOpenMemorySettings = callbacks.onOpenMemorySettings,
+                    onOpenVisionSettings = callbacks.onOpenVisionSettings,
                 )
             },
             drawerCard = {
@@ -128,6 +171,15 @@ internal fun HomeScreen(
             cards = preparedCards,
             cardEntry = { CardEntry(onClick = callbacks.onOpenCards) },
         )
+
+        val activeBridge: HomeBridgeTunnelUi? = state.bridgeTunnel
+        if (bridgeDialogOpen && activeBridge != null) {
+            EasyTierNetworkDialog(
+                tunnel = activeBridge,
+                onRefresh = callbacks.onRefreshBridgeTelemetry,
+                onDismiss = { bridgeDialogOpen = false },
+            )
+        }
     }
 }
 

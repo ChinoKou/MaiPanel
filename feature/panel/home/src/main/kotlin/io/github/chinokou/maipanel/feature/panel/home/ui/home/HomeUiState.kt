@@ -13,8 +13,9 @@ import io.github.chinokou.maipanel.feature.panel.home.domain.InstancePulse
  * @param cards 已添加的小组件，按保存顺序。
  * @param instanceName 当前实例的显示名。
  * @param connection 连接状态文本的取值。
+ * @param bridgeTunnel 远程隧道桥模式下的 EasyTier 实时遥测；直连实例为 null。
  * @param pulse 实例链路的实时心跳。
- * @param runtime 共享运行信息；顶部版本与运行卡使用同一份。
+ * @param runtime 共享运行信息；首页顶部统一实例总览卡直接呈现。
  * @param compatibility 会话给出的兼容结论；没有可用会话时为未知。
  * @param hasNoticeBadge 是否有未读的更新提示或本地收件箱告警。
  * @param unreadInboxCount 本地通知收件箱未读条目数。
@@ -26,6 +27,7 @@ internal data class HomeUiState(
     val cards: List<HomeCard> = emptyList(),
     val instanceName: String = "",
     val connection: HomeConnection = HomeConnection.Connecting,
+    val bridgeTunnel: HomeBridgeTunnelUi? = null,
     val pulse: InstancePulse = InstancePulse(),
     val realtimeStatus: HomeRealtimeStatus = HomeRealtimeStatus.Idle,
     val realtimeReconnectAttempt: Int = 0,
@@ -82,3 +84,67 @@ internal enum class HomeRealtimeStatus {
     /** 鉴权拒绝（401 / WS 4001），等待重新登录。 */
     Unauthorized,
 }
+
+/** 首页展示的 EasyTier 远程隧道路由状态。 */
+internal enum class HomeBridgeRouteMode {
+    /** 正在建立隧道连接。 */
+    Connecting,
+
+    /** P2P 直连。 */
+    P2p,
+
+    /** 节点中转。 */
+    Relay,
+
+    /** 隧道实例未运行或出错。 */
+    Error,
+}
+
+/** 首页展示的 NAT 类型（纯界面枚举，与底层网络模块隔离）。 */
+internal enum class HomeBridgeNatType {
+    Unknown,
+    OpenInternet,
+    NoPat,
+    FullCone,
+    Restricted,
+    PortRestricted,
+    Symmetric,
+    SymUdpFirewall,
+    SymmetricEasyInc,
+    SymmetricEasyDec,
+}
+
+/** 首页网络拓扑详情弹窗展示的单个中转或公共节点遥测。 */
+internal data class HomeBridgeRelayNodeUi(
+    val hostname: String,
+    val ipv4: String? = null,
+    val tunnelProtocol: String? = null,
+    val latencyMillis: Long? = null,
+    val lossRate: Float? = null,
+    val rxBytes: Long = 0L,
+    val txBytes: Long = 0L,
+    val cost: Int = 1,
+    val version: String? = null,
+)
+
+/** 首页顶栏胶囊与详情弹窗使用的 EasyTier 远程隧道完整遥测；直连实例为 null。 */
+internal data class HomeBridgeTunnelUi(
+    val routeMode: HomeBridgeRouteMode,
+    val latencyMillis: Long? = null,
+    val relayHops: Int? = null,
+    val tunnelProtocol: String? = null,
+    val lossRate: Float? = null,
+    val localVirtualIpv4: String? = null,
+    val localHostname: String? = null,
+    val localVersion: String? = null,
+    val localUdpNatType: HomeBridgeNatType = HomeBridgeNatType.Unknown,
+    val localTcpNatType: HomeBridgeNatType = HomeBridgeNatType.Unknown,
+    val remoteVirtualIpv4: String? = null,
+    val remoteHostname: String? = null,
+    val remoteVersion: String? = null,
+    val remoteUdpNatType: HomeBridgeNatType = HomeBridgeNatType.Unknown,
+    val rxBytes: Long = 0L,
+    val txBytes: Long = 0L,
+    val relayNodes: List<HomeBridgeRelayNodeUi> = emptyList(),
+    val errorMessage: String? = null,
+)

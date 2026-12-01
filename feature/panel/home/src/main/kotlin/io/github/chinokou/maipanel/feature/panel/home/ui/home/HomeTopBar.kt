@@ -18,7 +18,8 @@ import io.github.chinokou.maipanel.feature.panel.home.ui.HomeTestTags
 /**
  * 首页顶部栏（docs/ARCHITECTURE.md §10.2）。
  *
- * 直接复用设计系统 [MaiTopBar]，确保标题位置、前导按钮、高度与底部分隔线与全应用所有页面保持一致。
+ * 直接复用设计系统 [MaiTopBar]；处于隧道桥接模式时，在标题右侧渲染紧凑 EasyTier 状态胶囊，
+ * 点击可弹出完整的 EasyTier 网络与 NAT 拓扑详情。
  */
 @Composable
 internal fun HomeTopBar(
@@ -26,12 +27,23 @@ internal fun HomeTopBar(
     onOpenMenu: () -> Unit,
     onOpenSearch: () -> Unit,
     onOpenNotifications: () -> Unit,
+    onOpenBridgeDialog: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val triggerFocus = LocalAppMenuTriggerFocus.current
+    val bridgeTunnel: HomeBridgeTunnelUi? = state.bridgeTunnel
     MaiTopBar(
         title = stringResource(R.string.home_title),
         modifier = modifier,
+        titleSuffix =
+            bridgeTunnel?.let { tunnel ->
+                {
+                    EasyTierTopBarPill(
+                        tunnel = tunnel,
+                        onClick = onOpenBridgeDialog,
+                    )
+                }
+            },
         leading = {
             MaiIconButton(
                 icon = MaiIcons.Navigation.menu,

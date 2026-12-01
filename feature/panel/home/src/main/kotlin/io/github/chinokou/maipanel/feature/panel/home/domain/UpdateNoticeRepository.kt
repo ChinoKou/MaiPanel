@@ -49,8 +49,12 @@ internal class UpdateNoticeRepository
 
         private var refreshJob: Job? = null
 
-        /** 读取更新提示；已经有请求在进行时不重复发出。 */
+        /** 读取更新提示；未登录时清空状态，已经有请求在进行时不重复发出。 */
         fun refresh() {
+            if (!repository.hasActiveSession()) {
+                mutableState.update { state -> state.copy(notice = ContentState.Empty) }
+                return
+            }
             if (refreshJob?.isActive == true) {
                 return
             }

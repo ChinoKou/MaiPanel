@@ -1,15 +1,37 @@
 package io.github.chinokou.maipanel.feature.panel.home.ui.home
 
 import io.github.chinokou.maipanel.core.common.coroutines.DefaultAppDispatchers
+import io.github.chinokou.maipanel.core.common.security.Secret
+import io.github.chinokou.maipanel.core.contract.compat.CoreCompatibility
+import io.github.chinokou.maipanel.core.data.panel.connection.BackendProfile
+import io.github.chinokou.maipanel.core.data.panel.connection.ConnectionProfileType
+import io.github.chinokou.maipanel.core.data.panel.connection.ProfileId
 import io.github.chinokou.maipanel.core.data.panel.settings.AppPreferences
 import io.github.chinokou.maipanel.core.navigation.apps.ModuleDescriptor
+import io.github.chinokou.maipanel.core.network.auth.AuthEvents
+import io.github.chinokou.maipanel.core.network.bridge.BridgeConfig
+import io.github.chinokou.maipanel.core.network.bridge.BridgeTunnelManager
+import io.github.chinokou.maipanel.core.network.bridge.SoftwareBridgeKeyStore
+import io.github.chinokou.maipanel.core.network.endpoint.Scheme
+import io.github.chinokou.maipanel.core.network.endpoint.ServerEndpoint
+import io.github.chinokou.maipanel.core.network.endpoint.TrustPolicy
 import io.github.chinokou.maipanel.core.network.realtime.RealtimeTiming
+import io.github.chinokou.maipanel.core.network.session.BackendSessionFactory
 import io.github.chinokou.maipanel.core.session.RealtimeCoordinator
+import io.github.chinokou.maipanel.core.session.SessionController
+import io.github.chinokou.maipanel.core.session.SessionCredentialCache
+import io.github.chinokou.maipanel.core.testing.FakeBackgroundKeepAliveController
+import io.github.chinokou.maipanel.core.testing.FakeBridgeTunnelEngine
+import io.github.chinokou.maipanel.core.testing.FakeClock
+import io.github.chinokou.maipanel.core.testing.FakeLocalNetworkGate
+import io.github.chinokou.maipanel.core.testing.FakeMaiBotServer
 import io.github.chinokou.maipanel.core.testing.FakeMonotonicClock
 import io.github.chinokou.maipanel.core.testing.FakeResponse
 import io.github.chinokou.maipanel.core.testing.Fixtures
 import io.github.chinokou.maipanel.core.testing.InMemoryPreferencesStore
+import io.github.chinokou.maipanel.core.testing.InMemoryProfileStore
 import io.github.chinokou.maipanel.core.testing.MainDispatcherRule
+import io.github.chinokou.maipanel.core.testing.RecordingLogger
 import io.github.chinokou.maipanel.core.testing.TestSessionEnvironment
 import io.github.chinokou.maipanel.core.ui.home.HomeCard
 import io.github.chinokou.maipanel.feature.panel.home.HomeTestModules
@@ -25,10 +47,14 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
+import okhttp3.tls.HandshakeCertificates
+import okhttp3.tls.HeldCertificate
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
+import java.security.MessageDigest
 import java.time.Duration
+import java.time.Instant
 import java.util.Locale
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -219,6 +245,263 @@ class HomeViewModelTest {
             sessionEnvironment.notificationInboxStore.markRead("err-badge")
             val cleared = viewModel.awaitState { current -> !current.hasNoticeBadge && current.unreadInboxCount == 0 }
             assertEquals(0, cleared.unreadInboxCount)
+        }
+
+    @Test
+    fun bridgeSessionPublishesEasyTierTunnelTelemetryInHomeUiState() =
+        runBlocking {
+            val held =
+                HeldCertificate
+                    .Builder()
+                    .commonName(BridgeConfig.DEFAULT_SNI_HOST)
+                    .addSubjectAlternativeName(BridgeConfig.DEFAULT_SNI_HOST)
+                    .build()
+            val certs = HandshakeCertificates.Builder().heldCertificate(held).build()
+            val certFpHex =
+                MessageDigest
+                    .getInstance("SHA-256")
+                    .digest(held.certificate.encoded)
+                    .joinToString("") { byte -> "%02x".format(byte) }
+
+            FakeMaiBotServer().use { server ->
+                server.useHttps(certs)
+                server.on("GET", "/api/webui/health") { FakeResponse(body = Fixtures.read("auth", "health-ok")) }
+                server.on("GET", "/api/webui/version-compatibility") {
+                    FakeResponse(body = """{"main_program_version":"${CoreCompatibility.MIN_SUPPORTED}"}""")
+                }
+                server.on("GET", "/api/webui/auth/check") {
+                    FakeResponse(body = Fixtures.read("auth", "auth-check-authenticated"))
+                }
+                server.on("GET", "/api/webui/setup/status") {
+                    FakeResponse(body = Fixtures.read("auth", "setup-status-done"))
+                }
+                server.on("GET", "/api/webui/system/update-notice") {
+                    FakeResponse(body = Fixtures.read("system", "update-notice-none"))
+                }
+                server.on("GET", "/api/webui/system/status") {
+                    FakeResponse(body = Fixtures.read("system", "system-status"))
+                }
+                server.start()
+
+                val engine = FakeBridgeTunnelEngine()
+                val keyStore = SoftwareBridgeKeyStore()
+                keyStore.ensureKeyPair("home-bridge-alias")
+                val logger = RecordingLogger()
+                val clock = FakeClock(Instant.now())
+                val authEvents = AuthEvents()
+                val credentialCache = SessionCredentialCache()
+                val profileStore = InMemoryProfileStore()
+                val tunnelManager =
+                    BridgeTunnelManager(
+                        engine = engine,
+                        logger = logger,
+                        dispatchers = DefaultAppDispatchers,
+                        portAllocator = { server.url("/").port },
+                        probeLocalPortReady = false,
+                    )
+                val sessionFactory =
+                    BackendSessionFactory(
+                        logger = logger,
+                        clock = clock,
+                        authEvents = authEvents,
+                        userAgent = "MaiPanel/test",
+                        secretProvider = credentialCache,
+                        issuedSecretSink = credentialCache,
+                        dispatchers = DefaultAppDispatchers,
+                        bridgeTunnelManager = tunnelManager,
+                        bridgeKeyStore = keyStore,
+                    )
+                val controller =
+                    SessionController(
+                        profileStore = profileStore,
+                        credentialCache = credentialCache,
+                        sessionFactory = sessionFactory,
+                        authEvents = authEvents,
+                        localNetworkGate = FakeLocalNetworkGate(),
+                        dispatchers = DefaultAppDispatchers,
+                        logger = logger,
+                        clock = clock,
+                        bridgeKeyStore = keyStore,
+                    )
+                val store = InMemoryPreferencesStore()
+                val rtCoordinator =
+                    RealtimeCoordinator(
+                        sessionController = controller,
+                        preferencesStore = store,
+                        backgroundKeepAliveController = FakeBackgroundKeepAliveController(),
+                        dispatchers = DefaultAppDispatchers,
+                        logger = logger,
+                        realtimeTiming = RealtimeTiming(backoffBase = Duration.ofSeconds(20), backoffMax = Duration.ofSeconds(20)),
+                    )
+                try {
+                    val config =
+                        BridgeConfig(
+                            networkName = "maipanel-home-test",
+                            networkSecret = Secret.of("secret"),
+                            peers = listOf("tcp://relay-1.example.invalid:11010"),
+                            remoteOverlayHost = BridgeConfig.DEFAULT_OVERLAY_HOST,
+                            remotePort = BridgeConfig.DEFAULT_REMOTE_PORT,
+                            sniHost = BridgeConfig.DEFAULT_SNI_HOST,
+                            pinnedCertSha256 = certFpHex,
+                            deviceId = "mp-home01",
+                            keystoreAlias = "home-bridge-alias",
+                        )
+                    val profile =
+                        BackendProfile(
+                            id = ProfileId("bridge-home"),
+                            displayName = "隧道麦麦",
+                            endpoint =
+                                ServerEndpoint(
+                                    scheme = Scheme.Https,
+                                    host = config.sniHost,
+                                    port = config.remotePort,
+                                    basePath = "",
+                                ),
+                            trustPolicy = TrustPolicy.PinnedCertificate(config.pinnedFingerprintBytes()),
+                            cleartextAcknowledged = false,
+                            accessToken = Secret.of("token-123"),
+                            connectionType = ConnectionProfileType.Bridge,
+                            bridgeConfig = config,
+                        )
+                    profileStore.upsert(profile)
+                    profileStore.setCurrent(profile.id)
+                    controller.connect()
+
+                    val instanceName: String = engine.startedInstances.single().instanceName
+                    engine.networkInfosJson =
+                        """
+                        {
+                          "map": {
+                            "$instanceName": {
+                              "running": true,
+                              "my_node_info": {
+                                "peer_id": 1,
+                                "hostname": "phone-client",
+                                "version": "2.7.1",
+                                "virtual_ipv4": { "address": { "addr": 176061954 }, "network_length": 24 },
+                                "stun_info": {
+                                  "udp_nat_type": 3,
+                                  "tcp_nat_type": 5
+                                }
+                              },
+                              "peer_route_pairs": [
+                                {
+                                  "route": {
+                                    "peer_id": 100,
+                                    "hostname": "maibot-host",
+                                    "version": "2.7.1",
+                                    "ipv4_addr": { "address": { "addr": 176061953 }, "network_length": 24 },
+                                    "cost": 1,
+                                    "path_latency": 28,
+                                    "stun_info": { "udp_nat_type": 2 }
+                                  },
+                                  "peer": {
+                                    "peer_id": 100,
+                                    "conns": [
+                                      {
+                                        "tunnel": { "tunnel_type": "udp" },
+                                        "stats": {
+                                          "latency_us": 27400,
+                                          "rx_bytes": 4096,
+                                          "tx_bytes": 2048
+                                        },
+                                        "loss_rate": 0.0,
+                                        "is_closed": false
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "route": {
+                                    "peer_id": 200,
+                                    "hostname": "PublicServer_hk",
+                                    "version": "2.7.1",
+                                    "cost": 1,
+                                    "path_latency": 45,
+                                    "feature_flag": { "is_public_server": true }
+                                  },
+                                  "peer": {
+                                    "peer_id": 200,
+                                    "conns": [
+                                      {
+                                        "tunnel": { "tunnel_type": "wss" },
+                                        "stats": {
+                                          "latency_us": 44200,
+                                          "rx_bytes": 512,
+                                          "tx_bytes": 256
+                                        },
+                                        "loss_rate": 0.01,
+                                        "is_closed": false
+                                      }
+                                    ]
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        }
+                        """.trimIndent()
+
+                    val layoutRepository =
+                        HomeLayoutRepository(
+                            preferencesStore = store,
+                            controller = HomeLayoutController(titleOf = { module -> module.id }, locale = Locale.ROOT),
+                            moduleDescriptors = HomeTestModules.four.toSet(),
+                            homeCards = testCards.toSet(),
+                            dispatchers = DefaultAppDispatchers,
+                        )
+                    val viewModel =
+                        HomeViewModel(
+                            layoutRepository = layoutRepository,
+                            runtimeRepository = HomeRuntimeRepository(controller, FakeMonotonicClock()),
+                            instancePulseRepository = InstancePulseRepository(controller, FakeMonotonicClock()),
+                            updateNoticeRepository = UpdateNoticeRepository(HomeRepository(controller), DefaultAppDispatchers),
+                            profileStore = profileStore,
+                            sessionController = controller,
+                            realtimeCoordinator = rtCoordinator,
+                        )
+
+                    val state: HomeUiState =
+                        viewModel.awaitState { current ->
+                            current.bridgeTunnel?.routeMode == HomeBridgeRouteMode.P2p
+                        }
+                    val tunnel: HomeBridgeTunnelUi = assertNotNull(state.bridgeTunnel)
+                    assertEquals(HomeBridgeRouteMode.P2p, tunnel.routeMode)
+                    assertEquals(27L, tunnel.latencyMillis)
+                    assertEquals("udp", tunnel.tunnelProtocol)
+                    assertEquals(0f, tunnel.lossRate)
+                    assertEquals("10.126.126.2", tunnel.localVirtualIpv4)
+                    assertEquals("phone-client", tunnel.localHostname)
+                    assertEquals("2.7.1", tunnel.localVersion)
+                    assertEquals(HomeBridgeNatType.FullCone, tunnel.localUdpNatType)
+                    assertEquals(HomeBridgeNatType.PortRestricted, tunnel.localTcpNatType)
+                    assertEquals("maibot-host", tunnel.remoteHostname)
+                    assertEquals(HomeBridgeNatType.NoPat, tunnel.remoteUdpNatType)
+                    assertEquals(4096L, tunnel.rxBytes)
+                    assertEquals(2048L, tunnel.txBytes)
+                    assertEquals(1, tunnel.relayNodes.size)
+                    assertEquals("PublicServer_hk", tunnel.relayNodes.single().hostname)
+                    assertEquals("wss", tunnel.relayNodes.single().tunnelProtocol)
+                    assertEquals(44L, tunnel.relayNodes.single().latencyMillis)
+                } finally {
+                    rtCoordinator.close()
+                    controller.close()
+                }
+            }
+        }
+
+    @Test
+    fun refreshRuntimeAndPullRefreshDoNotThrowWithoutActiveSession() =
+        runBlocking {
+            val sessionEnvironment = TestSessionEnvironment()
+            environment = sessionEnvironment
+            val viewModel: HomeViewModel = newViewModel(sessionEnvironment)
+
+            viewModel.refreshRuntime()
+            viewModel.retryRuntime()
+            viewModel.pullRefresh()
+
+            assertFalse(viewModel.state.value.refreshing)
         }
 
     private suspend fun readyEnvironment(): TestSessionEnvironment {

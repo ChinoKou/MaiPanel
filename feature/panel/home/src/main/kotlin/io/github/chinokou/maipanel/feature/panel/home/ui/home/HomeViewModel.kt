@@ -8,7 +8,12 @@ import io.github.chinokou.maipanel.core.data.panel.connection.BackendProfile
 import io.github.chinokou.maipanel.core.data.panel.connection.ProfileStore
 import io.github.chinokou.maipanel.core.data.panel.home.NotificationInboxStore
 import io.github.chinokou.maipanel.core.data.panel.home.StoredNotificationEntry
+import io.github.chinokou.maipanel.core.network.bridge.BridgeNatType
+import io.github.chinokou.maipanel.core.network.bridge.BridgeRelayNodeTelemetry
+import io.github.chinokou.maipanel.core.network.bridge.BridgeTunnelRouteMode
+import io.github.chinokou.maipanel.core.network.bridge.BridgeTunnelTelemetry
 import io.github.chinokou.maipanel.core.network.realtime.RealtimeConnectionStatus
+import io.github.chinokou.maipanel.core.network.session.BackendSession
 import io.github.chinokou.maipanel.core.session.RealtimeCoordinator
 import io.github.chinokou.maipanel.core.session.SessionController
 import io.github.chinokou.maipanel.core.session.SessionState
@@ -120,10 +125,25 @@ internal class HomeViewModel
                 }
             }
             viewModelScope.launch {
+                sessionController.activeSession.collect { session ->
+                    updateBridgeTunnelFromSession(session)
+                }
+            }
+            viewModelScope.launch {
                 combine(profileStore.profiles, profileStore.currentProfileId) { profiles, currentId ->
                     profiles.firstOrNull { profile -> profile.id == currentId }
                 }.collect { profile: BackendProfile? ->
-                    mutableState.update { state -> state.copy(instanceName = profile?.displayName.orEmpty()) }
+                    mutableState.update { state ->
+                        state.copy(
+                            instanceName = profile?.displayName.orEmpty(),
+                            bridgeTunnel =
+                                if (profile?.isBridge == true) {
+                                    state.bridgeTunnel ?: HomeBridgeTunnelUi(routeMode = HomeBridgeRouteMode.Connecting)
+                                } else {
+                                    null
+                                },
+                        )
+                    }
                 }
             }
             viewModelScope.launch {
@@ -145,8 +165,28 @@ internal class HomeViewModel
             realtimeCoordinator.reconnectNow()
         }
 
+        /** 手动立即重新采集 EasyTier 隧道遥测状态（供网络详情弹窗刷新按钮调用）。 */
+        fun refreshBridgeTelemetry() {
+            updateBridgeTunnelFromSession(sessionController.activeSession.value)
+        }
+
+        /** 手动重试读取运行状态（合并卡片运行态失败时调用）。 */
+        fun retryRuntime() {
+            if (sessionController.activeSession.value == null) {
+                return
+            }
+            viewModelScope.launch {
+                if (sessionController.activeSession.value != null) {
+                    runtimeRepository.refresh(force = true)
+                }
+            }
+        }
+
         /** 读取运行信息；读取节奏由页面在可见时驱动，重复调用由共享来源合并。 */
         suspend fun refreshRuntime() {
+            if (sessionController.activeSession.value == null) {
+                return
+            }
             runtimeRepository.refresh()
         }
 
@@ -156,14 +196,17 @@ internal class HomeViewModel
          * 同一时刻只处理一次下拉；指示器在运行信息读取结束后收起，各卡片的读取继续在后台完成。
          */
         suspend fun pullRefresh() {
-            if (mutableState.value.refreshing) {
+            if (mutableState.value.refreshing || sessionController.activeSession.value == null) {
                 return
             }
             mutableState.update { state -> state.copy(refreshing = true, refreshToken = state.refreshToken + 1) }
+            updateBridgeTunnelFromSession(sessionController.activeSession.value)
             viewModelScope.launch { instancePulseRepository.probe() }
             try {
                 updateNoticeRepository.refresh()
-                runtimeRepository.refresh(force = true)
+                if (sessionController.activeSession.value != null) {
+                    runtimeRepository.refresh(force = true)
+                }
             } finally {
                 mutableState.update { state -> state.copy(refreshing = false) }
             }
@@ -191,7 +234,9 @@ internal class HomeViewModel
             pulseJob =
                 viewModelScope.launch {
                     while (isActive) {
+                        updateBridgeTunnelFromSession(sessionController.activeSession.value)
                         val waitMillis: Long = instancePulseRepository.probe().toMillis()
+                        updateBridgeTunnelFromSession(sessionController.activeSession.value)
                         delay(waitMillis)
                     }
                 }
@@ -209,6 +254,17 @@ internal class HomeViewModel
 
         private fun applyPulse(pulse: InstancePulse) {
             mutableState.update { state -> state.copy(pulse = pulse) }
+        }
+
+        private fun updateBridgeTunnelFromSession(session: BackendSession?) {
+            if (session == null || !session.isBridgeSession) {
+                if (session != null) {
+                    mutableState.update { state -> state.copy(bridgeTunnel = null) }
+                }
+                return
+            }
+            val telemetry: BridgeTunnelTelemetry = session.readBridgeTunnelTelemetry() ?: return
+            mutableState.update { state -> state.copy(bridgeTunnel = telemetry.toHomeBridgeTunnelUi()) }
         }
 
         private fun applyRuntime(runtime: ContentState<HomeRuntime>) {
@@ -268,3 +324,58 @@ private fun RealtimeConnectionStatus.toHomeRealtimeStatus(): HomeRealtimeStatus 
         RealtimeConnectionStatus.Paused -> HomeRealtimeStatus.Paused
         RealtimeConnectionStatus.Unauthorized -> HomeRealtimeStatus.Unauthorized
     }
+
+private fun BridgeTunnelTelemetry.toHomeBridgeTunnelUi(): HomeBridgeTunnelUi =
+    HomeBridgeTunnelUi(
+        routeMode =
+            when (routeMode) {
+                BridgeTunnelRouteMode.Connecting -> HomeBridgeRouteMode.Connecting
+                BridgeTunnelRouteMode.P2p -> HomeBridgeRouteMode.P2p
+                BridgeTunnelRouteMode.Relay -> HomeBridgeRouteMode.Relay
+                BridgeTunnelRouteMode.Error -> HomeBridgeRouteMode.Error
+            },
+        latencyMillis = latencyMs,
+        relayHops = relayHops,
+        tunnelProtocol = tunnelProtocol,
+        lossRate = lossRate,
+        localVirtualIpv4 = localVirtualIpv4,
+        localHostname = localHostname,
+        localVersion = localVersion,
+        localUdpNatType = localUdpNatType.toHomeNatType(),
+        localTcpNatType = localTcpNatType.toHomeNatType(),
+        remoteVirtualIpv4 = remoteVirtualIpv4,
+        remoteHostname = remoteHostname,
+        remoteVersion = remoteVersion,
+        remoteUdpNatType = remoteUdpNatType.toHomeNatType(),
+        rxBytes = rxBytes,
+        txBytes = txBytes,
+        relayNodes = relayNodes.map(BridgeRelayNodeTelemetry::toHomeRelayNodeUi),
+        errorMessage = errorMessage,
+    )
+
+private fun BridgeNatType.toHomeNatType(): HomeBridgeNatType =
+    when (this) {
+        BridgeNatType.Unknown -> HomeBridgeNatType.Unknown
+        BridgeNatType.OpenInternet -> HomeBridgeNatType.OpenInternet
+        BridgeNatType.NoPAT -> HomeBridgeNatType.NoPat
+        BridgeNatType.FullCone -> HomeBridgeNatType.FullCone
+        BridgeNatType.Restricted -> HomeBridgeNatType.Restricted
+        BridgeNatType.PortRestricted -> HomeBridgeNatType.PortRestricted
+        BridgeNatType.Symmetric -> HomeBridgeNatType.Symmetric
+        BridgeNatType.SymUdpFirewall -> HomeBridgeNatType.SymUdpFirewall
+        BridgeNatType.SymmetricEasyInc -> HomeBridgeNatType.SymmetricEasyInc
+        BridgeNatType.SymmetricEasyDec -> HomeBridgeNatType.SymmetricEasyDec
+    }
+
+private fun BridgeRelayNodeTelemetry.toHomeRelayNodeUi(): HomeBridgeRelayNodeUi =
+    HomeBridgeRelayNodeUi(
+        hostname = hostname,
+        ipv4 = ipv4,
+        tunnelProtocol = tunnelProtocol,
+        latencyMillis = latencyMs,
+        lossRate = lossRate,
+        rxBytes = rxBytes,
+        txBytes = txBytes,
+        cost = cost,
+        version = version,
+    )
