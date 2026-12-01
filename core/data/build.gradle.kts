@@ -105,6 +105,9 @@ val testLauncher =
 tasks.withType<Test>().configureEach {
     useJUnit()
     javaLauncher.set(testLauncher)
+    if (JavaLanguageVersion.current().asInt() >= 24) {
+        jvmArgs("--enable-native-access=ALL-UNNAMED")
+    }
 }
 
 tasks.register("lintDebug") {
