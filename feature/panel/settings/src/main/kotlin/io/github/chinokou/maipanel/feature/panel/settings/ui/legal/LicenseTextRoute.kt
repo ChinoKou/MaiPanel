@@ -8,21 +8,21 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 /**
- * 许可全文页的 Route（docs/ARCHITECTURE.md §11.1）。
+ * 许可详情与全文页的 Route（docs/ARCHITECTURE.md §11.1）。
  *
- * @param textAsset 授权文本在 assets 中的路径。
- * @param onBack 返回许可页。
+ * @param libraryId AboutLibraries 条目唯一标识。
+ * @param onBack 返回许可清单页。
  * @param modifier 修饰符。
  * @param viewModel 页面状态。
  */
 @Composable
 internal fun LicenseTextRoute(
-    textAsset: String,
+    libraryId: String,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: LicenseTextViewModel = hiltViewModel(),
 ) {
-    LaunchedEffect(textAsset) { viewModel.load(textAsset) }
+    LaunchedEffect(libraryId) { viewModel.load(libraryId) }
     val state: LicenseTextUiState by viewModel.state.collectAsStateWithLifecycle()
     LicenseTextScreen(
         state = state,

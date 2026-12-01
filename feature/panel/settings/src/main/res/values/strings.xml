@@ -39,18 +39,28 @@
     <string name="settings_about_link_unsupported">不支持的链接</string>
     <string name="settings_about_section_legal">开源许可</string>
     <string name="settings_about_license_label">开源许可</string>
-    <string name="settings_about_license_subtitle">运行时库、字体与图标集的授权</string>
+    <string name="settings_about_license_subtitle">形象资源、原生组件与运行时开源库授权</string>
     <string name="settings_about_docs_url" translatable="false">https://github.com/ChinoKou/MaiPanel</string>
 
     <string name="settings_license_title">开源许可</string>
-    <string name="settings_license_load_failed">运行时依赖清单无法读取。</string>
-    <string name="settings_license_section_runtime">运行时库</string>
-    <string name="settings_license_section_fonts">字体</string>
-    <string name="settings_license_section_icons">图标集</string>
-    <string name="settings_license_runtime_count">%1$d 个构件</string>
+    <string name="settings_license_load_failed">开源许可清单无法读取。</string>
+    <string name="settings_license_section_assets">形象、字体与图标资源</string>
+    <string name="settings_license_section_assets_desc">包含麦麦形象（来自 MaiBot 项目团队）、内置字体与矢量图标集</string>
+    <string name="settings_license_section_native">原生网络组件</string>
+    <string name="settings_license_section_native_desc">应用内嵌的跨平台原生网络隧道库</string>
+    <string name="settings_license_section_runtime">运行时开源库</string>
+    <string name="settings_license_section_runtime_desc">构建期从依赖元数据自动采集的第三方库与各自授权声明</string>
+    <string name="settings_license_unknown">未声明协议</string>
     <string name="settings_license_text_title">许可全文</string>
-    <string name="settings_license_text_missing">找不到授权文本文件</string>
+    <string name="settings_license_text_missing">找不到对应的许可条目</string>
     <string name="settings_license_text_retry">重新读取</string>
+    <string name="settings_license_detail_meta_title">条目信息</string>
+    <string name="settings_license_detail_version">版本</string>
+    <string name="settings_license_detail_author">作者 / 维护团队</string>
+    <string name="settings_license_detail_artifact">构件标识</string>
+    <string name="settings_license_detail_website">项目主页</string>
+    <string name="settings_license_detail_open_link">在浏览器中打开</string>
+    <string name="settings_license_detail_no_inline_text">该上游构件未在依赖元数据中内嵌协议正文，请通过上方链接查阅完整条款。</string>
 
     <string name="settings_overview_subtitle">集中管理外观、后台连接、通知渠道与本机持久化数据</string>
     <string name="settings_badge_keepalive_on">保活运行</string>
@@ -174,11 +184,8 @@
     <string name="dev_crash_confirm_title">确认触发异常</string>
     <string name="dev_crash_confirm_body">此操作会立即向当前进程抛出未捕获异常并导致应用退出。请在充分了解其作用与后果的前提下使用，不当操作可能导致未保存数据丢失等严重后果，本程序不承担任何责任。</string>
     <string name="dev_crash_confirm_action">继续触发</string>
-    <string name="settings_license_hero_title">第三方依赖与字体图标授权</string>
-    <string name="settings_license_hero_desc">点击任意条目的授权卡片，即可完整查阅随包携带的协议全文。</string>
-    <string name="settings_license_section_runtime_desc">内置运行时依赖库按授权类型分组展示</string>
-    <string name="settings_license_section_fonts_desc">应用内置字体资源授权声明</string>
-    <string name="settings_license_section_icons_desc">矢量图标集合授权声明</string>
+    <string name="settings_license_hero_title">第三方开源库与资源授权</string>
+    <string name="settings_license_hero_desc">每项条目保留上游原始著作权与许可条款，点击任意条目查阅详情与协议正文。</string>
     <string name="settings_license_text_card_title">协议全文</string>
 
     <string name="storage_meta_section_title">记录域元数据</string>

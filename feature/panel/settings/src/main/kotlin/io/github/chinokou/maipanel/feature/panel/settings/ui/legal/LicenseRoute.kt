@@ -10,14 +10,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
  * 开源许可页的 Route（docs/ARCHITECTURE.md §11.1）。
  *
  * @param onBack 返回关于页。
- * @param onOpenLicenseText 打开一份授权全文。
+ * @param onOpenLibrary 打开对应条目的许可详情与全文。
  * @param modifier 修饰符。
  * @param viewModel 页面状态。
  */
 @Composable
 internal fun LicenseRoute(
     onBack: () -> Unit,
-    onOpenLicenseText: (textAsset: String) -> Unit,
+    onOpenLibrary: (libraryId: String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: LicenseViewModel = hiltViewModel(),
 ) {
@@ -25,7 +25,7 @@ internal fun LicenseRoute(
     LicenseScreen(
         state = state,
         onBack = onBack,
-        onOpenLicenseText = onOpenLicenseText,
+        onOpenLibrary = onOpenLibrary,
         modifier = modifier,
     )
 }

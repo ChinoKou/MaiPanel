@@ -1,17 +1,38 @@
 package io.github.chinokou.maipanel.feature.panel.settings.ui.legal
 
-/** 许可全文页的状态。 */
+/**
+ * 单份关联协议文档模型。
+ *
+ * @param name 协议显示名称。
+ * @param spdxId SPDX 标识（可选）。
+ * @param url 协议参考链接（可选）。
+ * @param content 随包携带的协议全文（可选）。
+ */
+internal data class LicenseDocumentUi(
+    val name: String,
+    val spdxId: String?,
+    val url: String?,
+    val content: String?,
+)
+
+/** 许可详情与全文页状态。 */
 internal sealed interface LicenseTextUiState {
     /** 正在读取。 */
     data object Loading : LicenseTextUiState
 
     /** 读取完成。 */
     data class Content(
-        val text: String,
+        val libraryId: String,
+        val name: String,
+        val version: String?,
+        val author: String?,
+        val description: String?,
+        val website: String?,
+        val documents: List<LicenseDocumentUi>,
     ) : LicenseTextUiState
 
-    /** assets 中没有这份授权文本；属于本机文件缺失，不按网络错误展示（docs/ARCHITECTURE.md §11.6）。 */
+    /** 清单中未找到对应条目。 */
     data class Missing(
-        val textAsset: String,
+        val libraryId: String,
     ) : LicenseTextUiState
 }
