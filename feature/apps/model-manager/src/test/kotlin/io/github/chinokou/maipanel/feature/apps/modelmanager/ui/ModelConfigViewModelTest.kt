@@ -1155,6 +1155,23 @@ class ModelConfigViewModelTest {
             assertFalse(viewModel.state.value.hasUnsavedChanges)
         }
 
+    @Test
+    fun focusTaskReturnsToOverviewAndAdvancesFocusToken() =
+        modelTest { _, viewModel ->
+            await("读取模型配置") { viewModel.state.value.takeIf { it.content is ContentState.Content } }
+
+            viewModel.openLibrary(ModelLibrarySection.Models)
+            assertEquals(ModelConfigPage.Library, viewModel.state.value.page)
+
+            viewModel.focusTask(TASK_VLM)
+            assertEquals(ModelConfigPage.Overview, viewModel.state.value.page)
+            assertEquals(TASK_VLM, viewModel.state.value.focusTaskName)
+            assertEquals(1L, viewModel.state.value.focusTaskToken)
+
+            viewModel.focusTask(TASK_VLM)
+            assertEquals(2L, viewModel.state.value.focusTaskToken)
+        }
+
     private fun modelTest(block: suspend (TestSessionEnvironment, ModelConfigViewModel) -> Unit) =
         runBlocking {
             val environment = TestSessionEnvironment()

@@ -495,6 +495,20 @@ internal class ModelConfigViewModel
             clearLibraryTests(switchToOverview = true)
         }
 
+        /** 定位并高亮指定功能分配任务卡片；若当前位于二级管理页则先切回主页，不丢弃草稿。 */
+        fun focusTask(taskName: String) {
+            if (taskName.isBlank()) {
+                return
+            }
+            mutableState.update { current ->
+                current.copy(
+                    page = ModelConfigPage.Overview,
+                    focusTaskName = taskName,
+                    focusTaskToken = current.focusTaskToken + 1,
+                )
+            }
+        }
+
         /** 切换单个厂商折叠卡片的展开状态。 */
         fun toggleProviderExpanded(name: String) {
             mutableState.update { current ->

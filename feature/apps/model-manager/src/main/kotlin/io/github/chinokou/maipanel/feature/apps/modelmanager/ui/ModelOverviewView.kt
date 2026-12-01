@@ -77,6 +77,7 @@ import io.github.chinokou.maipanel.core.ui.editor.rememberHubScrollProgress
 import io.github.chinokou.maipanel.feature.apps.modelmanager.ConfigTestTags
 import io.github.chinokou.maipanel.feature.apps.modelmanager.R
 import io.github.chinokou.maipanel.feature.apps.modelmanager.domain.ModelWarning
+import kotlinx.coroutines.delay
 
 /**
  * 模型管理模块主页面（docs/ARCHITECTURE.md §11.2）。
@@ -111,6 +112,8 @@ internal fun ModelOverviewView(
     }
     var revealedSwipeKey: TaskModelSelectionKey? by remember { mutableStateOf(null) }
     var hubHeaderHeightPx: Int by remember { mutableIntStateOf(0) }
+    var highlightedTaskName: String? by remember { mutableStateOf(null) }
+    val density = LocalDensity.current
 
     val visibleTasks: List<TaskUi> =
         remember(state.tasks, showAdvancedTasks) {
@@ -169,6 +172,48 @@ internal fun ModelOverviewView(
     LaunchedEffect(listState.isScrollInProgress) {
         if (listState.isScrollInProgress && revealedSwipeKey != null) {
             revealedSwipeKey = null
+        }
+    }
+
+    LaunchedEffect(state.focusTaskToken, state.focusTaskName, state.tasks.isNotEmpty(), wide) {
+        val targetTask: String = state.focusTaskName ?: return@LaunchedEffect
+        if (state.focusTaskToken <= 0L || state.tasks.none { task -> task.name == targetTask }) {
+            return@LaunchedEffect
+        }
+        val needAdvanced: Boolean = isAdvancedTask(targetTask) && !showAdvancedTasks
+        if (needAdvanced) {
+            advancedToggleGeneration += 1
+            showAdvancedTasks = true
+        }
+        val targetVisibleTasks: List<TaskUi> =
+            filterVisibleTasks(
+                tasks = state.tasks,
+                showAdvancedTasks = showAdvancedTasks || isAdvancedTask(targetTask),
+            )
+        val baseIndex: Int = (if (hasVersionBanner) 1 else 0) + 2
+        val targetItemOffset: Int =
+            if (wide) {
+                chunkSummaryGridRows(items = targetVisibleTasks, columns = WIDE_TASK_COLUMNS)
+                    .indexOfFirst { row -> row.any { task -> task.name == targetTask } }
+            } else {
+                targetVisibleTasks.indexOfFirst { task -> task.name == targetTask }
+            }
+        if (targetItemOffset < 0) {
+            return@LaunchedEffect
+        }
+        expandedTasks = expandedTasks + targetTask
+        highlightedTaskName = targetTask
+        val scrollTopPaddingPx: Int = with(density) { FOCUS_TASK_SCROLL_TOP_OFFSET_DP.dp.roundToPx() }
+        if (needAdvanced) {
+            delay(FOCUS_TASK_SETTLE_DELAY_MS)
+        }
+        listState.animateScrollToItem(
+            index = baseIndex + targetItemOffset,
+            scrollOffset = -scrollTopPaddingPx,
+        )
+        delay(FOCUS_TASK_HIGHLIGHT_DURATION_MS)
+        if (highlightedTaskName == targetTask) {
+            highlightedTaskName = null
         }
     }
 
@@ -315,6 +360,7 @@ internal fun ModelOverviewView(
                                     task = task,
                                     expanded = task.name in expandedTasks,
                                     dirty = task.name in state.dirtyTasks,
+                                    focusHighlighted = highlightedTaskName == task.name,
                                     modelsByName = modelsByName,
                                     webServiceAdapters = webServiceAdapters,
                                     batchSelectMode = batchSelectMode,
@@ -361,6 +407,7 @@ internal fun ModelOverviewView(
                             task = task,
                             expanded = task.name in expandedTasks,
                             dirty = task.name in state.dirtyTasks,
+                            focusHighlighted = highlightedTaskName == task.name,
                             modelsByName = modelsByName,
                             webServiceAdapters = webServiceAdapters,
                             batchSelectMode = batchSelectMode,
@@ -773,3 +820,6 @@ private const val ADVANCED_ENTRANCE_DAMPING: Float = Spring.DampingRatioMediumBo
 private const val ADVANCED_ENTRANCE_STIFFNESS: Float = 380f
 private const val METRIC_DIVIDER_HEIGHT_DP: Int = 28
 private const val WARNING_LIST_MAX_HEIGHT_DP: Int = 220
+private const val FOCUS_TASK_SCROLL_TOP_OFFSET_DP: Int = 64
+private const val FOCUS_TASK_SETTLE_DELAY_MS: Long = 120L
+private const val FOCUS_TASK_HIGHLIGHT_DURATION_MS: Long = 2_200L
