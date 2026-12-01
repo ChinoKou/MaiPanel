@@ -308,7 +308,7 @@ private const val PROFILE_ROOT: String = "profile"
  * 新增档案的初始对象：取元素 schema 的默认值，必填的 `name` 给出可用值。
  */
 private fun newProfile(elementSchema: io.github.chinokou.maipanel.core.contract.config.ConfigSchemaDto): JsonObject {
-    val defaults: JsonObject = schemaDefaults(elementSchema) as? JsonObject ?: JsonObject(emptyMap())
+    val defaults: JsonObject = schemaDefaults(elementSchema)
     val nameRequired: Boolean = elementSchema.fields.any { field -> field.name == "name" && field.required }
     val nameValue: String? = (defaults["name"] as? JsonPrimitive)?.content
     if (!nameRequired || nameValue?.isNotBlank() == true) {

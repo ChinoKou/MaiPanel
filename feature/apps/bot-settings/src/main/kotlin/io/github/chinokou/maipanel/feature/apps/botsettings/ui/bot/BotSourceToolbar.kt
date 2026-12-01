@@ -17,7 +17,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -68,11 +70,17 @@ internal fun BotSourceToolbar(
     modifier: Modifier = Modifier,
 ) {
     var toolsOpen: Boolean by remember { mutableStateOf(true) }
-    var searchQuery: String by remember { mutableStateOf("") }
-    var replaceQuery: String by remember { mutableStateOf("") }
+    val searchQueryState: TextFieldState = rememberTextFieldState()
+    val replaceQueryState: TextFieldState = rememberTextFieldState()
+    val searchQuery: String = searchQueryState.text.toString()
+    val replaceQuery: String = replaceQueryState.text.toString()
     var caseSensitive: Boolean by remember { mutableStateOf(false) }
     var isRegex: Boolean by remember { mutableStateOf(false) }
     var currentMatchIndex: Int by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(searchQuery) {
+        currentMatchIndex = 0
+    }
 
     val fullText: String = textState.text.toString()
 
@@ -170,11 +178,7 @@ internal fun BotSourceToolbar(
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         SearchCompactInput(
-                            value = searchQuery,
-                            onValueChange = { query ->
-                                searchQuery = query
-                                currentMatchIndex = 0
-                            },
+                            state = searchQueryState,
                             placeholder = stringResource(R.string.config_bot_source_find_placeholder),
                             modifier = Modifier.weight(1f),
                         )
@@ -252,8 +256,7 @@ internal fun BotSourceToolbar(
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         SearchCompactInput(
-                            value = replaceQuery,
-                            onValueChange = { text -> replaceQuery = text },
+                            state = replaceQueryState,
                             placeholder = stringResource(R.string.config_bot_source_replace_placeholder),
                             modifier = Modifier.weight(1f),
                         )
@@ -386,8 +389,7 @@ private fun ModifierToggleChip(
 /** 单行紧凑文本输入框。 */
 @Composable
 private fun SearchCompactInput(
-    value: String,
-    onValueChange: (String) -> Unit,
+    state: TextFieldState,
     placeholder: String,
     modifier: Modifier = Modifier,
 ) {
@@ -401,15 +403,14 @@ private fun SearchCompactInput(
                 .padding(horizontal = 6.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
-        if (value.isEmpty()) {
+        if (state.text.isEmpty()) {
             MaiText(text = placeholder, role = MaiTextRole.Caption, tone = MaiTextTone.Disabled)
         }
         BasicTextField(
-            value = value,
-            onValueChange = onValueChange,
+            state = state,
             textStyle = MaiTypography.body.copy(color = MaiColor.content, fontSize = 12.sp),
             cursorBrush = SolidColor(MaiColor.content),
-            singleLine = true,
+            lineLimits = TextFieldLineLimits.SingleLine,
             modifier = Modifier.fillMaxWidth(),
         )
     }
