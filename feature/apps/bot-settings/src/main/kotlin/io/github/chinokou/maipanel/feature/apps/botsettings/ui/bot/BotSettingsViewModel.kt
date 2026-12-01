@@ -56,6 +56,18 @@ internal class BotSettingsViewModel
             coordinator.selectOverviewTab(tabId = tabId)
         }
 
+        fun applyLaunchTarget(
+            tabId: String,
+            pageId: String? = null,
+            blockId: String? = null,
+        ) {
+            coordinator.applyLaunchTarget(
+                tabId = tabId,
+                pageId = pageId,
+                blockId = blockId,
+            )
+        }
+
         fun selectOverviewTarget(
             tabId: String,
             pageId: String? = null,
