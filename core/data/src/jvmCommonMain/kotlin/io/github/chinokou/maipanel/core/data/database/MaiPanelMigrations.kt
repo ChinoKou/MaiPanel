@@ -5,9 +5,7 @@ import androidx.room3.migration.Migration
 /**
  * `maipanel.db` 的 Room 3 Schema 版本基线与顺序迁移注册入口（docs/ARCHITECTURE.md §8）。
  *
- * 旧架构的持久化结构属于开发期临时形态，无需兼容。
- * 本地持久化统一以当前 Room 3 Schema Version 1 为全新起点，后续结构演进统一通过递增
- * [CURRENT_VERSION] 并在 [ALL_MIGRATIONS] 中顺序追加 [Migration] 推进，不启用破坏性重建。
+ * 后续结构演进通过递增 [CURRENT_VERSION] 并在 [ALL_MIGRATIONS] 中顺序追加 [Migration] 推进，不启用破坏性重建。
  */
 internal object MaiPanelMigrations {
     const val CURRENT_VERSION: Int = 1

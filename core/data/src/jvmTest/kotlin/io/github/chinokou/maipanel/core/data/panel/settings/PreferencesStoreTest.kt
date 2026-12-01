@@ -87,4 +87,24 @@ class PreferencesStoreTest {
             }
         }
     }
+
+    @Test
+    fun clientDeviceIdIsGeneratedOnceAndPersistsAcrossReopen() {
+        runBlocking {
+            val dir = tempFolder.newFolder("client-id").toPath()
+            val generatedId: String =
+                TestMaiPanelDatabase.create(dir).use { db ->
+                    val store = RoomPreferencesStore(db)
+                    val first: String = store.ensureClientDeviceId()
+                    val second: String = store.ensureClientDeviceId()
+                    assertTrue(Regex("^maipanel-[0-9a-f]{12}$").matches(first))
+                    assertEquals(first, second)
+                    first
+                }
+            TestMaiPanelDatabase.create(dir).use { reopenedDb ->
+                val store = RoomPreferencesStore(reopenedDb)
+                assertEquals(generatedId, store.ensureClientDeviceId())
+            }
+        }
+    }
 }

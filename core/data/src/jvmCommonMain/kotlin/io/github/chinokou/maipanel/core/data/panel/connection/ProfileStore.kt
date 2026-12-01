@@ -34,4 +34,16 @@ public interface ProfileStore {
 
     /** 设置当前实例；[id] 为 null 表示没有当前实例。 */
     public suspend fun setCurrent(id: ProfileId?)
+
+    /**
+     * 设置全局唯一的自动登录实例；[id] 为 null 表示取消所有实例的自动登录。
+     *
+     * 传入不存在的实例标识时抛出 [IllegalArgumentException]。
+     */
+    public suspend fun setAutoLoginProfile(id: ProfileId?)
+
+    /**
+     * 按 [orderedIds] 更新实例展示顺序；未包含在列表中的已有实例按原顺序紧随其后。
+     */
+    public suspend fun reorderProfiles(orderedIds: List<ProfileId>)
 }

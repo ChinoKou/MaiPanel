@@ -2,11 +2,11 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "ee699f5063bfd025a5da284503aab35a",
+    "identityHash": "127c1e4e27da0636e0b95d2c90e9896f",
     "entities": [
       {
         "tableName": "panel_connection_profiles",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `display_name` TEXT NOT NULL, `scheme` TEXT NOT NULL, `host` TEXT NOT NULL, `port` INTEGER NOT NULL, `base_path` TEXT NOT NULL DEFAULT '', `trust_policy` TEXT NOT NULL, `pinned_cert_sha256` BLOB, `cleartext_acknowledged` INTEGER NOT NULL DEFAULT 0, `auto_login` INTEGER NOT NULL DEFAULT 0, `access_token` TEXT, `sort_order` INTEGER NOT NULL DEFAULT 0, `created_at_ms` INTEGER NOT NULL, `updated_at_ms` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `display_name` TEXT NOT NULL, `scheme` TEXT NOT NULL, `host` TEXT NOT NULL, `port` INTEGER NOT NULL, `base_path` TEXT NOT NULL DEFAULT '', `trust_policy` TEXT NOT NULL, `pinned_cert_sha256` BLOB, `cleartext_acknowledged` INTEGER NOT NULL DEFAULT 0, `auto_login` INTEGER NOT NULL DEFAULT 0, `access_token` TEXT, `connection_type` TEXT NOT NULL DEFAULT 'Direct', `bridge_network_name` TEXT, `bridge_network_secret` TEXT, `bridge_peers_json` TEXT NOT NULL DEFAULT '[]', `bridge_remote_host` TEXT, `bridge_remote_port` INTEGER, `bridge_sni_host` TEXT, `bridge_pinned_cert_sha256` TEXT, `bridge_device_id` TEXT, `bridge_keystore_alias` TEXT, `bridge_tunnel_flags_json` TEXT, `sort_order` INTEGER NOT NULL DEFAULT 0, `created_at_ms` INTEGER NOT NULL, `updated_at_ms` INTEGER NOT NULL, PRIMARY KEY(`id`))",
         "fields": [
           {
             "fieldPath": "id",
@@ -76,6 +76,65 @@
             "affinity": "TEXT"
           },
           {
+            "fieldPath": "connectionType",
+            "columnName": "connection_type",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'Direct'"
+          },
+          {
+            "fieldPath": "bridgeNetworkName",
+            "columnName": "bridge_network_name",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "bridgeNetworkSecret",
+            "columnName": "bridge_network_secret",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "bridgePeers",
+            "columnName": "bridge_peers_json",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'[]'"
+          },
+          {
+            "fieldPath": "bridgeRemoteHost",
+            "columnName": "bridge_remote_host",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "bridgeRemotePort",
+            "columnName": "bridge_remote_port",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "bridgeSniHost",
+            "columnName": "bridge_sni_host",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "bridgePinnedCertSha256",
+            "columnName": "bridge_pinned_cert_sha256",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "bridgeDeviceId",
+            "columnName": "bridge_device_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "bridgeKeystoreAlias",
+            "columnName": "bridge_keystore_alias",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "bridgeTunnelFlagsJson",
+            "columnName": "bridge_tunnel_flags_json",
+            "affinity": "TEXT"
+          },
+          {
             "fieldPath": "sortOrder",
             "columnName": "sort_order",
             "affinity": "INTEGER",
@@ -116,7 +175,7 @@
       },
       {
         "tableName": "panel_settings_general",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`singleton_id` INTEGER NOT NULL, `current_profile_id` TEXT, `theme_mode` TEXT NOT NULL DEFAULT 'System', `theme_style` TEXT NOT NULL DEFAULT 'Millennium', `dynamic_color` INTEGER NOT NULL DEFAULT 1, `realtime_background_keep_alive` INTEGER NOT NULL DEFAULT 0, `in_app_notification_banner_enabled` INTEGER NOT NULL DEFAULT 1, PRIMARY KEY(`singleton_id`), FOREIGN KEY(`current_profile_id`) REFERENCES `panel_connection_profiles`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`singleton_id` INTEGER NOT NULL, `current_profile_id` TEXT, `theme_mode` TEXT NOT NULL DEFAULT 'System', `theme_style` TEXT NOT NULL DEFAULT 'Millennium', `dynamic_color` INTEGER NOT NULL DEFAULT 1, `realtime_background_keep_alive` INTEGER NOT NULL DEFAULT 0, `in_app_notification_banner_enabled` INTEGER NOT NULL DEFAULT 1, `client_device_id` TEXT, PRIMARY KEY(`singleton_id`), FOREIGN KEY(`current_profile_id`) REFERENCES `panel_connection_profiles`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
         "fields": [
           {
             "fieldPath": "singletonId",
@@ -163,6 +222,11 @@
             "affinity": "INTEGER",
             "notNull": true,
             "defaultValue": "1"
+          },
+          {
+            "fieldPath": "clientDeviceId",
+            "columnName": "client_device_id",
+            "affinity": "TEXT"
           }
         ],
         "primaryKey": {
@@ -1416,7 +1480,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'ee699f5063bfd025a5da284503aab35a')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '127c1e4e27da0636e0b95d2c90e9896f')"
     ]
   }
 }

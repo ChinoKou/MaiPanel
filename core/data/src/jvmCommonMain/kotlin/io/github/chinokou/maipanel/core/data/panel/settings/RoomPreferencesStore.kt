@@ -6,6 +6,7 @@ import io.github.chinokou.maipanel.core.data.storage.DomainStoragePolicy
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import java.util.UUID
 
 /**
  * 基于 Room 3 的 [PreferencesStore] 实现（docs/ARCHITECTURE.md §8）。
@@ -90,6 +91,28 @@ public class RoomPreferencesStore(
             }
         }
     }
+
+    override suspend fun ensureClientDeviceId(): String =
+        database.room.withWriteTransaction {
+            val existing: String? = dao.getClientDeviceId()?.trim()?.takeIf(String::isNotEmpty)
+            if (existing != null) {
+                if (existing.startsWith(LEGACY_DEVICE_ID_PREFIX)) {
+                    val migrated: String = "$CLIENT_DEVICE_ID_PREFIX${existing.removePrefix(LEGACY_DEVICE_ID_PREFIX)}"
+                    dao.updateClientDeviceId(migrated)
+                    return@withWriteTransaction migrated
+                }
+                return@withWriteTransaction existing
+            }
+            val generated = "$CLIENT_DEVICE_ID_PREFIX${UUID.randomUUID().toString().replace("-", "").take(12)}"
+            dao.insertGeneralIfMissing(PanelSettingsEntity(clientDeviceId = generated))
+            val stored: String? = dao.getClientDeviceId()?.trim()?.takeIf(String::isNotEmpty)
+            if (stored != null) {
+                stored
+            } else {
+                dao.updateClientDeviceId(generated)
+                generated
+            }
+        }
 
     private suspend fun syncStoragePolicies(
         previous: Map<String, DomainStoragePolicy>,
@@ -206,3 +229,6 @@ public class RoomPreferencesStore(
             current.hiddenCardIds != next.hiddenCardIds ||
             current.navModuleIds != next.navModuleIds
 }
+
+private const val CLIENT_DEVICE_ID_PREFIX: String = "maipanel-"
+private const val LEGACY_DEVICE_ID_PREFIX: String = "mp-"
