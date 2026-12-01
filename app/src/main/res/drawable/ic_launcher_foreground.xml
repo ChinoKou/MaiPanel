@@ -4,11 +4,126 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+
+    <!-- 千禧仪表凹槽视窗 -->
     <path
-        android:fillColor="#FFFFFFFF"
-        android:fillType="evenOdd"
-        android:pathData="M36,28 L72,28 A8,8 0 0 1 80,36 L80,72 A8,8 0 0 1 72,80 L36,80 A8,8 0 0 1 28,72 L28,36 A8,8 0 0 1 36,28 Z M36,34 A2,2 0 0 0 34,36 L34,72 A2,2 0 0 0 36,74 L72,74 A2,2 0 0 0 74,72 L74,36 A2,2 0 0 0 72,34 Z" />
+        android:fillColor="#FFFBF9F0"
+        android:pathData="M33,25h42a9,9 0 0,1 9,9v40a9,9 0 0,1 -9,9h-42a9,9 0 0,1 -9,-9v-40a9,9 0 0,1 9,-9z"
+        android:strokeColor="#FF5A544A"
+        android:strokeWidth="2.2" />
+
+    <!-- 视窗微型刻度网格 -->
     <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M40,44 L68,44 L68,49 L40,49 Z M40,54 L68,54 L68,59 L40,59 Z M40,64 L58,64 L58,69 L40,69 Z" />
+        android:pathData="M30,27v54 M36,27v54 M42,27v54 M48,27v54 M54,27v54 M60,27v54 M66,27v54 M72,27v54 M78,27v54 M26,33h56 M26,39h56 M26,45h56 M26,51h56 M26,57h56 M26,63h56 M26,69h56 M26,75h56"
+        android:strokeAlpha="0.09"
+        android:strokeColor="#FF5A544A"
+        android:strokeWidth="0.6" />
+
+    <!-- 顶栏三颗状态灯与横条刻度 -->
+    <path
+        android:fillColor="#FFF08A5D"
+        android:pathData="M32.5,30.5a2,2 0 1,0 0,4a2,2 0 1,0 0,-4z"
+        android:strokeColor="#FF5A544A"
+        android:strokeWidth="0.9" />
+    <path
+        android:fillColor="#FFE8C36A"
+        android:pathData="M38.5,30.5a2,2 0 1,0 0,4a2,2 0 1,0 0,-4z"
+        android:strokeColor="#FF5A544A"
+        android:strokeWidth="0.9" />
+    <path
+        android:fillColor="#FF3FAE72"
+        android:pathData="M44.5,30.5a2,2 0 1,0 0,4a2,2 0 1,0 0,-4z"
+        android:strokeColor="#FF5A544A"
+        android:strokeWidth="0.9" />
+    <path
+        android:pathData="M65,32.5h12"
+        android:strokeAlpha="0.45"
+        android:strokeColor="#FF5A544A"
+        android:strokeLineCap="round"
+        android:strokeWidth="1.4" />
+
+    <!-- 底部轻投影 -->
+    <path
+        android:fillAlpha="0.16"
+        android:fillColor="#FF5A544A"
+        android:pathData="M37,73.5a19,3.2 0 1,0 38,0a19,3.2 0 1,0 -38,0z" />
+
+    <!-- 麦麦形象矢量（居中略仰角） -->
+    <group
+        android:rotation="-7"
+        android:scaleX="0.056"
+        android:scaleY="0.056"
+        android:translateX="53.5"
+        android:translateY="57">
+        <group
+            android:translateX="-575"
+            android:translateY="-430">
+            <!-- 尾部四片扇形绿叶 -->
+            <path
+                android:fillColor="#FF80C440"
+                android:pathData="M328,394C330,351 309,319 282,319C268,319 258,325 250,336C233,318 215,318 201,329C169,353 165,392 177,427C185,449 200,467 212,480C180,458 147,447 124,453C95,459 81,480 89,509L101,527C81,542 79,567 94,585C117,613 166,605 209,585C189,605 171,631 171,659C170,690 184,716 204,722C220,727 237,718 249,708C262,730 285,733 302,719C320,705 327,680 327,651Z"
+                android:strokeColor="#FF18201A"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round"
+                android:strokeWidth="18" />
+
+            <!-- 鱼身橙背与暖米肚皮 -->
+            <path
+                android:fillColor="#FFF68E2C"
+                android:pathData="M258,555C243,493 264,442 315,400C409,323 585,273 735,270C839,265 922,287 981,341C1041,395 1074,479 1062,555L1059,570C800,590 500,580 258,555Z" />
+            <path
+                android:fillColor="#FFF3DDC4"
+                android:pathData="M258,555C500,580 800,590 1059,570C1048,637 1007,690 943,729C889,763 817,770 739,769C614,770 486,742 391,701C311,666 268,616 258,555Z" />
+            <path
+                android:pathData="M258,555C243,493 264,442 315,400C409,323 585,273 735,270C839,265 922,287 981,341C1041,395 1074,479 1062,555C1053,628 1007,690 943,729C889,763 817,770 739,769C614,770 486,742 391,701C311,666 268,616 258,555Z"
+                android:strokeColor="#FF18201A"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round"
+                android:strokeWidth="18" />
+
+            <!-- 双眼白眶、瞳孔与小嘴 -->
+            <path
+                android:fillColor="#FFFFFFFF"
+                android:pathData="M692,484a44,45 0 1,0 88,0a44,45 0 1,0 -88,0z"
+                android:strokeColor="#FF141413"
+                android:strokeWidth="18" />
+            <path
+                android:fillColor="#FFFFFFFF"
+                android:pathData="M905,485a43,44 0 1,0 86,0a43,44 0 1,0 -86,0z"
+                android:strokeColor="#FF141413"
+                android:strokeWidth="18" />
+            <path
+                android:fillColor="#FF080909"
+                android:pathData="M712,485a25,26 0 1,0 50,0a25,26 0 1,0 -50,0z" />
+            <path
+                android:fillColor="#FF080909"
+                android:pathData="M923,485a25,26 0 1,0 50,0a25,26 0 1,0 -50,0z" />
+            <path
+                android:fillColor="#FF080909"
+                android:pathData="M801,588H894C880,611 864,633 849,643C834,639 815,613 801,588Z" />
+
+            <!-- 头顶麦芽茎与双叶 -->
+            <path
+                android:fillColor="#FF83C83E"
+                android:pathData="M770,274C766,235 768,191 773,158L794,147C798,188 797,235 809,274Z"
+                android:strokeColor="#FF18241B"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round"
+                android:strokeWidth="18" />
+            <path
+                android:fillColor="#FF83C83E"
+                android:pathData="M792,143C788,119 759,93 727,86C694,78 663,85 641,99C615,115 613,135 628,153C650,179 696,185 730,180C756,178 782,167 792,153Z"
+                android:strokeColor="#FF18241B"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round"
+                android:strokeWidth="18" />
+            <path
+                android:fillColor="#FF83C83E"
+                android:pathData="M794,143C799,117 831,101 864,101C900,98 930,111 950,130C970,148 971,168 950,183C929,198 894,200 864,195C829,190 797,174 794,151Z"
+                android:strokeColor="#FF18241B"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round"
+                android:strokeWidth="18" />
+        </group>
+    </group>
 </vector>

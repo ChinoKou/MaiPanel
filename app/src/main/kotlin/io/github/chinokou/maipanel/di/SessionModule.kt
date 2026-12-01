@@ -15,6 +15,10 @@ import io.github.chinokou.maipanel.core.common.time.Clock
 import io.github.chinokou.maipanel.core.data.panel.connection.ProfileStore
 import io.github.chinokou.maipanel.core.data.panel.settings.PreferencesStore
 import io.github.chinokou.maipanel.core.network.auth.AuthEvents
+import io.github.chinokou.maipanel.core.network.bridge.BridgeKeyStore
+import io.github.chinokou.maipanel.core.network.bridge.BridgePairingClient
+import io.github.chinokou.maipanel.core.network.bridge.BridgeTunnelEngine
+import io.github.chinokou.maipanel.core.network.bridge.BridgeTunnelManager
 import io.github.chinokou.maipanel.core.network.session.BackendSessionFactory
 import io.github.chinokou.maipanel.core.network.session.IssuedSecretSink
 import io.github.chinokou.maipanel.core.network.session.SecretProvider
@@ -23,6 +27,8 @@ import io.github.chinokou.maipanel.core.session.RealtimeCoordinator
 import io.github.chinokou.maipanel.core.session.SessionBackgroundCollector
 import io.github.chinokou.maipanel.core.session.SessionController
 import io.github.chinokou.maipanel.core.session.SessionCredentialCache
+import io.github.chinokou.maipanel.platform.bridge.AndroidBridgeKeyStore
+import io.github.chinokou.maipanel.platform.bridge.EasyTierBridgeTunnelEngine
 import io.github.chinokou.maipanel.platform.network.AndroidLocalNetworkGate
 import javax.inject.Singleton
 
@@ -30,7 +36,7 @@ import javax.inject.Singleton
  * 会话与凭证的装配（docs/ARCHITECTURE.md §6.1、§9.1）。
  *
  * `SessionCredentialCache` 只有一个实例，同时作为 `BackendSessionFactory` 的 [SecretProvider] 与
- * [IssuedSecretSink] 以及 `SessionController` 的缓存：三者因此引用同一份凭证（05 的装配约束）。
+ * [IssuedSecretSink] 以及 `SessionController` 的缓存：三者因此引用同一份凭证。
  * 实例连接自己的 `CertificateProbe` 与 `ConnectionTester` 由 `feature:connection` 的模块绑定。
  */
 @Module
@@ -51,6 +57,50 @@ internal object SessionModule {
     @Singleton
     fun issuedSecretSink(credentialCache: SessionCredentialCache): IssuedSecretSink = credentialCache
 
+    /** 远程接入桥隧道引擎。 */
+    @Provides
+    @Singleton
+    fun bridgeTunnelEngine(logger: Logger): BridgeTunnelEngine = EasyTierBridgeTunnelEngine(logger = logger)
+
+    /** 远程接入桥隧道管理器。 */
+    @Provides
+    @Singleton
+    fun bridgeTunnelManager(
+        engine: BridgeTunnelEngine,
+        logger: Logger,
+        dispatchers: AppDispatchers,
+    ): BridgeTunnelManager =
+        BridgeTunnelManager(
+            engine = engine,
+            logger = logger,
+            dispatchers = dispatchers,
+        )
+
+    /** 远程接入桥设备密钥存储。 */
+    @Provides
+    @Singleton
+    fun bridgeKeyStore(): BridgeKeyStore = AndroidBridgeKeyStore()
+
+    /** 远程接入桥设备配对客户端。 */
+    @Provides
+    @Singleton
+    fun bridgePairingClient(
+        tunnelManager: BridgeTunnelManager,
+        keyStore: BridgeKeyStore,
+        appVersion: AppVersion,
+        clock: Clock,
+        logger: Logger,
+        dispatchers: AppDispatchers,
+    ): BridgePairingClient =
+        BridgePairingClient(
+            tunnelManager = tunnelManager,
+            keyStore = keyStore,
+            userAgent = "MaiPanel/${appVersion.name}",
+            clock = clock,
+            logger = logger,
+            dispatchers = dispatchers,
+        )
+
     /** 会话工厂；User-Agent 为 `MaiPanel/<应用版本>`（docs/ARCHITECTURE.md §6.4 第 2 条）。 */
     @Provides
     @Singleton
@@ -62,6 +112,8 @@ internal object SessionModule {
         secretProvider: SecretProvider,
         issuedSecretSink: IssuedSecretSink,
         dispatchers: AppDispatchers,
+        bridgeTunnelManager: BridgeTunnelManager,
+        bridgeKeyStore: BridgeKeyStore,
     ): BackendSessionFactory =
         BackendSessionFactory(
             logger = logger,
@@ -71,6 +123,8 @@ internal object SessionModule {
             secretProvider = secretProvider,
             issuedSecretSink = issuedSecretSink,
             dispatchers = dispatchers,
+            bridgeTunnelManager = bridgeTunnelManager,
+            bridgeKeyStore = bridgeKeyStore,
         )
 
     /** 本地网络授权门禁。 */
@@ -94,6 +148,7 @@ internal object SessionModule {
         dispatchers: AppDispatchers,
         logger: Logger,
         clock: Clock,
+        bridgeKeyStore: BridgeKeyStore,
     ): SessionController =
         SessionController(
             profileStore = profileStore,
@@ -104,6 +159,7 @@ internal object SessionModule {
             dispatchers = dispatchers,
             logger = logger,
             clock = clock,
+            bridgeKeyStore = bridgeKeyStore,
         )
 
     /** 统一实时连接与后台保活协调器。 */

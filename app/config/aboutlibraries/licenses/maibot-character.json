@@ -1,0 +1,7 @@
+{
+  "hash": "LicenseRef-MaiBot-Character",
+  "spdxId": "LicenseRef-MaiBot-Character",
+  "name": "MaiBot 麦麦形象来源声明（GNU GPLv3）",
+  "url": "https://github.com/Mai-with-u/MaiBot",
+  "content": "麦麦形象来源与许可声明\n\n麦麦形象源自 MaiBot 项目团队（https://github.com/Mai-with-u/MaiBot）。\n\nMaiPanel 中使用的应用图标与界面麦麦静态矢量基于 MaiBot 官方麦麦形象独立重绘，随 MaiPanel 以 GNU General Public License v3.0（GPL-3.0-or-later）开源分发。\n\nCharacter Attribution Notice\n\nThe MaiMai character artwork originates from the MaiBot project team (https://github.com/Mai-with-u/MaiBot).\n\nThe launcher icon and static vector illustration bundled in MaiPanel are independently redrawn based on the official MaiBot character and distributed under the GNU General Public License v3.0 (GPL-3.0-or-later)."
+}

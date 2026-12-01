@@ -1,0 +1,16 @@
+{
+  "uniqueId": "maipanel.font:jetbrains-mono",
+  "name": "JetBrains Mono",
+  "artifactVersion": "OFL-1.1",
+  "description": "Monospaced typeface bundled with MaiPanel.",
+  "website": "https://github.com/JetBrains/JetBrainsMono",
+  "developers": [
+    {
+      "name": "The JetBrains Mono Project Authors",
+      "organisationUrl": "https://github.com/JetBrains/JetBrainsMono"
+    }
+  ],
+  "licenses": [
+    "OFL-1.1-jetbrains-mono"
+  ]
+}

@@ -1,6 +1,17 @@
 package io.github.chinokou.maipanel.shell
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,6 +44,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -53,12 +65,14 @@ import io.github.chinokou.maipanel.core.designsystem.component.MaiNavigationLayo
 import io.github.chinokou.maipanel.core.designsystem.component.MaiNavigationSuite
 import io.github.chinokou.maipanel.core.designsystem.component.MaiSheetHeatGrille
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
+import io.github.chinokou.maipanel.core.designsystem.mascot.rememberReduceMotionEnabled
 import io.github.chinokou.maipanel.core.designsystem.material.MaiSurface
 import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceDock
 import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceKind
 import io.github.chinokou.maipanel.core.designsystem.theme.MaiThemeStyle
 import io.github.chinokou.maipanel.core.designsystem.token.LocalMaiThemeTokens
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
+import io.github.chinokou.maipanel.core.designsystem.token.MaiMotion
 import io.github.chinokou.maipanel.core.designsystem.token.MaiShape
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.navigation.BottomSheetAppearance
@@ -79,6 +93,7 @@ import io.github.chinokou.maipanel.core.navigation.decoratedEntries
 import io.github.chinokou.maipanel.core.navigation.home.Home
 import io.github.chinokou.maipanel.core.navigation.home.HomeModule
 import io.github.chinokou.maipanel.core.navigation.home.ModuleCatalog
+import io.github.chinokou.maipanel.core.navigation.home.notifications.Notifications
 import io.github.chinokou.maipanel.core.navigation.rememberMaiSceneStrategies
 import io.github.chinokou.maipanel.core.navigation.rememberTopLevelNavigation
 import io.github.chinokou.maipanel.core.navigation.search.GlobalSearchSource
@@ -100,6 +115,24 @@ import io.github.chinokou.maipanel.core.ui.template.MaiWidthClass
 import io.github.chinokou.maipanel.core.ui.template.currentMaiWindowClass
 import io.github.chinokou.maipanel.platform.background.NotificationTapAction
 import androidx.lifecycle.viewmodel.ViewModelStoreOwner as viewModelStoreOwnerOf
+
+/** 外壳操作主界面的控制桥接：供共享常驻顶栏、统一应用菜单与退出流程调用。 */
+internal interface MainShellBridge {
+    /** 打开全局搜索浮层。 */
+    fun openSearch()
+
+    /** 打开通知中心。 */
+    fun openNotifications()
+
+    /** 导航至指定系统目的地（面板设置、实例管理、存储空间、关于）。 */
+    fun navigate(destination: Destination)
+
+    /**
+     * 若当前不在首页根页则立即切回首页根页并返回 true；已在首页根页则返回 false。
+     * 用于在非首页位置退出登录前先回到首页，再播放首页退场动画。
+     */
+    fun returnToHomeIfNeeded(): Boolean
+}
 
 /**
  * 已登录状态的主界面（docs/ARCHITECTURE.md §10.2、§10.3）。
@@ -146,7 +179,11 @@ internal fun MainShell(
     onConsumeImmediateSystemDestination: () -> Unit = {},
     onHandleNotificationTap: (NotificationTapAction) -> Unit = {},
     onRegisterLeaveRequester: (((() -> Unit) -> Unit)?) -> Unit = {},
-    onLogout: () -> Unit = {},
+    onRegisterShellBridge: (MainShellBridge?) -> Unit = {},
+    onRootStateChanged: (isOnHomeRoot: Boolean, selectedMenuItem: AppMenuItem?) -> Unit = { _, _ -> },
+    navChromeVisible: Boolean = true,
+    animateNavEntry: Boolean = false,
+    transparentHomeBackdrop: Boolean = false,
     modifier: Modifier = Modifier,
     themeStyle: MaiThemeStyle = MaiThemeStyle.Millennium,
     searchSources: Set<GlobalSearchSource> = emptySet(),
@@ -216,10 +253,14 @@ internal fun MainShell(
                     // 经 CompositionLocal 动态读取当前导航器与底栏顺序，防止被缓存的 NavEntry 沿用旧顺序。
                     val liveNavigator: TopLevelNavigation = LocalMaiNavigator.current as TopLevelNavigation
                     val liveNavItems: List<ShellNavItem> = LocalShellNavItems.current
+                    val liveNavChromeVisible: Boolean = LocalShellNavChromeVisible.current
+                    val liveAnimateNavEntry: Boolean = LocalShellAnimateNavEntry.current
                     ShellPageContainer(
                         destination = currentKey as Destination,
                         navigator = liveNavigator,
                         navItems = liveNavItems,
+                        navChromeVisible = liveNavChromeVisible,
+                        animateNavEntry = liveAnimateNavEntry,
                     ) {
                         sceneEntry.Content()
                     }
@@ -244,48 +285,84 @@ internal fun MainShell(
                 }
             }
         }
+    val contentEntry: Destination? = navigator.currentContentEntry
+    val isOnHomeRoot: Boolean = navigator.current == Home && contentEntry == Home && !searchVisible
+    val selectedMenuItem: AppMenuItem? = appMenuItemFor(contentEntry)
+    LaunchedEffect(isOnHomeRoot, selectedMenuItem) {
+        onRootStateChanged(isOnHomeRoot, selectedMenuItem)
+    }
+    DisposableEffect(navigator) {
+        val bridge =
+            object : MainShellBridge {
+                override fun openSearch() {
+                    searchVisible = true
+                }
+
+                override fun openNotifications() {
+                    navigator.navigate(Notifications())
+                }
+
+                override fun navigate(destination: Destination) {
+                    navigator.navigate(destination)
+                }
+
+                override fun returnToHomeIfNeeded(): Boolean {
+                    val hadSearch: Boolean = searchVisible
+                    searchVisible = false
+                    val alreadyOnHomeRoot: Boolean = navigator.current == Home && navigator.currentEntry == Home
+                    if (alreadyOnHomeRoot) {
+                        return hadSearch
+                    }
+                    navigator.selectRoot(Home)
+                    return true
+                }
+            }
+        onRegisterShellBridge(bridge)
+        onDispose {
+            onRegisterShellBridge(null)
+        }
+    }
     val sheetAppearance: BottomSheetAppearance? = shellBottomSheetAppearance(themeStyle)
     val sidePanelAppearance: SidePanelAppearance = shellSidePanelAppearance()
+    val showNonHomeUnverifiedBanner: Boolean = unverified && !isOnHomeRoot
     CompositionLocalProvider(
         LocalMaiNavigator provides navigator,
         LocalShellNavItems provides navItems,
+        LocalShellNavChromeVisible provides navChromeVisible,
+        LocalShellAnimateNavEntry provides animateNavEntry,
         LocalGlobalSearch provides searchController,
         LocalBottomSheetAppearance provides sheetAppearance,
         LocalSidePanelAppearance provides sidePanelAppearance,
     ) {
         Box(modifier = modifier.fillMaxSize()) {
             Column(modifier = Modifier.fillMaxSize()) {
-                if (unverified) {
-                    // 提示条在最上面时承担状态栏内边距，下面的全部场景不再重复留白（§11.3 第 3 条）。
+                if (showNonHomeUnverifiedBanner) {
+                    // 非首页页面顶部提示条承担状态栏内边距；首页根页的提示条由外壳放在常驻顶栏正下方。
                     UnverifiedBanner(modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars))
                 }
-                AppMenuHost(
-                    selectedItem = appMenuItemFor(navigator.currentEntry),
-                    onOpenSettings = { navigator.navigate(Settings) },
-                    onOpenProfiles = { navigator.navigate(ConnectionDestination.ProfileList) },
-                    onOpenStorage = { navigator.navigate(LocalStorage()) },
-                    onOpenAbout = { navigator.navigate(About) },
-                    onLogout = { navigator.requestLeave(onLogout) },
+                ShellNavigationLayout(
+                    navItems = navItems,
+                    navigator = navigator,
+                    onOpenCatalog = { navigator.navigate(ModuleCatalog) },
+                    navChromeVisible = navChromeVisible,
+                    animateNavEntry = animateNavEntry,
                     modifier =
                         Modifier
                             .fillMaxSize()
                             .then(
-                                if (unverified) {
+                                if (showNonHomeUnverifiedBanner) {
                                     Modifier.consumeWindowInsets(WindowInsets.statusBars)
                                 } else {
                                     Modifier
                                 },
                             ),
-                ) {
-                    ShellNavigationLayout(
-                        navItems = navItems,
-                        navigator = navigator,
-                        onOpenCatalog = { navigator.navigate(ModuleCatalog) },
-                    ) { contentModifier ->
+                ) { contentModifier ->
+                    Box(modifier = contentModifier) {
                         ShellNavDisplay(
                             entries = entries,
                             navigator = navigator,
-                            modifier = contentModifier,
+                            transparentBackdrop = transparentHomeBackdrop && isOnHomeRoot,
+                            modifier = Modifier.fillMaxSize(),
                         )
                     }
                 }
@@ -336,7 +413,7 @@ internal fun appMenuItemFor(destination: Destination?): AppMenuItem? =
             AppMenuItem.Storage
         }
 
-        About, License, LicenseText, DeveloperTools, CrashLab, PanelLogs -> {
+        About, License, is LicenseText, DeveloperTools, CrashLab, PanelLogs -> {
             AppMenuItem.About
         }
 
@@ -360,6 +437,8 @@ private fun ShellPageContainer(
     destination: Destination,
     navigator: TopLevelNavigation,
     navItems: List<ShellNavItem>,
+    navChromeVisible: Boolean,
+    animateNavEntry: Boolean,
     content: @Composable () -> Unit,
 ) {
     val wide: Boolean = currentMaiWindowClass().width != MaiWidthClass.Compact
@@ -367,6 +446,20 @@ private fun ShellPageContainer(
     val bottomBarVisibility: ShellBottomBarVisibilityState =
         remember(destination) { ShellBottomBarVisibilityState() }
     val showBottomBar: Boolean = rootPage && !bottomBarVisibility.isHidden
+    val targetVisible: Boolean = showBottomBar && navChromeVisible
+    val reduceMotion: Boolean = rememberReduceMotionEnabled()
+    val mediumDuration: Int = MaiMotion.medium
+    val shortDuration: Int = MaiMotion.short
+    val mediumEasing = MaiMotion.mediumEasing
+    val shortEasing = MaiMotion.shortEasing
+    val barState: MutableTransitionState<Boolean> =
+        remember(destination) {
+            MutableTransitionState(
+                initialState = if (animateNavEntry && !reduceMotion) false else targetVisible,
+            )
+        }
+    barState.targetState = targetVisible
+    val bottomBarOccupied: Boolean = barState.currentState || barState.targetState
     CompositionLocalProvider(
         LocalShellBottomBarController provides if (rootPage) bottomBarVisibility else null,
     ) {
@@ -377,7 +470,7 @@ private fun ShellPageContainer(
                         .weight(1f)
                         .fillMaxWidth()
                         .then(
-                            if (showBottomBar) {
+                            if (bottomBarOccupied) {
                                 Modifier.consumeWindowInsets(WindowInsets.navigationBars)
                             } else {
                                 Modifier
@@ -386,7 +479,23 @@ private fun ShellPageContainer(
             ) {
                 content()
             }
-            if (showBottomBar) {
+            AnimatedVisibility(
+                visibleState = barState,
+                enter =
+                    if (reduceMotion) {
+                        EnterTransition.None
+                    } else {
+                        slideInVertically(tween(durationMillis = mediumDuration, easing = mediumEasing)) { height -> height } +
+                            fadeIn(tween(durationMillis = mediumDuration, easing = mediumEasing))
+                    },
+                exit =
+                    if (reduceMotion) {
+                        ExitTransition.None
+                    } else {
+                        slideOutVertically(tween(durationMillis = mediumDuration, easing = mediumEasing)) { height -> height } +
+                            fadeOut(tween(durationMillis = shortDuration, easing = shortEasing))
+                    },
+            ) {
                 ShellBottomBar(navItems = navItems, current = navigator.current, onSelect = navigator::select)
             }
         }
@@ -468,7 +577,7 @@ private fun ShellSideNavigation(
 }
 
 /** wide 形态侧导航的宽度，medium 比 expanded 窄。 */
-private val SIDE_NAV_WIDTH: Dp
+internal val SIDE_NAV_WIDTH: Dp
     @Composable get() =
         if (currentMaiWindowClass().width == MaiWidthClass.Medium) {
             MaiSpacing.page * 12
@@ -487,24 +596,48 @@ internal fun ShellNavigationLayout(
     navItems: List<ShellNavItem>,
     navigator: TopLevelNavigation,
     onOpenCatalog: () -> Unit,
+    navChromeVisible: Boolean = true,
+    animateNavEntry: Boolean = false,
     modifier: Modifier = Modifier,
     content: @Composable (Modifier) -> Unit,
 ) {
     val wide: Boolean = currentMaiWindowClass().width != MaiWidthClass.Compact
+    val reduceMotion: Boolean = rememberReduceMotionEnabled()
+    val mediumDuration: Int = MaiMotion.medium
+    val shortDuration: Int = MaiMotion.short
+    val mediumEasing = MaiMotion.mediumEasing
+    val shortEasing = MaiMotion.shortEasing
+    val targetVisible: Boolean = wide && navChromeVisible
+    val sideNavState: MutableTransitionState<Boolean> =
+        remember {
+            MutableTransitionState(
+                initialState = if (animateNavEntry && !reduceMotion) false else targetVisible,
+            )
+        }
+    sideNavState.targetState = targetVisible
     Row(modifier = modifier.fillMaxSize()) {
-        Box(
-            modifier =
-                Modifier
-                    .width(if (wide) SIDE_NAV_WIDTH else 0.dp)
-                    .fillMaxHeight(),
+        AnimatedVisibility(
+            visibleState = sideNavState,
+            enter =
+                if (reduceMotion) {
+                    EnterTransition.None
+                } else {
+                    slideInHorizontally(tween(durationMillis = mediumDuration, easing = mediumEasing)) { width -> -width } +
+                        fadeIn(tween(durationMillis = mediumDuration, easing = mediumEasing))
+                },
+            exit =
+                if (reduceMotion) {
+                    ExitTransition.None
+                } else {
+                    slideOutHorizontally(tween(durationMillis = mediumDuration, easing = mediumEasing)) { width -> -width } +
+                        fadeOut(tween(durationMillis = shortDuration, easing = shortEasing))
+                },
         ) {
-            if (wide) {
-                ShellSideNavigation(
-                    navItems = navItems,
-                    navigator = navigator,
-                    onOpenCatalog = onOpenCatalog,
-                )
-            }
+            ShellSideNavigation(
+                navItems = navItems,
+                navigator = navigator,
+                onOpenCatalog = onOpenCatalog,
+            )
         }
         Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
             content(Modifier.fillMaxSize())
@@ -617,6 +750,14 @@ private fun shellNavItems(navModules: List<ModuleDescriptor>): List<ShellNavItem
 private val LocalShellNavItems: ProvidableCompositionLocal<List<ShellNavItem>> =
     compositionLocalOf { emptyList() }
 
+/** 当前主界面的底栏与侧栏是否处于可见状态（退出登录退场时置为 false）。 */
+private val LocalShellNavChromeVisible: ProvidableCompositionLocal<Boolean> =
+    compositionLocalOf { true }
+
+/** 当前主界面的底栏与侧栏是否在首次挂载时播放滑入动画。 */
+private val LocalShellAnimateNavEntry: ProvidableCompositionLocal<Boolean> =
+    compositionLocalOf { false }
+
 /** 导航容器的基础内边距；系统栏安全区由外壳加在它上面。 */
 private val NAV_CONTENT_PADDING: Dp = 10.dp
 
@@ -625,6 +766,7 @@ private val NAV_CONTENT_PADDING: Dp = 10.dp
 private fun ShellNavDisplay(
     entries: List<NavEntry<NavKey>>,
     navigator: TopLevelNavigation,
+    transparentBackdrop: Boolean,
     modifier: Modifier,
 ) {
     val sceneStrategies = rememberMaiSceneStrategies(onOverlayRemoved = navigator::onOverlaySceneRemoved)
@@ -632,7 +774,7 @@ private fun ShellNavDisplay(
         entries = entries,
         onBack = { navigator.goBack() },
         sceneStrategies = sceneStrategies,
-        modifier = modifier.background(MaiColor.background),
+        modifier = modifier.background(if (transparentBackdrop) Color.Transparent else MaiColor.background),
     )
 }
 

@@ -1,74 +1,113 @@
 package io.github.chinokou.maipanel
 
-import io.github.chinokou.maipanel.feature.panel.settings.ui.legal.LicenseCatalog
-import io.github.chinokou.maipanel.feature.panel.settings.ui.legal.RuntimeLicense
-import org.junit.Assert.assertEquals
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
-import kotlin.test.assertContentEquals
 
 /**
- * 运行时依赖清单与许可映射（docs/ARCHITECTURE.md §11.5）。
+ * 开源许可清单完整性校验（docs/ARCHITECTURE.md §11.5）。
  *
- * 清单由 `:app` 的 `generateRuntimeLibraries` 任务生成到构建目录，测试读取任务输出；每个构件都必须有
- * 映射，每种被引用的许可都有非空文本。
+ * 读取 AboutLibraries 插件针对 debug 变体导出的 `aboutlibraries.json`，核对全部运行时库、原生网络组件与
+ * 自定义形象/字体/图标条目均带有效协议名称与非空协议全文。
  */
 class LicenseTest {
-    private val root: File = File(checkNotNull(System.getProperty("maipanel.rootDir")) { "缺少 maipanel.rootDir 系统属性" })
+    private val aboutLibrariesJson: File =
+        File(
+            checkNotNull(System.getProperty("maipanel.aboutLibrariesJson")) {
+                "缺少 maipanel.aboutLibrariesJson 系统属性"
+            },
+        )
 
-    private val runtimeLibraries: File =
-        File(checkNotNull(System.getProperty("maipanel.runtimeLibraries")) { "缺少 maipanel.runtimeLibraries 系统属性" })
+    private fun parseCatalog(): JsonObject {
+        assertTrue("AboutLibraries 导出文件不存在：${aboutLibrariesJson.path}", aboutLibrariesJson.isFile)
+        val jsonText: String = aboutLibrariesJson.readText()
+        assertTrue("AboutLibraries 导出文件为空", jsonText.isNotBlank())
+        return Json.parseToJsonElement(jsonText).jsonObject
+    }
 
     @Test
-    fun generatedListContainsSortedUniqueArtifactsWithoutVersions() {
-        val artifacts: List<String> = artifacts()
+    fun exportedCatalogContainsRuntimeAndCustomEntriesWithFullLicenseText() {
+        val root: JsonObject = parseCatalog()
+        val libraries: JsonArray = checkNotNull(root["libraries"]).jsonArray
+        val licenses: JsonObject = checkNotNull(root["licenses"]).jsonObject
 
-        assertTrue("运行时依赖清单不能为空", artifacts.isNotEmpty())
-        assertEquals("清单不能有重复项", artifacts.distinct(), artifacts)
-        assertContentEquals(artifacts.sorted(), artifacts, "清单按字母顺序排列")
-        artifacts.forEach { artifact ->
-            assertTrue(
-                "构件 $artifact 只应写成 group:name，不含版本号",
-                Regex("^[a-z0-9_.\\-]+:[a-z0-9_.\\-]+$").matches(artifact),
+        assertTrue("开源许可清单不能为空", libraries.isNotEmpty())
+        assertTrue(
+            "清单应包含运行时第三方依赖库",
+            libraries.any { element ->
+                val uniqueId: String =
+                    element.jsonObject["uniqueId"]
+                        ?.jsonPrimitive
+                        ?.contentOrNull
+                        .orEmpty()
+                uniqueId.isNotEmpty() && !uniqueId.startsWith("maipanel.")
+            },
+        )
+
+        libraries.forEach { element: JsonElement ->
+            val library: JsonObject = element.jsonObject
+            val uniqueId: String = library["uniqueId"]?.jsonPrimitive?.contentOrNull.orEmpty()
+            val declaredLicenses: JsonArray = library["licenses"]?.jsonArray ?: JsonArray(emptyList())
+            assertFalse("条目 $uniqueId 未声明开源协议", declaredLicenses.isEmpty())
+            declaredLicenses.forEach { licenseRef ->
+                val hash: String = licenseRef.jsonPrimitive.content
+                val licenseObj: JsonObject? = licenses[hash]?.jsonObject
+                assertNotNull("条目 $uniqueId 引用的协议键 $hash 缺失", licenseObj)
+                val name: String =
+                    licenseObj
+                        ?.get("name")
+                        ?.jsonPrimitive
+                        ?.contentOrNull
+                        .orEmpty()
+                val content: String =
+                    licenseObj
+                        ?.get("content")
+                        ?.jsonPrimitive
+                        ?.contentOrNull
+                        .orEmpty()
+                assertTrue("条目 $uniqueId 的协议名称不能为空", name.isNotBlank())
+                assertTrue("条目 $uniqueId（$name）缺少协议正文", content.isNotBlank())
+            }
+        }
+    }
+
+    @Test
+    fun requiredCustomAssetsAndNativeComponentsAreRegistered() {
+        val root: JsonObject = parseCatalog()
+        val libraries: Map<String, JsonObject> =
+            checkNotNull(root["libraries"])
+                .jsonArray
+                .map { element -> element.jsonObject }
+                .associateBy { obj -> obj["uniqueId"]?.jsonPrimitive?.contentOrNull.orEmpty() }
+
+        val expectedIds: List<String> =
+            listOf(
+                "maipanel.asset:maibot-character",
+                "maipanel.native:easytier-android-jni",
+                "maipanel.font:departure-mono",
+                "maipanel.font:jetbrains-mono",
+                "maipanel.icon:lucide",
             )
+        expectedIds.forEach { id ->
+            assertNotNull("缺少自定义开源许可条目：$id", libraries[id])
         }
+
+        val character: JsonObject = checkNotNull(libraries["maipanel.asset:maibot-character"])
+        val characterDesc: String = character["description"]?.jsonPrimitive?.contentOrNull.orEmpty()
+        assertTrue("麦麦形象条目应声明来自 MaiBot 项目团队", characterDesc.contains("MaiBot"))
+
+        val easytier: JsonObject = checkNotNull(libraries["maipanel.native:easytier-android-jni"])
+        val easytierVersion: String = easytier["artifactVersion"]?.jsonPrimitive?.contentOrNull.orEmpty()
+        assertTrue("EasyTier 条目版本号应为 2.7.1", easytierVersion == "2.7.1")
     }
-
-    @Test
-    fun everyArtifactHasALicenseMapping() {
-        artifacts().forEach { artifact ->
-            assertNotNull("构件 $artifact 没有许可映射", LicenseCatalog.licenseFor(artifact))
-        }
-    }
-
-    @Test
-    fun licenseMappingUsesGroupDefaults() {
-        assertEquals(RuntimeLicense.Mit, LicenseCatalog.licenseFor("io.github.huarangmeng:codehighlight-parser-android"))
-        assertEquals(RuntimeLicense.Bsd2, LicenseCatalog.licenseFor("org.commonmark:commonmark"))
-        assertEquals(RuntimeLicense.Apache2, LicenseCatalog.licenseFor("androidx.core:core"))
-    }
-
-    @Test
-    fun everyReferencedLicenseHasANonEmptyText() {
-        val licenses: Set<RuntimeLicense> =
-            LicenseCatalog
-                .groupByLicense(artifacts())
-                .mapNotNull { (license, _) -> license }
-                .toSet()
-
-        assertTrue("至少引用一种许可", licenses.isNotEmpty())
-        licenses.forEach { license ->
-            val text: File = File(root, "feature/panel/settings/src/main/assets/${license.textAsset}")
-            assertTrue("${license.licenseName} 的授权文本缺失：${text.path}", text.isFile)
-            assertTrue("${license.licenseName} 的授权文本为空", text.readText().isNotBlank())
-        }
-    }
-
-    private fun artifacts(): List<String> =
-        runtimeLibraries
-            .readLines()
-            .map { line -> line.trim() }
-            .filter { line -> line.isNotEmpty() }
 }

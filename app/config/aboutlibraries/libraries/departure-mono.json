@@ -1,0 +1,16 @@
+{
+  "uniqueId": "maipanel.font:departure-mono",
+  "name": "Departure Mono",
+  "artifactVersion": "OFL-1.1",
+  "description": "Monospaced pixel font bundled with MaiPanel.",
+  "website": "https://github.com/rektdeckard/departure-mono",
+  "developers": [
+    {
+      "name": "Helena Zhang",
+      "organisationUrl": "https://helenazhang.com"
+    }
+  ],
+  "licenses": [
+    "OFL-1.1-departure-mono"
+  ]
+}

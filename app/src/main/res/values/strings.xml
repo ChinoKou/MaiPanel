@@ -23,6 +23,9 @@
     <string name="shell_menu_about">关于 MaiPanel</string>
     <string name="shell_menu_logout">退出登录</string>
     <string name="shell_open_app_menu">打开应用菜单</string>
+    <string name="shell_open_search">搜索</string>
+    <string name="shell_open_notifications">通知中心</string>
+    <string name="shell_open_notifications_unread">通知中心，有未读消息</string>
     <string name="crash_report_alert_title">检测到上次运行发生崩溃</string>
     <string name="crash_report_alert_fallback_body">已将未捕获异常记录写入本机面板日志，点击查看详情。</string>
     <string name="notification_channel_keepalive_name">后台实时连接</string>
@@ -54,4 +57,10 @@
     <string name="notification_profile_missing_ack">知道了</string>
     <string name="notification_pending_switch_banner">登录实例「%1$s」后将自动打开通知页面</string>
     <string name="notification_pending_switch_cancel">取消跳转</string>
+    <string name="qr_scanner_title">扫描配对二维码</string>
+    <string name="qr_scanner_hint">将 MaiBot 插件页中的配对二维码置于框内</string>
+    <string name="qr_scanner_close">返回</string>
+    <string name="qr_scanner_permission_title">需要相机权限</string>
+    <string name="qr_scanner_permission_body">扫码配对仅在本地解析二维码画面，不会上传或保存任何影像。</string>
+    <string name="qr_scanner_permission_grant">授予相机权限</string>
 </resources>
