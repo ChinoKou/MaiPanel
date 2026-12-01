@@ -28,7 +28,7 @@ import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -95,7 +95,7 @@ internal class BottomSheetScene(
     @OptIn(ExperimentalMaterial3Api::class)
     @Composable
     private fun ModalBottomSheetContent() {
-        val state: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
+        val state: SheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
         sheetState = state
         val appearance: BottomSheetAppearance? = LocalBottomSheetAppearance.current
         ModalBottomSheet(
