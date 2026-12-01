@@ -72,6 +72,10 @@ public class TopLevelNavigation
         public val currentEntry: Destination?
             get() = backStacks.getValue(current).lastOrNull() as Destination?
 
+        /** 当前顶层最近一个非浮层内容页面，供外壳在弹出底部面板或对话框时保持底层页面顶栏与菜单状态。 */
+        public val currentContentEntry: Destination?
+            get() = activeContentEntry()
+
         private fun activeContentEntry(): Destination? =
             backStacks[current]?.lastOrNull { entry -> entry !is OverlayDestination } as? Destination ?: currentEntry
 

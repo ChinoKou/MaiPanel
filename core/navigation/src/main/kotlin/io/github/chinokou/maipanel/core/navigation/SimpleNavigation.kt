@@ -32,6 +32,10 @@ public class SimpleNavigation
         public val currentEntry: Destination?
             get() = backStack.lastOrNull() as Destination?
 
+        /** 当前最近一个非浮层内容页面，供外壳在弹出底部面板或对话框时保持底层页面顶栏与菜单状态。 */
+        public val currentContentEntry: Destination?
+            get() = activeContentEntry()
+
         private fun activeContentEntry(): Destination? =
             backStack.lastOrNull { entry -> entry !is OverlayDestination } as? Destination ?: currentEntry
 
