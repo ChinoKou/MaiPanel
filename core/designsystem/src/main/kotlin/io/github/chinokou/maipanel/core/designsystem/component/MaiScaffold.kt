@@ -28,6 +28,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,12 +70,10 @@ public fun MaiScaffold(
     modifier: Modifier = Modifier,
     topBar: @Composable () -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
+    transparentShell: Boolean = false,
     content: @Composable (PaddingValues) -> Unit,
 ) {
-    MaiSurface(
-        kind = MaiSurfaceKind.Shell,
-        modifier = modifier.fillMaxSize(),
-    ) {
+    val scaffoldContent: @Composable () -> Unit = {
         Scaffold(
             modifier = Modifier.fillMaxSize(),
             topBar = topBar,
@@ -85,7 +84,27 @@ public fun MaiScaffold(
             content = content,
         )
     }
+    if (transparentShell) {
+        Box(modifier = modifier.fillMaxSize()) {
+            scaffoldContent()
+        }
+    } else {
+        MaiSurface(
+            kind = MaiSurfaceKind.Shell,
+            modifier = modifier.fillMaxSize(),
+        ) {
+            scaffoldContent()
+        }
+    }
 }
+
+/**
+ * 由应用外壳统一托管的常驻根顶栏高度（docs/ARCHITECTURE.md §10.2）。
+ *
+ * 非空时表示外层已经渲染登录页与首页共用的常驻顶栏，根页面省略自身重复顶栏并保留同等高度的顶部留白；
+ * 为空时（例如预览或独立测试）页面自行渲染顶栏。
+ */
+public val LocalShellManagedTopBarHeight: ProvidableCompositionLocal<Dp?> = compositionLocalOf { null }
 
 /**
  * 页面顶栏的前导槽（docs/ARCHITECTURE.md §10.2）。
@@ -94,6 +113,13 @@ public fun MaiScaffold(
  * [MaiTopBar] 在没有 [MaiTopBar.onBack] 时取这里的内容。外层没有提供时顶栏不显示前导图标。
  */
 public val LocalMaiTopBarLeading: ProvidableCompositionLocal<(@Composable () -> Unit)?> = staticCompositionLocalOf { null }
+
+/**
+ * 页面顶栏的右侧操作槽（docs/ARCHITECTURE.md §10.2）。
+ *
+ * 未登录根页面用它承接外壳提供的通知中心入口（带未读徽标），进入二级页时外壳将其置空。
+ */
+public val LocalMaiTopBarTrailing: ProvidableCompositionLocal<(@Composable () -> Unit)?> = staticCompositionLocalOf { null }
 
 /**
  * 顶部栏：标题、返回或前导图标与一至两个操作。

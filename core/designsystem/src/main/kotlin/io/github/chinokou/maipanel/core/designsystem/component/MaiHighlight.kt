@@ -1,5 +1,8 @@
 package io.github.chinokou.maipanel.core.designsystem.component
 
+import android.graphics.Matrix
+import android.graphics.Shader
+import android.graphics.SweepGradient
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -31,9 +34,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -42,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import io.github.chinokou.maipanel.core.common.icon.MaiIconRef
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
+import io.github.chinokou.maipanel.core.designsystem.mascot.rememberReduceMotionEnabled
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
 import io.github.chinokou.maipanel.core.designsystem.token.MaiMotion
 import io.github.chinokou.maipanel.core.designsystem.token.MaiShape
@@ -172,6 +184,83 @@ public fun Modifier.maiHighlightBorder(
 }
 
 /**
+ * 为卡片外轮廓绘制不改变布局尺寸的环绕扫光边框；用于实例登录连接与远程隧道握手过程。
+ *
+ * 系统开启减少动画时自动切换为柔和静态描边，避免持续运动刺激。
+ */
+@Composable
+public fun Modifier.maiOrbitHighlightBorder(
+    active: Boolean,
+    shape: Shape = MaiShape.card,
+    accentColor: Color = MaiColor.accent,
+    strokeWidth: Dp = ORBIT_BORDER_WIDTH,
+): Modifier {
+    if (!active) {
+        return this
+    }
+    val reduceMotion: Boolean = rememberReduceMotionEnabled()
+    if (reduceMotion) {
+        return this.border(
+            width = strokeWidth,
+            color = accentColor.copy(alpha = STATIC_BORDER_ALPHA),
+            shape = shape,
+        )
+    }
+    val transition = rememberInfiniteTransition(label = "maiOrbitHighlight")
+    val sweepAngle: Float by
+        transition.animateFloat(
+            initialValue = 0f,
+            targetValue = FULL_TURN_DEGREES,
+            animationSpec =
+                infiniteRepeatable(
+                    animation = tween(durationMillis = ORBIT_DURATION_MS, easing = LinearEasing),
+                ),
+            label = "maiOrbitHighlightAngle",
+        )
+    val baseTrackColor: Color = accentColor.copy(alpha = ORBIT_BASE_TRACK_ALPHA)
+    val glowPrimaryArgb: Int = accentColor.toArgb()
+    val glowTrailArgb: Int = MaiColor.info.copy(alpha = ORBIT_TRAIL_ALPHA).toArgb()
+    val transparentArgb: Int = Color.Transparent.toArgb()
+    return this.drawWithContent {
+        drawContent()
+        val strokePx: Float = strokeWidth.toPx()
+        val outline: Outline = shape.createOutline(size, layoutDirection, this)
+        drawOutline(
+            outline = outline,
+            color = baseTrackColor,
+            style = Stroke(width = strokePx),
+        )
+        val cx: Float = size.width * 0.5f
+        val cy: Float = size.height * 0.5f
+        val sweepBrush =
+            object : ShaderBrush() {
+                override fun createShader(size: Size): Shader =
+                    SweepGradient(
+                        cx,
+                        cy,
+                        intArrayOf(
+                            transparentArgb,
+                            transparentArgb,
+                            glowTrailArgb,
+                            glowPrimaryArgb,
+                            transparentArgb,
+                        ),
+                        floatArrayOf(0.00f, 0.58f, 0.78f, 0.93f, 1.00f),
+                    ).apply {
+                        val matrix = Matrix()
+                        matrix.setRotate(sweepAngle, cx, cy)
+                        setLocalMatrix(matrix)
+                    }
+            }
+        drawOutline(
+            outline = outline,
+            brush = sweepBrush,
+            style = Stroke(width = strokePx * ORBIT_GLOW_WIDTH_FACTOR, cap = StrokeCap.Round),
+        )
+    }
+}
+
+/**
  * 卡片内部使用的下沉子卡片容器，支持连接测试、诊断结果与草稿改动的状态边缘反馈。
  *
  * @param highlight 状态高亮类型。
@@ -256,13 +345,16 @@ public fun MaiCompactActionButton(
             Modifier.padding(horizontal = COMPACT_LABELED_HORIZONTAL_PADDING, vertical = COMPACT_LABELED_VERTICAL_PADDING)
         }
 
+    val resolvedContentColor: Color = resolveReadableCompactTint(tint)
+    val baseFillColor: Color = MaiColor.keycap.copy(alpha = if (interactive || loading) 1f else COMPACT_ACTION_DISABLED_FACTOR)
+
     Box(
         modifier =
             modifier
                 .then(sizeModifier)
                 .semantics { this.contentDescription = contentDescription }
                 .clip(MaiShape.field)
-                .background(MaiColor.surface.copy(alpha = COMPACT_ACTION_FILL_ALPHA * alphaFactor))
+                .background(baseFillColor)
                 .background(style.tintColor)
                 .border(width = borderWidth, color = borderColor, shape = MaiShape.field)
                 .clickable(
@@ -302,7 +394,7 @@ public fun MaiCompactActionButton(
                     MaiIcon(
                         ref = MaiIcons.Status.loading,
                         contentDescription = null,
-                        tint = MaiColor.info,
+                        tint = MaiColor.infoText,
                         modifier =
                             Modifier
                                 .size(COMPACT_ICON_SIZE)
@@ -312,7 +404,7 @@ public fun MaiCompactActionButton(
                     MaiIcon(
                         ref = currentIcon,
                         contentDescription = null,
-                        tint = if (enabled) tint else MaiColor.contentDisabled,
+                        tint = if (enabled) resolvedContentColor else MaiColor.contentDisabled,
                         modifier = Modifier.size(COMPACT_ICON_SIZE),
                     )
                 }
@@ -322,7 +414,7 @@ public fun MaiCompactActionButton(
                     when {
                         loading -> MaiColor.infoText
                         !enabled -> MaiColor.contentDisabled
-                        else -> tint
+                        else -> resolvedContentColor
                     }
                 MaiColoredText(
                     text = label,
@@ -334,6 +426,20 @@ public fun MaiCompactActionButton(
         }
     }
 }
+
+/**
+ * 将前景语义色收口为键帽表面上具备足够对比度的文字/图标色，避免浅色主题下直接把浅填充色用作前景导致难以辨认。
+ */
+@Composable
+private fun resolveReadableCompactTint(tint: Color): Color =
+    when (tint) {
+        MaiColor.accent -> MaiColor.accentText
+        MaiColor.danger -> MaiColor.dangerText
+        MaiColor.success -> MaiColor.successText
+        MaiColor.warning -> MaiColor.warningText
+        MaiColor.info -> MaiColor.infoText
+        else -> tint
+    }
 
 /**
  * 胶囊或状态行前缀使用的微型指示灯；[active] 为 true 时带呼吸光晕，否则显示静态空心环。
@@ -403,12 +509,16 @@ private const val ANIMATED_TINT_ALPHA: Float = 0.06f
 private const val STATIC_BORDER_ALPHA: Float = 0.85f
 private const val STATIC_TINT_ALPHA: Float = 0.03f
 private const val DEFAULT_SUBCARD_BORDER_ALPHA: Float = 0.55f
-private const val COMPACT_ACTION_FILL_ALPHA: Float = 0.78f
 private const val COMPACT_ACTION_BORDER_ALPHA: Float = 0.45f
 private const val COMPACT_ACTION_DISABLED_FACTOR: Float = 0.45f
 private const val UNUSED_RING_ALPHA: Float = 0.45f
 
 private val HIGHLIGHT_BORDER_WIDTH: Dp = 1.5.dp
+private val ORBIT_BORDER_WIDTH: Dp = 1.75.dp
+private const val ORBIT_DURATION_MS: Int = 1800
+private const val ORBIT_BASE_TRACK_ALPHA: Float = 0.24f
+private const val ORBIT_TRAIL_ALPHA: Float = 0.65f
+private const val ORBIT_GLOW_WIDTH_FACTOR: Float = 1.15f
 private val STATIC_BORDER_WIDTH: Dp = 1.25.dp
 private val DEFAULT_SUBCARD_BORDER_WIDTH: Dp = 0.75.dp
 private val COMPACT_ACTION_BORDER_WIDTH: Dp = 0.75.dp
