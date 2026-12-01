@@ -61,10 +61,12 @@ import androidx.compose.ui.unit.dp
 import io.github.chinokou.maipanel.core.designsystem.R
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
+import io.github.chinokou.maipanel.core.designsystem.mascot.rememberReduceMotionEnabled
 import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceKind
 import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceStyled
 import io.github.chinokou.maipanel.core.designsystem.material.maiFieldOutline
 import io.github.chinokou.maipanel.core.designsystem.material.maiFocusRing
+import io.github.chinokou.maipanel.core.designsystem.material.maiInsetOutline
 import io.github.chinokou.maipanel.core.designsystem.token.LocalMaiThemeTokens
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
 import io.github.chinokou.maipanel.core.designsystem.token.MaiShape
@@ -113,26 +115,47 @@ internal fun MaiFieldFrame(
     modifier: Modifier,
     semanticsModifier: Modifier,
     focusRequester: FocusRequester,
+    showLabel: Boolean = true,
     isWarning: Boolean = false,
+    errorPulse: Boolean = false,
+    onFocusChange: ((Boolean) -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
     input: @Composable () -> Unit,
 ) {
     var focused: Boolean by remember { mutableStateOf(false) }
+    val reduceMotion: Boolean = rememberReduceMotionEnabled()
+    val pulseAlpha: Float = rememberMaiPulseAlpha(active = errorPulse && !reduceMotion)
     val outlineColor: Color? =
         when {
+            errorPulse -> MaiColor.danger.copy(alpha = pulseAlpha)
             isError -> MaiColor.danger
             isWarning -> MaiColor.warning
             focused -> MaiColor.accent
             else -> null
         }
+    val outlineModifier: Modifier =
+        if (errorPulse) {
+            Modifier.maiInsetOutline(
+                width = FIELD_ERROR_PULSE_BORDER_WIDTH,
+                color = MaiColor.danger.copy(alpha = pulseAlpha),
+                shape = MaiShape.field,
+            )
+        } else {
+            Modifier.maiFieldOutline(outlineColor)
+        }
     Column(
         modifier =
             modifier
                 .fillMaxWidth()
-                .onFocusChanged { state -> focused = state.hasFocus }
-                .then(semanticsModifier),
+                .onFocusChanged { state ->
+                    val nextFocused: Boolean = state.hasFocus
+                    if (focused != nextFocused) {
+                        focused = nextFocused
+                        onFocusChange?.invoke(nextFocused)
+                    }
+                }.then(semanticsModifier),
     ) {
-        if (labelPlacement == MaiFieldLabelPlacement.Above) {
+        if (showLabel && labelPlacement == MaiFieldLabelPlacement.Above && label.isNotEmpty()) {
             MaiText(
                 text = label,
                 role = MaiTextRole.Caption,
@@ -158,7 +181,7 @@ internal fun MaiFieldFrame(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .maiFieldOutline(outlineColor)
+                        .then(outlineModifier)
                         .heightIn(
                             min =
                                 if (labelPlacement == MaiFieldLabelPlacement.Above) {
@@ -179,7 +202,7 @@ internal fun MaiFieldFrame(
                 screenContentPaddingOverride = PaddingValues(0.dp),
             ) {
                 Column {
-                    if (labelPlacement == MaiFieldLabelPlacement.Inside) {
+                    if (showLabel && labelPlacement == MaiFieldLabelPlacement.Inside && label.isNotEmpty()) {
                         MaiText(
                             text = label,
                             role = MaiTextRole.Caption,
@@ -318,10 +341,13 @@ public fun MaiTextField(
     helperText: String? = null,
     warningText: String? = null,
     errorText: String? = null,
+    errorPulse: Boolean = false,
+    onFocusChange: ((Boolean) -> Unit)? = null,
     placeholder: String? = null,
     enabled: Boolean = true,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     labelPlacement: MaiFieldLabelPlacement = MaiFieldLabelPlacement.Inside,
+    showLabel: Boolean = true,
     minLines: Int = 1,
     maxLines: Int = 1,
 ) {
@@ -337,10 +363,13 @@ public fun MaiTextField(
     MaiFieldFrame(
         label = label,
         support = support,
-        isError = errorText != null,
-        isWarning = errorText == null && warningText != null,
+        isError = errorText != null || errorPulse,
+        isWarning = errorText == null && !errorPulse && warningText != null,
+        errorPulse = errorPulse,
+        onFocusChange = onFocusChange,
         enabled = enabled,
         labelPlacement = labelPlacement,
+        showLabel = showLabel,
         modifier = modifier,
         semanticsModifier =
             Modifier.fieldSemantics(
@@ -530,6 +559,7 @@ public fun MaiSecretField(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     errorText: String? = null,
+    errorPulse: Boolean = false,
     labelPlacement: MaiFieldLabelPlacement = MaiFieldLabelPlacement.Inside,
     revealable: Boolean = true,
     placeholder: String? = null,
@@ -541,6 +571,7 @@ public fun MaiSecretField(
         modifier = modifier,
         enabled = enabled,
         errorText = errorText,
+        errorPulse = errorPulse,
         visible = visible && revealable,
         onToggleVisibility = { visible = !visible },
         labelPlacement = labelPlacement,
@@ -559,6 +590,7 @@ internal fun MaiSecretFieldContent(
     errorText: String?,
     visible: Boolean,
     onToggleVisibility: () -> Unit,
+    errorPulse: Boolean = false,
     labelPlacement: MaiFieldLabelPlacement = MaiFieldLabelPlacement.Inside,
     revealable: Boolean = true,
     placeholder: String? = null,
@@ -575,7 +607,8 @@ internal fun MaiSecretFieldContent(
     MaiFieldFrame(
         label = label,
         support = errorText,
-        isError = errorText != null,
+        isError = errorText != null || errorPulse,
+        errorPulse = errorPulse,
         enabled = enabled,
         labelPlacement = labelPlacement,
         modifier = modifier,
@@ -747,3 +780,4 @@ private fun MaiSecretFieldVisiblePreview() {
 private val FIELD_ABOVE_MIN_HEIGHT: Dp = 38.dp
 private val FIELD_INSIDE_MIN_HEIGHT: Dp = 44.dp
 private val FIELD_VERTICAL_PADDING: Dp = 5.dp
+private val FIELD_ERROR_PULSE_BORDER_WIDTH: Dp = 1.75.dp

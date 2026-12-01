@@ -4,6 +4,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
@@ -73,6 +74,30 @@ public enum class MaiTextTone {
 @Composable
 public fun MaiText(
     text: String,
+    modifier: Modifier = Modifier,
+    role: MaiTextRole = MaiTextRole.Body,
+    tone: MaiTextTone = MaiTextTone.Content,
+    maxLines: Int = Int.MAX_VALUE,
+    overflow: TextOverflow = TextOverflow.Ellipsis,
+    textAlign: TextAlign? = null,
+) {
+    Text(
+        text = text,
+        modifier = modifier,
+        color = tone.color(),
+        maxLines = maxLines,
+        overflow = overflow,
+        textAlign = textAlign,
+        style = MaiTypography.style(role),
+    )
+}
+
+/**
+ * 富文本（支持内联链接与局部样式）；基础文字角色与默认颜色仍由设计令牌给出。
+ */
+@Composable
+public fun MaiText(
+    text: AnnotatedString,
     modifier: Modifier = Modifier,
     role: MaiTextRole = MaiTextRole.Body,
     tone: MaiTextTone = MaiTextTone.Content,

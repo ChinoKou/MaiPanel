@@ -96,21 +96,24 @@ public fun MaiDialog(
  * @param title 标题。
  * @param onDismiss 关闭回调；外部点击、返回键与关闭按钮都走它。
  * @param modifier 修饰符。
+ * @param titleTrailing 可选标题行右侧扩展槽（例如状态与刷新胶囊）。
  * @param body 正文内容。
- * @param buttons 按钮行内容，右对齐。
+ * @param buttons 按钮行内容，右对齐；为空时不渲染底部按钮区。
  */
 @Composable
 public fun MaiDialogContent(
     title: String,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    titleTrailing: (@Composable () -> Unit)? = null,
     body: @Composable () -> Unit,
-    buttons: @Composable () -> Unit,
+    buttons: (@Composable () -> Unit)? = null,
 ) {
     MaiDialogCard(
         title = title,
         onDismiss = onDismiss,
         modifier = modifier,
+        titleTrailing = titleTrailing,
         body = body,
         buttons = buttons,
     )
@@ -192,7 +195,8 @@ private fun MaiDialogCard(
     onDismiss: () -> Unit,
     modifier: Modifier,
     body: @Composable () -> Unit,
-    buttons: @Composable () -> Unit,
+    buttons: (@Composable () -> Unit)?,
+    titleTrailing: (@Composable () -> Unit)? = null,
 ) {
     Dialog(
         onDismissRequest = onDismiss,
@@ -221,18 +225,35 @@ private fun MaiDialogCard(
                 contentPadding = PaddingValues(MaiSpacing.section),
             ) {
                 Column {
-                    MaiText(text = title, role = MaiTextRole.Subtitle)
+                    if (titleTrailing == null) {
+                        MaiText(text = title, role = MaiTextRole.Subtitle)
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            MaiText(
+                                text = title,
+                                role = MaiTextRole.Subtitle,
+                                modifier = Modifier.weight(1f),
+                            )
+                            titleTrailing()
+                        }
+                    }
                     Spacer(modifier = Modifier.height(MaiSpacing.field))
                     Box(modifier = Modifier.weight(1f, fill = false)) {
                         body()
                     }
-                    Spacer(modifier = Modifier.height(MaiSpacing.section))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        buttons()
+                    if (buttons != null) {
+                        Spacer(modifier = Modifier.height(MaiSpacing.section))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.End,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            buttons()
+                        }
                     }
                 }
             }

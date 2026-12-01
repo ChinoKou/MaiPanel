@@ -151,10 +151,19 @@ private fun resolveBadgeColors(tone: MaiIconBadgeTone): BadgeColors {
         }
 
         is MaiIconBadgeTone.Custom -> {
+            val foreground: Color =
+                when (tone.accentColor) {
+                    MaiColor.accent -> MaiColor.accentText
+                    MaiColor.danger -> MaiColor.dangerText
+                    MaiColor.success -> MaiColor.successText
+                    MaiColor.warning -> MaiColor.warningText
+                    MaiColor.info -> MaiColor.infoText
+                    else -> tone.accentColor
+                }
             BadgeColors(
                 background = tone.accentColor.copy(alpha = 0.14f),
                 border = tone.accentColor.copy(alpha = 0.36f),
-                foreground = tone.accentColor,
+                foreground = foreground,
             )
         }
     }

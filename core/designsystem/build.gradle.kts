@@ -8,4 +8,5 @@ dependencies {
     api(project(":core:common"))
     // Material3 与图标库只由 core:designsystem、core:ui、core:form、core:navigation 与 :app 声明（R10）。
     implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.lifecycle.runtime.compose)
 }
