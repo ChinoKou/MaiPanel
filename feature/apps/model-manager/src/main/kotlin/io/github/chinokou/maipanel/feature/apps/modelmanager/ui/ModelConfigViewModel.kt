@@ -891,18 +891,18 @@ internal class ModelConfigViewModel
             }
             updateProviderEditor { editor -> editor.copy(connection = ConnectionTestUiState.Running) }
             viewModelScope.launch {
-                when (val result: ApiResult<ConnectionTestDto> = repository.testConnection(name)) {
-                    is ApiResult.Success -> {
-                        updateProviderEditor { editor -> editor.copy(connection = connectionUi(result.value)) }
-                    }
+                val nextConnection: ConnectionTestUiState =
+                    when (val result: ApiResult<ConnectionTestDto> = repository.testConnection(name)) {
+                        is ApiResult.Success -> {
+                            connectionUi(result.value)
+                        }
 
-                    is ApiResult.Failure -> {
-                        updateProviderEditor { editor ->
-                            editor.copy(connection = ConnectionTestUiState.Result(false, null, null, null, failureText(result.error)))
+                        is ApiResult.Failure -> {
+                            ConnectionTestUiState.Result(false, null, null, null, failureText(result.error))
                         }
                     }
-                }
                 scheduleProviderEditorConnectionAutoClear()
+                updateProviderEditor { editor -> editor.copy(connection = nextConnection) }
             }
         }
 
@@ -996,7 +996,9 @@ internal class ModelConfigViewModel
             }
             updateModelEditor { editor -> editor.copy(pullState = SubmitState.Submitting) }
             viewModelScope.launch {
-                when (val result: ApiResult<List<String>> = repository.listModels(providerName)) {
+                val result: ApiResult<List<String>> = repository.listModels(providerName)
+                scheduleModelPullFeedbackAutoClear()
+                when (result) {
                     is ApiResult.Success -> {
                         updateModelEditor { editor -> editor.copy(pullState = SubmitState.Succeeded, pulledModels = result.value) }
                     }
@@ -1005,7 +1007,6 @@ internal class ModelConfigViewModel
                         updateModelEditor { editor -> editor.copy(pullState = SubmitState.Failed(result.error)) }
                     }
                 }
-                scheduleModelPullFeedbackAutoClear()
             }
         }
 
@@ -1095,11 +1096,10 @@ internal class ModelConfigViewModel
             }
             setModelTest(name, ModelTestUiState.Running)
             viewModelScope.launch {
-                when (val result: ApiResult<ModelTestDto> = repository.testModel(name)) {
-                    is ApiResult.Success -> {
-                        val dto: ModelTestDto = result.value
-                        setModelTest(
-                            name,
+                val nextState: ModelTestUiState =
+                    when (val result: ApiResult<ModelTestDto> = repository.testModel(name)) {
+                        is ApiResult.Success -> {
+                            val dto: ModelTestDto = result.value
                             if (dto.success) {
                                 ModelTestUiState.Success(
                                     latencyMillis = dto.latencyMillis,
@@ -1122,15 +1122,15 @@ internal class ModelConfigViewModel
                                 )
                             } else {
                                 ModelTestUiState.Failed(dto.error.orEmpty())
-                            },
-                        )
-                    }
+                            }
+                        }
 
-                    is ApiResult.Failure -> {
-                        setModelTest(name, ModelTestUiState.Failed(failureText(result.error)))
+                        is ApiResult.Failure -> {
+                            ModelTestUiState.Failed(failureText(result.error))
+                        }
                     }
-                }
                 scheduleModelTestAutoClear(name)
+                setModelTest(name, nextState)
             }
         }
 
