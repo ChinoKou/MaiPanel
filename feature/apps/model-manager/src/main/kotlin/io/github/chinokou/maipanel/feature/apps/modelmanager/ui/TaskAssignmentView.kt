@@ -14,6 +14,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -80,6 +81,7 @@ import io.github.chinokou.maipanel.core.designsystem.component.MaiText
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTextTone
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
+import io.github.chinokou.maipanel.core.designsystem.token.LocalMaiThemeTokens
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
 import io.github.chinokou.maipanel.core.designsystem.token.MaiMotion
 import io.github.chinokou.maipanel.core.designsystem.token.MaiShape
@@ -294,6 +296,7 @@ internal fun TaskFoldCard(
     onRemoveModel: (String) -> Unit,
     onReorderModels: (List<String>) -> Unit,
     modifier: Modifier = Modifier,
+    focusHighlighted: Boolean = false,
 ) {
     val isWebSearch: Boolean = task.name == WEB_SEARCH_TASK
     val isSingleTarget: Boolean = taskSupportsSingleTarget(task.name)
@@ -311,6 +314,22 @@ internal fun TaskFoldCard(
     val hasSecondParamRow: Boolean = !isSingleTarget && (temperature != null || maxTokens != null)
     val hasParamTags: Boolean = hasFirstParamRow || hasSecondParamRow
 
+    val focusHighlightAlpha: Float by animateFloatAsState(
+        targetValue = if (focusHighlighted) 1f else 0f,
+        animationSpec = tween(durationMillis = MaiMotion.medium, easing = MaiMotion.mediumEasing),
+        label = "taskFocusHighlight",
+    )
+    val focusHighlightWidth = LocalMaiThemeTokens.current.depth.lineWidth * 2
+    val focusBorderModifier: Modifier =
+        if (focusHighlightAlpha > 0f) {
+            Modifier.border(
+                width = focusHighlightWidth,
+                color = MaiColor.primaryAction.copy(alpha = focusHighlightAlpha),
+                shape = MaiShape.card,
+            )
+        } else {
+            Modifier
+        }
     val cardHighlight: ModelCardHighlight =
         when {
             dirty -> ModelCardHighlight.Modified
@@ -319,8 +338,9 @@ internal fun TaskFoldCard(
         }
     val accentColor =
         when {
-            dirty -> MaiColor.warning
             hasInvalidRef -> MaiColor.danger
+            focusHighlighted -> MaiColor.primaryAction
+            dirty -> MaiColor.warning
             expanded -> MaiColor.accent
             else -> MaiColor.contentSecondary
         }
@@ -340,7 +360,7 @@ internal fun TaskFoldCard(
         titleMaxLines = TASK_TITLE_MAX_LINES,
         contentPadding = cardPadding,
         enforceHeaderTouchMinHeight = false,
-        modifier = modifier.panelHighlightBorder(cardHighlight),
+        modifier = modifier.panelHighlightBorder(cardHighlight).then(focusBorderModifier),
         titleBadge = {
             MaiTag(
                 text = task.name,

@@ -522,6 +522,8 @@ public data class ModelConfigUiState(
     public val connectionTests: Map<String, ConnectionTestUiState> = emptyMap(),
     public val modelTests: Map<String, ModelTestUiState> = emptyMap(),
     public val status: ModelStatusUiState = ModelStatusUiState(),
+    public val focusTaskName: String? = null,
+    public val focusTaskToken: Long = 0L,
 ) {
     /** 是否在提供商或模型独立二级编辑页中存在尚未应用到主草稿的改动。 */
     public val hasPendingSubEditorDraft: Boolean

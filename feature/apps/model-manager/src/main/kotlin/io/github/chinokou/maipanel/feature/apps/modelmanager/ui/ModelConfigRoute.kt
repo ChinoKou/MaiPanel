@@ -1,12 +1,22 @@
 package io.github.chinokou.maipanel.feature.apps.modelmanager.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.chinokou.maipanel.core.navigation.LocalMaiNavigator
 import io.github.chinokou.maipanel.core.navigation.LocalNavigationLeaveHost
+import io.github.chinokou.maipanel.core.navigation.MaiNavigator
 import io.github.chinokou.maipanel.core.navigation.NavigationLeaveEffect
 import io.github.chinokou.maipanel.core.navigation.NavigationLeaveHost
+import io.github.chinokou.maipanel.core.navigation.TopLevelNavigation
+import io.github.chinokou.maipanel.core.navigation.apps.AppLaunchKeys
+import io.github.chinokou.maipanel.core.navigation.apps.LocalAppLaunchArgs
+import io.github.chinokou.maipanel.feature.apps.modelmanager.ModelManagerModule
 
 /**
  * 模型管理的 Route（docs/ARCHITECTURE.md §11.1）。
@@ -22,10 +32,26 @@ internal fun ModelConfigRoute(
     viewModel: ModelConfigViewModel = hiltViewModel(),
 ) {
     val state: ModelConfigUiState by viewModel.state.collectAsStateWithLifecycle()
+    val launchArgs: Map<String, String> = LocalAppLaunchArgs.current
+    val navigator: MaiNavigator = LocalMaiNavigator.current
     val leaveHost: NavigationLeaveHost? = LocalNavigationLeaveHost.current
     val hasPendingWork: Boolean =
         state.hasUnsavedChanges || state.hasPendingSubEditorDraft || state.saveCapsule == ModelSaveCapsule.Submitting
     val backgroundExitAction: () -> Unit = onBack ?: { leaveHost?.leaveBack() }
+
+    var consumedLaunchKey: String? by rememberSaveable { mutableStateOf(null) }
+    val launchTaskName: String? = launchArgs[AppLaunchKeys.TASK_NAME]?.takeIf { it.isNotBlank() }
+    val launchToken: String? = launchArgs[AppLaunchKeys.LAUNCH_TOKEN]?.takeIf { it.isNotBlank() }
+    LaunchedEffect(launchTaskName, launchToken) {
+        val taskName: String = launchTaskName ?: return@LaunchedEffect
+        val signature: String = "$taskName|${launchToken.orEmpty()}"
+        if (consumedLaunchKey == signature) {
+            return@LaunchedEffect
+        }
+        consumedLaunchKey = signature
+        viewModel.focusTask(taskName)
+        (navigator as? TopLevelNavigation)?.clearLaunchArgs(ModelManagerModule.APP_ID)
+    }
 
     NavigationLeaveEffect(
         enabled = hasPendingWork,
