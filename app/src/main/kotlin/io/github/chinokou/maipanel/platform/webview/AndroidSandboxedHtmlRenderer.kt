@@ -42,7 +42,6 @@ internal class AndroidSandboxedHtmlRenderer : SandboxedHtmlRenderer {
                         // 推理 HTML 调试快照依赖内联折叠脚本；仅允许运行在离线沙箱源下且不提供任何原生桥接。
                         javaScriptEnabled = true
                         domStorageEnabled = false
-                        databaseEnabled = false
                         allowFileAccess = false
                         allowContentAccess = false
                         @Suppress("DEPRECATION")

@@ -293,9 +293,7 @@ private fun LoadedShell(
                 }
             }
 
-            ShellTransitionStage.ConnectionOnly, ShellTransitionStage.MainOnly -> {
-                Unit
-            }
+            ShellTransitionStage.ConnectionOnly, ShellTransitionStage.MainOnly -> {}
         }
     }
 

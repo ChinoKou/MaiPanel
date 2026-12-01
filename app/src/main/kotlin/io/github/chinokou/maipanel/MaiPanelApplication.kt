@@ -2,6 +2,7 @@ package io.github.chinokou.maipanel
 
 import android.app.Application
 import android.content.Context
+import android.os.Build
 import dagger.hilt.android.HiltAndroidApp
 import io.github.chinokou.maipanel.core.common.coroutines.DefaultAppDispatchers
 import io.github.chinokou.maipanel.core.data.database.MaiPanelDatabase
@@ -42,7 +43,7 @@ public class MaiPanelApplication : Application() {
         val previous: Thread.UncaughtExceptionHandler? = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, failure ->
             try {
-                logStore.capture(failure, BuildConfig.VERSION_NAME, thread.id)
+                logStore.capture(failure, BuildConfig.VERSION_NAME, thread.compatThreadId())
             } catch (_: Throwable) {
                 // 捕获过程本身发生磁盘或内存异常时不覆盖原异常退出链路。
             } finally {
@@ -65,6 +66,14 @@ public class MaiPanelApplication : Application() {
             )
     }
 }
+
+private fun Thread.compatThreadId(): Long =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
+        threadId()
+    } else {
+        @Suppress("DEPRECATION") // Android 15 及以下不存在 Thread.threadId()，回退到 Thread.id（minSdk 29）。
+        id
+    }
 
 internal fun maiPanelDatabase(context: Context): MaiPanelDatabase {
     val app: Context = context.applicationContext
