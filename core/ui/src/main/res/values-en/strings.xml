@@ -102,6 +102,8 @@
     <string name="mai_scroll_to_top">Back to top</string>
     <string name="mai_json_expand_raw_lines">Expand all (%1$d lines)</string>
     <string name="mai_json_collapse_raw">Collapse raw</string>
+    <string name="mai_qr_scanner_preview_title">QR code scanner</string>
+    <string name="mai_qr_scanner_preview_body">Camera scanning is unavailable in preview. Paste the pairing code instead.</string>
     <string-array name="mai_time_weekdays">
         <item>Mon</item>
         <item>Tue</item>
