@@ -900,9 +900,7 @@ private fun ScopeAbnormalPill(status: ScopeStatus) {
             )
         }
 
-        ScopeStatus.NotOpened, ScopeStatus.Synced -> {
-            Unit
-        }
+        ScopeStatus.NotOpened, ScopeStatus.Synced -> {}
     }
 }
 
