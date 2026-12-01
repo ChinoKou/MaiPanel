@@ -26,6 +26,8 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
             pluginManager.apply("com.google.devtools.ksp")
             pluginManager.apply("com.google.dagger.hilt.android")
             val javaVersion: JavaVersion = JavaVersion.toVersion(catalogVersion("javaVersion"))
+            val resolvedVersionName: String = resolveAppVersionName()
+            val baseVersionCode: Int = computeAppVersionCode(versionName = resolvedVersionName, abi = null)
             extensions.configure<ApplicationExtension> {
                 compileSdk {
                     configureCompileSdk(this)
@@ -33,8 +35,8 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
                 defaultConfig {
                     minSdk = catalogVersion("minSdk").toInt()
                     targetSdk = catalogVersion("targetSdk").toInt()
-                    versionCode = catalogVersion("appVersionCode").toInt()
-                    versionName = catalogVersion("appVersionName")
+                    versionCode = baseVersionCode
+                    versionName = resolvedVersionName
                 }
                 compileOptions {
                     sourceCompatibility = javaVersion
