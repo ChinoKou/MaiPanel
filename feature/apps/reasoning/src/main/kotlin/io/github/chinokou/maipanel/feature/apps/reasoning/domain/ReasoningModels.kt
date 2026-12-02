@@ -62,6 +62,8 @@ public data class ReasoningAvatarInfo(
     public val userId: String,
     public val displayName: String,
     public val avatarUrl: String?,
+    public val avatarPath: String? = null,
+    public val avatarQuery: List<Pair<String, String>> = emptyList(),
 )
 
 /** 自然语言正文解析出的 `<message>` 块或普通文本块。 */

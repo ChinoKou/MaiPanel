@@ -6,24 +6,27 @@ import io.github.chinokou.maipanel.core.contract.formatPrettyJson
 import io.github.chinokou.maipanel.core.contract.formatPrettyJsonElement
 import io.github.chinokou.maipanel.core.contract.parseStructuredJsonDocument
 import io.github.chinokou.maipanel.core.contract.parseStructuredJsonFromElement
+import io.github.chinokou.maipanel.core.contract.reasoning.ContextItemSnapshotDto
+import io.github.chinokou.maipanel.core.contract.reasoning.GenerationAttemptSnapshotDto
+import io.github.chinokou.maipanel.core.contract.reasoning.JargonLearningCallDto
 import io.github.chinokou.maipanel.core.contract.reasoning.PromptHtmlUriParser
+import io.github.chinokou.maipanel.core.contract.reasoning.ReasoningStructuredPromptParser
+import io.github.chinokou.maipanel.core.contract.reasoning.StructuredPromptDocumentDto
+import io.github.chinokou.maipanel.core.contract.reasoning.ToolDefinitionSnapshotDto
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.doubleOrNull
-import kotlinx.serialization.json.intOrNull
-import kotlinx.serialization.json.longOrNull
 
 /**
- * 推理记录结构化解析、v6 历史格式迁移、黑话多调用合并、`<message>` 块解析与昵称匿名化引擎。
+ * 推理记录的界面期领域映射与展示辅助。
  *
- * 与 MaiBotCore `dashboard/src/routes/reasoning-process/schema.ts`、`context-items.tsx` 及
- * `reasoning-process.tsx` 保持等价语义，全部 JSON 处理统一复用 `ContractJson`。
+ * 协议层的多态 `ContextItem` 编解码与 v1-v5 旧格式迁移由 `core:contract` 的
+ * [ReasoningStructuredPromptParser] 负责；本对象负责将协议快照映射为界面领域模型、
+ * 阶段分组卡片、`<message>` 文本块、调度说明规整、重放草稿同步与导出昵称匿名化。
  */
 public object ReasoningSchemaParser {
     private val STAGE_LABELS: Map<String, String> =
@@ -47,8 +50,6 @@ public object ReasoningSchemaParser {
     private val MESSAGE_TAG_REGEX: Regex = Regex("<message\\b([^>]*)>", RegexOption.IGNORE_CASE)
     private val MESSAGE_CLOSE_TAIL_REGEX: Regex = Regex("</message>\\s*$", RegexOption.IGNORE_CASE)
     private val ATTR_REGEX: Regex = Regex("([A-Za-z_][\\w:-]*)\\s*=\\s*\"([^\"]*)\"")
-    private val CALL_ID_HEADER_REGEX: Regex =
-        Regex("(?m)^\\s*(?:call_id|调用\\s*ID)\\s*[:：=]\\s*([\\w.-]+)", RegexOption.IGNORE_CASE)
     private val SENT_CONTEXT_REGEX: Regex =
         Regex("^实际发送\\s*(\\d+)\\s*条(?:上下文|消息)(?:[（(].*[)）])?$")
     private val CHAT_MESSAGE_COUNT_REGEX: Regex = Regex("^聊天消息\\s*(\\d+)\\s*条$")
@@ -111,19 +112,9 @@ public object ReasoningSchemaParser {
             PromptRecordTarget(stage = parsed.stage, session = parsed.session, stem = parsed.stem)
         }
 
-    /** 解析单条推理记录 JSON，兼容 v1-v5 旧格式并自动迁移为统一的 v6 结构。 */
-    public fun parseStructuredPrompt(rawJson: String): ParsedStructuredPrompt? {
-        if (rawJson.isBlank()) return null
-        val root: JsonObject =
-            try {
-                ContractJson.parseToJsonElement(rawJson) as? JsonObject ?: return null
-            } catch (_: SerializationException) {
-                return null
-            } catch (_: IllegalArgumentException) {
-                return null
-            }
-        return normalizeObject(root)
-    }
+    /** 经 `core:contract` 解析单条推理记录 JSON，并映射为界面领域模型 [ParsedStructuredPrompt]。 */
+    public fun parseStructuredPrompt(rawJson: String): ParsedStructuredPrompt? =
+        ReasoningStructuredPromptParser.parseStructuredPrompt(rawJson)?.let(::mapDocument)
 
     /** 合并 `jargon_learning_update` 多个相关 JSON 文件的调用链。 */
     public fun mergeJargonLearningPayloads(
@@ -225,117 +216,7 @@ public object ReasoningSchemaParser {
         obj: JsonObject,
         index: Int,
         prefix: String,
-    ): ReasoningContextItem? {
-        val itemType: String = obj.str("item_type").trim()
-        if (itemType.isEmpty()) return null
-        val meta: JsonObject = (obj["meta"] as? JsonObject) ?: obj
-        val itemId: String = meta.str("item_id").ifBlank { "$prefix-${index + 1}" }
-        val logicalTurnId: String? = meta.strOrNull("logical_turn_id")
-        val timestamp: String = meta.str("timestamp")
-        val role: String = roleForItemType(itemType)
-        val rawJson: String = formatPrettyJsonElement(obj)
-
-        return when (itemType) {
-            "SystemMessageItem", "UserMessageItem", "AssistantMessageItem" -> {
-                val parts: List<JsonElement> = (obj["parts"] as? JsonArray)?.toList().orEmpty()
-                val text: String = extractPartsText(parts)
-                val images: List<ContextImageRef> = extractPartsImages(parts)
-                val jsonDoc: StructuredJsonDocument? =
-                    if (itemType == "AssistantMessageItem") extractStandaloneJsonDocument(text) else null
-                ReasoningContextItem(
-                    itemId = itemId,
-                    itemType = itemType,
-                    role = role,
-                    logicalTurnId = logicalTurnId,
-                    timestamp = timestamp,
-                    readableText = text,
-                    images = images,
-                    rawJson = rawJson,
-                    outputJsonDoc = jsonDoc,
-                )
-            }
-
-            "ReasoningItem" -> {
-                val summary: List<String> = obj.strList("summary_parts")
-                val textParts: List<String> = obj.strList("text_parts")
-                val combined: String = (if (summary.isNotEmpty()) summary else textParts).joinToString("\n")
-                ReasoningContextItem(
-                    itemId = itemId,
-                    itemType = itemType,
-                    role = role,
-                    logicalTurnId = logicalTurnId,
-                    timestamp = timestamp,
-                    readableText = combined,
-                    rawJson = rawJson,
-                )
-            }
-
-            "FunctionCallItem" -> {
-                val tc: JsonObject = (obj["tool_call"] as? JsonObject) ?: JsonObject(emptyMap())
-                val extra: JsonObject = (tc["extra_content"] as? JsonObject) ?: JsonObject(emptyMap())
-                val sourceRaw: String =
-                    tc.str("source").ifBlank { extra.str("tool_call_source") }.lowercase()
-                val sourceLabel: String =
-                    when (sourceRaw) {
-                        "reasoning" -> "推理中调用"
-                        "response" -> "正文调用"
-                        else -> extra.str("tool_call_source_label").ifBlank { tc.str("source_label") }
-                    }
-                val argsElem: JsonElement? = tc["args"] ?: tc["arguments"]
-                val argsDoc: StructuredJsonDocument =
-                    argsElem?.let(::parseStructuredJsonFromElement) ?: parseStructuredJsonDocument("{}")
-                ReasoningContextItem(
-                    itemId = itemId,
-                    itemType = itemType,
-                    role = role,
-                    logicalTurnId = logicalTurnId,
-                    timestamp = timestamp,
-                    readableText = "",
-                    toolCall =
-                        ReasoningToolCallView(
-                            callId = tc.str("call_id").ifBlank { tc.str("id") },
-                            name = tc.str("func_name").ifBlank { tc.str("name").ifBlank { "unknown" } },
-                            argumentsFormatted = argsDoc.prettyText,
-                            source = sourceRaw,
-                            sourceLabel = sourceLabel,
-                            argumentsDoc = argsDoc,
-                        ),
-                    rawJson = rawJson,
-                )
-            }
-
-            "FunctionCallOutputItem" -> {
-                val outputText: String = obj.str("output")
-                val outputDoc: StructuredJsonDocument? = extractStandaloneJsonDocument(outputText)
-                ReasoningContextItem(
-                    itemId = itemId,
-                    itemType = itemType,
-                    role = role,
-                    logicalTurnId = logicalTurnId,
-                    timestamp = timestamp,
-                    readableText = outputText,
-                    toolOutputCallId = obj.str("call_id"),
-                    toolOutputName = obj.str("tool_name"),
-                    toolOutputSuccess = obj.bool("success") ?: true,
-                    rawJson = rawJson,
-                    outputJsonDoc = outputDoc,
-                )
-            }
-
-            else -> {
-                ReasoningContextItem(
-                    itemId = itemId,
-                    itemType = itemType,
-                    role = role,
-                    logicalTurnId = logicalTurnId,
-                    timestamp = timestamp,
-                    readableText = obj.str("display_summary").ifBlank { rawJson },
-                    providerType = obj.str("provider_type"),
-                    rawJson = rawJson,
-                )
-            }
-        }
-    }
+    ): ReasoningContextItem? = ReasoningStructuredPromptParser.parseContextItemSnapshot(obj, index, prefix)?.let(::mapContextItem)
 
     /** 若整段正文（含单层 Markdown JSON 围栏）为合法 JSON 对象或数组，则返回已美化的结构化文档。 */
     public fun extractStandaloneJsonDocument(rawText: String): StructuredJsonDocument? {
@@ -360,73 +241,9 @@ public object ReasoningSchemaParser {
         elements: List<JsonObject>,
         baseRequestItemCount: Int,
     ): List<ReasoningGenerationAttempt> =
-        elements.mapIndexed { idx, obj ->
-            val trace: JsonObject? = (obj["trace"] as? JsonObject) ?: (obj["generation_trace"] as? JsonObject)
-            val errObj: JsonObject? = obj["error"] as? JsonObject
-            val reqItems: JsonArray? = obj["request_items"] as? JsonArray
-            val diffSummary: String? =
-                if (reqItems != null && reqItems.size != baseRequestItemCount) {
-                    "请求项数量 ${reqItems.size}（基准 $baseRequestItemCount）"
-                } else {
-                    null
-                }
-            val wireReqDoc: StructuredJsonDocument? =
-                obj["wire_request"]?.takeUnless { it is JsonNull }?.let(::parseStructuredJsonFromElement)
-            val wireRespDoc: StructuredJsonDocument? =
-                obj["wire_response"]?.takeUnless { it is JsonNull }?.let(::parseStructuredJsonFromElement)
-            val wireReq: String? = wireReqDoc?.prettyText?.take(4_000)
-            val wireResp: String? = wireRespDoc?.prettyText?.take(4_000)
-            val reqParamsObj: JsonObject? = obj["request_parameters"] as? JsonObject
-            ReasoningGenerationAttempt(
-                attemptId = obj.str("attempt_id").ifBlank { "attempt-${idx + 1}" },
-                workflowPurpose = obj.str("workflow_purpose").ifBlank { "default" },
-                providerAttempt = obj.int("provider_attempt") ?: obj.int("attempt") ?: (idx + 1),
-                modelAttempt = obj.int("model_attempt") ?: 1,
-                status =
-                    obj.str("status").ifBlank {
-                        trace?.str("status").orEmpty().ifBlank {
-                            if (errObj != null) "failed" else "succeeded"
-                        }
-                    },
-                startedAt = obj.str("started_at").ifBlank { obj.str("timestamp") },
-                durationMs = obj.double("duration_ms") ?: 0.0,
-                provider = obj.str("provider").ifBlank { obj.str("provider_name").ifBlank { trace?.str("provider").orEmpty() } },
-                endpoint = obj.str("endpoint").ifBlank { trace?.str("endpoint").orEmpty() },
-                model = obj.str("model").ifBlank { obj.str("model_name").ifBlank { trace?.str("model").orEmpty() } },
-                promptTokens = trace?.int("prompt_tokens") ?: obj.int("prompt_tokens") ?: 0,
-                completionTokens = trace?.int("completion_tokens") ?: obj.int("completion_tokens") ?: 0,
-                totalTokens = trace?.int("total_tokens") ?: obj.int("total_tokens") ?: 0,
-                cacheHitTokens = trace?.int("prompt_cache_hit_tokens") ?: obj.int("prompt_cache_hit_tokens") ?: 0,
-                cacheMissTokens = trace?.int("prompt_cache_miss_tokens") ?: obj.int("prompt_cache_miss_tokens") ?: 0,
-                errorMessage = errObj?.str("message")?.takeIf(String::isNotBlank),
-                requestItemDiffSummary = diffSummary,
-                wireRequestPreview = wireReq,
-                wireResponsePreview = wireResp,
-                workflowAttempt = obj.int("workflow_attempt") ?: 1,
-                clientType = obj.str("client_type").ifBlank { trace?.str("client_type").orEmpty() },
-                operation = obj.str("operation").ifBlank { trace?.str("operation").orEmpty() },
-                wireProtocol = obj.str("wire_protocol").ifBlank { trace?.str("wire_protocol").orEmpty() },
-                errorType = errObj?.strOrNull("type"),
-                errorStatusCode = errObj?.int("status_code"),
-                retryIntervalSec = obj.double("retry_interval") ?: errObj?.double("retry_interval"),
-                requestParametersSummary = formatParamsSummary(reqParamsObj),
-                wireRequestDoc = wireReqDoc,
-                wireResponseDoc = wireRespDoc,
-            )
-        }
-
-    private fun formatParamsSummary(obj: JsonObject?): String? {
-        if (obj == null || obj.isEmpty()) return null
-        return obj.entries
-            .mapNotNull { (key, value) ->
-                if (value is JsonNull) return@mapNotNull null
-                val rendered: String =
-                    (value as? JsonPrimitive)?.contentOrNull
-                        ?: ContractJson.encodeToString(JsonElement.serializer(), value)
-                if (rendered.isBlank()) null else "$key=$rendered"
-            }.takeIf { it.isNotEmpty() }
-            ?.joinToString(" · ")
-    }
+        ReasoningStructuredPromptParser
+            .parseGenerationAttempts(elements)
+            .map { snapshot -> mapGenerationAttempt(snapshot, baseRequestItemCount) }
 
     /** 将 `selection_reason` 按阶段格式规整为结构化键值项与纯文字说明（过滤内部参数与重复模型行）。 */
     public fun parseOverviewSelectionInfo(
@@ -485,41 +302,6 @@ public object ReasoningSchemaParser {
             specs = specMap.entries.map { (k, v) -> ReasoningOverviewSpec(label = k, value = v) },
             notes = notes.toList(),
         )
-    }
-
-    private fun isIgnoredSelectionSegment(
-        segment: String,
-        lower: String,
-        modelName: String,
-        shortModel: String,
-    ): Boolean {
-        val isInternalId: Boolean =
-            lower.startsWith("call_id:") ||
-                lower.startsWith("call_id：") ||
-                segment.startsWith("调用ID") ||
-                segment.startsWith("调用 ID") ||
-                segment.startsWith("会话ID") ||
-                segment.startsWith("会话 ID") ||
-                lower.startsWith("learner会话id") ||
-                lower.startsWith("cache_window")
-        if (isInternalId) return true
-
-        val trimmedModel: String = modelName.trim()
-        if (segment.equals(trimmedModel, ignoreCase = true) ||
-            (shortModel.isNotEmpty() && segment.equals(shortModel, ignoreCase = true))
-        ) {
-            return true
-        }
-        val isModelPrefixed: Boolean =
-            lower.startsWith("请求模型:") ||
-                lower.startsWith("请求模型：") ||
-                lower.startsWith("model:") ||
-                lower.startsWith("request_model:")
-        return isModelPrefixed &&
-            (
-                (trimmedModel.isNotEmpty() && segment.contains(trimmedModel, ignoreCase = true)) ||
-                    (shortModel.isNotEmpty() && segment.contains(shortModel, ignoreCase = true))
-            )
     }
 
     /** 将调度选择说明整理为去重后的结构化短标签列表。 */
@@ -587,7 +369,7 @@ public object ReasoningSchemaParser {
         itemType: String,
         id: String,
     ): EditableReplayItem {
-        val role: String = roleForItemType(itemType)
+        val role: String = ReasoningStructuredPromptParser.roleForItemType(itemType)
         val draft =
             when (itemType) {
                 "UserMessageItem" -> {
@@ -684,10 +466,7 @@ public object ReasoningSchemaParser {
     }
 
     /** 将表单编辑字段同步写回格式化的两空格缩进 JSON。 */
-    public fun syncReplayItemToPrettyJson(item: EditableReplayItem): String {
-        val updated: JsonObject = buildJsonObjectFromEditableItem(item)
-        return formatPrettyJsonElement(updated)
-    }
+    public fun syncReplayItemToPrettyJson(item: EditableReplayItem): String = formatPrettyJsonElement(buildJsonObjectFromEditableItem(item))
 
     /** 解析并验证编辑区 JSON 字符串，生成回填结构化字段的 [EditableReplayItem]。 */
     public fun parseReplayItemFromJson(
@@ -699,7 +478,7 @@ public object ReasoningSchemaParser {
             parseJsonObject(rawJson).getOrElse { err ->
                 return Result.failure(err)
             }
-        val itemType: String = obj.str("item_type").trim()
+        val itemType: String = (obj["item_type"] as? JsonPrimitive)?.contentOrNull.orEmpty().trim()
         if (itemType.isEmpty()) {
             return Result.failure(IllegalArgumentException("缺少 item_type 字段"))
         }
@@ -721,20 +500,25 @@ public object ReasoningSchemaParser {
             parseJsonObject(rawJson).getOrElse { err ->
                 return Result.failure(err)
             }
-        val fn: JsonObject = (obj["function"] as? JsonObject) ?: obj
-        val name: String = fn.str("name").ifBlank { obj.str("name") }.trim()
-        if (name.isEmpty()) {
-            return Result.failure(IllegalArgumentException("工具定义缺少 name 字段"))
-        }
-        val paramsObj: JsonObject? = (fn["parameters"] as? JsonObject) ?: (obj["parameters"] as? JsonObject)
+        val parsed: ToolDefinitionSnapshotDto =
+            ReasoningStructuredPromptParser.parseToolDefinition(obj)
+                ?: return Result.failure(IllegalArgumentException("工具定义缺少 name 字段"))
         return Result.success(
             EditableReplayToolDef(
                 id = fallbackId,
-                name = name,
-                description = fn.str("description").ifBlank { obj.str("description") },
+                name = parsed.name,
+                description = parsed.description,
                 rawJson = formatPrettyJsonElement(obj),
                 enabled = enabled,
-                parameters = parseToolParameters(paramsObj),
+                parameters =
+                    parsed.parameters.map { p ->
+                        ReasoningToolParamView(
+                            name = p.name,
+                            type = p.type,
+                            required = p.required,
+                            description = p.description,
+                        )
+                    },
             ),
         )
     }
@@ -799,6 +583,233 @@ public object ReasoningSchemaParser {
             }
         }
 
+    private fun mapDocument(doc: StructuredPromptDocumentDto): ParsedStructuredPrompt {
+        val requestItems: List<ReasoningContextItem> = doc.requestItems.map(::mapContextItem)
+        val outputItems: List<ReasoningContextItem> = doc.outputItems.map(::mapContextItem)
+        val toolDefs: List<ReasoningToolDefinitionView> = doc.toolDefinitions.map(::mapToolDefinition)
+        val attempts: List<ReasoningGenerationAttempt> =
+            doc.generationAttempts.map { snapshot -> mapGenerationAttempt(snapshot, requestItems.size) }
+        val jargonCalls: List<JargonLearningSubCall> = doc.jargonLearningCalls.map(::mapJargonCall)
+
+        return ParsedStructuredPrompt(
+            schemaVersion = doc.schemaVersion,
+            requestKind = doc.requestKind,
+            taskName = doc.taskName,
+            selectionReason = doc.selectionReason,
+            modelName = doc.modelName,
+            providerName = doc.providerName,
+            status = doc.status,
+            durationMs = doc.durationMs,
+            outputTitle = doc.outputTitle,
+            headerCallId = doc.headerCallId,
+            requestItems = requestItems,
+            outputItems = outputItems,
+            toolDefinitions = toolDefs,
+            generationAttempts = attempts,
+            jargonLearningCalls = jargonCalls,
+            normalizedJson = ContractJson.encodeToString(JsonObject.serializer(), doc.normalizedRoot),
+            promptTokens = doc.promptTokens,
+            completionTokens = doc.completionTokens,
+            totalTokens = doc.totalTokens,
+            cacheHitTokens = doc.cacheHitTokens,
+            cacheMissTokens = doc.cacheMissTokens,
+            cacheReported = doc.cacheReported,
+            requestSource = doc.requestSource,
+            clientType = doc.clientType,
+            requestId = doc.requestId,
+            createdAt = doc.createdAt,
+            requestParameters = extractRequestParameters(doc.requestParameters),
+            modelInfoSummary = formatParamsSummary(doc.modelInfo),
+            toolChoice = doc.toolChoice,
+        )
+    }
+
+    private fun mapContextItem(snapshot: ContextItemSnapshotDto): ReasoningContextItem {
+        val rawJson: String = formatPrettyJsonElement(snapshot.rawObject)
+        val images: List<ContextImageRef> =
+            snapshot.images.map { img ->
+                ContextImageRef(path = img.path, mimeType = img.mimeType, sizeBytes = img.sizeBytes)
+            }
+        val toolCallView: ReasoningToolCallView? =
+            snapshot.toolCall?.let { tc ->
+                val argsDoc: StructuredJsonDocument = parseStructuredJsonFromElement(tc.arguments)
+                ReasoningToolCallView(
+                    callId = tc.callId,
+                    name = tc.funcName,
+                    argumentsFormatted = argsDoc.prettyText,
+                    source = tc.source,
+                    sourceLabel = tc.sourceLabel,
+                    argumentsDoc = argsDoc,
+                )
+            }
+        val outputDoc: StructuredJsonDocument? =
+            when (snapshot.itemType) {
+                "AssistantMessageItem", "FunctionCallOutputItem" -> extractStandaloneJsonDocument(snapshot.text)
+                else -> null
+            }
+        val readableText: String =
+            when {
+                snapshot.toolCall != null -> ""
+                snapshot.toolOutput != null -> snapshot.toolOutput?.output.orEmpty()
+                snapshot.providerType.isNotEmpty() -> snapshot.text.ifBlank { rawJson }
+                else -> snapshot.text
+            }
+        return ReasoningContextItem(
+            itemId = snapshot.itemId,
+            itemType = snapshot.itemType,
+            role = snapshot.role,
+            logicalTurnId = snapshot.logicalTurnId,
+            timestamp = snapshot.timestamp,
+            readableText = readableText,
+            images = images,
+            toolCall = toolCallView,
+            toolOutputCallId = snapshot.toolOutput?.callId.orEmpty(),
+            toolOutputName = snapshot.toolOutput?.toolName.orEmpty(),
+            toolOutputSuccess = snapshot.toolOutput?.success ?: true,
+            providerType = snapshot.providerType,
+            rawJson = rawJson,
+            outputJsonDoc = outputDoc,
+        )
+    }
+
+    private fun mapToolDefinition(snapshot: ToolDefinitionSnapshotDto): ReasoningToolDefinitionView {
+        val schemaDoc: StructuredJsonDocument = parseStructuredJsonFromElement(snapshot.rawObject)
+        return ReasoningToolDefinitionView(
+            name = snapshot.name,
+            description = snapshot.description,
+            rawJson = schemaDoc.prettyText,
+            parameters =
+                snapshot.parameters.map { p ->
+                    ReasoningToolParamView(
+                        name = p.name,
+                        type = p.type,
+                        required = p.required,
+                        description = p.description,
+                    )
+                },
+            schemaDoc = schemaDoc,
+        )
+    }
+
+    private fun mapGenerationAttempt(
+        snapshot: GenerationAttemptSnapshotDto,
+        baseRequestItemCount: Int,
+    ): ReasoningGenerationAttempt {
+        val diffSummary: String? =
+            snapshot.requestItemCount?.takeIf { it != baseRequestItemCount }?.let { count ->
+                "请求项数量 $count（基准 $baseRequestItemCount）"
+            }
+        val wireReqDoc: StructuredJsonDocument? = snapshot.wireRequest?.let(::parseStructuredJsonFromElement)
+        val wireRespDoc: StructuredJsonDocument? = snapshot.wireResponse?.let(::parseStructuredJsonFromElement)
+        return ReasoningGenerationAttempt(
+            attemptId = snapshot.attemptId,
+            workflowPurpose = snapshot.workflowPurpose,
+            providerAttempt = snapshot.providerAttempt,
+            modelAttempt = snapshot.modelAttempt,
+            status = snapshot.status,
+            startedAt = snapshot.startedAt,
+            durationMs = snapshot.durationMs,
+            provider = snapshot.provider,
+            endpoint = snapshot.endpoint,
+            model = snapshot.model,
+            promptTokens = snapshot.promptTokens,
+            completionTokens = snapshot.completionTokens,
+            totalTokens = snapshot.totalTokens,
+            cacheHitTokens = snapshot.cacheHitTokens,
+            cacheMissTokens = snapshot.cacheMissTokens,
+            errorMessage = snapshot.errorMessage,
+            requestItemDiffSummary = diffSummary,
+            wireRequestPreview = wireReqDoc?.prettyText?.take(4_000),
+            wireResponsePreview = wireRespDoc?.prettyText?.take(4_000),
+            workflowAttempt = snapshot.workflowAttempt,
+            clientType = snapshot.clientType,
+            operation = snapshot.operation,
+            wireProtocol = snapshot.wireProtocol,
+            errorType = snapshot.errorType,
+            errorStatusCode = snapshot.errorStatusCode,
+            retryIntervalSec = snapshot.retryIntervalSec,
+            requestParametersSummary = formatParamsSummary(snapshot.requestParameters),
+            wireRequestDoc = wireReqDoc,
+            wireResponseDoc = wireRespDoc,
+        )
+    }
+
+    private fun mapJargonCall(call: JargonLearningCallDto): JargonLearningSubCall {
+        val reqItems: List<ReasoningContextItem> = call.requestItems.map(::mapContextItem)
+        val outItems: List<ReasoningContextItem> = call.outputItems.map(::mapContextItem)
+        return JargonLearningSubCall(
+            inferenceStage = call.inferenceStage,
+            modelName = call.modelName,
+            durationMs = call.durationMs,
+            requestItems = reqItems,
+            outputItems = outItems,
+            attempts = call.attempts.map { snapshot -> mapGenerationAttempt(snapshot, reqItems.size) },
+        )
+    }
+
+    private fun formatParamsSummary(obj: JsonObject?): String? {
+        if (obj == null || obj.isEmpty()) return null
+        return obj.entries
+            .mapNotNull { (key, value) ->
+                if (value is JsonNull) return@mapNotNull null
+                val rendered: String =
+                    (value as? JsonPrimitive)?.contentOrNull
+                        ?: ContractJson.encodeToString(JsonElement.serializer(), value)
+                if (rendered.isBlank()) null else "$key=$rendered"
+            }.takeIf { it.isNotEmpty() }
+            ?.joinToString(" · ")
+    }
+
+    private fun extractRequestParameters(obj: JsonObject?): Map<String, String> {
+        if (obj == null || obj.isEmpty()) return emptyMap()
+        val result: LinkedHashMap<String, String> = LinkedHashMap()
+        obj.entries.forEach { (key, value) ->
+            if (value is JsonNull) return@forEach
+            val text: String =
+                (value as? JsonPrimitive)?.contentOrNull
+                    ?: ContractJson.encodeToString(JsonElement.serializer(), value)
+            if (text.isNotBlank()) {
+                result[key] = text
+            }
+        }
+        return result
+    }
+
+    private fun isIgnoredSelectionSegment(
+        segment: String,
+        lower: String,
+        modelName: String,
+        shortModel: String,
+    ): Boolean {
+        val isInternalId: Boolean =
+            lower.startsWith("call_id:") ||
+                lower.startsWith("call_id：") ||
+                segment.startsWith("调用ID") ||
+                segment.startsWith("调用 ID") ||
+                segment.startsWith("会话ID") ||
+                segment.startsWith("会话 ID") ||
+                lower.startsWith("learner会话id") ||
+                lower.startsWith("cache_window")
+        if (isInternalId) return true
+
+        val trimmedModel: String = modelName.trim()
+        if (segment.equals(trimmedModel, ignoreCase = true) ||
+            (shortModel.isNotEmpty() && segment.equals(shortModel, ignoreCase = true))
+        ) {
+            return true
+        }
+        val isModelPrefixed: Boolean =
+            lower.startsWith("请求模型:") ||
+                lower.startsWith("请求模型：") ||
+                lower.startsWith("model:") ||
+                lower.startsWith("request_model:")
+        return isModelPrefixed &&
+            (
+                (trimmedModel.isNotEmpty() && segment.contains(trimmedModel, ignoreCase = true)) ||
+                    (shortModel.isNotEmpty() && segment.contains(shortModel, ignoreCase = true))
+            )
+    }
+
     private fun toEditableReplayItem(
         item: ReasoningContextItem,
         fallbackId: String,
@@ -830,85 +841,25 @@ public object ReasoningSchemaParser {
     }
 
     private fun buildJsonObjectFromEditableItem(item: EditableReplayItem): JsonObject {
-        val baseObj: JsonObject =
+        val baseObj: JsonObject? =
             runCatching { ContractJson.parseToJsonElement(item.rawJson) as? JsonObject }.getOrNull()
-                ?: JsonObject(emptyMap())
-        val baseMeta: JsonObject = (baseObj["meta"] as? JsonObject) ?: JsonObject(emptyMap())
-        val nextMeta =
-            JsonObject(
-                baseMeta + ("item_id" to JsonPrimitive(item.id)),
-            )
-        val headerMap: Map<String, JsonElement> =
-            baseObj +
-                mapOf(
-                    "item_type" to JsonPrimitive(item.itemType.ifBlank { "UserMessageItem" }),
-                    "meta" to nextMeta,
-                )
-
-        return when (item.itemType) {
-            "ReasoningItem" -> {
-                val lines: List<JsonElement> =
-                    item.textContent
-                        .takeIf { it.isNotEmpty() }
-                        ?.let { listOf(JsonPrimitive(it)) }
-                        .orEmpty()
-                val nextMap: LinkedHashMap<String, JsonElement> = LinkedHashMap(headerMap)
-                if ("summary_parts" in nextMap) {
-                    nextMap["summary_parts"] = JsonArray(lines)
-                } else {
-                    nextMap["text_parts"] = JsonArray(lines)
-                }
-                JsonObject(nextMap)
-            }
-
-            "FunctionCallItem" -> {
-                val existingTc: JsonObject = (baseObj["tool_call"] as? JsonObject) ?: JsonObject(emptyMap())
-                val parsedArgs: JsonElement =
-                    item.toolArgsJson
-                        .trim()
-                        .takeIf { it.isNotEmpty() }
-                        ?.let { raw ->
-                            runCatching { ContractJson.parseToJsonElement(raw) }.getOrNull()
-                        } ?: JsonObject(emptyMap())
-                val nextTc =
-                    JsonObject(
-                        existingTc +
-                            mapOf(
-                                "call_id" to JsonPrimitive(item.toolCallId.ifBlank { "call_${item.id}" }),
-                                "func_name" to JsonPrimitive(item.toolName.ifBlank { "unknown" }),
-                                "args" to parsedArgs,
-                            ),
-                    )
-                JsonObject(headerMap + ("tool_call" to nextTc))
-            }
-
-            "FunctionCallOutputItem" -> {
-                JsonObject(
-                    headerMap +
-                        mapOf(
-                            "call_id" to JsonPrimitive(item.toolCallId.ifBlank { "call_${item.id}" }),
-                            "tool_name" to JsonPrimitive(item.toolName),
-                            "output" to JsonPrimitive(item.textContent),
-                            "success" to JsonPrimitive(item.toolOutputSuccess),
-                        ),
-                )
-            }
-
-            else -> {
-                val existingParts: List<JsonElement> = (baseObj["parts"] as? JsonArray)?.toList().orEmpty()
-                val nonTextParts: List<JsonElement> =
-                    existingParts.filter { part ->
-                        val obj = part as? JsonObject ?: return@filter false
-                        obj.str("type").lowercase() != "text"
-                    }
-                val nextParts: MutableList<JsonElement> = ArrayList()
-                if (item.textContent.isNotEmpty() || nonTextParts.isEmpty()) {
-                    nextParts += JsonObject(mapOf("type" to JsonPrimitive("text"), "text" to JsonPrimitive(item.textContent)))
-                }
-                nextParts += nonTextParts
-                JsonObject(headerMap + ("parts" to JsonArray(nextParts)))
-            }
-        }
+        val parsedArgs: JsonElement =
+            item.toolArgsJson
+                .trim()
+                .takeIf { it.isNotEmpty() }
+                ?.let { raw ->
+                    runCatching { ContractJson.parseToJsonElement(raw) }.getOrNull()
+                } ?: JsonObject(emptyMap())
+        return ReasoningStructuredPromptParser.buildContextItemJson(
+            baseObject = baseObj,
+            itemId = item.id,
+            itemType = item.itemType,
+            textContent = item.textContent,
+            toolCallId = item.toolCallId,
+            toolName = item.toolName,
+            toolArguments = parsedArgs,
+            toolOutputSuccess = item.toolOutputSuccess,
+        )
     }
 
     private fun parseJsonObject(rawJson: String): Result<JsonObject> {
@@ -924,352 +875,6 @@ public object ReasoningSchemaParser {
             Result.failure(err)
         }
     }
-
-    private fun normalizeObject(root: JsonObject): ParsedStructuredPrompt {
-        val requestObj: JsonObject = (root["request"] as? JsonObject) ?: JsonObject(emptyMap())
-        val metadataObj: JsonObject = (root["metadata"] as? JsonObject) ?: JsonObject(emptyMap())
-        val presentationObj: JsonObject = (root["presentation"] as? JsonObject) ?: JsonObject(emptyMap())
-
-        val rawRequestItems: List<JsonObject> =
-            (root["request_items"] as? JsonArray)
-                ?.mapNotNull { it as? JsonObject }
-                ?: migrateLegacyMessages((root["messages"] as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty(), "request")
-
-        val rawOutputItems: List<JsonObject> =
-            (root["output_items"] as? JsonArray)
-                ?.mapNotNull { it as? JsonObject }
-                ?: migrateLegacyOutput(root["output"] as? JsonObject)
-
-        val requestItems: List<ReasoningContextItem> =
-            rawRequestItems.mapIndexedNotNull { idx, obj -> parseContextItemObject(obj, idx, "request") }
-        val outputItems: List<ReasoningContextItem> =
-            rawOutputItems.mapIndexedNotNull { idx, obj -> parseContextItemObject(obj, idx, "output") }
-
-        val toolDefs: List<ReasoningToolDefinitionView> =
-            (root["tool_definitions"] as? JsonArray)
-                ?.mapNotNull { it as? JsonObject }
-                ?.map { def ->
-                    val fn: JsonObject = (def["function"] as? JsonObject) ?: def
-                    val paramsObj: JsonObject? = (fn["parameters"] as? JsonObject) ?: (def["parameters"] as? JsonObject)
-                    val schemaDoc: StructuredJsonDocument = parseStructuredJsonFromElement(def)
-                    ReasoningToolDefinitionView(
-                        name = fn.str("name").ifBlank { def.str("name").ifBlank { "tool" } },
-                        description = fn.str("description").ifBlank { def.str("description") },
-                        rawJson = schemaDoc.prettyText,
-                        parameters = parseToolParameters(paramsObj),
-                        schemaDoc = schemaDoc,
-                    )
-                }.orEmpty()
-
-        val rawAttempts: List<JsonObject> =
-            (root["generation_attempts"] as? JsonArray)?.mapNotNull { it as? JsonObject }
-                ?: (root["attempts"] as? JsonArray)?.mapNotNull { it as? JsonObject }
-                ?: emptyList()
-        val attempts: List<ReasoningGenerationAttempt> = parseGenerationAttempts(rawAttempts, requestItems.size)
-
-        val jargonCalls: List<JargonLearningSubCall> =
-            (root["jargon_learning_calls"] as? JsonArray)
-                ?.mapNotNull { it as? JsonObject }
-                ?.mapIndexed { idx, callObj ->
-                    val parsedCall: ParsedStructuredPrompt = normalizeObject(callObj)
-                    val resolvedSubStage: String =
-                        callObj.str("inference_stage").ifBlank {
-                            parsedCall.outputTitle.takeIf { it.isNotBlank() && it != "输出结果" }
-                                ?: parsedCall.requestKind.takeIf { it.isNotBlank() && it != "jargon_learning_update" }
-                                ?: parsedCall.selectionReason.ifBlank { parsedCall.requestKind.ifBlank { "stage_${idx + 1}" } }
-                        }
-                    JargonLearningSubCall(
-                        inferenceStage = resolvedSubStage,
-                        modelName = parsedCall.modelName,
-                        durationMs = parsedCall.durationMs,
-                        requestItems = parsedCall.requestItems,
-                        outputItems = parsedCall.outputItems,
-                        attempts = parsedCall.generationAttempts,
-                    )
-                }.orEmpty()
-
-        val selectionReason: String = requestObj.str("selection_reason")
-        val headerCallId: String? =
-            requestObj.strOrNull("call_id")
-                ?: metadataObj.strOrNull("call_id")
-                ?: selectionReason.takeIf(String::isNotBlank)?.let { text ->
-                    CALL_ID_HEADER_REGEX.find(text)?.groupValues?.getOrNull(1)
-                }
-                ?: requestItems.firstOrNull()?.readableText?.let { text ->
-                    CALL_ID_HEADER_REGEX.find(text)?.groupValues?.getOrNull(1)
-                }
-
-        val reqParamsObj: JsonObject? =
-            (root["request_parameters"] as? JsonObject) ?: (metadataObj["request_parameters"] as? JsonObject)
-        val modelInfoObj: JsonObject? = root["model_info"] as? JsonObject
-
-        return ParsedStructuredPrompt(
-            schemaVersion = 6,
-            requestKind = requestObj.str("kind").ifBlank { requestObj.str("request_type") },
-            taskName = requestObj.str("task_name"),
-            selectionReason = selectionReason,
-            modelName = metadataObj.str("model_name"),
-            providerName = metadataObj.str("provider_name"),
-            status = metadataObj.str("status"),
-            durationMs = metadataObj.double("duration_ms"),
-            outputTitle = presentationObj.str("output_title").ifBlank { "输出结果" },
-            headerCallId = headerCallId,
-            requestItems = requestItems,
-            outputItems = outputItems,
-            toolDefinitions = toolDefs,
-            generationAttempts = attempts,
-            jargonLearningCalls = jargonCalls,
-            normalizedJson = ContractJson.encodeToString(JsonObject.serializer(), root),
-            promptTokens = metadataObj.int("prompt_tokens"),
-            completionTokens = metadataObj.int("completion_tokens"),
-            totalTokens = metadataObj.int("total_tokens"),
-            cacheHitTokens = metadataObj.int("prompt_cache_hit_tokens"),
-            cacheMissTokens = metadataObj.int("prompt_cache_miss_tokens"),
-            cacheReported = metadataObj.bool("prompt_cache_reported") ?: false,
-            requestSource = metadataObj.str("request_source").ifBlank { requestObj.str("source") },
-            clientType = metadataObj.str("client_type"),
-            requestId = metadataObj.str("request_id").ifBlank { requestObj.str("request_id") },
-            createdAt = metadataObj.str("created_at").ifBlank { root.str("timestamp") },
-            requestParameters = extractRequestParameters(reqParamsObj),
-            modelInfoSummary = formatParamsSummary(modelInfoObj),
-            toolChoice = metadataObj.str("tool_choice"),
-        )
-    }
-
-    private fun parseToolParameters(paramsObj: JsonObject?): List<ReasoningToolParamView> {
-        if (paramsObj == null) return emptyList()
-        val requiredKeys: Set<String> = paramsObj.strList("required").toSet()
-        val props: JsonObject = (paramsObj["properties"] as? JsonObject) ?: return emptyList()
-        return props.entries.mapNotNull { (name, elem) ->
-            val propObj: JsonObject = elem as? JsonObject ?: return@mapNotNull null
-            val rawType: String =
-                propObj.str("type").ifBlank {
-                    (propObj["anyOf"] as? JsonArray)
-                        ?.mapNotNull { (it as? JsonObject)?.strOrNull("type") }
-                        ?.joinToString(" | ")
-                        .orEmpty()
-                }
-            ReasoningToolParamView(
-                name = name,
-                type = rawType,
-                required = name in requiredKeys,
-                description = propObj.str("description"),
-            )
-        }
-    }
-
-    private fun extractRequestParameters(obj: JsonObject?): Map<String, String> {
-        if (obj == null || obj.isEmpty()) return emptyMap()
-        val result: LinkedHashMap<String, String> = LinkedHashMap()
-        obj.entries.forEach { (key, value) ->
-            if (value is JsonNull) return@forEach
-            val text: String =
-                (value as? JsonPrimitive)?.contentOrNull
-                    ?: ContractJson.encodeToString(JsonElement.serializer(), value)
-            if (text.isNotBlank()) {
-                result[key] = text
-            }
-        }
-        return result
-    }
-
-    private fun migrateLegacyMessages(
-        messages: List<JsonObject>,
-        prefix: String,
-    ): List<JsonObject> {
-        val result: MutableList<JsonObject> = ArrayList()
-        messages.forEachIndexed { index, msg ->
-            val role: String =
-                msg
-                    .str("role")
-                    .trim()
-                    .lowercase()
-                    .ifBlank { "user" }
-            val baseId: String = msg.str("item_id").ifBlank { "$prefix-${index + 1}" }
-            val meta = JsonObject(mapOf("item_id" to JsonPrimitive(baseId), "timestamp" to JsonPrimitive(msg.str("timestamp"))))
-            val contentElem: JsonElement? = msg["content"]
-            val text: String = stringifyElementContent(contentElem)
-
-            when (role) {
-                "reasoning" -> {
-                    result +=
-                        JsonObject(
-                            mapOf(
-                                "item_type" to JsonPrimitive("ReasoningItem"),
-                                "meta" to meta,
-                                "text_parts" to JsonArray(if (text.isNotEmpty()) listOf(JsonPrimitive(text)) else emptyList()),
-                            ),
-                        )
-                }
-
-                "tool" -> {
-                    result +=
-                        JsonObject(
-                            mapOf(
-                                "item_type" to JsonPrimitive("FunctionCallOutputItem"),
-                                "meta" to meta,
-                                "call_id" to JsonPrimitive(msg.str("tool_call_id").ifBlank { "$baseId-call" }),
-                                "tool_name" to JsonPrimitive(msg.str("tool_name")),
-                                "output" to JsonPrimitive(text),
-                                "success" to JsonPrimitive(true),
-                            ),
-                        )
-                }
-
-                "function_call" -> {
-                    val tc = (msg["tool_calls"] as? JsonArray)?.firstOrNull() as? JsonObject ?: JsonObject(emptyMap())
-                    result +=
-                        JsonObject(
-                            mapOf(
-                                "item_type" to JsonPrimitive("FunctionCallItem"),
-                                "meta" to meta,
-                                "tool_call" to normalizeLegacyToolCall(tc, "$baseId-call"),
-                            ),
-                        )
-                }
-
-                else -> {
-                    val itemType: String =
-                        when (role) {
-                            "system" -> "SystemMessageItem"
-                            "assistant" -> "AssistantMessageItem"
-                            else -> "UserMessageItem"
-                        }
-                    val reasoningText: String = stringifyElementContent(msg["reasoning_content"])
-                    val toolCalls: List<JsonObject> = (msg["tool_calls"] as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
-                    if (role == "assistant" && reasoningText.isNotEmpty()) {
-                        result +=
-                            JsonObject(
-                                mapOf(
-                                    "item_type" to JsonPrimitive("ReasoningItem"),
-                                    "meta" to JsonObject(mapOf("item_id" to JsonPrimitive("$baseId-reasoning"))),
-                                    "text_parts" to JsonArray(listOf(JsonPrimitive(reasoningText))),
-                                ),
-                            )
-                    }
-                    if (text.isNotEmpty() || toolCalls.isEmpty()) {
-                        result +=
-                            JsonObject(
-                                mapOf(
-                                    "item_type" to JsonPrimitive(itemType),
-                                    "meta" to meta,
-                                    "parts" to
-                                        JsonArray(
-                                            listOf(JsonObject(mapOf("type" to JsonPrimitive("text"), "text" to JsonPrimitive(text)))),
-                                        ),
-                                ),
-                            )
-                    }
-                    toolCalls.forEachIndexed { tcIdx, tc ->
-                        result +=
-                            JsonObject(
-                                mapOf(
-                                    "item_type" to JsonPrimitive("FunctionCallItem"),
-                                    "meta" to JsonObject(mapOf("item_id" to JsonPrimitive("$baseId-call-${tcIdx + 1}"))),
-                                    "tool_call" to normalizeLegacyToolCall(tc, "$baseId-call-${tcIdx + 1}"),
-                                ),
-                            )
-                    }
-                }
-            }
-        }
-        return result
-    }
-
-    private fun migrateLegacyOutput(output: JsonObject?): List<JsonObject> {
-        if (output == null) return emptyList()
-        val synthetic =
-            JsonObject(
-                buildMap {
-                    put("role", JsonPrimitive("assistant"))
-                    output["content"]?.let { put("content", it) }
-                    output["tool_calls"]?.let { put("tool_calls", it) }
-                },
-            )
-        return migrateLegacyMessages(listOf(synthetic), "output")
-    }
-
-    private fun normalizeLegacyToolCall(
-        raw: JsonObject,
-        fallbackId: String,
-    ): JsonObject {
-        val fn: JsonObject = (raw["function"] as? JsonObject) ?: raw
-        return JsonObject(
-            buildMap {
-                put("call_id", JsonPrimitive(raw.str("id").ifBlank { raw.str("call_id").ifBlank { fallbackId } }))
-                put("func_name", JsonPrimitive(fn.str("name").ifBlank { raw.str("func_name").ifBlank { "unknown" } }))
-                put("args", fn["arguments"] ?: raw["arguments"] ?: raw["args"] ?: JsonObject(emptyMap()))
-            },
-        )
-    }
-
-    private fun roleForItemType(itemType: String): String =
-        when (itemType) {
-            "SystemMessageItem" -> "system"
-            "UserMessageItem" -> "user"
-            "AssistantMessageItem" -> "assistant"
-            "ReasoningItem" -> "reasoning"
-            "FunctionCallItem" -> "function_call"
-            "FunctionCallOutputItem" -> "tool"
-            "ProviderActivityItem" -> "provider_activity"
-            "ProviderOpaqueItem" -> "provider_opaque"
-            else -> itemType
-        }
-
-    private fun extractPartsText(parts: List<JsonElement>): String =
-        parts
-            .mapNotNull { elem ->
-                when (elem) {
-                    is JsonPrimitive -> {
-                        elem.contentOrNull
-                    }
-
-                    is JsonObject -> {
-                        val type: String = elem.str("type").lowercase()
-                        when (type) {
-                            "text" -> elem.str("text")
-                            "refusal" -> elem.str("refusal")
-                            "image", "image_url", "input_image" -> null
-                            else -> ContractJson.encodeToString(JsonObject.serializer(), elem)
-                        }
-                    }
-
-                    else -> {
-                        ContractJson.encodeToString(JsonElement.serializer(), elem)
-                    }
-                }
-            }.filter(String::isNotBlank)
-            .joinToString("\n")
-            .trim()
-
-    private fun extractPartsImages(parts: List<JsonElement>): List<ContextImageRef> =
-        parts.mapNotNull { elem ->
-            val obj = elem as? JsonObject ?: return@mapNotNull null
-            val type: String = obj.str("type").lowercase()
-            if (type !in setOf("image", "image_url", "input_image")) return@mapNotNull null
-            val imgRef: JsonObject = (obj["image_reference"] as? JsonObject) ?: JsonObject(emptyMap())
-            val path: String = obj.str("image_path").ifBlank { imgRef.str("image_path") }.trim()
-            if (path.isEmpty()) return@mapNotNull null
-            val fmt: String =
-                obj
-                    .str("image_format")
-                    .ifBlank { obj.str("format").ifBlank { "png" } }
-                    .removePrefix("image/")
-                    .lowercase()
-            ContextImageRef(
-                path = path,
-                mimeType = "image/$fmt",
-                sizeBytes = obj.long("size_bytes"),
-            )
-        }
-
-    private fun stringifyElementContent(elem: JsonElement?): String =
-        when (elem) {
-            null, is JsonNull -> ""
-            is JsonPrimitive -> elem.contentOrNull.orEmpty()
-            is JsonArray -> extractPartsText(elem.toList())
-            is JsonObject -> ContractJson.encodeToString(JsonObject.serializer(), elem)
-        }
 
     private fun parseAttributes(raw: String): Map<String, String> =
         buildMap {
@@ -1370,19 +975,4 @@ public object ReasoningSchemaParser {
                 }
             }
         }
-
-    private fun JsonObject.str(key: String): String = (this[key] as? JsonPrimitive)?.contentOrNull.orEmpty()
-
-    private fun JsonObject.strOrNull(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull?.takeIf(String::isNotBlank)
-
-    private fun JsonObject.int(key: String): Int? = (this[key] as? JsonPrimitive)?.intOrNull
-
-    private fun JsonObject.long(key: String): Long? = (this[key] as? JsonPrimitive)?.longOrNull
-
-    private fun JsonObject.double(key: String): Double? = (this[key] as? JsonPrimitive)?.doubleOrNull
-
-    private fun JsonObject.bool(key: String): Boolean? = (this[key] as? JsonPrimitive)?.booleanOrNull
-
-    private fun JsonObject.strList(key: String): List<String> =
-        (this[key] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.orEmpty()
 }

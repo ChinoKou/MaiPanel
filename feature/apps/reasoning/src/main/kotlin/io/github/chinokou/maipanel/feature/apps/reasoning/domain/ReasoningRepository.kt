@@ -8,7 +8,9 @@ import io.github.chinokou.maipanel.core.contract.reasoning.ReasoningApi
 import io.github.chinokou.maipanel.core.contract.reasoning.ReasoningFileDto
 import io.github.chinokou.maipanel.core.contract.reasoning.ReasoningFileListDto
 import io.github.chinokou.maipanel.core.contract.reasoning.ReasoningReplayRequestDto
+import io.github.chinokou.maipanel.core.contract.reasoning.ReasoningSchemaConstants
 import io.github.chinokou.maipanel.core.contract.reasoning.ReasoningToolCallRecordDto
+import io.github.chinokou.maipanel.core.contract.reasoning.parseAvatarEndpointTarget
 import io.github.chinokou.maipanel.core.data.panel.connection.ProfileId
 import io.github.chinokou.maipanel.core.network.session.BackendSession
 import io.github.chinokou.maipanel.core.session.SessionController
@@ -136,12 +138,15 @@ public class ReasoningRepository
                     totalTokens = dto.totalTokens,
                     messageAvatars =
                         dto.messageAvatars.mapValues { (_, av) ->
+                            val target: Pair<String, List<Pair<String, String>>>? = av.parseAvatarEndpointTarget()
                             ReasoningAvatarInfo(
                                 messageId = av.messageId,
                                 platform = av.platform,
                                 userId = av.userId,
                                 displayName = av.displayName,
                                 avatarUrl = av.avatarUrl,
+                                avatarPath = target?.first,
+                                avatarQuery = target?.second.orEmpty(),
                             )
                         },
                 )
@@ -209,7 +214,7 @@ public class ReasoningRepository
                         sourcePath = sourcePath,
                         stage = stage,
                         modelName = modelName,
-                        itemSchemaVersion = 1,
+                        itemSchemaVersion = ReasoningSchemaConstants.ITEM_SCHEMA_VERSION,
                         requestItems = requestItems,
                         toolDefinitions = toolDefinitions,
                         temperature = temperature,
