@@ -144,15 +144,26 @@ internal object LiveInstanceLayout {
 
     internal fun deleteRecursively(directory: Path) {
         if (!Files.exists(directory, java.nio.file.LinkOption.NOFOLLOW_LINKS)) return
-        try {
-            Files.walk(directory).use { paths ->
-                paths
-                    .sorted(Comparator.reverseOrder())
-                    .forEach { path -> Files.deleteIfExists(path) }
+        var lastError: IOException? = null
+        for (attempt in 1..6) {
+            try {
+                Files.walk(directory).use { paths ->
+                    paths
+                        .sorted(Comparator.reverseOrder())
+                        .forEach { path -> Files.deleteIfExists(path) }
+                }
+                return
+            } catch (error: IOException) {
+                lastError = error
+                try {
+                    Thread.sleep(200L * attempt)
+                } catch (_: InterruptedException) {
+                    Thread.currentThread().interrupt()
+                    break
+                }
             }
-        } catch (error: IOException) {
-            throw IllegalStateException("删除目录失败：$directory", error)
         }
+        throw IllegalStateException("删除目录失败：$directory", lastError)
     }
 
     private const val TOKEN_SOURCE_CONFIGURED: String = "configured"

@@ -116,9 +116,10 @@ internal object LiveInstanceProcess {
         logFile: Path,
         observer: Path?,
     ): Process {
+        val launchSpec: PythonLaunchSpec = resolvePythonLaunch(settings.sourceRoot)
         val builder: ProcessBuilder =
             ProcessBuilder(
-                LiveInstanceLayout.pythonExecutable(settings.sourceRoot).toString(),
+                launchSpec.executable.toString(),
                 BOT_ENTRY_POINT,
             ).directory(settings.sourceRoot.toFile())
                 // stdin 接管道：MaiBot 的终端输入只在 stdin 是交互式终端时启用。管道让 1.3.19 的
@@ -128,9 +129,18 @@ internal object LiveInstanceProcess {
                 .redirectOutput(ProcessBuilder.Redirect.to(logFile.toFile()))
         val environment: MutableMap<String, String> = builder.environment()
         environment["MAIBOT_INSTANCE_DIR"] = settings.instanceDirectory.toString()
+        launchSpec.virtualEnv?.let { venv -> environment["VIRTUAL_ENV"] = venv.toString() }
+        launchSpec.sitePackages?.let { sitePackages -> environment["MAIPANEL_VENV_SITE_PACKAGES"] = sitePackages.toString() }
+        val pythonPathEntries: List<String> =
+            listOfNotNull(
+                observer?.toString(),
+                launchSpec.sitePackages?.toString(),
+                environment["PYTHONPATH"]?.takeIf(String::isNotBlank),
+            )
+        if (pythonPathEntries.isNotEmpty()) {
+            environment["PYTHONPATH"] = pythonPathEntries.joinToString(java.io.File.pathSeparator)
+        }
         if (observer != null) {
-            environment["PYTHONPATH"] =
-                listOfNotNull(observer.toString(), environment["PYTHONPATH"]).joinToString(java.io.File.pathSeparator)
             environment["MAIPANEL_ROUTE_EXPORT"] = settings.instanceDirectory.resolve("registered.json").toString()
             environment["PYTHONDONTWRITEBYTECODE"] = "1"
             environment["HOST"] = LiveInstanceLayout.HOST
@@ -141,7 +151,59 @@ internal object LiveInstanceProcess {
         return try {
             builder.start()
         } catch (error: IOException) {
-            throw IllegalStateException("启动实例进程失败：${LiveInstanceLayout.pythonExecutable(settings.sourceRoot)}", error)
+            throw IllegalStateException("启动实例进程失败：${launchSpec.executable}", error)
+        }
+    }
+
+    private data class PythonLaunchSpec(
+        val executable: Path,
+        val virtualEnv: Path? = null,
+        val sitePackages: Path? = null,
+    )
+
+    /**
+     * 解析实际启动解释器：优先使用 `.venv` 解释器；在 Windows 会话中若虚拟环境转发器无法初始化
+     * 标准库 DLL（如 `_ssl`），则直接启动 `pyvenv.cfg` 声明的同一基础解释器并挂载 `.venv/Lib/site-packages`。
+     */
+    private fun resolvePythonLaunch(sourceRoot: Path): PythonLaunchSpec {
+        val venvPython: Path = LiveInstanceLayout.pythonExecutable(sourceRoot)
+        if (!System.getProperty("os.name").orEmpty().startsWith("Windows", ignoreCase = true)) {
+            return PythonLaunchSpec(executable = venvPython)
+        }
+        val probeOk: Boolean =
+            try {
+                val probe: Process =
+                    ProcessBuilder(venvPython.toString(), "-c", "import ssl")
+                        .redirectErrorStream(true)
+                        .start()
+                probe.waitFor(10, TimeUnit.SECONDS) && probe.exitValue() == 0
+            } catch (_: IOException) {
+                false
+            } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
+                false
+            }
+        if (probeOk) {
+            return PythonLaunchSpec(executable = venvPython)
+        }
+        val venvDir: Path = sourceRoot.resolve(".venv")
+        val cfg: Path = venvDir.resolve("pyvenv.cfg")
+        val sitePackages: Path = venvDir.resolve("Lib").resolve("site-packages")
+        if (!Files.isRegularFile(cfg) || !Files.isDirectory(sitePackages)) {
+            return PythonLaunchSpec(executable = venvPython)
+        }
+        val homeValue: String =
+            Files
+                .readAllLines(cfg)
+                .firstOrNull { line -> line.trim().startsWith("home", ignoreCase = true) && line.contains('=') }
+                ?.substringAfter('=')
+                ?.trim()
+                .orEmpty()
+        val basePython: Path? = homeValue.takeIf(String::isNotBlank)?.let { Path.of(it).resolve("python.exe") }
+        return if (basePython != null && Files.isRegularFile(basePython)) {
+            PythonLaunchSpec(executable = basePython, virtualEnv = venvDir, sitePackages = sitePackages)
+        } else {
+            PythonLaunchSpec(executable = venvPython)
         }
     }
 
