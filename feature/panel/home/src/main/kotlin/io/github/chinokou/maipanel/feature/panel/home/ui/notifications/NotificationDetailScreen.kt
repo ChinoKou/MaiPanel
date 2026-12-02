@@ -129,7 +129,7 @@ internal fun NotificationDetailScreen(
                     MaiText(
                         text = linkFeedbackText(feedback),
                         role = MaiTextRole.Caption,
-                        tone = MaiTextTone.Danger,
+                        tone = MaiTextTone.DangerText,
                     )
                 }
             }

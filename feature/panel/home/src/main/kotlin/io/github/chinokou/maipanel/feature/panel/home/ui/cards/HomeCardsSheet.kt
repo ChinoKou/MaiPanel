@@ -148,7 +148,7 @@ internal fun HomeCardsSheet(
                             rankNumber = index + 1,
                             isDragging = dragState.isDragging,
                             dragEnabled = dragState.dragEnabled,
-                            dragHandleModifier = dragState.dragHandleModifier,
+                            dragHandle = { MaiDragHandleGrip(modifier = dragState.dragHandleModifier) },
                             onRemove = { callbacks.onRemoveCard(card.id) },
                         )
                     }
@@ -196,7 +196,7 @@ private fun VisibleWidgetReorderRow(
     rankNumber: Int,
     isDragging: Boolean,
     dragEnabled: Boolean,
-    dragHandleModifier: Modifier,
+    dragHandle: @Composable () -> Unit,
     onRemove: () -> Unit,
 ) {
     val domain = card.accentDomain
@@ -257,7 +257,7 @@ private fun VisibleWidgetReorderRow(
             )
 
             if (dragEnabled) {
-                MaiDragHandleGrip(modifier = dragHandleModifier)
+                dragHandle()
             }
         }
     }

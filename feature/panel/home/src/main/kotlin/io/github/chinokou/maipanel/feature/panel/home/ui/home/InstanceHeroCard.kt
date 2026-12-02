@@ -109,10 +109,10 @@ internal fun InstanceCard(
     state: HomeUiState,
     onOpenSwitcher: () -> Unit,
     onReconnectRealtime: () -> Unit,
+    modifier: Modifier = Modifier,
     onRetryRuntime: () -> Unit = {},
     onOpenMemorySettings: () -> Unit = {},
     onOpenVisionSettings: () -> Unit = {},
-    modifier: Modifier = Modifier,
 ) {
     val version: String = versionText(state.runtime)
     val support: String? = supportText(version)

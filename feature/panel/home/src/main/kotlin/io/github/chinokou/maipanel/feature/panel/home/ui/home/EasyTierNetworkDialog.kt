@@ -1,8 +1,5 @@
 package io.github.chinokou.maipanel.feature.panel.home.ui.home
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -19,18 +16,20 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -44,21 +43,22 @@ import io.github.chinokou.maipanel.core.designsystem.component.MaiDialogContent
 import io.github.chinokou.maipanel.core.designsystem.component.MaiDivider
 import io.github.chinokou.maipanel.core.designsystem.component.MaiKeyValueRow
 import io.github.chinokou.maipanel.core.designsystem.component.MaiRecessedCard
+import io.github.chinokou.maipanel.core.designsystem.component.MaiSplitStatusCapsule
 import io.github.chinokou.maipanel.core.designsystem.component.MaiStatus
 import io.github.chinokou.maipanel.core.designsystem.component.MaiStatusLed
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTag
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTagTone
 import io.github.chinokou.maipanel.core.designsystem.component.MaiText
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTextTone
-import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
 import io.github.chinokou.maipanel.core.designsystem.token.LocalMaiThemeTokens
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
 import io.github.chinokou.maipanel.core.designsystem.token.MaiShape
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
+import io.github.chinokou.maipanel.core.ui.format.MaiFormatters
 import io.github.chinokou.maipanel.feature.panel.home.R
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import java.util.Locale
 
 /**
@@ -160,8 +160,7 @@ internal fun EasyTierNetworkDialog(
 }
 
 /**
- * 弹窗标题行右侧双段状态刷新胶囊（沿用麦麦聊天 `ChatStatusCapsule` 样式）：
- * 左段展示实时路由状态呼吸灯与文字，竖线分隔右侧带单圈旋转反馈的刷新图标。
+ * 弹窗标题行右侧双段状态刷新胶囊：左段展示实时路由状态呼吸灯与文字，竖线分隔右侧刷新图标。
  */
 @Composable
 private fun EasyTierDialogStatusCapsule(
@@ -169,90 +168,59 @@ private fun EasyTierDialogStatusCapsule(
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val scope = rememberCoroutineScope()
-    val spinRotation = remember { Animatable(0f) }
-    val statusColor: Color = pillStatusColor(tunnel)
     val isActive: Boolean =
         tunnel.routeMode == HomeBridgeRouteMode.P2p || tunnel.routeMode == HomeBridgeRouteMode.Relay
-    val borderColor: Color =
+    val ledColor: Color =
         when (tunnel.routeMode) {
-            HomeBridgeRouteMode.Error -> MaiColor.danger.copy(alpha = 0.85f)
-            HomeBridgeRouteMode.Connecting -> MaiColor.info.copy(alpha = 0.7f)
-            else -> MaiColor.border.copy(alpha = 0.45f)
-        }
-    val containerColor: Color =
-        when (tunnel.routeMode) {
-            HomeBridgeRouteMode.Error -> MaiColor.danger.copy(alpha = 0.10f)
-            else -> MaiColor.surfaceSunken.copy(alpha = 0.55f)
-        }
+            HomeBridgeRouteMode.P2p -> {
+                MaiColor.success
+            }
 
-    Row(
-        modifier =
-            modifier
-                .height(32.dp)
-                .clip(MaiShape.pill)
-                .background(containerColor, MaiShape.pill)
-                .border(1.dp, borderColor, MaiShape.pill)
-                .padding(start = 9.dp, end = 3.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-        ) {
-            MaiStatusLed(
-                active = isActive,
-                activeColor = statusColor,
-            )
-            MaiText(
-                text = routeModeBadgeText(tunnel),
-                role = MaiTextRole.Caption,
-                tone = pillTextTone(tunnel),
-                maxLines = 1,
-            )
+            HomeBridgeRouteMode.Relay -> {
+                val latency: Long? = tunnel.latencyMillis
+                if (latency != null && latency >= 160L) MaiColor.warning else MaiColor.info
+            }
+
+            HomeBridgeRouteMode.Connecting -> {
+                MaiColor.info
+            }
+
+            HomeBridgeRouteMode.Error -> {
+                MaiColor.danger
+            }
         }
-
-        Box(
-            modifier =
-                Modifier
-                    .width(1.dp)
-                    .height(14.dp)
-                    .background(borderColor.copy(alpha = borderColor.alpha * 0.85f)),
-        )
-
-        Box(
-            modifier =
-                Modifier
-                    .size(26.dp)
-                    .clip(MaiShape.pill)
-                    .clickable(
-                        role = Role.Button,
-                        onClick = {
-                            onRefresh()
-                            scope.launch {
-                                spinRotation.snapTo(0f)
-                                spinRotation.animateTo(
-                                    targetValue = 360f,
-                                    animationSpec = tween(durationMillis = 520, easing = FastOutSlowInEasing),
-                                )
-                            }
-                        },
-                    ),
-            contentAlignment = Alignment.Center,
-        ) {
-            MaiIcon(
-                ref = MaiIcons.Action.refresh,
-                contentDescription = stringResource(R.string.home_easytier_refresh),
-                tint = MaiColor.contentSecondary,
-                modifier =
-                    Modifier
-                        .size(15.dp)
-                        .graphicsLayer { rotationZ = spinRotation.value },
-            )
+    val capsuleStatus: MaiStatus =
+        if (tunnel.routeMode == HomeBridgeRouteMode.Error) MaiStatus.Danger else MaiStatus.Neutral
+    var refreshSpinTrigger: Int by remember { mutableIntStateOf(0) }
+    var refreshPulseActive: Boolean by remember { mutableStateOf(false) }
+    LaunchedEffect(refreshSpinTrigger) {
+        if (refreshSpinTrigger > 0) {
+            refreshPulseActive = true
+            delay(EASYTIER_REFRESH_SPIN_DURATION_MS)
+            refreshPulseActive = false
         }
     }
+
+    MaiSplitStatusCapsule(
+        label = routeModeBadgeText(tunnel),
+        actionIcon = MaiIcons.Action.refresh,
+        actionContentDescription = stringResource(R.string.home_easytier_refresh),
+        status = capsuleStatus,
+        showLeadingLed = true,
+        leadingLedActive = isActive,
+        leadingLedColor = ledColor,
+        actionSpinning = refreshPulseActive || tunnel.routeMode == HomeBridgeRouteMode.Connecting,
+        actionTint = MaiColor.contentSecondary,
+        labelTone = pillTextTone(tunnel),
+        onActionClick = {
+            refreshSpinTrigger += 1
+            onRefresh()
+        },
+        modifier = modifier,
+    )
 }
+
+private const val EASYTIER_REFRESH_SPIN_DURATION_MS: Long = 520L
 
 /** 顶部核心链路指标条：三栏并排展示延迟、传输协议与丢包率，底部按需附带累计收发流量。 */
 @Composable
@@ -788,11 +756,4 @@ private fun natTypeTagTone(natType: HomeBridgeNatType): MaiTagTone =
 
 private fun formatShortVersion(raw: String): String = raw.substringBefore('-').trim().ifEmpty { raw }
 
-private fun formatTrafficBytes(bytes: Long): String {
-    if (bytes < 1024L) return "${bytes}B"
-    val kb: Double = bytes / 1024.0
-    if (kb < 1024.0) return String.format(Locale.US, "%.1fKB", kb)
-    val mb: Double = kb / 1024.0
-    if (mb < 1024.0) return String.format(Locale.US, "%.1fMB", mb)
-    return String.format(Locale.US, "%.2fGB", mb / 1024.0)
-}
+private fun formatTrafficBytes(bytes: Long): String = MaiFormatters.formatByteSize(bytes)

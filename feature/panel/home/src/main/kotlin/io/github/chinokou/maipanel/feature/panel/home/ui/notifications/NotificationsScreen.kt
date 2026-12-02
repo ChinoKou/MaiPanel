@@ -39,6 +39,8 @@ import io.github.chinokou.maipanel.core.designsystem.component.MaiButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonSize
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonStyle
 import io.github.chinokou.maipanel.core.designsystem.component.MaiCard
+import io.github.chinokou.maipanel.core.designsystem.component.MaiCodePreviewBox
+import io.github.chinokou.maipanel.core.designsystem.component.MaiCodePreviewSurface
 import io.github.chinokou.maipanel.core.designsystem.component.MaiDialogContent
 import io.github.chinokou.maipanel.core.designsystem.component.MaiDivider
 import io.github.chinokou.maipanel.core.designsystem.component.MaiEmptyState
@@ -98,8 +100,8 @@ internal class NotificationsCallbacks(
 internal fun NotificationsScreen(
     state: NotificationsUiState,
     callbacks: NotificationsCallbacks,
-    initialTab: NotificationCenterTab = NotificationCenterTab.Inbox,
     modifier: Modifier = Modifier,
+    initialTab: NotificationCenterTab = NotificationCenterTab.Inbox,
 ) {
     val notice: UpdateNotice? = (state.updateNotice.notice as? ContentState.Content)?.value
     val hasReadInbox: Boolean = state.inboxEntries.any { item -> item.read }
@@ -141,24 +143,14 @@ internal fun NotificationsScreen(
                         )
                     }
                     if (detailItem.details.isNotBlank()) {
-                        Box(
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(min = 80.dp, max = 240.dp)
-                                    .clip(MaiShape.field)
-                                    .background(MaiColor.screen)
-                                    .border(1.dp, MaiColor.border, MaiShape.field)
-                                    .padding(MaiSpacing.listItem)
-                                    .verticalScroll(rememberScrollState())
-                                    .horizontalScroll(rememberScrollState()),
-                        ) {
-                            MaiText(
-                                text = detailItem.details,
-                                role = MaiTextRole.Code,
-                                tone = MaiTextTone.ScreenContent,
-                            )
-                        }
+                        MaiCodePreviewBox(
+                            text = detailItem.details,
+                            surface = MaiCodePreviewSurface.Screen,
+                            maxHeight = 240.dp,
+                            horizontalScroll = true,
+                            contentPadding = PaddingValues(MaiSpacing.listItem),
+                            modifier = Modifier.heightIn(min = 80.dp),
+                        )
                     }
                 }
             },

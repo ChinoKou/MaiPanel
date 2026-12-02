@@ -21,9 +21,9 @@ import kotlinx.coroutines.launch
 internal fun NotificationsRoute(
     onBack: () -> Unit,
     onOpenNotice: (String) -> Unit,
+    modifier: Modifier = Modifier,
     onOpenNotificationSettings: () -> Unit = {},
     initialTab: NotificationCenterTab = NotificationCenterTab.Inbox,
-    modifier: Modifier = Modifier,
     viewModel: NotificationsViewModel = hiltViewModel(),
 ) {
     val state: NotificationsUiState by viewModel.state.collectAsStateWithLifecycle()
