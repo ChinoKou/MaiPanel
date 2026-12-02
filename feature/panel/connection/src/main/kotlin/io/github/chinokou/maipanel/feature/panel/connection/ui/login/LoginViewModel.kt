@@ -343,7 +343,6 @@ internal class LoginViewModel
             pairingJob = null
             pendingBridgeSession?.close()
             pendingBridgeSession = null
-            super.onCleared()
         }
 
         // ---- 新建连接对话框 ----

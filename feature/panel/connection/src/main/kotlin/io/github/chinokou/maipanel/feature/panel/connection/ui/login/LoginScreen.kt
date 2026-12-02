@@ -53,10 +53,8 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -75,18 +73,19 @@ import io.github.chinokou.maipanel.core.designsystem.component.MaiButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonSize
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonStyle
 import io.github.chinokou.maipanel.core.designsystem.component.MaiCard
-import io.github.chinokou.maipanel.core.designsystem.component.MaiCompactCheckbox
+import io.github.chinokou.maipanel.core.designsystem.component.MaiCheckbox
 import io.github.chinokou.maipanel.core.designsystem.component.MaiDialogContent
 import io.github.chinokou.maipanel.core.designsystem.component.MaiDivider
 import io.github.chinokou.maipanel.core.designsystem.component.MaiFieldLabelPlacement
 import io.github.chinokou.maipanel.core.designsystem.component.MaiHighlightState
+import io.github.chinokou.maipanel.core.designsystem.component.MaiInlineFeedbackStrip
 import io.github.chinokou.maipanel.core.designsystem.component.MaiPreviewSurface
 import io.github.chinokou.maipanel.core.designsystem.component.MaiPreviews
 import io.github.chinokou.maipanel.core.designsystem.component.MaiRecessedCard
 import io.github.chinokou.maipanel.core.designsystem.component.MaiScaffold
 import io.github.chinokou.maipanel.core.designsystem.component.MaiSecretField
-import io.github.chinokou.maipanel.core.designsystem.component.MaiSegmentItem
 import io.github.chinokou.maipanel.core.designsystem.component.MaiSegmentedBar
+import io.github.chinokou.maipanel.core.designsystem.component.MaiSegmentedOption
 import io.github.chinokou.maipanel.core.designsystem.component.MaiStatus
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTag
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTagTone
@@ -724,13 +723,13 @@ private fun CreateConnectionDialog(
                 verticalArrangement = Arrangement.spacedBy(MaiSpacing.field),
             ) {
                 MaiSegmentedBar(
-                    items =
+                    options =
                         listOf(
-                            MaiSegmentItem(
+                            MaiSegmentedOption(
                                 id = LoginMode.Direct.name,
                                 label = stringResource(R.string.connection_mode_direct),
                             ),
-                            MaiSegmentItem(
+                            MaiSegmentedOption(
                                 id = LoginMode.Bridge.name,
                                 label = stringResource(R.string.connection_mode_bridge),
                             ),
@@ -1106,7 +1105,7 @@ private fun SavedInstanceCard(
                 horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
             ) {
                 if (state.selectionMode) {
-                    MaiCompactCheckbox(
+                    MaiCheckbox(
                         checked = isSelected,
                         onCheckedChange = { callbacks.onToggleSelectProfile(item.id) },
                         contentDescription = item.displayName,
@@ -1462,45 +1461,23 @@ private fun CompactLoginFeedbackStrip(
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
 ) {
-    val iconTint =
+    val status: MaiStatus =
         when (tone) {
-            MaiTextTone.WarningText -> MaiColor.warningText
-            else -> MaiColor.dangerText
+            MaiTextTone.WarningText -> MaiStatus.Warning
+            else -> MaiStatus.Danger
         }
-    MaiRecessedCard(
+    MaiInlineFeedbackStrip(
+        text = text,
+        status = status,
         highlight = highlight,
+        icon = icon,
+        iconSize = 15.dp,
         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-    ) {
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .semantics { liveRegion = LiveRegionMode.Polite },
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            MaiIcon(
-                ref = icon,
-                contentDescription = null,
-                tint = iconTint,
-                modifier = Modifier.size(15.dp),
-            )
-            MaiText(
-                text = text,
-                role = MaiTextRole.Caption,
-                tone = tone,
-                modifier = Modifier.weight(1f),
-            )
-            if (actionLabel != null && onAction != null) {
-                MaiButton(
-                    text = actionLabel,
-                    onClick = onAction,
-                    style = MaiButtonStyle.Secondary,
-                    size = MaiButtonSize.Small,
-                )
-            }
-        }
-    }
+        horizontalGap = 8.dp,
+        actionLabel = actionLabel,
+        onAction = onAction,
+        actionStyle = MaiButtonStyle.Secondary,
+    )
 }
 
 @Composable
