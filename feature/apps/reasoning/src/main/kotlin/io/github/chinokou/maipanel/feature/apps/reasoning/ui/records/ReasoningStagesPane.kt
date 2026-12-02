@@ -61,8 +61,8 @@ import io.github.chinokou.maipanel.feature.apps.reasoning.ui.ReasoningScreenCall
 internal fun ReasoningStagesPane(
     state: ReasoningRecordsUiState,
     callbacks: ReasoningScreenCallbacks,
-    bottomInset: Dp = 0.dp,
     modifier: Modifier = Modifier,
+    bottomInset: Dp = 0.dp,
 ) {
     val riskConfirmation = rememberRiskConfirmation()
 

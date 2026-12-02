@@ -64,6 +64,7 @@ import io.github.chinokou.maipanel.core.designsystem.component.MaiDialogContent
 import io.github.chinokou.maipanel.core.designsystem.component.MaiDivider
 import io.github.chinokou.maipanel.core.designsystem.component.MaiEmptyState
 import io.github.chinokou.maipanel.core.designsystem.component.MaiFieldLabelPlacement
+import io.github.chinokou.maipanel.core.designsystem.component.MaiFilterChip
 import io.github.chinokou.maipanel.core.designsystem.component.MaiIconBadge
 import io.github.chinokou.maipanel.core.designsystem.component.MaiIconBadgeSize
 import io.github.chinokou.maipanel.core.designsystem.component.MaiIconBadgeTone
@@ -75,6 +76,8 @@ import io.github.chinokou.maipanel.core.designsystem.component.MaiScaffold
 import io.github.chinokou.maipanel.core.designsystem.component.MaiScopeMetric
 import io.github.chinokou.maipanel.core.designsystem.component.MaiScopeMetricRow
 import io.github.chinokou.maipanel.core.designsystem.component.MaiScopePanel
+import io.github.chinokou.maipanel.core.designsystem.component.MaiScreenMetric
+import io.github.chinokou.maipanel.core.designsystem.component.MaiScreenMetricRow
 import io.github.chinokou.maipanel.core.designsystem.component.MaiScrollToTopButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiSegmentedBar
 import io.github.chinokou.maipanel.core.designsystem.component.MaiSegmentedOption
@@ -323,33 +326,23 @@ private fun ReplayOverviewPage(
                     title = stringResource(R.string.reasoning_replay_compose_title),
                     ctaLabel = stringResource(R.string.reasoning_replay_overview_compose_cta),
                     onClick = { callbacks.onSwitchReplayTab(ReplayWorkbenchTab.Compose) },
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        ReplayOverviewMetricCell(
-                            label = stringResource(R.string.reasoning_replay_overview_enabled),
-                            value = "$enabledItemCount 条",
-                            valueTone = if (enabledItemCount > 0) MaiTextTone.SuccessText else MaiTextTone.WarningText,
-                            modifier = Modifier.weight(1f),
-                        )
-                        ReplayMetricVerticalDivider()
-                        ReplayOverviewMetricCell(
-                            label = stringResource(R.string.reasoning_replay_overview_disabled),
-                            value = "$disabledItemCount 条",
-                            valueTone = MaiTextTone.ScreenContent,
-                            modifier = Modifier.weight(1f),
-                        )
-                        ReplayMetricVerticalDivider()
-                        ReplayOverviewMetricCell(
-                            label = stringResource(R.string.reasoning_replay_overview_total),
-                            value = "${state.items.size} 条",
-                            valueTone = MaiTextTone.ScreenContent,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
+                    metrics =
+                        listOf(
+                            MaiScreenMetric(
+                                label = stringResource(R.string.reasoning_replay_overview_enabled),
+                                value = "$enabledItemCount 条",
+                                valueTone = if (enabledItemCount > 0) MaiTextTone.SuccessText else MaiTextTone.WarningText,
+                            ),
+                            MaiScreenMetric(
+                                label = stringResource(R.string.reasoning_replay_overview_disabled),
+                                value = "$disabledItemCount 条",
+                            ),
+                            MaiScreenMetric(
+                                label = stringResource(R.string.reasoning_replay_overview_total),
+                                value = "${state.items.size} 条",
+                            ),
+                        ),
+                )
             }
 
             item(key = "replay-tools-entry") {
@@ -359,31 +352,25 @@ private fun ReplayOverviewPage(
                     title = stringResource(R.string.reasoning_replay_tools_title),
                     ctaLabel = stringResource(R.string.reasoning_replay_overview_tools_cta),
                     onClick = { callbacks.onSwitchReplayTab(ReplayWorkbenchTab.Tools) },
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        ReplayOverviewMetricCell(
-                            label = stringResource(R.string.reasoning_replay_overview_tool_policy),
-                            value = toolsPolicyLabel,
-                            valueTone =
-                                when (state.toolMode) {
-                                    ReplayToolMode.Disabled -> MaiTextTone.WarningText
-                                    ReplayToolMode.Custom -> MaiTextTone.AccentText
-                                    ReplayToolMode.InheritSource -> MaiTextTone.ScreenContent
-                                },
-                            modifier = Modifier.weight(1.3f),
-                        )
-                        ReplayMetricVerticalDivider()
-                        ReplayOverviewMetricCell(
-                            label = stringResource(R.string.reasoning_replay_overview_tool_active),
-                            value = toolsActiveCountLabel,
-                            valueTone = MaiTextTone.ScreenContent,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
+                    metrics =
+                        listOf(
+                            MaiScreenMetric(
+                                label = stringResource(R.string.reasoning_replay_overview_tool_policy),
+                                value = toolsPolicyLabel,
+                                valueTone =
+                                    when (state.toolMode) {
+                                        ReplayToolMode.Disabled -> MaiTextTone.WarningText
+                                        ReplayToolMode.Custom -> MaiTextTone.AccentText
+                                        ReplayToolMode.InheritSource -> MaiTextTone.ScreenContent
+                                    },
+                                weight = 1.3f,
+                            ),
+                            MaiScreenMetric(
+                                label = stringResource(R.string.reasoning_replay_overview_tool_active),
+                                value = toolsActiveCountLabel,
+                            ),
+                        ),
+                )
             }
 
             item(key = "replay-params-card") {
@@ -563,7 +550,7 @@ private fun ReplayOverviewEntryCard(
     title: String,
     ctaLabel: String,
     onClick: () -> Unit,
-    screenContent: @Composable () -> Unit,
+    metrics: List<MaiScreenMetric>,
 ) {
     MaiCard(
         onClick = onClick,
@@ -605,53 +592,8 @@ private fun ReplayOverviewEntryCard(
             }
         }
 
-        MaiSurface(
-            kind = MaiSurfaceKind.Screen,
-            modifier = Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(horizontal = MaiSpacing.field, vertical = MaiSpacing.inline),
-        ) {
-            screenContent()
-        }
+        MaiScreenMetricRow(metrics = metrics)
     }
-}
-
-@Composable
-private fun ReplayOverviewMetricCell(
-    label: String,
-    value: String,
-    valueTone: MaiTextTone,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier.padding(horizontal = MaiSpacing.inline / 2),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        MaiText(
-            text = label,
-            role = MaiTextRole.Caption,
-            tone = MaiTextTone.ScreenSecondary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        MaiText(
-            text = value,
-            role = MaiTextRole.Subtitle,
-            tone = valueTone,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-@Composable
-private fun ReplayMetricVerticalDivider() {
-    Box(
-        modifier =
-            Modifier
-                .width(1.dp)
-                .height(26.dp)
-                .background(MaiColor.divider),
-    )
 }
 
 @Composable
@@ -805,13 +747,13 @@ private fun ReplayComposePage(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    ReplayRoleFilterChip(
+                    MaiFilterChip(
                         label = "全部 ${state.items.size}",
                         selected = selectedRole == "all",
                         onClick = { selectedRole = "all" },
                     )
                     roleCounts.forEach { (role, count) ->
-                        ReplayRoleFilterChip(
+                        MaiFilterChip(
                             label = "$role $count",
                             selected = selectedRole == role,
                             onClick = { selectedRole = role },
@@ -1328,7 +1270,7 @@ private fun ReplayAddItemDialog(
                         ) {
                             REPLAY_ITEM_TYPES.forEach { (typeKey, typeLabel) ->
                                 val selected: Boolean = draft.itemType == typeKey
-                                ReplayRoleFilterChip(
+                                MaiFilterChip(
                                     label = typeLabel,
                                     selected = selected,
                                     onClick = {
@@ -1708,7 +1650,7 @@ private fun ReplayItemEditDialog(
                     ) {
                         REPLAY_ITEM_TYPES.forEach { (typeKey, typeLabel) ->
                             val selected = draft.itemType == typeKey
-                            ReplayRoleFilterChip(
+                            MaiFilterChip(
                                 label = typeLabel,
                                 selected = selected,
                                 onClick = {
@@ -2311,33 +2253,6 @@ private fun ReplayToolEditDialog(
             )
         },
     )
-}
-
-@Composable
-private fun ReplayRoleFilterChip(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    Box(
-        modifier =
-            Modifier
-                .clip(MaiShape.pill)
-                .background(if (selected) MaiColor.accent else MaiColor.surfaceSunken)
-                .border(
-                    width = 1.dp,
-                    color = if (selected) MaiColor.accent else MaiColor.border.copy(alpha = 0.55f),
-                    shape = MaiShape.pill,
-                ).clickable(role = Role.Button, onClick = onClick)
-                .padding(horizontal = 10.dp, vertical = 4.dp),
-    ) {
-        MaiText(
-            text = label,
-            role = MaiTextRole.Caption,
-            tone = if (selected) MaiTextTone.Content else MaiTextTone.Secondary,
-            maxLines = 1,
-        )
-    }
 }
 
 private fun replayRoleKey(role: String): String =

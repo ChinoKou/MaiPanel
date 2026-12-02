@@ -922,7 +922,6 @@ public class ReasoningViewModel
             )
 
         override fun onCleared() {
-            super.onCleared()
             replayJob?.cancel()
         }
 

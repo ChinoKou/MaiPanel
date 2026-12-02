@@ -19,10 +19,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -49,10 +47,15 @@ import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonStyle
 import io.github.chinokou.maipanel.core.designsystem.component.MaiCard
 import io.github.chinokou.maipanel.core.designsystem.component.MaiCompactActionButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiDivider
+import io.github.chinokou.maipanel.core.designsystem.component.MaiFilterChip
 import io.github.chinokou.maipanel.core.designsystem.component.MaiFoldCard
 import io.github.chinokou.maipanel.core.designsystem.component.MaiKeyValueRow
 import io.github.chinokou.maipanel.core.designsystem.component.MaiMeter
 import io.github.chinokou.maipanel.core.designsystem.component.MaiRecessedCard
+import io.github.chinokou.maipanel.core.designsystem.component.MaiScreenMetric
+import io.github.chinokou.maipanel.core.designsystem.component.MaiScreenMetricRow
+import io.github.chinokou.maipanel.core.designsystem.component.MaiScreenSpecGrid
+import io.github.chinokou.maipanel.core.designsystem.component.MaiScreenSpecItem
 import io.github.chinokou.maipanel.core.designsystem.component.MaiScrollToTopButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiStatus
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTag
@@ -68,6 +71,7 @@ import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
 import io.github.chinokou.maipanel.core.designsystem.token.MaiShape
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
+import io.github.chinokou.maipanel.core.ui.format.MaiFormatters
 import io.github.chinokou.maipanel.core.ui.json.MaiJsonView
 import io.github.chinokou.maipanel.core.ui.list.rememberScrollToTopMetrics
 import io.github.chinokou.maipanel.core.ui.webhost.MaiSandboxedHtmlView
@@ -94,18 +98,15 @@ private enum class ToolDefViewMode {
     Raw,
 }
 
-private const val METRIC_DIVIDER_HEIGHT_DP: Int = 28
-private const val SPEC_DIVIDER_HEIGHT_DP: Int = 18
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ReasoningDetailPane(
     state: ReasoningRecordsUiState,
     callbacks: ReasoningScreenCallbacks,
+    modifier: Modifier = Modifier,
     bottomInset: Dp = 0.dp,
     showInlineActionBar: Boolean = false,
     onOpenExportDialog: (() -> Unit)? = null,
-    modifier: Modifier = Modifier,
 ) {
     val record = state.selectedRecord ?: return
     val tabs: List<ReasoningDetailTab> =
@@ -597,9 +598,9 @@ private fun OverviewSummaryCard(
     val cachePair: Pair<Float, String>? = formatCacheHitPercent(state.detailCacheHitTokens, state.detailCacheMissTokens)
     val cacheColor: Color? =
         cachePair?.first?.let { ratio ->
-            when {
-                ratio >= 0.6f -> MaiColor.success
-                ratio >= 0.3f -> MaiColor.warning
+            when (MaiFormatters.cacheHitStatus(ratio)) {
+                MaiStatus.Success -> MaiColor.success
+                MaiStatus.Warning -> MaiColor.warning
                 else -> MaiColor.danger
             }
         }
@@ -739,52 +740,40 @@ private fun OverviewSummaryCard(
             }
         }
 
-        MaiSurface(
-            kind = MaiSurfaceKind.Screen,
-            modifier = Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(horizontal = MaiSpacing.field, vertical = MaiSpacing.inline),
-        ) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    OverviewScreenMetricCell(
+        MaiScreenMetricRow(
+            metrics =
+                listOf(
+                    MaiScreenMetric(
                         label = stringResource(R.string.reasoning_detail_duration),
                         value = resolvedDurationMs?.let(::formatReasoningDuration) ?: "--",
-                        modifier = Modifier.weight(1f),
-                    )
-                    OverviewVerticalDivider(heightDp = METRIC_DIVIDER_HEIGHT_DP)
-                    OverviewScreenMetricCell(
+                    ),
+                    MaiScreenMetric(
                         label = stringResource(R.string.reasoning_detail_prompt_tokens),
                         value = promptTokens?.let(::formatCompactTokens) ?: "--",
-                        modifier = Modifier.weight(1f),
-                    )
-                    OverviewVerticalDivider(heightDp = METRIC_DIVIDER_HEIGHT_DP)
-                    OverviewScreenMetricCell(
+                    ),
+                    MaiScreenMetric(
                         label = stringResource(R.string.reasoning_detail_completion_tokens),
                         value = completionTokens?.let(::formatCompactTokens) ?: "--",
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-
-                if (cachePair != null) {
-                    MaiDivider(engraved = false)
-                    MaiMeter(
-                        fraction = cachePair.first,
-                        label = stringResource(R.string.reasoning_detail_cache_hit),
-                        valueText = cachePair.second,
-                        accentColor = cacheColor,
-                    )
-                }
-            }
-        }
+                    ),
+                ),
+            footer =
+                cachePair?.let { (ratio, percentText) ->
+                    {
+                        MaiDivider(engraved = false)
+                        MaiMeter(
+                            fraction = ratio,
+                            label = stringResource(R.string.reasoning_detail_cache_hit),
+                            valueText = percentText,
+                            accentColor = cacheColor,
+                        )
+                    }
+                },
+        )
 
         if (specCells.isNotEmpty()) {
-            OverviewSpecGrid(specs = specCells)
+            MaiScreenSpecGrid(
+                items = specCells.map { spec -> MaiScreenSpecItem(label = spec.label, value = spec.value) },
+            )
         }
 
         if (isLlmErrorStage || prompt.requestParameters.isNotEmpty()) {
@@ -827,111 +816,6 @@ private fun OverviewSummaryCard(
             }
         }
     }
-}
-
-@Composable
-private fun OverviewScreenMetricCell(
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier.padding(horizontal = MaiSpacing.inline / 2),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        MaiText(
-            text = label,
-            role = MaiTextRole.Caption,
-            tone = MaiTextTone.ScreenSecondary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        MaiText(
-            text = value,
-            role = MaiTextRole.Subtitle,
-            tone = MaiTextTone.ScreenContent,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-@Composable
-private fun OverviewSpecGrid(specs: List<ReasoningOverviewSpec>) {
-    val rows: List<List<ReasoningOverviewSpec>> = remember(specs) { specs.chunked(2) }
-    MaiSurface(
-        kind = MaiSurfaceKind.Screen,
-        modifier = Modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(horizontal = MaiSpacing.field, vertical = 6.dp),
-    ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            rows.forEachIndexed { rowIdx, rowSpecs ->
-                if (rowIdx > 0) {
-                    MaiDivider(engraved = false)
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (rowSpecs.size == 1) {
-                        OverviewSpecCell(
-                            spec = rowSpecs[0],
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    } else {
-                        OverviewSpecCell(
-                            spec = rowSpecs[0],
-                            modifier = Modifier.weight(1f).padding(end = 8.dp),
-                        )
-                        OverviewVerticalDivider(heightDp = SPEC_DIVIDER_HEIGHT_DP)
-                        OverviewSpecCell(
-                            spec = rowSpecs[1],
-                            modifier = Modifier.weight(1f).padding(start = 8.dp),
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun OverviewSpecCell(
-    spec: ReasoningOverviewSpec,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        MaiText(
-            text = spec.label,
-            role = MaiTextRole.Caption,
-            tone = MaiTextTone.ScreenSecondary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        MaiText(
-            text = spec.value,
-            role = MaiTextRole.Number,
-            tone = MaiTextTone.ScreenContent,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-@Composable
-private fun OverviewVerticalDivider(heightDp: Int) {
-    Box(
-        modifier =
-            Modifier
-                .width(1.dp)
-                .height(heightDp.dp)
-                .background(MaiColor.divider),
-    )
 }
 
 @Composable
@@ -1026,20 +910,20 @@ private fun ContextTabContent(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    ContextRoleChip(
+                    MaiFilterChip(
                         label = "全部 $totalCount",
                         selected = selectedRole == "all",
                         onClick = { selectedRole = "all" },
                     )
                     availableRoles.forEach { (role, count) ->
-                        ContextRoleChip(
+                        MaiFilterChip(
                             label = "${roleDisplayLabel(role)} $count",
                             selected = selectedRole == role,
                             onClick = { selectedRole = role },
                         )
                     }
                     if (outputItems.isNotEmpty()) {
-                        ContextRoleChip(
+                        MaiFilterChip(
                             label = "输出 ${outputItems.size}",
                             selected = selectedRole == "output",
                             onClick = { selectedRole = "output" },
@@ -1180,33 +1064,6 @@ private fun ContextTabContent(
                         .padding(end = MaiSpacing.page, bottom = bottomPadding + MaiSpacing.field),
             )
         }
-    }
-}
-
-@Composable
-private fun ContextRoleChip(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    Box(
-        modifier =
-            Modifier
-                .clip(MaiShape.pill)
-                .background(if (selected) MaiColor.accent else MaiColor.surfaceSunken)
-                .border(
-                    width = 1.dp,
-                    color = if (selected) MaiColor.accent else MaiColor.border.copy(alpha = 0.55f),
-                    shape = MaiShape.pill,
-                ).clickable(role = Role.Button, onClick = onClick)
-                .padding(horizontal = 10.dp, vertical = 4.dp),
-    ) {
-        MaiText(
-            text = label,
-            role = MaiTextRole.Caption,
-            tone = if (selected) MaiTextTone.Content else MaiTextTone.Secondary,
-            maxLines = 1,
-        )
     }
 }
 

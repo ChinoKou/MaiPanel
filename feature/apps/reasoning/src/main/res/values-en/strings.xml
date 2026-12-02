@@ -4,10 +4,12 @@
     <string name="reasoning_short_title">Reasoning Process</string>
     <string-array name="reasoning_keywords">
         <item>reasoning</item>
+        <item>thinking</item>
         <item>planner</item>
         <item>replyer</item>
         <item>replay</item>
         <item>prompt</item>
+        <item>trace</item>
     </string-array>
 
     <string name="reasoning_empty_no_profile_title">No Active Instance</string>
