@@ -168,7 +168,7 @@ public fun MaiStringListEditor(
                 modifier = Modifier.fillMaxWidth().heightIn(min = RAW_EDITOR_MIN_HEIGHT, max = RAW_EDITOR_MAX_HEIGHT),
             )
             rawError?.let { message ->
-                MaiText(text = message, role = MaiTextRole.Caption, tone = MaiTextTone.Danger)
+                MaiText(text = message, role = MaiTextRole.Caption, tone = MaiTextTone.DangerText)
             }
             if (editable) {
                 MaiButton(
