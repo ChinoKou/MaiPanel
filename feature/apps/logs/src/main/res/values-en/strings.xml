@@ -7,8 +7,10 @@
         <item>logs</item>
         <item>realtime logs</item>
         <item>console</item>
+        <item>terminal</item>
         <item>error</item>
         <item>output</item>
+        <item>runtime</item>
     </string-array>
 
     <string name="logs_storage_domain_title">MaiBot runtime logs</string>
