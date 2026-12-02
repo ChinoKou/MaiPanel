@@ -103,14 +103,15 @@ fun summaryCard(): HomeCard = HomeCard(
 ## 4. 施工顺序
 
 1. 确定应用唯一标识 `id`、所属分组与（如需持久化的）存储域 `domainId`；发出的 `RealtimeAlert` 填好 `channelId`、`sourceModuleId` 与 `profileId`。
-2. 本区域用到的 contract 尚未施工时，在 `core:contract` 的领域包中写类型化声明（Api 方法带信封注解；WebSocket、NDJSON、传输与图片端点用 ARCHITECTURE §2 规定的声明）、DTO、Parser 与 fixtures，并在 `EndpointDispositions.kt` 把这些端点标为 `Typed`。
+2. 本区域用到的 contract 尚未施工时，在 `core:contract` 的领域包中写类型化声明（Api 方法带信封注解；WebSocket、NDJSON、传输与图片端点用 ARCHITECTURE §2 规定的声明）、DTO、多态与宽容 Parser 及端点路径助手，并在 `EndpointDispositions.kt` 把这些端点标为 `Typed`；feature 层只做领域映射与界面展示，不直接解析服务端原始协议格式。
 3. 如需在应用内部持久化记录或保存自有配置，在 `core:data` 增加表结构与 `DatabaseMigration` 升级步骤，在应用内接入 `PreferencesStore` 强类型模块配置与 `StorageDomainHandler`。
 4. 写 `domain/` 的 Repository：经 `core:session` 取得当前会话，调用 contract 声明，把 DTO 映射为领域模型，`ApiResult` 原样向上传递。
 5. 写 ViewModel 与 UiState：只依赖 Repository，以 `StateFlow<UiState>` 发布状态。
 6. 参照 `docs/construction/ui-design-guide.md` 与 ARCHITECTURE §11.2 组合 `MaiScaffold` 与轻量页面骨架，写 Route、Screen 与内部 `MaiPageHost` 二级页：按需复用 `core:designsystem`、`core:ui` 与 `core:form`；确认存在跨模块复用的界面能力再按需提炼进 ARCHITECTURE §11.5 指定的归属位置。
 7. 通过 Hilt 注册 `PanelApplication`、按需注册 `HomeCard`、`StorageDomainHandler`/`StorageDomainUiSpec`、`NotificationChannelUiSpec` 与 `GlobalSearchSource`。
 8. 写中英文字符串资源。
-9. 写测试（第 7 节），运行质量门。
+9. 接入 `:tools:contract-extract` 契约工作流：在 `LiveScenarios` 补充该应用的核心业务场景，在 `Workflow.kt` 的 `capturedSamples` 登记需要采集的 `*-real.json` 真实样本，在 `tools/contract-extract/build.gradle.kts` 的 `replaySuites` 登记对应回放测试套件，并运行 `verifyCore` 与 `acceptContract` 采集入库真实样本。
+10. 写测试（第 7 节），运行质量门。
 
 ## 5. 页面清单
 
@@ -130,15 +131,15 @@ fun summaryCard(): HomeCard = HomeCard(
 
 ## 7. 测试
 
-1. Repository 测试：`core:testing` 的 `FakeMaiBotServer` 加 fixtures，覆盖成功、业务失败、422、401、429 与契约不符。
-2. ViewModel 测试：`core:testing` 的测试会话与 Store 替身，验证状态序列。
+1. 协议与数据流回归测试：使用 `core:testing` 的 `FakeMaiBotServer` 与 `Fixtures.read(<domain>, "<name>-real")`，消费经 `verifyCore` 与 `acceptContract` 采集的真实样本，并随 `prepareCoreReplay` 参与 `replayCore`。
+2. 异常与状态机测试：并发竞态、乱序帧、通知节流窗口、业务失败、422、401、429 与契约不符等分支使用独立合成场景或手工异常 fixture；ViewModel 测试使用 `core:testing` 的测试会话与 Store 替身验证状态序列。
 3. 只写纯 JVM 测试。禁止新增 Compose 语义测试、Robolectric 测试、截图测试与 adb 脚本。
 4. 测试替身只来自 `core:testing`。
 5. 界面是否可读、可用由用户在设备上逐项核对，Agent 不驱动模拟器。
 
 ## 8. 验收
 
-1. 改动模块的 `pureJvmTest` 和受影响的架构、契约检查通过；执行全树 `lintDebug`，最后分别执行 `spotlessApply` 与 `spotlessCheck`。
+1. 改动模块的 `pureJvmTest` 和受影响的架构、契约检查通过；消费服务端契约的模块必须通过 `:tools:contract-extract:pureJvmTest`（含 `SampleRegistryGuardTest`、`ReplayCoverageGuardTest`）以及 `:tools:contract-extract:verifyCore`（或 `replayCore`）；执行全树 `lintDebug`，最后分别执行 `spotlessApply` 与 `spotlessCheck`。
 2. 本区域在 ARCHITECTURE §7.1 中的全部 `Typed` 端点都有页面或任务流程。
 3. 新增的模块与依赖符合 ARCHITECTURE §5.1 与 §5.2。
 4. 界面验收由用户在设备上完成，执行记录写明设备、步骤与结果。
