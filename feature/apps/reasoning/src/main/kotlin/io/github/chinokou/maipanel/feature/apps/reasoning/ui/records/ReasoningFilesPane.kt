@@ -1,11 +1,5 @@
 package io.github.chinokou.maipanel.feature.apps.reasoning.ui.records
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -20,20 +14,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.InputTransformation
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -50,22 +38,13 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import io.github.chinokou.maipanel.core.common.icon.MaiIconRef
 import io.github.chinokou.maipanel.core.designsystem.component.MaiCard
 import io.github.chinokou.maipanel.core.designsystem.component.MaiChoiceCard
 import io.github.chinokou.maipanel.core.designsystem.component.MaiChoiceOption
@@ -73,6 +52,8 @@ import io.github.chinokou.maipanel.core.designsystem.component.MaiCompactActionB
 import io.github.chinokou.maipanel.core.designsystem.component.MaiDivider
 import io.github.chinokou.maipanel.core.designsystem.component.MaiEmptyState
 import io.github.chinokou.maipanel.core.designsystem.component.MaiExpandablePanel
+import io.github.chinokou.maipanel.core.designsystem.component.MaiFilterChip
+import io.github.chinokou.maipanel.core.designsystem.component.MaiInlineSearchField
 import io.github.chinokou.maipanel.core.designsystem.component.MaiPullToRefresh
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTag
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTagTone
@@ -80,15 +61,12 @@ import io.github.chinokou.maipanel.core.designsystem.component.MaiText
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTextTone
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
-import io.github.chinokou.maipanel.core.designsystem.material.MaiSurface
-import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceDock
-import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceKind
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
-import io.github.chinokou.maipanel.core.designsystem.token.MaiMotion
 import io.github.chinokou.maipanel.core.designsystem.token.MaiShape
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
-import io.github.chinokou.maipanel.core.designsystem.token.MaiTypography
+import io.github.chinokou.maipanel.core.ui.chrome.MaiUtilityDrawer
+import io.github.chinokou.maipanel.core.ui.list.MaiPaginationBar
 import io.github.chinokou.maipanel.core.ui.template.MaiWidthClass
 import io.github.chinokou.maipanel.core.ui.template.currentMaiWindowClass
 import io.github.chinokou.maipanel.feature.apps.reasoning.R
@@ -116,8 +94,8 @@ internal fun ReasoningFilesPane(
     actionFilterOpen: Boolean,
     callbacks: ReasoningScreenCallbacks,
     onOpenExportDialog: () -> Unit,
-    bottomInset: Dp = 0.dp,
     modifier: Modifier = Modifier,
+    bottomInset: Dp = 0.dp,
 ) {
     val windowClass = currentMaiWindowClass()
     val isExpanded: Boolean = windowClass.width == MaiWidthClass.Expanded
@@ -256,29 +234,16 @@ private fun FilesListColumn(
         }
 
     Column(modifier = modifier.fillMaxSize()) {
-        AnimatedVisibility(
-            visible = actionFilterOpen,
-            enter =
-                expandVertically(
-                    animationSpec = tween(MaiMotion.medium),
-                    expandFrom = Alignment.Top,
-                ) + fadeIn(tween(MaiMotion.short)),
-            exit =
-                shrinkVertically(
-                    animationSpec = tween(MaiMotion.short),
-                    shrinkTowards = Alignment.Top,
-                ) + fadeOut(tween(MaiMotion.short)),
-        ) {
-            ActionFilterPanel(
-                state = state,
-                actionFieldState = actionFieldState,
-                onSubmitAction = { value ->
-                    focusManager.clearFocus()
-                    actionFieldState.setTextAndPlaceCursorAtEnd(value)
-                    callbacks.onUpdateRecordFilters(state.selectedSession, value.trim(), "")
-                },
-            )
-        }
+        ActionFilterPanel(
+            expanded = actionFilterOpen,
+            state = state,
+            actionFieldState = actionFieldState,
+            onSubmitAction = { value ->
+                focusManager.clearFocus()
+                actionFieldState.setTextAndPlaceCursorAtEnd(value)
+                callbacks.onUpdateRecordFilters(state.selectedSession, value.trim(), "")
+            },
+        )
 
         Column(
             modifier =
@@ -385,14 +350,21 @@ private fun FilesListColumn(
             }
         }
 
-        ReasoningPaginationBottomBar(
+        MaiPaginationBar(
             page = state.page,
             totalPages = totalPages,
-            pageSize = state.pageSize,
-            totalItems = state.total,
-            bottomInset = bottomInset,
-            onSelectPageSize = callbacks.onUpdatePageSize,
             onGoToPage = callbacks.onGoToRecordsPage,
+            totalItems = state.total,
+            totalSummaryText =
+                if (state.total > 0) {
+                    stringResource(R.string.reasoning_records_total_compact, state.total)
+                } else {
+                    null
+                },
+            pageSize = state.pageSize,
+            pageSizeOptions = PAGE_SIZE_OPTIONS,
+            onSelectPageSize = callbacks.onUpdatePageSize,
+            bottomInset = bottomInset,
         )
     }
 }
@@ -400,6 +372,7 @@ private fun FilesListColumn(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ActionFilterPanel(
+    expanded: Boolean,
     state: ReasoningRecordsUiState,
     actionFieldState: TextFieldState,
     onSubmitAction: (String) -> Unit,
@@ -418,36 +391,30 @@ private fun ActionFilterPanel(
             (QUICK_ACTION_PRESETS + fromPage).distinct().take(12)
         }
 
-    MaiSurface(
-        kind = MaiSurfaceKind.Panel,
-        modifier = Modifier.fillMaxWidth(),
+    MaiUtilityDrawer(
+        expanded = expanded,
+        contentPadding = PaddingValues(horizontal = MaiSpacing.page, vertical = 8.dp),
+        contentSpacing = 8.dp,
     ) {
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = MaiSpacing.page, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+        MaiInlineSearchField(
+            state = actionFieldState,
+            placeholder = stringResource(R.string.reasoning_action_filter_hint),
+            leadingIcon = MaiIcons.Action.filter,
+            clearContentDescription = stringResource(R.string.reasoning_action_clear_filter),
+            onClear = { onSubmitAction("") },
+            onSubmit = { onSubmitAction(actionFieldState.text.toString().trim()) },
+        )
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            CompactInlineInputField(
-                state = actionFieldState,
-                placeholder = stringResource(R.string.reasoning_action_filter_hint),
-                leadingIcon = MaiIcons.Action.filter,
-                onClear = { onSubmitAction("") },
-                onSubmit = { onSubmitAction(actionFieldState.text.toString().trim()) },
-            )
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                dynamicActions.forEach { preset ->
-                    val active: Boolean = state.actionFilter.equals(preset, ignoreCase = true)
-                    SelectableFilterChip(
-                        label = preset,
-                        selected = active,
-                        onClick = { onSubmitAction(if (active) "" else preset) },
-                    )
-                }
+            dynamicActions.forEach { preset ->
+                val active: Boolean = state.actionFilter.equals(preset, ignoreCase = true)
+                MaiFilterChip(
+                    label = preset,
+                    selected = active,
+                    onClick = { onSubmitAction(if (active) "" else preset) },
+                )
             }
         }
     }
@@ -563,10 +530,11 @@ private fun SessionInlineExpandableSelector(
         contentPaddingTop = 4.dp,
         contentSpacing = 6.dp,
     ) {
-        CompactInlineInputField(
+        MaiInlineSearchField(
             state = sessionQueryState,
             placeholder = stringResource(R.string.reasoning_browser_filter_session_search),
             leadingIcon = MaiIcons.Action.search,
+            clearContentDescription = stringResource(R.string.reasoning_action_clear_filter),
             onClear = { sessionQueryState.clearText() },
         )
 
@@ -586,336 +554,6 @@ private fun SessionInlineExpandableSelector(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun CompactInlineInputField(
-    state: TextFieldState,
-    placeholder: String,
-    leadingIcon: MaiIconRef,
-    onClear: () -> Unit,
-    onSubmit: (() -> Unit)? = null,
-) {
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .height(38.dp)
-                .clip(MaiShape.field)
-                .background(MaiColor.screen)
-                .border(1.dp, MaiColor.border.copy(alpha = 0.65f), MaiShape.field)
-                .padding(horizontal = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        MaiIcon(
-            ref = leadingIcon,
-            contentDescription = null,
-            tint = MaiColor.contentSecondary,
-            modifier = Modifier.size(15.dp),
-        )
-        Box(
-            modifier = Modifier.weight(1f),
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            if (state.text.isEmpty()) {
-                MaiText(
-                    text = placeholder,
-                    role = MaiTextRole.Caption,
-                    tone = MaiTextTone.Secondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            BasicTextField(
-                state = state,
-                lineLimits = TextFieldLineLimits.SingleLine,
-                textStyle = MaiTypography.body.copy(color = MaiColor.content),
-                cursorBrush = SolidColor(MaiColor.accent),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                onKeyboardAction = onSubmit?.let { cb -> { cb() } },
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-        if (state.text.isNotEmpty()) {
-            Box(
-                modifier =
-                    Modifier
-                        .size(24.dp)
-                        .clip(MaiShape.pill)
-                        .clickable(role = Role.Button, onClick = onClear),
-                contentAlignment = Alignment.Center,
-            ) {
-                MaiIcon(
-                    ref = MaiIcons.Navigation.close,
-                    contentDescription = stringResource(R.string.reasoning_action_clear_filter),
-                    tint = MaiColor.contentSecondary,
-                    modifier = Modifier.size(13.dp),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ReasoningPaginationBottomBar(
-    page: Int,
-    totalPages: Int,
-    pageSize: Int,
-    totalItems: Int,
-    bottomInset: Dp,
-    onSelectPageSize: (Int) -> Unit,
-    onGoToPage: (Int) -> Unit,
-) {
-    val focusManager = LocalFocusManager.current
-    var editingPage by remember { mutableStateOf(false) }
-    var hadFocus by remember { mutableStateOf(false) }
-    val pageFieldState: TextFieldState = rememberTextFieldState(initialText = page.toString())
-    val focusRequester = remember { FocusRequester() }
-
-    LaunchedEffect(editingPage, page) {
-        if (editingPage) {
-            hadFocus = false
-            val text = page.toString()
-            pageFieldState.edit {
-                replace(0, length, text)
-                selection = TextRange(0, text.length)
-            }
-            focusRequester.requestFocus()
-        } else {
-            pageFieldState.setTextAndPlaceCursorAtEnd(page.toString())
-        }
-    }
-
-    fun commitPageEdit() {
-        val parsed: Int? =
-            pageFieldState.text
-                .toString()
-                .trim()
-                .toIntOrNull()
-        editingPage = false
-        hadFocus = false
-        focusManager.clearFocus()
-        if (parsed != null) {
-            val clamped: Int = parsed.coerceIn(1, totalPages)
-            if (clamped != page) {
-                onGoToPage(clamped)
-            }
-        }
-    }
-
-    MaiSurface(
-        kind = MaiSurfaceKind.Panel,
-        dock = MaiSurfaceDock.Bottom,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            MaiDivider(engraved = false)
-            Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(
-                            start = MaiSpacing.inline,
-                            end = MaiSpacing.inline,
-                            top = 7.dp,
-                            bottom = 7.dp + bottomInset,
-                        ),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Row(
-                    modifier =
-                        Modifier
-                            .height(34.dp)
-                            .clip(MaiShape.field)
-                            .background(MaiColor.surfaceSunken)
-                            .border(1.dp, MaiColor.border.copy(alpha = 0.65f), MaiShape.field),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    PAGE_SIZE_OPTIONS.forEachIndexed { idx, option ->
-                        if (idx > 0) {
-                            Box(modifier = Modifier.width(1.dp).height(16.dp).background(MaiColor.divider))
-                        }
-                        val active: Boolean = option == pageSize
-                        Box(
-                            modifier =
-                                Modifier
-                                    .fillMaxHeight()
-                                    .background(if (active) MaiColor.accent.copy(alpha = 0.16f) else Color.Transparent)
-                                    .clickable(role = Role.RadioButton) { onSelectPageSize(option) }
-                                    .padding(horizontal = 8.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            MaiText(
-                                text = option.toString(),
-                                role = MaiTextRole.Number,
-                                tone = if (active) MaiTextTone.AccentText else MaiTextTone.Secondary,
-                                maxLines = 1,
-                            )
-                        }
-                    }
-                }
-
-                if (totalItems > 0) {
-                    MaiText(
-                        text = stringResource(R.string.reasoning_records_total_compact, totalItems),
-                        role = MaiTextRole.Caption,
-                        tone = MaiTextTone.Secondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                } else {
-                    Spacer(modifier = Modifier.weight(1f))
-                }
-
-                Row(
-                    modifier =
-                        Modifier
-                            .height(34.dp)
-                            .clip(MaiShape.field)
-                            .background(MaiColor.surfaceSunken)
-                            .border(
-                                width = 1.dp,
-                                color = if (editingPage) MaiColor.accent else MaiColor.border.copy(alpha = 0.7f),
-                                shape = MaiShape.field,
-                            ),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    val canPrev: Boolean = page > 1
-                    val canNext: Boolean = page < totalPages
-                    Box(
-                        modifier =
-                            Modifier
-                                .fillMaxHeight()
-                                .width(30.dp)
-                                .clickable(enabled = canPrev, role = Role.Button) {
-                                    editingPage = false
-                                    onGoToPage(page - 1)
-                                },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        MaiIcon(
-                            ref = MaiIcons.Navigation.back,
-                            contentDescription = stringResource(R.string.reasoning_page_prev),
-                            tint = if (canPrev) MaiColor.content else MaiColor.contentDisabled,
-                            modifier = Modifier.size(14.dp),
-                        )
-                    }
-                    Box(modifier = Modifier.width(1.dp).height(16.dp).background(MaiColor.divider))
-
-                    if (editingPage) {
-                        Row(
-                            modifier =
-                                Modifier
-                                    .fillMaxHeight()
-                                    .background(MaiColor.screen)
-                                    .padding(horizontal = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(2.dp),
-                        ) {
-                            BasicTextField(
-                                state = pageFieldState,
-                                lineLimits = TextFieldLineLimits.SingleLine,
-                                inputTransformation =
-                                    InputTransformation {
-                                        val digits: String = asCharSequence().filter(Char::isDigit).take(5).toString()
-                                        if (digits != asCharSequence().toString()) {
-                                            replace(0, length, digits)
-                                        }
-                                    },
-                                textStyle = MaiTypography.number.copy(color = MaiColor.content, textAlign = TextAlign.Center),
-                                cursorBrush = SolidColor(MaiColor.accent),
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Go),
-                                onKeyboardAction = { commitPageEdit() },
-                                modifier =
-                                    Modifier
-                                        .widthIn(min = 28.dp, max = 52.dp)
-                                        .focusRequester(focusRequester)
-                                        .onFocusChanged { fs ->
-                                            if (fs.isFocused) {
-                                                hadFocus = true
-                                            } else if (hadFocus && editingPage) {
-                                                commitPageEdit()
-                                            }
-                                        },
-                            )
-                            MaiText(
-                                text = "/ $totalPages",
-                                role = MaiTextRole.Number,
-                                tone = MaiTextTone.Secondary,
-                                maxLines = 1,
-                            )
-                        }
-                    } else {
-                        Box(
-                            modifier =
-                                Modifier
-                                    .fillMaxHeight()
-                                    .clickable(role = Role.Button) { editingPage = true }
-                                    .padding(horizontal = 10.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            MaiText(
-                                text = "$page / $totalPages",
-                                role = MaiTextRole.Number,
-                                tone = MaiTextTone.Content,
-                                maxLines = 1,
-                            )
-                        }
-                    }
-
-                    Box(modifier = Modifier.width(1.dp).height(16.dp).background(MaiColor.divider))
-                    Box(
-                        modifier =
-                            Modifier
-                                .fillMaxHeight()
-                                .width(30.dp)
-                                .clickable(enabled = canNext, role = Role.Button) {
-                                    editingPage = false
-                                    onGoToPage(page + 1)
-                                },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        MaiIcon(
-                            ref = MaiIcons.Navigation.forward,
-                            contentDescription = stringResource(R.string.reasoning_page_next),
-                            tint = if (canNext) MaiColor.content else MaiColor.contentDisabled,
-                            modifier = Modifier.size(14.dp),
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SelectableFilterChip(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    Box(
-        modifier =
-            Modifier
-                .clip(MaiShape.pill)
-                .background(if (selected) MaiColor.accent else MaiColor.surfaceSunken)
-                .border(
-                    width = 1.dp,
-                    color = if (selected) MaiColor.accent else MaiColor.border.copy(alpha = 0.55f),
-                    shape = MaiShape.pill,
-                ).clickable(role = Role.Button, onClick = onClick)
-                .padding(horizontal = 10.dp, vertical = 5.dp),
-    ) {
-        MaiText(
-            text = label,
-            role = MaiTextRole.Caption,
-            tone = if (selected) MaiTextTone.Content else MaiTextTone.Secondary,
-            maxLines = 1,
-        )
     }
 }
 

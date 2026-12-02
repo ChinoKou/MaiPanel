@@ -2,7 +2,6 @@ package io.github.chinokou.maipanel.feature.apps.reasoning.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -16,11 +15,12 @@ import io.github.chinokou.maipanel.core.designsystem.component.MaiDialog
 import io.github.chinokou.maipanel.core.navigation.Destination
 import io.github.chinokou.maipanel.core.navigation.NavigationLeaveEffect
 import io.github.chinokou.maipanel.core.navigation.apps.AppLaunchKeys
-import io.github.chinokou.maipanel.core.navigation.apps.LocalAppLaunchArgs
+import io.github.chinokou.maipanel.core.navigation.apps.ConsumeAppLaunchArgsEffect
 import io.github.chinokou.maipanel.core.ui.export.LocalTextDocumentExporter
 import io.github.chinokou.maipanel.core.ui.link.LocalLinkOpener
 import io.github.chinokou.maipanel.core.ui.secure.rememberSensitiveClipboard
 import io.github.chinokou.maipanel.feature.apps.reasoning.R
+import io.github.chinokou.maipanel.feature.apps.reasoning.data.ReasoningConstants
 import kotlinx.coroutines.launch
 
 /** 推理过程应用路由入口（docs/ARCHITECTURE.md §11.1）。 */
@@ -31,7 +31,6 @@ internal fun ReasoningRoute(
     viewModel: ReasoningViewModel = hiltViewModel(),
 ) {
     val state: ReasoningUiState by viewModel.state.collectAsStateWithLifecycle()
-    val launchArgs: Map<String, String> = LocalAppLaunchArgs.current
     val textExporter = LocalTextDocumentExporter.current
     val linkOpener = LocalLinkOpener.current
     val clipboard = rememberSensitiveClipboard()
@@ -39,17 +38,15 @@ internal fun ReasoningRoute(
 
     var pendingLeaveProceed: (() -> Unit)? by remember { mutableStateOf(null) }
 
-    LaunchedEffect(launchArgs) {
-        if (launchArgs.isNotEmpty()) {
-            viewModel.applyLaunchArgs(
-                stage = launchArgs[AppLaunchKeys.STAGE],
-                sessionId = launchArgs[AppLaunchKeys.SESSION_ID],
-                stem = launchArgs[AppLaunchKeys.STEM],
-                returnToApp = launchArgs[AppLaunchKeys.RETURN_TO_APP],
-                returnSessionId = launchArgs[AppLaunchKeys.RETURN_SESSION_ID],
-                returnTabId = launchArgs[AppLaunchKeys.RETURN_TAB_ID],
-            )
-        }
+    ConsumeAppLaunchArgsEffect(appId = ReasoningConstants.APP_ID) { launchArgs ->
+        viewModel.applyLaunchArgs(
+            stage = launchArgs[AppLaunchKeys.STAGE],
+            sessionId = launchArgs[AppLaunchKeys.SESSION_ID],
+            stem = launchArgs[AppLaunchKeys.STEM],
+            returnToApp = launchArgs[AppLaunchKeys.RETURN_TO_APP],
+            returnSessionId = launchArgs[AppLaunchKeys.RETURN_SESSION_ID],
+            returnTabId = launchArgs[AppLaunchKeys.RETURN_TAB_ID],
+        )
     }
 
     val replayNeedsGuard: Boolean =

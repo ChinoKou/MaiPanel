@@ -1,10 +1,5 @@
 package io.github.chinokou.maipanel.feature.apps.reasoning.ui
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,10 +10,8 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,8 +19,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -41,6 +32,7 @@ import io.github.chinokou.maipanel.core.designsystem.component.MaiDialogContent
 import io.github.chinokou.maipanel.core.designsystem.component.MaiEmptyState
 import io.github.chinokou.maipanel.core.designsystem.component.MaiIconButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiRecessedCard
+import io.github.chinokou.maipanel.core.designsystem.component.MaiRefreshIconButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiScaffold
 import io.github.chinokou.maipanel.core.designsystem.component.MaiStatus
 import io.github.chinokou.maipanel.core.designsystem.component.MaiSwitch
@@ -49,7 +41,6 @@ import io.github.chinokou.maipanel.core.designsystem.component.MaiTextTone
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTopBar
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
-import io.github.chinokou.maipanel.core.designsystem.token.MaiShape
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
 import io.github.chinokou.maipanel.core.navigation.MaiPageHost
@@ -66,7 +57,6 @@ import io.github.chinokou.maipanel.feature.apps.reasoning.ui.records.ReasoningDe
 import io.github.chinokou.maipanel.feature.apps.reasoning.ui.records.ReasoningFilesPane
 import io.github.chinokou.maipanel.feature.apps.reasoning.ui.records.ReasoningReplayScreen
 import io.github.chinokou.maipanel.feature.apps.reasoning.ui.records.ReasoningStagesPane
-import kotlinx.coroutines.isActive
 
 internal data class ReasoningScreenCallbacks(
     val onRefresh: () -> Unit,
@@ -437,60 +427,24 @@ private fun ActionFilterIconButton(
     expanded: Boolean,
     onClick: () -> Unit,
 ) {
-    Box(contentAlignment = Alignment.Center) {
-        MaiIconButton(
-            icon = MaiIcons.Action.filter,
-            contentDescription = stringResource(R.string.reasoning_filter_action),
-            tint = if (active || expanded) MaiColor.accentText else null,
-            onClick = onClick,
-        )
-        if (active) {
-            Box(
-                modifier =
-                    Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(top = 8.dp, end = 8.dp)
-                        .size(6.dp)
-                        .clip(MaiShape.pill)
-                        .background(MaiColor.accent),
-            )
-        }
-    }
+    MaiIconButton(
+        icon = MaiIcons.Action.filter,
+        contentDescription = stringResource(R.string.reasoning_filter_action),
+        tint = if (active || expanded) MaiColor.accentText else null,
+        showBadgeDot = active,
+        onClick = onClick,
+    )
 }
 
-/** 与麦麦设置一致的顶栏旋转刷新按钮，带标准触摸热区与右侧呼吸边距。 */
 @Composable
 private fun RotatingRefreshIconButton(
     loading: Boolean,
     onClick: () -> Unit,
 ) {
-    val rotation = remember { Animatable(0f) }
-    LaunchedEffect(loading) {
-        if (loading) {
-            while (isActive) {
-                rotation.animateTo(
-                    targetValue = rotation.value + 360f,
-                    animationSpec = tween(durationMillis = 800, easing = LinearEasing),
-                )
-            }
-        } else {
-            val current = rotation.value
-            val remainder = current % 360f
-            if (remainder > 0f) {
-                rotation.animateTo(
-                    targetValue = current + (360f - remainder),
-                    animationSpec = tween(durationMillis = 250, easing = FastOutSlowInEasing),
-                )
-            }
-            rotation.snapTo(0f)
-        }
-    }
-
-    MaiIconButton(
-        icon = MaiIcons.Action.refresh,
-        contentDescription = stringResource(R.string.reasoning_action_refresh),
+    MaiRefreshIconButton(
+        refreshing = loading,
         onClick = onClick,
+        contentDescription = stringResource(R.string.reasoning_action_refresh),
         enabled = !loading,
-        modifier = Modifier.graphicsLayer { rotationZ = rotation.value % 360f },
     )
 }

@@ -1,5 +1,6 @@
 package io.github.chinokou.maipanel.feature.apps.reasoning.ui.records
 
+import io.github.chinokou.maipanel.core.ui.format.MaiFormatters
 import io.github.chinokou.maipanel.feature.apps.reasoning.domain.ParsedStructuredPrompt
 import java.time.Instant
 import java.time.ZoneId
@@ -12,12 +13,7 @@ private val STAGE_TIME_FMT: DateTimeFormatter = DateTimeFormatter.ofPattern("MM-
 private val HMS_REGEX: Regex = Regex("(\\d{2}:\\d{2}:\\d{2})")
 private val HM_REGEX: Regex = Regex("(\\d{2}:\\d{2})")
 
-internal fun formatReasoningDuration(durationMs: Double): String =
-    if (durationMs < 1_000.0) {
-        "${durationMs.toInt()} ms"
-    } else {
-        String.format(Locale.US, "%.2f s", durationMs / 1_000.0)
-    }
+internal fun formatReasoningDuration(durationMs: Double): String = MaiFormatters.formatDurationMs(durationMs)
 
 /** 从 ISO-8601 或其他时间戳字符串精确提取 `HH:mm:ss`（忽略缺失或 1970 占位时间）。 */
 internal fun formatContextItemTimestamp(raw: String): String {
@@ -29,21 +25,10 @@ internal fun formatContextItemTimestamp(raw: String): String {
 }
 
 /** 紧凑格式化 Token 计数（千以 `k` 表示，百万以 `M` 表示）。 */
-internal fun formatCompactTokens(tokens: Int): String {
-    val safe: Int = tokens.coerceAtLeast(0)
-    return when {
-        safe < 1_000 -> safe.toString()
-        safe < 1_000_000 -> String.format(Locale.US, "%.1fk", safe / 1_000.0)
-        else -> String.format(Locale.US, "%.2fM", safe / 1_000_000.0)
-    }
-}
+internal fun formatCompactTokens(tokens: Int): String = MaiFormatters.formatCompactTokens(tokens)
 
 /** 提取带提供商前缀的模型短名。 */
-internal fun formatShortModelName(raw: String): String {
-    val clean: String = raw.trim()
-    if (clean.isEmpty()) return ""
-    return if (clean.contains('/')) clean.substringAfterLast('/').ifBlank { clean } else clean
-}
+internal fun formatShortModelName(raw: String): String = MaiFormatters.formatShortModelName(raw)
 
 /** 将请求或尝试状态值归并为简短中文状态词。 */
 internal fun formatLlmStatusLabel(raw: String): String =
@@ -63,31 +48,13 @@ internal fun formatLlmStatusLabel(raw: String): String =
 internal fun formatTokensPerSecond(
     completionTokens: Int?,
     durationMs: Double?,
-): String? {
-    if (completionTokens == null || completionTokens <= 0) return null
-    if (durationMs == null || durationMs < 100.0) return null
-    val rate: Double = completionTokens.toDouble() / (durationMs / 1_000.0)
-    if (!rate.isFinite() || rate <= 0.0) return null
-    return if (rate >= 100.0) {
-        "${rate.toInt()} t/s"
-    } else {
-        String.format(Locale.US, "%.1f t/s", rate)
-    }
-}
+): String? = MaiFormatters.formatTokensPerSecond(completionTokens = completionTokens, durationMs = durationMs)
 
 /** 按缓存命中与未命中数量计算命中比例与百分比文案。 */
 internal fun formatCacheHitPercent(
     hit: Int?,
     miss: Int?,
-): Pair<Float, String>? {
-    if (hit == null && miss == null) return null
-    val safeHit: Int = (hit ?: 0).coerceAtLeast(0)
-    val safeMiss: Int = (miss ?: 0).coerceAtLeast(0)
-    val total: Int = safeHit + safeMiss
-    if (total <= 0) return null
-    val ratio: Float = (safeHit.toDouble() / total.toDouble()).toFloat().coerceIn(0f, 1f)
-    return ratio to String.format(Locale.US, "%.1f%%", ratio * 100f)
-}
+): Pair<Float, String>? = MaiFormatters.formatCacheHitPercent(hit = hit, miss = miss)
 
 internal fun formatRecordListTime(epochMillis: Long): String {
     if (epochMillis <= 0L) return ""
