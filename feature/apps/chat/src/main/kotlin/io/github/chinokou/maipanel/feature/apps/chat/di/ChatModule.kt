@@ -9,6 +9,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
 import io.github.chinokou.maipanel.core.common.platform.AlertImportance
+import io.github.chinokou.maipanel.core.data.apps.chat.ChatMediaEvictionListener
 import io.github.chinokou.maipanel.core.data.storage.StorageDomainHandler
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
 import io.github.chinokou.maipanel.core.navigation.LocalMaiNavigator
@@ -70,6 +71,12 @@ public object ChatModule {
     public fun chatMediaCacheStore(
         @ApplicationContext context: Context,
     ): ChatMediaCacheStore = FileChatMediaCacheStore(File(context.filesDir, "app_media"))
+
+    /** 向底层聊天存储注册实例清理时的媒体缓存回调。 */
+    @Provides
+    @IntoSet
+    public fun chatMediaEvictionListener(store: ChatMediaCacheStore): ChatMediaEvictionListener =
+        ChatMediaEvictionListener(store::clearProfile)
 
     /** 向统一存储注册表登记 `app_chat` 存储域的可读名称与图标。 */
     @Provides

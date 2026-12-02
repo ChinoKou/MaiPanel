@@ -16,6 +16,7 @@ import io.github.chinokou.maipanel.core.common.time.Clock
 import io.github.chinokou.maipanel.core.data.apps.chat.AppChatConfigStore
 import io.github.chinokou.maipanel.core.data.apps.chat.AppChatMessageStore
 import io.github.chinokou.maipanel.core.data.apps.chat.AppChatObserveEventStore
+import io.github.chinokou.maipanel.core.data.apps.chat.ChatMediaEvictionListener
 import io.github.chinokou.maipanel.core.data.apps.chat.RoomAppChatConfigStore
 import io.github.chinokou.maipanel.core.data.apps.chat.RoomAppChatMessageStore
 import io.github.chinokou.maipanel.core.data.apps.chat.RoomAppChatObserveEventStore
@@ -44,7 +45,6 @@ import io.github.chinokou.maipanel.core.navigation.search.GlobalSearchSource
 import io.github.chinokou.maipanel.core.ui.notifications.NotificationChannelUiSpec
 import io.github.chinokou.maipanel.core.ui.platform.BackgroundSubscriptionUiSpec
 import io.github.chinokou.maipanel.core.ui.storage.StorageDomainUiSpec
-import io.github.chinokou.maipanel.feature.apps.chat.data.ChatMediaCacheStore
 import io.github.chinokou.maipanel.maiPanelDatabase
 import javax.inject.Singleton
 
@@ -104,13 +104,15 @@ internal object StorageModule {
         database: MaiPanelDatabase,
         clock: Clock,
         dispatchers: AppDispatchers,
-        mediaCacheStore: ChatMediaCacheStore,
+        mediaEvictionListeners: Set<@JvmSuppressWildcards ChatMediaEvictionListener>,
     ): AppChatMessageStore =
         RoomAppChatMessageStore(
             database = database,
             clock = clock,
             dispatchers = dispatchers,
-            onProfileEvicted = mediaCacheStore::clearProfile,
+            onProfileEvicted = { profileId ->
+                mediaEvictionListeners.forEach { listener -> listener.onProfileEvicted(profileId) }
+            },
         )
 
     @Provides
@@ -198,4 +200,7 @@ internal abstract class CoreCatalogMultibindingsModule {
 
     @Multibinds
     abstract fun globalSearchSources(): Set<GlobalSearchSource>
+
+    @Multibinds
+    abstract fun chatMediaEvictionListeners(): Set<ChatMediaEvictionListener>
 }
