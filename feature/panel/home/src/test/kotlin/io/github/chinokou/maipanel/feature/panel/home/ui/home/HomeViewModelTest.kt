@@ -149,6 +149,25 @@ class HomeViewModelTest {
         }
 
     @Test
+    fun capturedRealUpdateNoticeAndStatusReplayCleanly(): Unit =
+        runBlocking {
+            val sessionEnvironment: TestSessionEnvironment = readyEnvironment()
+            sessionEnvironment.routeUpdateNotice(body = Fixtures.read("system", "update-notice-real"))
+            sessionEnvironment.server.on("GET", "/api/webui/system/status") {
+                FakeResponse(body = Fixtures.read("system", "system-status-real"))
+            }
+            val noticeRepository: UpdateNoticeRepository = noticeRepository(sessionEnvironment)
+            val viewModel: HomeViewModel = newViewModel(sessionEnvironment, noticeRepository = noticeRepository)
+
+            noticeRepository.state.awaitValueBlocking { state ->
+                state.notice is io.github.chinokou.maipanel.core.ui.state.ContentState.Content
+            }
+            val uiState: HomeUiState = viewModel.awaitState { current -> current.moduleOrder.isNotEmpty() }
+            assertEquals(1, updateNoticeRequestCount(sessionEnvironment), "真实更新提示样本只应请求一次")
+            assertNotNull(uiState.runtime)
+        }
+
+    @Test
     fun realtimeConnectionStateUpdatesHomeUiStateAndReconnectTriggersImmediateConnect(): Unit =
         runBlocking {
             val sessionEnvironment: TestSessionEnvironment = readyEnvironment()

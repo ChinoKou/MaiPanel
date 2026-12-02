@@ -9,6 +9,7 @@ import io.github.chinokou.maipanel.core.network.realtime.RealtimeConnectionStatu
 import io.github.chinokou.maipanel.core.network.realtime.RealtimeTiming
 import io.github.chinokou.maipanel.core.session.RealtimeCoordinator
 import io.github.chinokou.maipanel.core.testing.FakeResponse
+import io.github.chinokou.maipanel.core.testing.Fixtures
 import io.github.chinokou.maipanel.core.testing.InMemoryAppLogStore
 import io.github.chinokou.maipanel.core.testing.RecordingRealtimeAlertNotifier
 import io.github.chinokou.maipanel.core.testing.TestSessionEnvironment
@@ -259,6 +260,38 @@ class LogsCollectorTest {
                 val visible = withTimeout(5_000) { collector.observeTransient(profile.id).first { it.isNotEmpty() } }
                 assertEquals("live", visible.single().message)
                 assertTrue(logHistoryStore.currentEntries(profile.id).isEmpty())
+            } finally {
+                coordinator.close()
+            }
+        }
+
+    @Test
+    fun replaysCapturedSnapshotAndEntryFromRealCore(): Unit =
+        runBlocking {
+            val collector = newCollector()
+            val coordinator = newCoordinator(collector)
+            try {
+                coordinator.start()
+                environment.routeHandshake()
+                val profile: BackendProfile = environment.seedProfile(accessToken = Secret.of("tok"))
+                environment.controller.connect()
+
+                awaitUntil { coordinator.connectionState.value.status == RealtimeConnectionStatus.Connected }
+                awaitUntil { inboundFrames.any { frame -> frame.contains("\"op\":\"subscribe\"") } }
+
+                val serverWs = serverSockets.last()
+                val snapshotData = Fixtures.read("realtime", "logs-snapshot-real")
+                serverWs.send("""{"op":"event","domain":"logs","event":"snapshot","topic":"main","data":$snapshotData}""")
+                awaitUntil { runBlocking { logHistoryStore.currentEntries(profile.id).isNotEmpty() } }
+                val countAfterSnapshot = logHistoryStore.currentEntries(profile.id).size
+
+                val entryData = Fixtures.read("realtime", "logs-entry-real")
+                serverWs.send("""{"op":"event","domain":"logs","event":"entry","topic":"main","data":$entryData}""")
+                awaitUntil { runBlocking { logHistoryStore.currentEntries(profile.id).size >= countAfterSnapshot } }
+
+                val entries = logHistoryStore.currentEntries(profile.id)
+                assertTrue(entries.isNotEmpty(), "真实日志快照与条目应成功写入历史存储")
+                assertTrue(entries.all { it.module.isNotBlank() && it.level.isNotBlank() })
             } finally {
                 coordinator.close()
             }

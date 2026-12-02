@@ -1,0 +1,11 @@
+{
+    "fixtureSource": {
+        "commit": "c6429547af711555e3d4d1b8d04b413572cb616c",
+        "version": "1.3.19",
+        "capturedBy": "GET /api/webui/setup/status"
+    },
+    "is_first_setup": false,
+    "token_source": "configured",
+    "requires_custom_token": false,
+    "message": "已完成配置"
+}

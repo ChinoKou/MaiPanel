@@ -1,0 +1,18 @@
+{
+    "fixtureSource": {
+        "commit": "c6429547af711555e3d4d1b8d04b413572cb616c",
+        "version": "1.3.19",
+        "capturedBy": "WS chat event bot_message"
+    },
+    "type": "bot_message",
+    "content": "麦麦测试回复：已收到你的消息",
+    "message_type": "text",
+    "segments": null,
+    "timestamp": 1.7625768E9,
+    "group_id": "",
+    "sender": {
+        "name": "麦麦",
+        "avatar": null,
+        "is_bot": true
+    }
+}

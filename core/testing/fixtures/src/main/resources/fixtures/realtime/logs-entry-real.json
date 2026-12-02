@@ -1,0 +1,17 @@
+{
+    "fixtureSource": {
+        "commit": "c6429547af711555e3d4d1b8d04b413572cb616c",
+        "version": "1.3.19",
+        "capturedBy": "WS logs event entry"
+    },
+    "entry": {
+        "id": "id-12",
+        "timestamp": "2025-11-08 12:00:00",
+        "level": "INFO",
+        "module": "webui",
+        "moduleDisplayName": "WebUI",
+        "message": "已创建模型配置副本: v20251108120000 (MaiPanel log probe)",
+        "moduleColor": "#5f87ff",
+        "moduleBold": false
+    }
+}

@@ -1,0 +1,47 @@
+{
+    "fixtureSource": {
+        "commit": "c6429547af711555e3d4d1b8d04b413572cb616c",
+        "version": "1.3.19",
+        "capturedBy": "DELETE /api/chat/sessions/{session_id}"
+    },
+    "success": true,
+    "session_id": "id-14",
+    "deleted_total": 5,
+    "jargons": {
+        "deleted": 0,
+        "unlinked": 0,
+        "removed_refs": 0
+    },
+    "items": [
+        {
+            "key": "messages",
+            "label": "消息",
+            "count": 2
+        },
+        {
+            "key": "expressions",
+            "label": "表达",
+            "count": 0
+        },
+        {
+            "key": "tool_records",
+            "label": "工具调用记录",
+            "count": 2
+        },
+        {
+            "key": "statistics_message_hourly",
+            "label": "消息统计",
+            "count": 0
+        },
+        {
+            "key": "high_frequency_terms",
+            "label": "高频词",
+            "count": 0
+        },
+        {
+            "key": "chat_sessions",
+            "label": "聊天流记录",
+            "count": 1
+        }
+    ]
+}

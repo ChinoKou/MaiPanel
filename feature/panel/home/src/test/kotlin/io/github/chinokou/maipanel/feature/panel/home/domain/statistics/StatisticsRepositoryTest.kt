@@ -118,6 +118,24 @@ class StatisticsRepositoryTest {
             }
         }
 
+    @Test
+    fun dashboardReplaysCapturedRealResponse() =
+        runTest {
+            val environment = connectedEnvironment()
+            try {
+                environment.server.on("GET", "/api/webui/statistics/dashboard") {
+                    FakeResponse(body = Fixtures.read("statistics", "dashboard-real"))
+                }
+                val repository = newRepository(environment)
+
+                val dashboard: StatisticsDashboard = requireSuccess(repository.dashboard(StatisticsRange.Last24Hours))
+                assertTrue(dashboard.summary.onlineSeconds >= 0.0)
+                assertTrue(dashboard.hourly.isNotEmpty() || dashboard.daily.isNotEmpty(), "真实统计样本应包含时间序列")
+            } finally {
+                environment.close()
+            }
+        }
+
     private suspend fun connectedEnvironment(): TestSessionEnvironment {
         val environment = TestSessionEnvironment()
         environment.routeHandshake()

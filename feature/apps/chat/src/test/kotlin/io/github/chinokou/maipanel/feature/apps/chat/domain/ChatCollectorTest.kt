@@ -9,6 +9,7 @@ import io.github.chinokou.maipanel.core.network.realtime.RealtimeConnectionStatu
 import io.github.chinokou.maipanel.core.network.realtime.RealtimeTiming
 import io.github.chinokou.maipanel.core.session.RealtimeCoordinator
 import io.github.chinokou.maipanel.core.testing.FakeResponse
+import io.github.chinokou.maipanel.core.testing.Fixtures
 import io.github.chinokou.maipanel.core.testing.InMemoryAppChatConfigStore
 import io.github.chinokou.maipanel.core.testing.InMemoryAppChatMessageStore
 import io.github.chinokou.maipanel.core.testing.RecordingRealtimeAlertNotifier
@@ -180,6 +181,47 @@ class ChatCollectorTest {
                 assertTrue(collector.backgroundGapOccurred.value)
                 collector.dismissBackgroundGap()
                 assertFalse(collector.backgroundGapOccurred.value)
+            } finally {
+                coordinator.close()
+            }
+        }
+
+    @Test
+    fun replaysCapturedSessionInfoAndBotMessageFromRealCore() =
+        runBlocking {
+            val collector = newCollector()
+            val coordinator = newCoordinator(collector)
+            try {
+                coordinator.start()
+                environment.routeHandshake()
+                val profile: BackendProfile = environment.seedProfile(accessToken = Secret.of("tok"))
+                environment.controller.connect()
+
+                awaitUntil { collector.tabRuntimes.value[ChatConstants.DEFAULT_TAB_ID]?.opened == true }
+
+                val serverWs = serverSockets.last()
+                val sessionInfoData = Fixtures.read("realtime", "chat-session-info-real")
+                val botMessageData = Fixtures.read("realtime", "chat-bot-message-real")
+                serverWs.send(
+                    """{"op":"event","domain":"chat","event":"session_info","session":"webui-default","data":$sessionInfoData}""",
+                )
+                serverWs.send(
+                    """{"op":"event","domain":"chat","event":"bot_message","session":"webui-default","data":$botMessageData}""",
+                )
+
+                awaitUntil {
+                    runBlocking { messageStore.currentMessages(profile.id).isNotEmpty() } &&
+                        collector.tabRuntimes.value[ChatConstants.DEFAULT_TAB_ID]
+                            ?.botName
+                            ?.isNotBlank() == true
+                }
+                val saved = messageStore.currentMessages(profile.id).last()
+                assertTrue(saved.content.isNotBlank(), "真实 bot_message 样本应写入非空正文")
+                assertTrue(
+                    collector.tabRuntimes.value[ChatConstants.DEFAULT_TAB_ID]
+                        ?.botName
+                        ?.isNotBlank() == true,
+                )
             } finally {
                 coordinator.close()
             }

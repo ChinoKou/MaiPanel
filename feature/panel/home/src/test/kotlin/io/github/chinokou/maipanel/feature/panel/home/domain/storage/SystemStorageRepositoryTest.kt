@@ -60,6 +60,25 @@ class SystemStorageRepositoryTest {
             }
         }
 
+    @Test
+    fun storageReplaysCapturedRealLocalCache() =
+        runTest {
+            val environment = connectedEnvironment()
+            try {
+                environment.server.on("GET", "/api/webui/system/local-cache") {
+                    FakeResponse(body = Fixtures.read("system", "local-cache-real"))
+                }
+                val repository = SystemStorageRepository(sessionController = environment.controller)
+
+                val storage: ServerStorage = requireSuccess(repository.storage())
+                assertTrue(storage.directories.isNotEmpty(), "真实本地缓存样本应包含目录项")
+                assertTrue(storage.database.files.isNotEmpty(), "真实本地缓存样本应包含数据库文件")
+                assertTrue(storage.totalBytes >= 0L)
+            } finally {
+                environment.close()
+            }
+        }
+
     private suspend fun connectedEnvironment(): TestSessionEnvironment {
         val environment = TestSessionEnvironment()
         environment.routeHandshake()

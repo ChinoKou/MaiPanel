@@ -24,9 +24,88 @@ import java.security.MessageDigest
 private val pretty = Json { prettyPrint = true }
 private const val VERIFICATION_DIR = ".local/core-verification"
 private const val BASELINE_CONTRACT = ".local/api-contract/contract.json"
-private const val FIXTURES = "core/testing/fixtures/src/main/resources/fixtures/config"
+private const val FIXTURES_ROOT = "core/testing/fixtures/src/main/resources"
 private const val GENERATED = "core/contract/src/main/kotlin/io/github/chinokou/maipanel/core/contract/generated/Endpoints.kt"
-private val sampleNames = listOf("bot-schema-real", "model-schema-real", "model-versions-real")
+
+/** 契约验证采集的真实样本规格；与 `core/testing/fixtures/src/main/resources/fixtures/<domain>/<name>.json` 一一对应。 */
+internal data class CapturedSampleSpec(
+    val domain: String,
+    val name: String,
+    val capturedBy: String,
+) {
+    val relativeFixturePath: String
+        get() = "fixtures/$domain/$name.json"
+}
+
+/** 全部已登记的真实样本清单；`SampleRegistryGuardTest` 保护其与入库 `*-real.json` 双向一致。 */
+internal val capturedSamples: List<CapturedSampleSpec> =
+    listOf(
+        // auth
+        CapturedSampleSpec("auth", "health-real", "GET /api/webui/health"),
+        CapturedSampleSpec("auth", "version-compatibility-real", "GET /api/webui/version-compatibility"),
+        CapturedSampleSpec("auth", "auth-check-real", "GET /api/webui/auth/check"),
+        CapturedSampleSpec("auth", "setup-status-real", "GET /api/webui/setup/status"),
+        // config
+        CapturedSampleSpec("config", "bot-schema-real", "GET /api/webui/config/schema/bot"),
+        CapturedSampleSpec("config", "model-schema-real", "GET /api/webui/config/schema/model"),
+        CapturedSampleSpec("config", "model-versions-real", "GET /api/webui/config/model/versions"),
+        // models
+        CapturedSampleSpec("models", "test-model-real", "POST /api/webui/models/test-model"),
+        // system
+        CapturedSampleSpec("system", "system-status-real", "GET /api/webui/system/status"),
+        CapturedSampleSpec("system", "local-cache-real", "GET /api/webui/system/local-cache"),
+        CapturedSampleSpec("system", "update-notice-real", "GET /api/webui/system/update-notice?force=true"),
+        // statistics
+        CapturedSampleSpec("statistics", "dashboard-real", "GET /api/webui/statistics/dashboard?hours=1"),
+        // realtime
+        CapturedSampleSpec("realtime", "logs-snapshot-real", "WS logs subscribe(replay)"),
+        CapturedSampleSpec("realtime", "logs-entry-real", "WS logs event entry"),
+        CapturedSampleSpec("realtime", "chat-session-info-real", "WS chat event session_info"),
+        CapturedSampleSpec("realtime", "chat-bot-message-real", "WS chat event bot_message"),
+        CapturedSampleSpec("realtime", "monitor-sessions-snapshot-real", "WS maisaka_monitor event sessions.snapshot"),
+        CapturedSampleSpec("realtime", "monitor-stage-snapshot-real", "WS maisaka_monitor event stage.snapshot"),
+        CapturedSampleSpec(
+            "realtime",
+            "monitor-planner-sequence-real",
+            "WS maisaka_monitor planner.progress + planner.delta 真实帧序列",
+        ),
+        // chat
+        CapturedSampleSpec("chat", "info-real", "GET /api/chat/info"),
+        CapturedSampleSpec("chat", "platforms-real", "GET /api/chat/platforms"),
+        CapturedSampleSpec("chat", "history-real", "GET /api/chat/history"),
+        CapturedSampleSpec("chat", "sessions-list-real", "GET /api/chat/sessions"),
+        CapturedSampleSpec("chat", "adapter-status-real", "POST /api/chat/sessions/adapter-status"),
+        CapturedSampleSpec("chat", "adapter-policy-defaults-real", "GET /api/chat/adapters/policy/defaults"),
+        CapturedSampleSpec("chat", "session-detail-real", "GET /api/chat/sessions/{session_id}"),
+        CapturedSampleSpec("chat", "session-deleted-real", "DELETE /api/chat/sessions/{session_id}"),
+        // avatarEmoji
+        CapturedSampleSpec("avatarEmoji", "user-emojis-real", "GET /api/webui/user-emojis"),
+        // files
+        CapturedSampleSpec("files", "file-text-real", "GET /api/webui/files/{file_ref}/text"),
+        // reasoning
+        CapturedSampleSpec("reasoning", "stages-real", "GET /api/webui/reasoning-process/stages"),
+        CapturedSampleSpec("reasoning", "files-real", "GET /api/webui/reasoning-process/files?stage=planner"),
+        CapturedSampleSpec("reasoning", "file-real", "GET /api/webui/reasoning-process/file"),
+        CapturedSampleSpec("reasoning", "tool-call-records-real", "GET /api/webui/reasoning-process/tool-call-records"),
+        CapturedSampleSpec("reasoning", "tool-call-source-real", "GET /api/webui/reasoning-process/tool-call-source"),
+        CapturedSampleSpec("reasoning", "active-context-real", "GET /api/webui/reasoning-process/active-context"),
+        CapturedSampleSpec("reasoning", "replay-real", "POST /api/webui/reasoning-process/replay"),
+    )
+
+internal fun findSampleSpec(
+    domain: String,
+    name: String,
+): CapturedSampleSpec =
+    capturedSamples.singleOrNull { it.domain == domain && it.name == name }
+        ?: error("未在 capturedSamples 中登记样本：$domain/$name")
+
+internal fun interface SampleRecorder {
+    fun record(
+        domain: String,
+        name: String,
+        rawPayload: JsonObject,
+    ): JsonObject
+}
 
 internal fun verificationOutputDir(root: Path): Path = root.resolve(VERIFICATION_DIR)
 
@@ -39,8 +118,13 @@ internal fun requireBaselineContract(baseline: Path): JsonObject {
 
 private fun artifactsDigest(folder: Path): String {
     val digest = MessageDigest.getInstance("SHA-256")
-    for (name in listOf("contract.json") + sampleNames.map { "samples/fixtures/config/$it.json" }) {
-        digest.update(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(folder.resolve(name))))
+    val orderedPaths =
+        listOf("contract.json") +
+            capturedSamples
+                .map { "samples/${it.relativeFixturePath}" }
+                .sorted()
+    for (relativePath in orderedPaths) {
+        digest.update(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(folder.resolve(relativePath))))
     }
     return digest.digest().joinToString("") { "%02x".format(it) }
 }
@@ -89,7 +173,9 @@ private class Verification(
             writeObject(reportFile, report(Verdict.UNVERIFIED))
             Files.deleteIfExists(folder.resolve("contract.json"))
             Files.deleteIfExists(folder.resolve("changes.txt"))
-            for (name in sampleNames) Files.deleteIfExists(folder.resolve("samples/fixtures/config/$name.json"))
+            for (spec in capturedSamples) {
+                Files.deleteIfExists(folder.resolve("samples/${spec.relativeFixturePath}"))
+            }
             val verdict =
                 try {
                     sources["panelCommit"] = JsonPrimitive(command(root, "git", "rev-parse", "HEAD"))
@@ -98,7 +184,9 @@ private class Verification(
                     sources["commit"] = JsonPrimitive(target.commit)
                     sources["tag"] = JsonPrimitive(target.tag)
                     val live = verify(target, version, folder, notes)
-                    if (sampleNames.all { Files.isRegularFile(folder.resolve("samples/fixtures/config/$it.json")) }) {
+                    val missingSamples =
+                        capturedSamples.filterNot { Files.isRegularFile(folder.resolve("samples/${it.relativeFixturePath}")) }
+                    if (missingSamples.isEmpty()) {
                         val replay = replaySamples(root, folder, notes)
                         sources["artifactDigest"] = JsonPrimitive(artifactsDigest(folder))
                         when {
@@ -107,7 +195,8 @@ private class Verification(
                             else -> Verdict.PASSED
                         }
                     } else {
-                        live
+                        missingSamples.forEach { spec -> notes += "样本缺失 · ${spec.domain}/${spec.name}" }
+                        if (live == Verdict.PASSED) Verdict.INCOMPATIBLE else live
                     }
                 } catch (error: IOException) {
                     notes += "环境 · ${error.javaClass.simpleName} · ${error.message}"
@@ -143,99 +232,143 @@ private class Verification(
         version: CoreVersion,
         folder: Path,
         notes: MutableList<String>,
-    ): Verdict {
-        return withLiveInstance(root, target.source, root.resolve("tools/contract-extract/runtime")) { bot, instance ->
-            runBlocking {
-                val scenarios = LiveScenarios(bot)
-                val schemas = mutableMapOf<String, JsonElement>()
-                var status = Verdict.PASSED
-
-                suspend fun test(
-                    name: String,
-                    action: suspend () -> Unit,
-                ) {
-                    try {
-                        action()
-                        notes += "通过 · $name"
-                    } catch (failure: CaseFailure) {
-                        notes += "$name · ${failure.message}"
-                        if (!failure.unavailable) {
-                            status = Verdict.INCOMPATIBLE
-                        } else if (status ==
-                            Verdict.PASSED
-                        ) {
-                            status = Verdict.UNVERIFIED
-                        }
-                    }
-                }
-
-                suspend fun sample(
-                    name: String,
-                    path: String,
-                ): JsonObject {
-                    val response = scenarios.sample(path)
-                    val clean = sanitize(response, listOf(root, instance))
-                    val value =
-                        buildJsonObject {
-                            put(
-                                "fixtureSource",
+    ): Verdict =
+        MockOpenAiServer.start().use { mockLlm ->
+            withLiveInstance(root, target.source, root.resolve("tools/contract-extract/runtime")) { bot, instance ->
+                runBlocking {
+                    val normalizer = SampleNormalizer()
+                    val recorder =
+                        SampleRecorder { domain, name, rawPayload ->
+                            val spec = findSampleSpec(domain, name)
+                            val sanitized = sanitize(rawPayload, listOf(root, instance))
+                            val normalized = normalizeCapturedSample(spec, sanitized, normalizer)
+                            val wrapped =
                                 buildJsonObject {
-                                    put("commit", target.commit)
-                                    put("version", version.toString())
-                                    put("capturedBy", "GET $path")
-                                },
-                            )
-                            clean.forEach { (key, element) -> put(key, element) }
-                        }
-                    writeObject(folder.resolve("samples/fixtures/config/$name.json"), value)
-                    return clean
-                }
-                test("会话握手") { scenarios.handshake() }
-                test("目标版本") { scenarios.identify(version) }
-                for (type in listOf("bot", "model")) {
-                    test("$type schema 样本") {
-                        val captured = sample("$type-schema-real", "/api/webui/config/schema/$type")
-                        schemas[type] = captured["schema"] as? JsonObject ?: throw CaseFailure("缺少 schema 对象")
-                    }
-                }
-                test("麦麦设置 · 读取表单") { scenarios.botSettings() }
-                test("模型管理 · 读取配置") { scenarios.models() }
-                test("模型管理 · 创建、改名、读取及删除副本") {
-                    scenarios.modelCopies { sample("model-versions-real", "/api/webui/config/model/versions") }
-                }
-                val contract =
-                    contractSnapshot(sanitize(readObject(instance.resolve("registered.json")), listOf(root, instance)), JsonObject(schemas))
-                val snapshot =
-                    JsonObject(
-                        contract + (
-                            "source" to
-                                buildJsonObject {
-                                    put("tag", target.tag)
-                                    put("commit", target.commit)
+                                    put(
+                                        "fixtureSource",
+                                        buildJsonObject {
+                                            put("commit", target.commit)
+                                            put("version", version.toString())
+                                            put("capturedBy", spec.capturedBy)
+                                        },
+                                    )
+                                    normalized.forEach { (key, element) -> put(key, element) }
                                 }
-                        ),
-                    )
-                writeObject(folder.resolve("contract.json"), snapshot)
-                val changes =
-                    if (Files.isRegularFile(
-                            baseline,
-                        )
+                            writeObject(folder.resolve("samples/${spec.relativeFixturePath}"), wrapped)
+                            normalized
+                        }
+
+                    val scenarios = LiveScenarios(bot = bot, mockLlm = mockLlm, recorder = recorder)
+                    val schemas = mutableMapOf<String, JsonElement>()
+                    var status = Verdict.PASSED
+
+                    suspend fun test(
+                        name: String,
+                        action: suspend () -> Unit,
                     ) {
-                        differences(JsonObject(readObject(baseline) - "source"), contract)
-                    } else {
-                        listOf("首次采集结构化基线")
+                        try {
+                            action()
+                            notes += "通过 · $name"
+                        } catch (failure: CaseFailure) {
+                            notes += "$name · ${failure.message}"
+                            if (!failure.unavailable) {
+                                status = Verdict.INCOMPATIBLE
+                            } else if (status == Verdict.PASSED) {
+                                status = Verdict.UNVERIFIED
+                            }
+                        } catch (error: Exception) {
+                            notes += "$name · ${error.javaClass.simpleName} · ${error.message}"
+                            status = Verdict.INCOMPATIBLE
+                        }
                     }
-                write(folder.resolve("changes.txt"), changes.joinToString("\n"))
-                val missing = missingTyped(snapshot)
-                if (missing.isNotEmpty()) {
-                    status = Verdict.INCOMPATIBLE
-                    missing.forEach { notes += "类型化端点缺失 · $it" }
+
+                    // 1. 会话握手、版本识别与匿名凭证探针
+                    test("连接底座 · 会话握手与认证样本") { scenarios.handshakeAndAuthSamples() }
+                    test("连接底座 · 目标版本识别") { scenarios.identify(version) }
+                    test("连接底座 · 匿名与无效令牌只读探针") { scenarios.anonymousAndInvalidTokenProbes() }
+
+                    // 2. 系统状态、本地存储与更新公告（离线）
+                    test("首页底座 · 系统状态、本地存储与更新公告") { scenarios.systemOfflineChecks(version) }
+
+                    // 3. 麦麦设置与模型配置原始样本（必须先于假 OpenAI 配置切换）
+                    for (type in listOf("bot", "model")) {
+                        test("配置域 · $type schema 样本") {
+                            val captured = scenarios.captureGetSample("config", "$type-schema-real", "/api/webui/config/schema/$type")
+                            schemas[type] = captured["schema"] as? JsonObject ?: throw CaseFailure("缺少 schema 对象")
+                        }
+                    }
+                    test("麦麦设置 · 读取配置树") { scenarios.botSettings() }
+                    test("模型管理 · 读取配置树") { scenarios.models() }
+                    test("模型管理 · 创建、改名、读取及删除副本") { scenarios.modelCopies() }
+
+                    // 4. 切换本机假 OpenAI 并验证模型接口
+                    test("模型管理 · 接入本机假模型并验证 ModelsApi") { scenarios.configureMockProviderAndVerifyModels() }
+
+                    // 5. 麦麦日志（WS logs 订阅、快照、实时条目与退订）
+                    test("麦麦日志 · 实时日志订阅与退订") { scenarios.realtimeLogsFlow() }
+
+                    // 6. 聊天元信息与用户表情循环
+                    test("麦麦聊天 · 元信息、平台与用户表情全循环") { scenarios.chatMetaAndUserEmojis() }
+
+                    // 7-8. 开启文件能力、并发 WS chat + maisaka_monitor 活体交互、文件上传读取与会话管理
+                    var activeChatSessionId: String? = null
+                    test("麦麦聊天 · WS 聊天、实时观察、文件传输与会话设置") {
+                        activeChatSessionId = scenarios.realtimeChatObserveFilesAndSettings()
+                    }
+
+                    // 9. 推理过程（读取自然落盘记录、双向工具追踪、活跃上下文与重放）
+                    test("推理过程 · 阶段列表、v6 日志、工具追踪、活跃上下文与重放") {
+                        val sessionId = activeChatSessionId ?: throw CaseFailure("前置聊天交互未产出有效 session_id")
+                        scenarios.reasoningBrowseTraceAndReplay(sessionId)
+                    }
+
+                    // 10. 有真实流量后的首页仪表盘统计
+                    test("首页底座 · 真实流量后统计仪表盘") { scenarios.statisticsAfterTraffic() }
+
+                    // 11. 删除测试聊天流收尾
+                    test("麦麦聊天 · 删除测试会话收尾") {
+                        val sessionId = activeChatSessionId ?: throw CaseFailure("缺少待清理的 session_id")
+                        scenarios.cleanupChatSession(sessionId)
+                    }
+
+                    val contract =
+                        contractSnapshot(
+                            sanitize(readObject(instance.resolve("registered.json")), listOf(root, instance)),
+                            JsonObject(schemas),
+                        )
+                    val snapshot =
+                        JsonObject(
+                            contract + (
+                                "source" to
+                                    buildJsonObject {
+                                        put("tag", target.tag)
+                                        put("commit", target.commit)
+                                    }
+                            ),
+                        )
+                    writeObject(folder.resolve("contract.json"), snapshot)
+                    val changes =
+                        if (Files.isRegularFile(baseline)) {
+                            differences(JsonObject(readObject(baseline) - "source"), contract)
+                        } else {
+                            listOf("首次采集结构化基线")
+                        }
+                    write(folder.resolve("changes.txt"), changes.joinToString("\n"))
+                    val missing = missingTyped(snapshot)
+                    if (missing.isNotEmpty()) {
+                        status = Verdict.INCOMPATIBLE
+                        missing.forEach { notes += "类型化端点缺失 · $it" }
+                    }
+                    val protocolIssues = checkProtocolFacts(snapshot)
+                    if (protocolIssues.isNotEmpty()) {
+                        status = Verdict.INCOMPATIBLE
+                        protocolIssues.forEach { notes += "协议自省异常 · $it" }
+                    }
+                    notes += "契约 · ${snapshot.getValue("endpoints").jsonObject.size} 个端点，${changes.size} 条记录 · changes.txt"
+                    status
                 }
-                notes += "契约 · ${snapshot.getValue("endpoints").jsonObject.size} 个端点，${changes.size} 条记录 · changes.txt"
-                status
             }
         }
-    }
 }
 
 fun main(args: Array<String>) {
@@ -270,8 +403,13 @@ fun main(args: Array<String>) {
                     check(report.text("artifactDigest") == artifactsDigest(folder)) { "候选产物与测试报告不一致" }
                     val snapshot = readObject(folder.resolve("contract.json"))
                     val generated = generateEndpoints(endpointRows(snapshot))
-                    val samples = sampleNames.associateWith { readObject(folder.resolve("samples/fixtures/config/$it.json")) }
-                    samples.forEach { (name, sample) -> writeObject(root.resolve("$FIXTURES/$name.json"), sample) }
+                    val samples =
+                        capturedSamples.associateWith { spec ->
+                            readObject(folder.resolve("samples/${spec.relativeFixturePath}"))
+                        }
+                    samples.forEach { (spec, sample) ->
+                        writeObject(root.resolve("$FIXTURES_ROOT/${spec.relativeFixturePath}"), sample)
+                    }
                     write(root.resolve(GENERATED), generated)
                     writeObject(baseline, snapshot)
                 }
@@ -281,7 +419,7 @@ fun main(args: Array<String>) {
                     for (version in versions) {
                         val folder = output.resolve(version.toString())
                         check(
-                            sampleNames.all { Files.isRegularFile(folder.resolve("samples/fixtures/config/$it.json")) },
+                            capturedSamples.all { Files.isRegularFile(folder.resolve("samples/${it.relativeFixturePath}")) },
                         ) { "Core $version 缺少本次运行的样本" }
                         val notes = mutableListOf<String>()
                         val verdict = replaySamples(root, folder, notes)

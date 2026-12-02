@@ -3,6 +3,9 @@ package io.github.chinokou.maipanel.feature.apps.chat.ui
 import io.github.chinokou.maipanel.core.common.coroutines.DefaultAppDispatchers
 import io.github.chinokou.maipanel.core.common.result.ApiResult
 import io.github.chinokou.maipanel.core.common.security.Secret
+import io.github.chinokou.maipanel.core.contract.ContractJson
+import io.github.chinokou.maipanel.core.contract.chat.ChatSessionListResponseDto
+import io.github.chinokou.maipanel.core.contract.files.FileTextPageDto
 import io.github.chinokou.maipanel.core.navigation.apps.AppDestination
 import io.github.chinokou.maipanel.core.navigation.apps.AppLaunchKeys
 import io.github.chinokou.maipanel.core.session.RealtimeCoordinator
@@ -606,6 +609,154 @@ class ChatRepositoryAndViewModelTest {
                         .isEmpty(),
                     "删除前发出的陈旧列表刷新不得恢复已删除的聊天流",
                 )
+            }
+        }
+
+    @Test
+    fun replaysCapturedRealChatResponses() =
+        runBlocking {
+            val realEnv = TestSessionEnvironment()
+            val realMsgStore = InMemoryAppChatMessageStore(clock = realEnv.clock)
+            val realObsStore = InMemoryAppChatObserveEventStore(clock = realEnv.clock)
+            val realCfgStore = InMemoryAppChatConfigStore()
+            val realMediaCache = InMemoryChatMediaCacheStore()
+            val realCollector =
+                ChatCollector(
+                    chatMessageStore = realMsgStore,
+                    chatConfigStore = realCfgStore,
+                    preferencesStore = realEnv.preferencesStore,
+                    mediaCacheStore = realMediaCache,
+                    alertNotifier = RecordingRealtimeAlertNotifier(),
+                    logger = realEnv.logger,
+                    clock = realEnv.clock,
+                    dispatchers = DefaultAppDispatchers,
+                )
+            val realObserveCollector =
+                ChatObserveCollector(
+                    eventStore = realObsStore,
+                    configStore = realCfgStore,
+                    preferencesStore = realEnv.preferencesStore,
+                    alertNotifier = RecordingRealtimeAlertNotifier(),
+                    logger = realEnv.logger,
+                    clock = realEnv.clock,
+                    dispatchers = DefaultAppDispatchers,
+                )
+            val realCoordinator =
+                RealtimeCoordinator(
+                    sessionController = realEnv.controller,
+                    preferencesStore = realEnv.preferencesStore,
+                    backgroundKeepAliveController = realEnv.backgroundKeepAliveController,
+                    dispatchers = DefaultAppDispatchers,
+                    logger = realEnv.logger,
+                    collectors = setOf(realCollector, realObserveCollector),
+                )
+            val realRepo = ChatRepository(sessionController = realEnv.controller, mediaCacheStore = realMediaCache)
+            try {
+                val realSessions =
+                    ContractJson.decodeFromString<ChatSessionListResponseDto>(Fixtures.read("chat", "sessions-list-real"))
+                val realSessionId = realSessions.sessions.first().sessionId
+                val realFileText =
+                    ContractJson.decodeFromString<FileTextPageDto>(Fixtures.read("files", "file-text-real"))
+
+                realEnv.routeHandshake()
+                realEnv.server.on("GET", "/api/webui/config/bot") {
+                    FakeResponse(body = """{"success":true,"config":{"capabilities":{"files":true}}}""")
+                }
+                realEnv.server.on("GET", "/api/chat/info") {
+                    FakeResponse(body = Fixtures.read("chat", "info-real"))
+                }
+                realEnv.server.on("GET", "/api/chat/history") {
+                    FakeResponse(body = Fixtures.read("chat", "history-real"))
+                }
+                realEnv.server.on("GET", "/api/chat/sessions") {
+                    FakeResponse(body = Fixtures.read("chat", "sessions-list-real"))
+                }
+                realEnv.server.on("POST", "/api/chat/sessions/adapter-status") {
+                    FakeResponse(body = Fixtures.read("chat", "adapter-status-real"))
+                }
+                realEnv.server.on("GET", "/api/chat/adapters/policy/defaults") {
+                    FakeResponse(body = Fixtures.read("chat", "adapter-policy-defaults-real"))
+                }
+                realEnv.server.on("GET", "/api/chat/sessions/$realSessionId") {
+                    FakeResponse(body = Fixtures.read("chat", "session-detail-real"))
+                }
+                realEnv.server.on("DELETE", "/api/chat/sessions/$realSessionId") {
+                    FakeResponse(body = Fixtures.read("chat", "session-deleted-real"))
+                }
+                realEnv.server.on("GET", "/api/webui/reasoning-process/active-context") {
+                    FakeResponse(body = Fixtures.read("reasoning", "active-context-real"))
+                }
+                realEnv.server.on("GET", "/api/webui/user-emojis") {
+                    FakeResponse(body = Fixtures.read("avatarEmoji", "user-emojis-real"))
+                }
+                realEnv.server.on("GET", "/api/webui/files/${realFileText.fileRef}/text") {
+                    FakeResponse(body = Fixtures.read("files", "file-text-real"))
+                }
+
+                val profile = realEnv.seedProfile(accessToken = Secret.of("tok"))
+                realEnv.controller.connect()
+                await(description = "等待会话就绪") {
+                    if (realEnv.controller.activeSession.value != null) Unit else null
+                }
+
+                val info = (realRepo.loadInfo() as ApiResult.Success).value
+                assertTrue(info.botName.isNotBlank())
+                val history = (realRepo.loadHistory(profile.id, ChatConstants.DEFAULT_TAB_ID, null, 50) as ApiResult.Success).value
+                assertTrue(history.isNotEmpty(), "真实历史样本应解码出消息")
+                val activeContext = (realRepo.loadActiveContext(realSessionId) as ApiResult.Success).value
+                assertNotNull(activeContext)
+                val emojis = (realRepo.listUserEmojis("webui_owner") as ApiResult.Success).value
+                assertTrue(emojis.isNotEmpty(), "真实用户表情样本应非空")
+                val filePreview = (realRepo.readFileTextPreview(realFileText.fileRef) as ApiResult.Success).value
+                assertTrue(filePreview.isNotBlank(), "真实文本附件样本应返回正文")
+
+                val vm =
+                    ChatViewModel(
+                        profileStore = realEnv.profileStore,
+                        preferencesStore = realEnv.preferencesStore,
+                        chatMessageStore = realMsgStore,
+                        chatConfigStore = realCfgStore,
+                        mediaCacheStore = realMediaCache,
+                        realtimeCoordinator = realCoordinator,
+                        chatCollector = realCollector,
+                        chatObserveCollector = realObserveCollector,
+                        chatRepository = realRepo,
+                        clock = realEnv.clock,
+                        dispatchers = DefaultAppDispatchers,
+                    )
+                await(description = "等待真实聊天流列表加载") {
+                    if (vm.state.value.observedStreams
+                            .any { it.stream.sessionId == realSessionId }
+                    ) {
+                        Unit
+                    } else {
+                        null
+                    }
+                }
+                vm.openStreamSettings(realSessionId)
+                await(description = "等待真实聊天流详情加载") {
+                    if (vm.state.value.streamSettings.detail
+                            ?.sessionId == realSessionId
+                    ) {
+                        Unit
+                    } else {
+                        null
+                    }
+                }
+                vm.deleteCurrentStream()
+                await(description = "等待真实聊天流删除摘要") {
+                    if (vm.state.value.streamSettings.deleteSummary
+                            ?.deletedTotal
+                            ?.let { it > 0 } == true
+                    ) {
+                        Unit
+                    } else {
+                        null
+                    }
+                }
+            } finally {
+                realCoordinator.close()
+                realEnv.close()
             }
         }
 

@@ -8,9 +8,9 @@
     "active_version": {
         "id": "active",
         "label": "默认配置",
-        "created_at": 1.7950013816359203E9,
-        "modified_at": 1.7950013816359203E9,
-        "size": 16646,
+        "created_at": 1.7625768E9,
+        "modified_at": 1.7625768E9,
+        "size": 1024,
         "active": true,
         "inner_config_version": "1.17.25",
         "valid": true,
@@ -18,11 +18,11 @@
     },
     "versions": [
         {
-            "id": "v20261118192949",
+            "id": "v20251108120000",
             "label": "MaiPanel renamed",
-            "created_at": 1.795001389873249E9,
-            "modified_at": 1.7950013816359203E9,
-            "size": 16646,
+            "created_at": 1.7625768E9,
+            "modified_at": 1.7625768E9,
+            "size": 1024,
             "active": false,
             "inner_config_version": "1.17.25",
             "valid": true,

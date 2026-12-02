@@ -1,0 +1,66 @@
+{
+    "fixtureSource": {
+        "commit": "c6429547af711555e3d4d1b8d04b413572cb616c",
+        "version": "1.3.19",
+        "capturedBy": "GET /api/chat/sessions/{session_id}"
+    },
+    "success": true,
+    "detail": {
+        "session_id": "id-14",
+        "display_name": "契约测试用户的私聊",
+        "chat_type": "private",
+        "platform": "internal",
+        "target_id": "owner",
+        "group_id": null,
+        "user_id": "owner",
+        "expression": {
+            "use": true,
+            "learn": true,
+            "matched_rule": {
+                "platform": "",
+                "item_id": "",
+                "type": "group",
+                "use": true,
+                "learn": true,
+                "is_default": true,
+                "is_platform_default": false,
+                "is_wildcard": false
+            }
+        },
+        "jargon": {
+            "use": true,
+            "learn": true,
+            "matched_rule": {
+                "platform": "",
+                "item_id": "",
+                "type": "group",
+                "use": true,
+                "learn": true,
+                "is_default": true,
+                "is_platform_default": false,
+                "is_wildcard": false
+            }
+        },
+        "talk_frequency": {
+            "enabled": false,
+            "base_value": 1.0,
+            "base_value_label": "正常回复",
+            "effective_value": 1.0,
+            "effective_value_label": "正常回复",
+            "current_time": "12:00",
+            "matched_rules": []
+        },
+        "private_reply": {
+            "paused": false,
+            "global_paused": false,
+            "has_override": false
+        },
+        "prompts": {
+            "base_prompt_type": "private",
+            "base_prompt_title": "私聊提示词",
+            "base_prompt": "你正在聊天，下面是正在聊的内容，其中包含聊天记录和聊天中的图片。\n回复尽量简短一些。请注意把握聊天内容。\n请考虑对方的发言频率，想法，思考自己何时回复以及回复内容。\n",
+            "chat_prompts": []
+        },
+        "adapters": []
+    }
+}
