@@ -55,4 +55,12 @@
     <string name="form_string_list_mode_list">Switch to 2-column list</string>
     <string name="form_string_list_mode_raw">Switch to JSON editor</string>
     <string name="form_string_list_apply_raw">Apply code changes</string>
+    <string name="form_string_list_hint_list">List editing mode</string>
+    <string name="form_string_list_hint_raw">Code editing mode</string>
+    <string name="form_key_value_count">%1$d pairs</string>
+    <string name="form_switch_on">On</string>
+    <string name="form_switch_off">Off</string>
+    <string name="form_diff_dialog_title">Confirm changes</string>
+    <string name="form_diff_dialog_confirm">Save anyway</string>
+    <string name="form_diff_dialog_cancel">Cancel</string>
 </resources>

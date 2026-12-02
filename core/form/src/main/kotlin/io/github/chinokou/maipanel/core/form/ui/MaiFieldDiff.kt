@@ -1,15 +1,26 @@
 package io.github.chinokou.maipanel.core.form.ui
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import io.github.chinokou.maipanel.core.designsystem.component.MaiButton
+import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonStyle
+import io.github.chinokou.maipanel.core.designsystem.component.MaiDialogContent
 import io.github.chinokou.maipanel.core.designsystem.component.MaiDivider
 import io.github.chinokou.maipanel.core.designsystem.component.MaiListRow
 import io.github.chinokou.maipanel.core.designsystem.component.MaiPreviewSurface
 import io.github.chinokou.maipanel.core.designsystem.component.MaiPreviews
+import io.github.chinokou.maipanel.core.designsystem.component.MaiText
+import io.github.chinokou.maipanel.core.designsystem.component.MaiTextTone
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
+import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
 import io.github.chinokou.maipanel.core.form.R
 import io.github.chinokou.maipanel.core.form.model.FieldDiff
 import io.github.chinokou.maipanel.core.form.model.FieldPath
@@ -56,6 +67,63 @@ public fun MaiFieldDiff(
             }
         }
     }
+}
+
+/**
+ * 差异确认对话框：统一展示基线变化说明、可滚动的 [MaiFieldDiff] 字段列表与取消/确认操作按钮。
+ *
+ * @param entries 差异项列表。
+ * @param onConfirm 确认提交回调。
+ * @param onDismiss 取消或关闭回调。
+ * @param modifier 修饰符。
+ * @param title 对话框标题。
+ * @param description 可选上方说明文案（例如基线冲突提示）。
+ * @param confirmLabel 确认按钮文字。
+ * @param dismissLabel 取消按钮文字。
+ */
+@Composable
+public fun MaiFieldDiffDialog(
+    entries: List<FieldDiff>,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    title: String = stringResource(R.string.form_diff_dialog_title),
+    description: String? = null,
+    confirmLabel: String = stringResource(R.string.form_diff_dialog_confirm),
+    dismissLabel: String = stringResource(R.string.form_diff_dialog_cancel),
+) {
+    MaiDialogContent(
+        title = title,
+        onDismiss = onDismiss,
+        modifier = modifier,
+        body = {
+            Column(
+                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(MaiSpacing.field),
+            ) {
+                if (!description.isNullOrBlank()) {
+                    MaiText(
+                        text = description,
+                        role = MaiTextRole.Body,
+                        tone = MaiTextTone.Secondary,
+                    )
+                }
+                MaiFieldDiff(entries = entries)
+            }
+        },
+        buttons = {
+            MaiButton(
+                text = dismissLabel,
+                onClick = onDismiss,
+                style = MaiButtonStyle.Text,
+            )
+            Spacer(modifier = Modifier.width(MaiSpacing.inline))
+            MaiButton(
+                text = confirmLabel,
+                onClick = onConfirm,
+            )
+        },
+    )
 }
 
 @Composable

@@ -55,4 +55,12 @@
     <string name="form_string_list_mode_list">切换双列列表</string>
     <string name="form_string_list_mode_raw">切换代码编辑</string>
     <string name="form_string_list_apply_raw">应用代码更改</string>
+    <string name="form_string_list_hint_list">列表编辑方式</string>
+    <string name="form_string_list_hint_raw">代码编辑方式</string>
+    <string name="form_key_value_count">%1$d 对</string>
+    <string name="form_switch_on">开</string>
+    <string name="form_switch_off">关</string>
+    <string name="form_diff_dialog_title">确认变更</string>
+    <string name="form_diff_dialog_confirm">继续保存</string>
+    <string name="form_diff_dialog_cancel">取消</string>
 </resources>

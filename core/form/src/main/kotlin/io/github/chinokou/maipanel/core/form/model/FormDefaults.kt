@@ -4,8 +4,6 @@ import io.github.chinokou.maipanel.core.contract.config.ConfigSchemaDto
 import io.github.chinokou.maipanel.core.contract.config.FieldSchemaDto
 import io.github.chinokou.maipanel.core.contract.config.defaultValue
 import io.github.chinokou.maipanel.core.contract.config.widgetHint
-import io.github.chinokou.maipanel.core.form.schema.formFieldsOf
-import io.github.chinokou.maipanel.core.form.schema.schemaLanguageKey
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -66,25 +64,6 @@ public fun wrapInRoot(
     root: String,
     value: JsonObject?,
 ): JsonObject = JsonObject(mapOf(root to (value ?: JsonObject(emptyMap()))))
-
-/**
- * 按 schema 建立一个表单：基线补齐默认值，字段路径从 [root] 开始。
- *
- * @param schema 分区或对象的 schema。
- * @param root 固定根键组成的字段路径（例如分区名）。
- * @param baseline 服务端当前值；工具会按默认值补齐缺失键。
- * @param language 标签取值优先使用的语言键。
- */
-public fun formStateOf(
-    schema: ConfigSchemaDto,
-    root: FieldPath,
-    baseline: JsonObject = JsonObject(emptyMap()),
-    language: String = schemaLanguageKey(),
-): FormState =
-    FormState(
-        baseline = withSchemaDefaults(baseline, schema),
-        fields = formFieldsOf(schema = schema, root = root, language = language),
-    )
 
 /**
  * 去掉 schema 标为密码的标量字段值。

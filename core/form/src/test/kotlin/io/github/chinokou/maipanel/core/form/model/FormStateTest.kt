@@ -347,6 +347,33 @@ class FormStateTest {
         assertFalse("隐藏时高级字段错误不阻塞保存", invalid.hasLocalErrors(includeAdvanced = false))
     }
 
+    @Test
+    fun passwordProjectionExposesModifiedFlagWithoutSecretValue() {
+        val secretPath = FieldPath(listOf("bot", "api_key"))
+        val secretField = FormField(path = secretPath, label = "密钥", control = FormControl.Password)
+        val state = FormState(baseline = baseline(nickname = "麦麦", platform = "qq"), fields = listOf(secretField))
+
+        val initialView = state.viewState().fieldView(secretPath)
+        assertFalse(initialView?.modified ?: true)
+        assertNull(initialView?.state?.current)
+
+        val edited = state.update(secretPath, JsonPrimitive("new-secret-value"))
+        val editedView = edited.viewState().fieldView(secretPath)
+        assertTrue(editedView?.modified ?: false)
+        assertNull("投影视图永不携带密码明文", editedView?.state?.current)
+
+        val cleared = edited.update(secretPath, JsonPrimitive(""))
+        assertTrue("显式清空密码仍记为已修改待提交", cleared.viewState().fieldView(secretPath)?.modified ?: false)
+        assertNull(
+            "清空后的投影视图同样不携带密码值",
+            cleared
+                .viewState()
+                .fieldView(secretPath)
+                ?.state
+                ?.current,
+        )
+    }
+
     private fun baseline(
         nickname: String,
         platform: String,
