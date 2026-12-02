@@ -30,18 +30,16 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogWindowProvider
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.NavMetadataKey
@@ -78,13 +76,15 @@ internal class BottomSheetScene(
     private var sidePanel: Boolean = false
 
     override val content: @Composable () -> Unit = {
-        val sidePanel: Boolean = LocalConfiguration.current.screenWidthDp >= SIDE_PANEL_MIN_WIDTH_DP
+        val sidePanel: Boolean =
+            with(LocalDensity.current) {
+                LocalWindowInfo.current.containerSize.width
+                    .toDp() >= SIDE_PANEL_MIN_WIDTH_DP.dp
+            }
         this.sidePanel = sidePanel
         if (sidePanel) {
             SidePanel(onDismiss = onBack) {
-                CompositionLocalProvider(LocalNavigationMotionSettled provides true) {
-                    panelEntry().Content()
-                }
+                panelEntry().Content()
             }
         } else {
             ModalBottomSheetContent()
@@ -107,18 +107,7 @@ internal class BottomSheetScene(
             scrimColor = appearance?.scrimColor ?: BottomSheetDefaults.ScrimColor,
             dragHandle = appearance?.dragHandle,
         ) {
-            val observer: NavigationWindowObserver? = LocalNavigationWindowObserver.current
-            val window = (LocalView.current.parent as? DialogWindowProvider)?.window
-            DisposableEffect(observer, window) {
-                val registration: AutoCloseable? = window?.let { observer?.attach(it) }
-                onDispose { registration?.close() }
-            }
-            CompositionLocalProvider(
-                LocalNavigationMotionSettled provides
-                    (!state.isAnimationRunning && state.currentValue == state.targetValue && state.currentValue != SheetValue.Hidden),
-            ) {
-                panelEntry().Content()
-            }
+            panelEntry().Content()
         }
     }
 

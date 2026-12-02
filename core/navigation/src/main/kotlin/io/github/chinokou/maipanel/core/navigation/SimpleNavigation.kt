@@ -89,6 +89,8 @@ public class SimpleNavigation
         }
 
         override fun isTopLevel(key: Destination): Boolean = key == start
+
+        override fun clearLaunchArgs(appId: String): Unit = Unit
     }
 
 /**

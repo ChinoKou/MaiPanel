@@ -11,7 +11,7 @@ import androidx.navigation3.runtime.NavKey
  * 导航器会拿到默认值并抛出 `IllegalStateException`。导航器只在 [content] 内的条目内容中读取，
  * 以回调参数交给 Route，Route 与 ViewModel 不接触导航器。
  *
- * @param metadata 窗格或浮层 metadata，取自 `MaiPanes` 与 `MaiOverlays`。
+ * @param metadata 浮层 metadata，取自 `MaiOverlays`。
  * @param content 条目内容；导航在此读取 [LocalMaiNavigator]，以回调参数交给 Route。
  */
 public inline fun <reified K : Destination> EntryProviderScope<NavKey>.destination(

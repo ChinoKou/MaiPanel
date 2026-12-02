@@ -36,6 +36,9 @@ public interface MaiNavigator {
      * 尝试执行离开当前界面的宿主动作（例如退出登录）；若当前活跃页面开启了离场守卫，则先触发确认再执行 [action]。
      */
     public fun requestLeave(action: () -> Unit)
+
+    /** 清除已消费的顶层应用启动参数。 */
+    public fun clearLaunchArgs(appId: String)
 }
 
 /**

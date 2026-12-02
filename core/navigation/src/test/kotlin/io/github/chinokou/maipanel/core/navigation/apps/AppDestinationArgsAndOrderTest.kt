@@ -3,6 +3,7 @@ package io.github.chinokou.maipanel.core.navigation.apps
 import io.github.chinokou.maipanel.core.common.icon.MaiIconRef
 import io.github.chinokou.maipanel.core.common.platform.ApplicationNotificationTarget
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -51,6 +52,23 @@ class AppDestinationArgsAndOrderTest {
 
         val resolvedCross = modules.resolveNotification(sameProfileTarget, currentProfileId = "p2")
         assertNull(resolvedCross)
+    }
+
+    @Test
+    fun launchArgsSignatureIsOrderIndependentAndCollisionFree() {
+        assertEquals("", launchArgsSignature(emptyMap()))
+        assertEquals(
+            launchArgsSignature(mapOf("b" to "2", "a" to "1")),
+            launchArgsSignature(mapOf("a" to "1", "b" to "2")),
+        )
+        assertNotEquals(
+            launchArgsSignature(mapOf("a" to "1|b=2")),
+            launchArgsSignature(mapOf("a" to "1", "b" to "2")),
+        )
+        assertNotEquals(
+            launchArgsSignature(mapOf("a=1" to "2")),
+            launchArgsSignature(mapOf("a" to "1=2")),
+        )
     }
 
     private fun descriptor(

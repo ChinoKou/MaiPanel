@@ -4,11 +4,6 @@ import androidx.annotation.ArrayRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import io.github.chinokou.maipanel.core.common.icon.MaiIconRef
-import io.github.chinokou.maipanel.core.navigation.EntryInstaller
-import io.github.chinokou.maipanel.core.navigation.EntryMetadata
-import io.github.chinokou.maipanel.core.navigation.LocalMaiNavigator
-import io.github.chinokou.maipanel.core.navigation.MaiNavigator
-import io.github.chinokou.maipanel.core.navigation.destination
 
 /**
  * 面板中可插拔应用的统一注册单元（docs/ARCHITECTURE.md §10.2）。
@@ -19,19 +14,7 @@ import io.github.chinokou.maipanel.core.navigation.destination
 public class PanelApplication(
     public val descriptor: ModuleDescriptor,
     public val content: @Composable (onBack: (() -> Unit)?) -> Unit,
-) {
-    /** 兼容单应用独立注册场景的导航安装器；宿主生产装配使用统一分发器，避免重复 Key 覆盖。 */
-    public val installer: EntryInstaller =
-        EntryInstaller { scope ->
-            scope.destination<AppDestination>(metadata = EntryMetadata.None) { key ->
-                if (key.appId == descriptor.id) {
-                    val navigator: MaiNavigator = LocalMaiNavigator.current
-                    val onBack: (() -> Unit)? = if (navigator.isTopLevel(key)) null else ({ navigator.goBack() })
-                    content(onBack)
-                }
-            }
-        }
-}
+)
 
 /** 构造已具名描述符对应的应用注册项。 */
 public fun panelApplication(

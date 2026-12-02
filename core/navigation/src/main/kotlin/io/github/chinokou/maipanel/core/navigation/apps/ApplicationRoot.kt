@@ -1,9 +1,19 @@
 package io.github.chinokou.maipanel.core.navigation.apps
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import io.github.chinokou.maipanel.core.common.platform.ApplicationNotificationTarget
 import io.github.chinokou.maipanel.core.navigation.Destination
+import io.github.chinokou.maipanel.core.navigation.LocalMaiNavigator
+import io.github.chinokou.maipanel.core.navigation.MaiNavigator
 import kotlinx.serialization.Serializable
 
 /**
@@ -12,14 +22,7 @@ import kotlinx.serialization.Serializable
  * 各功能模块直接通过 [AppDestination] 与 [panelApplication] 声明自己的应用标识与界面内容，
  * 不再为每个应用在 `core:navigation` 单独增设 `.kt` 文件。
  */
-public interface ApplicationRoot : Destination {
-    public fun notificationDestination(
-        sourceProfileId: String,
-        currentProfileId: String,
-    ): Destination? = takeIf { sourceProfileId == currentProfileId }
-
-    public fun storageDestination(profileId: String?): Destination? = null
-}
+public interface ApplicationRoot : Destination
 
 /**
  * 全部应用模块共用的统一导航目的地，由宿主按 [appId] 分发给对应 [PanelApplication]。
@@ -52,6 +55,45 @@ public object AppLaunchKeys {
 /** 由应用宿主为当前渲染的 [AppDestination] 注入的启动参数；无参数时为空表。 */
 public val LocalAppLaunchArgs: ProvidableCompositionLocal<Map<String, String>> =
     compositionLocalOf { emptyMap() }
+
+/**
+ * 一次性消费由宿主经 [LocalAppLaunchArgs] 注入的应用启动参数。
+ *
+ * 按稳定参数签名去重，防止旋转重建或普通路由重组合时重复触发 [onConsume]；消费后自动调用
+ * [MaiNavigator.clearLaunchArgs] 清理顶层暂存参数，并在参数清空后复位去重签名以支持后续同参跳转。
+ */
+@Composable
+public fun ConsumeAppLaunchArgsEffect(
+    appId: String,
+    onConsume: (Map<String, String>) -> Unit,
+) {
+    val navigator: MaiNavigator = LocalMaiNavigator.current
+    val launchArgs: Map<String, String> = LocalAppLaunchArgs.current
+    val latestOnConsume: (Map<String, String>) -> Unit by rememberUpdatedState(onConsume)
+    val signature: String = remember(launchArgs) { launchArgsSignature(launchArgs) }
+    var consumedSignature: String by rememberSaveable(appId) { mutableStateOf("") }
+
+    LaunchedEffect(signature) {
+        if (signature.isEmpty()) {
+            consumedSignature = ""
+        } else if (signature != consumedSignature) {
+            consumedSignature = signature
+            latestOnConsume(launchArgs)
+            navigator.clearLaunchArgs(appId)
+        }
+    }
+}
+
+internal fun launchArgsSignature(args: Map<String, String>): String =
+    if (args.isEmpty()) {
+        ""
+    } else {
+        args.entries
+            .sortedBy { entry -> entry.key }
+            .joinToString(separator = "|") { (key, value) ->
+                "${key.length}:$key=${value.length}:$value"
+            }
+    }
 
 /** 统一通知目标打开处理器；由应用外壳提供，负责同实例直达与跨实例切换确认。 */
 public fun interface NotificationTargetHandler {

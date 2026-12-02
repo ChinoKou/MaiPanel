@@ -55,7 +55,7 @@ public class TopLevelNavigation
         public fun launchArgsFor(appId: String): Map<String, String> = topLevelLaunchArgs[appId].orEmpty()
 
         /** 清除已消费的顶层应用启动参数。 */
-        public fun clearLaunchArgs(appId: String) {
+        override fun clearLaunchArgs(appId: String) {
             topLevelLaunchArgs.remove(appId)
         }
 
