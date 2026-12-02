@@ -50,6 +50,16 @@ public data class BotConfigDto(
     /** 首页需要的只读功能结论；每次读取都从 [config] 重新提取。 */
     public val featureStatus: BotFeatureStatus
         get() = parseFeatureStatus(config)
+
+    /** 聊天文件功能是否启用（优先读取 `capabilities.files`，缺省时兼容读取 `files.enabled`）。 */
+    public fun isFilesFeatureEnabled(): Boolean {
+        val capabilitiesSection: JsonObject? = config[CAPABILITIES_SECTION] as? JsonObject
+        val capabilitiesFlag: Boolean? = (capabilitiesSection?.get(FILES_SECTION) as? JsonPrimitive)?.booleanOrNull
+        if (capabilitiesFlag != null) return capabilitiesFlag
+        val filesSection: JsonObject? = config[FILES_SECTION] as? JsonObject
+        val enabledFlag: Boolean? = (filesSection?.get(ENABLED_KEY) as? JsonPrimitive)?.booleanOrNull
+        return enabledFlag != false
+    }
 }
 
 /** `GET /api/webui/config/model` 的响应。 */
@@ -408,6 +418,8 @@ public const val DEFAULT_MCP_READ_TIMEOUT_SECONDS: Double = 300.0
 
 private const val MEMORY_SECTION: String = "a_memorix"
 private const val MEMORY_PLUGIN_SECTION: String = "plugin"
+private const val CAPABILITIES_SECTION: String = "capabilities"
+private const val FILES_SECTION: String = "files"
 private const val ENABLED_KEY: String = "enabled"
 
 /** 从整棵配置树提取功能结论；字段缺失或不是布尔值时保持未知。 */

@@ -65,3 +65,26 @@ public fun ReasoningReplayResponseDto.duration(): Duration? = reasoningDuration(
 
 /** 工具调用记录的时间（毫秒），来自 `stem`。 */
 public fun ReasoningToolCallRecordDto.stemInstant(): Instant? = reasoningTimestampInstant(stem.toLongOrNull())
+
+/**
+ * 解析服务端给出的 WebUI 头像代理相对路径与查询参数。
+ *
+ * 仅接受以 `/` 开头的相对路径，排除空值或外部地址；返回值依次为路径与查询键值列表。
+ */
+public fun ReasoningMessageAvatarDto.parseAvatarEndpointTarget(): Pair<String, List<Pair<String, String>>>? {
+    val raw: String = avatarUrl?.trim()?.takeIf { it.startsWith("/") } ?: return null
+    val basePath: String = raw.substringBefore('?')
+    if (basePath.isBlank()) return null
+    val queryPart: String = raw.substringAfter('?', "")
+    val query: List<Pair<String, String>> =
+        if (queryPart.isBlank()) {
+            emptyList()
+        } else {
+            queryPart.split('&').mapNotNull { entry ->
+                val key: String = entry.substringBefore('=')
+                val value: String = entry.substringAfter('=', "")
+                if (key.isNotBlank()) key to value else null
+            }
+        }
+    return basePath to query
+}

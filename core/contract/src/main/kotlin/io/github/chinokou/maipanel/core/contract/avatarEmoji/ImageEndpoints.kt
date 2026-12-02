@@ -29,6 +29,28 @@ public object ImageEndpoints {
 
         /** 服务端推断不出内容类型时使用 `image/jpeg`。 */
         override val contentType: String = "image/jpeg"
+
+        /** 按端点契约构造头像查询参数；缺少 `platform` 或同时缺少 `group_id`/`user_id` 时返回 null。 */
+        public fun queryParameters(
+            platform: String,
+            userId: String? = null,
+            groupId: String? = null,
+            version: Long = 0L,
+        ): List<Pair<String, String>>? {
+            if (platform.isBlank()) return null
+            val query: MutableList<Pair<String, String>> = mutableListOf("platform" to platform)
+            if (!groupId.isNullOrBlank()) {
+                query += "group_id" to groupId
+            } else if (!userId.isNullOrBlank()) {
+                query += "user_id" to userId
+            } else {
+                return null
+            }
+            if (version > 0L) {
+                query += "v" to version.toString()
+            }
+            return query
+        }
     }
 
     /**
@@ -66,5 +88,11 @@ public object ImageEndpoints {
 
         /** 服务端推断不出内容类型时使用 `image/png`。 */
         override val contentType: String = "image/png"
+
+        /** 用实际 `emojiId` 填充用户表情内容路径。 */
+        public fun resolvePath(emojiId: String): String = pathTemplate.replace("{emoji_id}", emojiId)
+
+        /** 构造用户表情内容查询参数。 */
+        public fun queryParameters(userId: String): List<Pair<String, String>> = listOf("user_id" to userId)
     }
 }

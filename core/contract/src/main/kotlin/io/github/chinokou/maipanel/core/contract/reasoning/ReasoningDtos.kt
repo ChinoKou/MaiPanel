@@ -188,7 +188,7 @@ public data class ReasoningReplayRequestDto(
     @SerialName("stage") public val stage: String = "",
     @SerialName("model_name") public val modelName: String,
     /** 请求 items 的 schema 版本，由源日志给出；与服务端常量不一致时返回 400。 */
-    @SerialName("item_schema_version") public val itemSchemaVersion: Int = 1,
+    @SerialName("item_schema_version") public val itemSchemaVersion: Int = ReasoningSchemaConstants.ITEM_SCHEMA_VERSION,
     @SerialName("request_items") public val requestItems: List<JsonObject> = emptyList(),
     @SerialName("tool_definitions") public val toolDefinitions: List<JsonObject>? = null,
     @SerialName("temperature") public val temperature: Double? = null,

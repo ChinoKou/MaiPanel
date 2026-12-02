@@ -65,6 +65,9 @@ import kotlinx.serialization.json.longOrNull
  * 推送型域 `chat` 不发送订阅请求；订阅型域用 [RealtimeDomainNames.subscriptionDomains] 的四个域。
  */
 public object ContractRealtimeDomains {
+    /** `maisaka_monitor` 连接级增量解码基准缓存上限，与服务端 `PlannerDeltaEncoder.MAX_PLANNER_BASES` 一致。 */
+    public const val MAX_PLANNER_BASES: Int = 128
+
     /** `chat` 域：会话身份、历史、收发消息与输入状态等推送事件。 */
     public fun chat(): RealtimeDomain<ChatEventDto> =
         realtimeDomain(RealtimeDomainNames.CHAT) { event, data ->
@@ -340,7 +343,7 @@ private class MonitorEventDecoder : RealtimeEventDecoder<MonitorEventDto> {
             return
         }
         bases[key] = snapshot
-        if (bases.size > MAX_PLANNER_BASES) {
+        if (bases.size > ContractRealtimeDomains.MAX_PLANNER_BASES) {
             val iterator: MutableIterator<Map.Entry<PlannerBaseKey, JsonObject>> = bases.entries.iterator()
             if (iterator.hasNext()) {
                 iterator.next()
@@ -350,7 +353,6 @@ private class MonitorEventDecoder : RealtimeEventDecoder<MonitorEventDto> {
     }
 
     private companion object {
-        private const val MAX_PLANNER_BASES: Int = 128
         private const val EVENT_PLANNER_PROGRESS: String = "planner.progress"
         private const val EVENT_PLANNER_FINALIZED: String = "planner.finalized"
     }
