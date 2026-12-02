@@ -136,3 +136,15 @@ public enum class FileTextEncoding(
 /** 把请求取值归一为 [FileTextEncoding]：忽略 ASCII 大小写，服务端不接受的取值返回 null。 */
 public fun parseFileTextEncoding(value: String?): FileTextEncoding? =
     FileTextEncoding.entries.firstOrNull { encoding -> encoding.wireValue == value?.lowercase() }
+
+/**
+ * 从下载准备票据的相对路径或完整 URL 中提取限时下载 `{token}`。
+ *
+ * 服务端返回形态如 `/api/webui/files/transfers/<token>`（可能携带查询串）；缺少有效令牌段时返回 null。
+ */
+public fun FileDownloadTicketDto.extractTransferToken(): String? {
+    val pathWithoutQuery: String = url.substringBefore('?').substringBefore('#').trimEnd('/')
+    if (pathWithoutQuery.isBlank()) return null
+    val token: String = pathWithoutQuery.substringAfterLast('/').trim()
+    return token.takeIf { it.isNotEmpty() && !it.contains('{') && !it.contains('}') }
+}

@@ -1,5 +1,6 @@
 package io.github.chinokou.maipanel.core.contract.realtime
 
+import io.github.chinokou.maipanel.core.contract.LenientStringSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
@@ -382,7 +383,9 @@ public data class LogEntryDto(
     @SerialName("timestamp") public val timestamp: String = "",
     @SerialName("level") public val level: String = "",
     @SerialName("module") public val module: String = "",
-    @SerialName("message") public val message: String = "",
+    @Serializable(with = LenientStringSerializer::class)
+    @SerialName("message")
+    public val message: String = "",
     @SerialName("moduleColor") public val moduleColor: String? = null,
     @SerialName("moduleBackgroundColor") public val moduleBackgroundColor: String? = null,
     @SerialName("moduleBold") public val moduleBold: Boolean? = null,

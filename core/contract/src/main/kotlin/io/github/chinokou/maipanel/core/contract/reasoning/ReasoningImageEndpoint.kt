@@ -16,4 +16,7 @@ public object ReasoningImageEndpoint : ImageEndpoint {
     public override val pathTemplate: String = "/api/webui/reasoning-process/image"
 
     public override val contentType: String = "application/octet-stream"
+
+    /** 构造推理图片端点的查询参数列表。 */
+    public fun queryParameters(path: String): List<Pair<String, String>> = listOf("path" to path)
 }

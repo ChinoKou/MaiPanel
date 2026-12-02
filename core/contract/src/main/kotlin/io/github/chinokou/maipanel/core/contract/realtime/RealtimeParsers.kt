@@ -11,14 +11,24 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.decodeFromJsonElement
 import java.time.Instant
 import java.time.LocalDateTime
+import java.time.Year
 import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeFormatterBuilder
 import java.time.format.DateTimeParseException
+import java.time.temporal.ChronoField
 
 private const val MILLIS_PER_SECOND: Double = 1000.0
 
 private const val IDLE_OPERATION: String = "idle"
 
 private val LOG_TIMESTAMP_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
+
+/** 不含年份的日志时间格式（`MM-dd HH:mm:ss`，例如 `12-02 16:14:53`），按当前年份补全。 */
+private fun shortLogTimestampFormatter(): DateTimeFormatter =
+    DateTimeFormatterBuilder()
+        .appendPattern("MM-dd HH:mm:ss")
+        .parseDefaulting(ChronoField.YEAR, Year.now().value.toLong())
+        .toFormatter()
 
 private val MEDIA_SEGMENT_TYPES: Set<String> =
     setOf(ChatSegmentTypes.IMAGE, ChatSegmentTypes.EMOJI, ChatSegmentTypes.VOICE)
@@ -56,7 +66,8 @@ public fun LogEntryDto.levelKind(): LogLevel? = parseLogLevel(level)
 /**
  * 日志条目的本地日期时间（契约快照 第 4 节）。
  *
- * 服务端写出 `YYYY-MM-DD HH:MM:SS`；带 `T` 分隔符的 ISO 文本也能读取，无法解析时返回 null。
+ * 兼容服务端写出的 `YYYY-MM-DD HH:MM:SS`、`MM-DD HH:MM:SS`（按当年补全年份）与带 `T` 分隔符的 ISO 文本；
+ * 无法解析时返回 null。
  */
 public fun LogEntryDto.localDateTime(): LocalDateTime? {
     if (timestamp.isBlank()) {
@@ -65,7 +76,11 @@ public fun LogEntryDto.localDateTime(): LocalDateTime? {
     return try {
         LocalDateTime.parse(timestamp, LOG_TIMESTAMP_FORMAT)
     } catch (_: DateTimeParseException) {
-        parseServerLocalDateTime(timestamp)
+        try {
+            LocalDateTime.parse(timestamp, shortLogTimestampFormatter())
+        } catch (_: DateTimeParseException) {
+            parseServerLocalDateTime(timestamp)
+        }
     }
 }
 

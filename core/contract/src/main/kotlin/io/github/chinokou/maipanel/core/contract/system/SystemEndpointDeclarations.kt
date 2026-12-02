@@ -49,6 +49,15 @@ public object MaisakaMonitorMediaEndpoint : ImageEndpoint {
     public override val pathTemplate: String = "/api/webui/system/maisaka-monitor/media/{media_kind}/{media_hash}"
 
     public override val contentType: String = MEDIA_CONTENT_TYPE
+
+    /** 用 `mediaKind` 与 `mediaHash` 填充观察面板媒体路径。 */
+    public fun resolvePath(
+        mediaKind: String,
+        mediaHash: String,
+    ): String =
+        pathTemplate
+            .replace("{media_kind}", mediaKind.ifBlank { "image" })
+            .replace("{media_hash}", mediaHash)
 }
 
 /**

@@ -143,3 +143,18 @@ public fun <T : Any> realtimeDomain(
     name: String,
     decoder: RealtimeEventDecoder<T>,
 ): RealtimeDomain<T> = RealtimeDomain(name = name, decoder = decoder)
+
+/**
+ * 包装现有 [RealtimeDomain]，在调用原域解码器前同步通知原始事件帧。
+ *
+ * 供契约采集工具在不绕过产品解码器的前提下，录制服务端下发的原始帧（例如 `planner.delta`）。
+ */
+public fun <T : Any> RealtimeDomain<T>.observingRawFrames(onFrame: (event: String, data: String) -> Unit): RealtimeDomain<T> =
+    RealtimeDomain(
+        name = name,
+        decoder =
+            RealtimeEventDecoder { event, data ->
+                onFrame(event, data)
+                decode(event = event, data = data)
+            },
+    )

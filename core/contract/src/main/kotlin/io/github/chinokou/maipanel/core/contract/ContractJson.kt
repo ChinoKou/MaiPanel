@@ -3,9 +3,16 @@ package io.github.chinokou.maipanel.core.contract
 import io.github.chinokou.maipanel.core.common.json.StructuredJsonDocument
 import io.github.chinokou.maipanel.core.common.json.StructuredJsonNode
 import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.descriptors.PrimitiveKind
+import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -22,7 +29,33 @@ public val ContractJson: Json =
     Json {
         ignoreUnknownKeys = true
         explicitNulls = false
+        coerceInputValues = true
     }
+
+/**
+ * 宽容字符串序列化器：服务端在日志 `message` 等自由文本字段中偶发写出非字符串 JSON 值（如数字、布尔值或对象）时，
+ * 自动转换为文本而不令整条或整包消息解码失败（docs/ARCHITECTURE.md R6）。
+ */
+public object LenientStringSerializer : KSerializer<String> {
+    public override val descriptor: SerialDescriptor =
+        PrimitiveSerialDescriptor("io.github.chinokou.maipanel.core.contract.LenientString", PrimitiveKind.STRING)
+
+    public override fun serialize(
+        encoder: Encoder,
+        value: String,
+    ) {
+        encoder.encodeString(value)
+    }
+
+    public override fun deserialize(decoder: Decoder): String {
+        val jsonDecoder: JsonDecoder = decoder as? JsonDecoder ?: return decoder.decodeString()
+        return when (val element: JsonElement = jsonDecoder.decodeJsonElement()) {
+            is JsonNull -> ""
+            is JsonPrimitive -> element.content
+            else -> element.toString()
+        }
+    }
+}
 
 /**
  * 用于展示与编辑器缩进排版的美化 JSON 配置（两空格缩进）。
