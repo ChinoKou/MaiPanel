@@ -18,19 +18,20 @@ MaiPanel 是 MaiBot WebUI Dashboard 的 Android 原生替代品。它覆盖 MaiB
 
 ```mermaid
 flowchart LR
-    Instance[指定标签的专用实例] --> Facts[路由、OpenAPI、配置 schema]
-    Instance -->|产品 API| Samples[功能用例与响应样本]
-    Samples --> Tests[JVM 用例回放]
-    Facts --> Diff[契约差异和类型化端点检查]
+    Instance[指定标签的专用实例] --> Facts[路由、OpenAPI、配置 schema 与协议事实]
+    MockLlm[本机回环假模型服务] -->|驱动聊天与推理| Instance
+    Instance -->|产品 API 与实时通道| Samples[全领域用例与规范化样本]
+    Samples --> Tests[全模块 JVM 用例回放]
+    Facts --> Diff[契约差异、协议事实与类型化端点检查]
     Facts -->|接受基线| Endpoints[Endpoints.kt]
-    Samples -->|接受样本| Fixture[测试 fixture]
+    Samples -->|接受样本| Fixture[多领域真实 fixture]
     Dispositions[EndpointDispositions.kt<br/>手写，入 git] --> Coverage[契约覆盖测试]
     Endpoints --> Coverage
     Decl[contract 类型化声明] --> Coverage
 ```
 
-1. `verifyCore` 导出实例入口及其 FastAPI 子应用的路由、HTTP 方法、WebSocket 入口和 OpenAPI，并读取 bot 与 model 的配置 schema。每个版本的候选契约、功能用例、脱敏样本和差异报告都保存在本机。
-2. `acceptContract` 接受通过验证的单一版本，把结构化契约存入 `.local/api-contract/contract.json`，用其中已分配产品领域的端点生成 `Endpoints.kt`，并把已登记的真实响应更新到测试资源。`generateEndpoints` 可从已接受的 `contract.json` 独立生成。日常构建使用入库的 Kotlin 生成物和 fixture。
+1. `verifyCore` 导出实例入口及其 FastAPI 子应用的路由、HTTP 方法、WebSocket 入口、OpenAPI、非 OpenAPI 协议事实（`protocolFacts`，涵盖推理上下文项版本、WebSocket 实时域与增量上限、聊天消息序列化器等），并读取 bot 与 model 的配置 schema。验证过程通过本机回环假 OpenAI 服务端驱动模型测试、实时聊天、推理监控、日志尾随、文件传输与统计入库，全部候选契约、全领域脱敏规范化样本和差异报告都保存在本机，并用候选样本回放全部已施工模块的 JVM 测试。
+2. `acceptContract` 接受通过验证的单一版本，把结构化契约存入 `.local/api-contract/contract.json`，用其中已分配产品领域的端点生成 `Endpoints.kt`，并把全部已登记领域的脱敏真实响应更新到 `core/testing/fixtures/src/main/resources/fixtures/<domain>/*-real.json`。`generateEndpoints` 可从已接受的 `contract.json` 独立生成。日常构建使用入库的 Kotlin 生成物和 fixture。
 3. `EndpointDispositions` 为已判定的端点登记处置，每个端点至多一个；列表按领域放在 `dispositions/` 包内，一个领域一份文件，记忆按施工单元分为四份：
    - `Typed`：由 `core:contract` 中的一个类型化声明实现，业务代码经该声明调用。
    - `Alias`：旧路径别名，指向一个 `Typed` 主端点；客户端统一调用主端点。
@@ -176,7 +177,7 @@ flowchart TD
 | `:core:testing:fixtures` | 无 |
 | `:feature:panel:<name>` / `:feature:apps:<name>` | `common`、`contract`、`network`、`data`、`session`、`designsystem`、`ui`、`form`、`navigation` |
 | `:app` | `:core:testing` 以外的全部 `core` 模块与全部 `feature` 模块 |
-| `:tools:contract-extract` | `common`、`contract`、`liveinstance` |
+| `:tools:contract-extract` | `common`、`contract`、`network`、`liveinstance` |
 | `:tools:gen-icons` | 无 |
 | `:benchmark` | 以测试目标方式依赖 `:app` |
 
@@ -764,7 +765,7 @@ flowchart LR
 
 1. 按改动范围执行模块 `pureJvmTest`，随后执行全树 `lintDebug`，最后分别调用 `spotlessApply` 与 `spotlessCheck`。Android 的 `pureJvmTest` 运行 debug 单元测试，JVM 模块的 `pureJvmTest` 执行 `test`。Spotless 支持模块任务与根任务。
 2. 测试替身只来自 `core:testing`；fixtures 按服务端领域分目录放在 `core/testing/fixtures/src/main/resources/fixtures/<领域>/`，各模块的测试经 `core:testing` 重新导出的 `Fixtures` 读取。
-3. `verifyCore` 为每个选定标签建立专用实例，验证实际注册的端点与类型化声明，并通过 `LiveMaiBot` 执行会话、麦麦设置和模型管理用例。样本回放直接复用登记的 JVM 测试类。每个版本都有独立报告，环境故障和功能断言失败分别记录。
+3. `verifyCore` 为每个选定标签建立专用实例，验证实际注册的端点、非 OpenAPI 协议事实与类型化声明，并通过 `LiveMaiBot`、`RealtimeChannel`、`TransferChannel` 与本机回环假 OpenAI 服务执行全部已施工面板底座与独立应用的业务用例。样本回放直接复用 `prepareCoreReplay` 登记的全模块 JVM 测试类；`SampleRegistryGuardTest` 与 `ReplayCoverageGuardTest` 在 `:tools:contract-extract:pureJvmTest` 中保护样本清单双向一致且所有消费服务端契约的业务模块均已接入回放。每个版本都有独立报告，环境故障和功能断言失败分别记录。
 4. 开源许可清单由 `:app` 的 AboutLibraries 插件从各变体的传递依赖与 `app/config/aboutlibraries/` 下的补充配置共同生成，保留上游真实的版权与许可声明（包含字体、图标集、EasyTier 原生库与注明来自 MaiBot 项目团队的麦麦形象）；`:app` 的单元测试读取构建期导出的 `aboutlibraries.json`，核对清单格式、关键库条目与自定义条目完整且被引用的许可文本非空。
 5. 发布构建面向 GitHub Releases 直接分发，仅保留 `debug` 与 `release` 变体，在 `release` 开启全量 R8、资源优化、`dex`/`jniLibs` 压缩以及多 ABI 分包与通用包产出；发布检查核对四类架构分包与通用 APK 均包含对应架构的 `libeasytier_android_jni.so` 与合理的分包体积预算。
 6. 发布质量检查要求契约覆盖测试报告的 `Pending` 端点数为零。
