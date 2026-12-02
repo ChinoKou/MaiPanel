@@ -213,9 +213,7 @@ private fun CheckboxBox(
                 )
             }
 
-            ToggleableState.Off -> {
-                Unit
-            }
+            ToggleableState.Off -> {}
         }
     }
 }
