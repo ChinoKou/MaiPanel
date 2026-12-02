@@ -21,12 +21,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -64,10 +64,12 @@ import io.github.chinokou.maipanel.core.designsystem.component.MaiButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonSize
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonStyle
 import io.github.chinokou.maipanel.core.designsystem.component.MaiCard
+import io.github.chinokou.maipanel.core.designsystem.component.MaiCheckbox
 import io.github.chinokou.maipanel.core.designsystem.component.MaiChoiceGroup
 import io.github.chinokou.maipanel.core.designsystem.component.MaiChoiceOption
+import io.github.chinokou.maipanel.core.designsystem.component.MaiCodePreviewBox
+import io.github.chinokou.maipanel.core.designsystem.component.MaiCodePreviewSurface
 import io.github.chinokou.maipanel.core.designsystem.component.MaiCompactActionButton
-import io.github.chinokou.maipanel.core.designsystem.component.MaiCompactCheckbox
 import io.github.chinokou.maipanel.core.designsystem.component.MaiCompactMetricItem
 import io.github.chinokou.maipanel.core.designsystem.component.MaiCompactMetricStrip
 import io.github.chinokou.maipanel.core.designsystem.component.MaiDialogContent
@@ -923,7 +925,6 @@ private fun StorageDomainDetailScreen(
                     description = stringResource(R.string.storage_export_format_csv_desc),
                 ),
             )
-        val lineWidth = LocalMaiThemeTokens.current.depth.lineWidth
         MaiDialogContent(
             title = stringResource(R.string.storage_export_dialog_title),
             onDismiss = { exportDialogOpen = false },
@@ -973,21 +974,11 @@ private fun StorageDomainDetailScreen(
                                 role = MaiTextRole.Caption,
                                 tone = MaiTextTone.Secondary,
                             )
-                            Box(
-                                modifier =
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .clip(MaiShape.field)
-                                        .background(MaiColor.surfaceSunken)
-                                        .border(lineWidth, MaiColor.border, MaiShape.field)
-                                        .padding(MaiSpacing.inline),
-                            ) {
-                                MaiText(
-                                    text = fileName,
-                                    role = MaiTextRole.Code,
-                                    tone = MaiTextTone.Secondary,
-                                )
-                            }
+                            MaiCodePreviewBox(
+                                text = fileName,
+                                contentPadding = PaddingValues(MaiSpacing.inline),
+                                textColor = MaiColor.contentSecondary,
+                            )
                         }
                     }
                 }
@@ -1185,24 +1176,12 @@ private fun StorageDomainDetailScreen(
                             tone = MaiTextTone.Secondary,
                         )
                     }
-                    Box(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .heightIn(max = 280.dp)
-                                .clip(MaiShape.field)
-                                .background(MaiColor.surfaceSunken)
-                                .border(lineWidth, MaiColor.border, MaiShape.field)
-                                .verticalScroll(rememberScrollState())
-                                .padding(MaiSpacing.inline),
-                    ) {
-                        SelectionContainer {
-                            MaiText(
-                                text = copyContent,
-                                role = MaiTextRole.Code,
-                            )
-                        }
-                    }
+                    MaiCodePreviewBox(
+                        text = copyContent,
+                        surface = MaiCodePreviewSurface.Screen,
+                        maxHeight = 280.dp,
+                        contentPadding = PaddingValues(MaiSpacing.inline),
+                    )
                 }
             },
             buttons = {
@@ -1240,10 +1219,13 @@ private fun StorageDetailBottomBar(
         kind = MaiSurfaceKind.Panel,
         dock = MaiSurfaceDock.Bottom,
         modifier = Modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(horizontal = MaiSpacing.page, vertical = MaiSpacing.inline),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = MaiSpacing.page, vertical = MaiSpacing.inline),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
         ) {
@@ -1323,7 +1305,7 @@ private fun StorageRecordRowCard(
             horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
             verticalAlignment = Alignment.Top,
         ) {
-            MaiCompactCheckbox(
+            MaiCheckbox(
                 checked = included,
                 onCheckedChange = { onToggleIncluded() },
                 contentDescription = stringResource(R.string.storage_record_include_desc),

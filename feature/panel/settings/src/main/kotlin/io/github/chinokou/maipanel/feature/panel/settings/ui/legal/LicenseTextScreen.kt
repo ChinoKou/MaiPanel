@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -24,6 +23,8 @@ import io.github.chinokou.maipanel.core.designsystem.component.MaiButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonSize
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonStyle
 import io.github.chinokou.maipanel.core.designsystem.component.MaiCard
+import io.github.chinokou.maipanel.core.designsystem.component.MaiCodePreviewBox
+import io.github.chinokou.maipanel.core.designsystem.component.MaiCodePreviewSurface
 import io.github.chinokou.maipanel.core.designsystem.component.MaiDivider
 import io.github.chinokou.maipanel.core.designsystem.component.MaiKeyValueRow
 import io.github.chinokou.maipanel.core.designsystem.component.MaiLoadingState
@@ -36,9 +37,6 @@ import io.github.chinokou.maipanel.core.designsystem.component.MaiTagTone
 import io.github.chinokou.maipanel.core.designsystem.component.MaiText
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTextTone
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTopBar
-import io.github.chinokou.maipanel.core.designsystem.material.MaiSurface
-import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceKind
-import io.github.chinokou.maipanel.core.designsystem.token.MaiShape
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
 import io.github.chinokou.maipanel.core.ui.link.LocalLinkOpener
@@ -177,29 +175,17 @@ internal fun LicenseTextScreen(
                                     }
                                     val body: String? = doc.content
                                     if (body != null) {
-                                        MaiSurface(
-                                            kind = MaiSurfaceKind.Screen,
-                                            shape = MaiShape.field,
-                                            modifier = Modifier.fillMaxWidth(),
+                                        MaiCodePreviewBox(
+                                            text = body,
+                                            surface = MaiCodePreviewSurface.Screen,
                                             contentPadding = PaddingValues(MaiSpacing.field),
-                                        ) {
-                                            SelectionContainer {
-                                                MaiText(
-                                                    text = body,
-                                                    role = MaiTextRole.Code,
-                                                    modifier =
-                                                        Modifier
-                                                            .fillMaxWidth()
-                                                            .then(
-                                                                if (index == 0) {
-                                                                    Modifier.testTag(SettingsTestTags.LICENSE_TEXT_BODY)
-                                                                } else {
-                                                                    Modifier
-                                                                },
-                                                            ),
-                                                )
-                                            }
-                                        }
+                                            modifier =
+                                                if (index == 0) {
+                                                    Modifier.testTag(SettingsTestTags.LICENSE_TEXT_BODY)
+                                                } else {
+                                                    Modifier
+                                                },
+                                        )
                                     } else {
                                         MaiText(
                                             text = stringResource(R.string.settings_license_detail_no_inline_text),
