@@ -27,6 +27,7 @@ import io.github.chinokou.maipanel.core.contract.files.FileAssetDto
 import io.github.chinokou.maipanel.core.contract.files.FilesApi
 import io.github.chinokou.maipanel.core.contract.files.FilesChatUploadEndpoint
 import io.github.chinokou.maipanel.core.contract.files.FilesTransferDownloadEndpoint
+import io.github.chinokou.maipanel.core.contract.files.extractTransferToken
 import io.github.chinokou.maipanel.core.contract.reasoning.ReasoningApi
 import io.github.chinokou.maipanel.core.data.apps.chat.AppChatMessageEntry
 import io.github.chinokou.maipanel.core.data.apps.chat.AppChatMessageRoles
@@ -41,9 +42,6 @@ import io.github.chinokou.maipanel.feature.apps.chat.data.ChatMediaCacheStore
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.last
 import kotlinx.serialization.decodeFromString
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.booleanOrNull
 import java.io.ByteArrayOutputStream
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -90,15 +88,8 @@ public class ChatRepository
         public suspend fun isFilesFeatureEnabled(): Boolean {
             val result = activeSession().api(ConfigApi::class).botConfig()
             return when (result) {
-                is ApiResult.Success -> {
-                    val filesSection: JsonObject? = result.value.config["files"] as? JsonObject
-                    val enabledFlag: Boolean? = (filesSection?.get("enabled") as? JsonPrimitive)?.booleanOrNull
-                    enabledFlag != false
-                }
-
-                is ApiResult.Failure -> {
-                    false
-                }
+                is ApiResult.Success -> result.value.isFilesFeatureEnabled()
+                is ApiResult.Failure -> false
             }
         }
 
@@ -521,13 +512,11 @@ public class ChatRepository
         public suspend fun downloadFileBytes(fileRef: String): ApiResult<ByteArray> {
             val session: BackendSession = activeSession()
             val ticketResult = session.api(FilesApi::class).prepareDownload(fileRef)
-            val ticketUrl: String =
+            val token: String =
                 when (ticketResult) {
                     is ApiResult.Failure -> return ticketResult
-                    is ApiResult.Success -> ticketResult.value.url
+                    is ApiResult.Success -> ticketResult.value.extractTransferToken().orEmpty()
                 }
-            val token: String =
-                ticketUrl.substringAfterLast('/').substringBefore('?').trim()
             if (token.isEmpty()) {
                 return ApiResult.Failure(
                     ApiError.Contract(

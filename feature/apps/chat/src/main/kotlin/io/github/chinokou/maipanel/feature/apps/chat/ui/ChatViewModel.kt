@@ -559,10 +559,7 @@ public class ChatViewModel
             hash: String,
         ): MediaSource.SessionPath =
             MediaSource.SessionPath(
-                path =
-                    MaisakaMonitorMediaEndpoint.pathTemplate
-                        .replace("{media_kind}", kind.ifBlank { "image" })
-                        .replace("{media_hash}", hash),
+                path = MaisakaMonitorMediaEndpoint.resolvePath(mediaKind = kind, mediaHash = hash),
             )
 
         /** 解析规划或工具步骤的 `prompt_html_uri`，构造前往「推理过程」并可一键返回原会话的导航目的地。 */
@@ -1023,8 +1020,8 @@ public class ChatViewModel
 
         public fun emojiMediaSource(emojiId: String): MediaSource.SessionPath =
             MediaSource.SessionPath(
-                path = ImageEndpoints.UserEmojiContent.pathTemplate.replace("{emoji_id}", emojiId),
-                query = listOf("user_id" to effectiveEmojiUserId()),
+                path = ImageEndpoints.UserEmojiContent.resolvePath(emojiId),
+                query = ImageEndpoints.UserEmojiContent.queryParameters(effectiveEmojiUserId()),
             )
 
         public fun openVirtualTabCreator() {
@@ -1756,18 +1753,13 @@ public class ChatViewModel
             groupId: String? = null,
             version: Long = 0L,
         ): MediaSource.SessionPath? {
-            if (platform.isBlank()) return null
-            val query: MutableList<Pair<String, String>> = mutableListOf("platform" to platform)
-            if (!groupId.isNullOrBlank()) {
-                query += "group_id" to groupId
-            } else if (!userId.isNullOrBlank()) {
-                query += "user_id" to userId
-            } else {
-                return null
-            }
-            if (version > 0L) {
-                query += "v" to version.toString()
-            }
+            val query: List<Pair<String, String>> =
+                ImageEndpoints.Avatar.queryParameters(
+                    platform = platform,
+                    userId = userId,
+                    groupId = groupId,
+                    version = version,
+                ) ?: return null
             return MediaSource.SessionPath(path = ImageEndpoints.Avatar.pathTemplate, query = query)
         }
 
