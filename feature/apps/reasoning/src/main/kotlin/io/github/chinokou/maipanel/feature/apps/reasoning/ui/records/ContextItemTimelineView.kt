@@ -380,20 +380,8 @@ internal fun NaturalTextBlocksView(
             is ParsedNaturalBlock.MessageBlock -> {
                 val avatarInfo: ReasoningAvatarInfo? = block.msgId.takeIf(String::isNotBlank)?.let { avatars[it] }
                 val avatarSource: MediaSource? =
-                    avatarInfo?.avatarUrl?.takeIf { it.startsWith("/") }?.let { raw ->
-                        val basePath: String = raw.substringBefore('?')
-                        val queryPart: String = raw.substringAfter('?', "")
-                        val query: List<Pair<String, String>> =
-                            if (queryPart.isBlank()) {
-                                emptyList()
-                            } else {
-                                queryPart.split('&').mapNotNull { kv ->
-                                    val k = kv.substringBefore('=')
-                                    val v = kv.substringAfter('=', "")
-                                    if (k.isNotBlank()) k to v else null
-                                }
-                            }
-                        MediaSource.SessionPath(path = basePath, query = query)
+                    avatarInfo?.avatarPath?.let { basePath ->
+                        MediaSource.SessionPath(path = basePath, query = avatarInfo.avatarQuery)
                     }
                 val showBlockTime: Boolean =
                     block.time.isNotBlank() &&
