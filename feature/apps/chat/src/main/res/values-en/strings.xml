@@ -10,6 +10,7 @@
         <item>stream</item>
         <item>live monitor</item>
         <item>subagent</item>
+        <item>maibot</item>
     </string-array>
 
     <string name="chat_storage_domain_title">MaiBot Chat History</string>

@@ -3,7 +3,6 @@ package io.github.chinokou.maipanel.feature.apps.chat.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -12,7 +11,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.chinokou.maipanel.core.common.result.ApiResult
 import io.github.chinokou.maipanel.core.navigation.Destination
 import io.github.chinokou.maipanel.core.navigation.apps.AppLaunchKeys
-import io.github.chinokou.maipanel.core.navigation.apps.LocalAppLaunchArgs
+import io.github.chinokou.maipanel.core.navigation.apps.ConsumeAppLaunchArgsEffect
 import io.github.chinokou.maipanel.core.navigation.settings.NotificationSettings
 import io.github.chinokou.maipanel.core.navigation.settings.RealtimeSettings
 import io.github.chinokou.maipanel.core.ui.media.BinaryExportResult
@@ -34,18 +33,13 @@ internal fun ChatRoute(
     viewModel: ChatViewModel = hiltViewModel(),
 ) {
     val state: ChatUiState by viewModel.state.collectAsStateWithLifecycle()
-    val launchArgs: Map<String, String> = LocalAppLaunchArgs.current
     val mediaPicker: MediaPicker = LocalMediaPicker.current
     val clipboard = rememberSensitiveClipboard()
     val scope = rememberCoroutineScope()
     val windowClass = currentMaiWindowClass()
     val isCompact: Boolean = windowClass.width == MaiWidthClass.Compact
 
-    LaunchedEffect(
-        launchArgs[AppLaunchKeys.TAB_ID],
-        launchArgs[AppLaunchKeys.SESSION_ID],
-        launchArgs[AppLaunchKeys.PANEL],
-    ) {
+    ConsumeAppLaunchArgsEffect(appId = ChatConstants.APP_ID) { launchArgs ->
         viewModel.applyLaunchArgs(
             tabId = launchArgs[AppLaunchKeys.TAB_ID],
             sessionId = launchArgs[AppLaunchKeys.SESSION_ID],
