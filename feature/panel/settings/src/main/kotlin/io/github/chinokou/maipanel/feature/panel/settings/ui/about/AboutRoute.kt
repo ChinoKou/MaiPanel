@@ -20,8 +20,8 @@ import io.github.chinokou.maipanel.feature.panel.settings.ui.settings.SettingsVi
 internal fun AboutRoute(
     onBack: () -> Unit,
     onOpenLicense: () -> Unit,
-    onOpenDeveloperTools: () -> Unit = {},
     modifier: Modifier = Modifier,
+    onOpenDeveloperTools: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val state: SettingsUiState by viewModel.state.collectAsStateWithLifecycle()

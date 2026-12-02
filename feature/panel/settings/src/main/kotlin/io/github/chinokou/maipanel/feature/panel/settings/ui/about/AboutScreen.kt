@@ -52,8 +52,8 @@ internal fun AboutScreen(
     coreRangeText: String,
     onBack: () -> Unit,
     onOpenLicense: () -> Unit,
-    onOpenDeveloperTools: () -> Unit = {},
     modifier: Modifier = Modifier,
+    onOpenDeveloperTools: () -> Unit = {},
 ) {
     val linkOpener: LinkOpener = LocalLinkOpener.current
     var linkFeedback: LinkResult? by remember { mutableStateOf(null) }

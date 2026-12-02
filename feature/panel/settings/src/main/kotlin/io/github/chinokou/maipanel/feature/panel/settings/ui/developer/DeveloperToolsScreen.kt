@@ -33,6 +33,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -46,6 +47,7 @@ import io.github.chinokou.maipanel.core.designsystem.component.MaiHighlightState
 import io.github.chinokou.maipanel.core.designsystem.component.MaiIconBadge
 import io.github.chinokou.maipanel.core.designsystem.component.MaiIconBadgeSize
 import io.github.chinokou.maipanel.core.designsystem.component.MaiIconBadgeTone
+import io.github.chinokou.maipanel.core.designsystem.component.MaiInlineFeedbackStrip
 import io.github.chinokou.maipanel.core.designsystem.component.MaiKeyValueRow
 import io.github.chinokou.maipanel.core.designsystem.component.MaiListRow
 import io.github.chinokou.maipanel.core.designsystem.component.MaiPreviewSurface
@@ -75,6 +77,7 @@ import kotlinx.coroutines.launch
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.roundToInt
 
 internal enum class InlineDiagnosticPhase {
     Idle,
@@ -195,12 +198,27 @@ internal fun DeveloperToolsScreen(
             if (state.deviceModelText.isNotBlank()) add(state.deviceModelText)
             if (state.primaryAbi.isNotBlank()) add(state.primaryAbi)
         }.joinToString(" · ")
+    val windowSize = LocalWindowInfo.current.containerSize
+    val screenWidthDp: Int =
+        with(density) {
+            windowSize.width
+                .toDp()
+                .value
+                .roundToInt()
+        }
+    val screenHeightDp: Int =
+        with(density) {
+            windowSize.height
+                .toDp()
+                .value
+                .roundToInt()
+        }
     val displayText: String =
         String.format(
             Locale.ROOT,
             "%d × %d dp · %d dpi · %.2fx",
-            configuration.screenWidthDp,
-            configuration.screenHeightDp,
+            screenWidthDp,
+            screenHeightDp,
             configuration.densityDpi,
             density.fontScale,
         )
@@ -498,32 +516,20 @@ private fun DiagnosticActionRow(
             exit = shrinkVertically() + fadeOut(),
         ) {
             status.detail?.let { detailText ->
-                MaiRecessedCard(
+                MaiInlineFeedbackStrip(
+                    text = detailText,
+                    status = MaiStatus.Success,
                     highlight =
                         if (status.phase == InlineDiagnosticPhase.Success) {
                             MaiHighlightState.Success
                         } else {
                             MaiHighlightState.None
                         },
+                    icon = MaiIcons.Status.success,
+                    iconSize = 14.dp,
+                    horizontalGap = MaiSpacing.inline / 2,
                     modifier = Modifier.padding(bottom = MaiSpacing.inline),
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline / 2),
-                    ) {
-                        MaiIcon(
-                            ref = MaiIcons.Status.success,
-                            contentDescription = null,
-                            tint = MaiColor.success,
-                            modifier = Modifier.size(14.dp),
-                        )
-                        MaiText(
-                            text = detailText,
-                            role = MaiTextRole.Caption,
-                            tone = MaiTextTone.SuccessText,
-                        )
-                    }
-                }
+                )
             }
         }
     }
