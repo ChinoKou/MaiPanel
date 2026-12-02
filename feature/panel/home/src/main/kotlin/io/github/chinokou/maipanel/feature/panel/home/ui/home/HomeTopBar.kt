@@ -27,8 +27,8 @@ internal fun HomeTopBar(
     onOpenMenu: () -> Unit,
     onOpenSearch: () -> Unit,
     onOpenNotifications: () -> Unit,
-    onOpenBridgeDialog: () -> Unit = {},
     modifier: Modifier = Modifier,
+    onOpenBridgeDialog: () -> Unit = {},
 ) {
     val triggerFocus = LocalAppMenuTriggerFocus.current
     val bridgeTunnel: HomeBridgeTunnelUi? = state.bridgeTunnel

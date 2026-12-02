@@ -22,8 +22,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -47,6 +47,7 @@ import io.github.chinokou.maipanel.core.ui.home.homeGridColumns
 import io.github.chinokou.maipanel.core.ui.home.rememberPreparedHomeCards
 import io.github.chinokou.maipanel.feature.panel.home.R
 import io.github.chinokou.maipanel.feature.panel.home.ui.HomeTestTags
+import kotlin.math.roundToInt
 
 /** 首页的回调；由 Route 传给无状态的页面。 */
 internal class HomeCallbacks(
@@ -95,10 +96,18 @@ internal fun HomeScreen(
     val lifecycleState: Lifecycle.State by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val homeActive: Boolean =
         lifecycleState.isAtLeast(Lifecycle.State.RESUMED) && state.connection == HomeConnection.Connected
+    val density = LocalDensity.current
+    val containerWidthDp: Int =
+        with(density) {
+            LocalWindowInfo.current.containerSize.width
+                .toDp()
+                .value
+                .roundToInt()
+        }
     val drawerColumns: Int =
         homeGridColumns(
-            widthDp = LocalConfiguration.current.screenWidthDp,
-            fontScale = LocalDensity.current.fontScale,
+            widthDp = containerWidthDp,
+            fontScale = density.fontScale,
         )
     val preparedCards =
         rememberPreparedHomeCards(
