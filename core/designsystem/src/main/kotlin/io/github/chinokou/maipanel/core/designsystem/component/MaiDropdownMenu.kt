@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -34,12 +35,14 @@ import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
 
 /**
- * 弹出式下拉菜单：拟物面板材质、圆角卡片边框、浮层阴影与点击外部自动收起。
+ * 溢出动作菜单：用于顶栏或卡片右上角“更多”动作列表，面板材质、圆角边框与点击外部自动收起。
+ *
+ * 表单或设置项的枚举选择使用 [MaiInlineSelect]、[MaiChoiceGroup] 或 [MaiSegmentedBar]。
  *
  * @param expanded 是否处于展开状态。
  * @param onDismissRequest 请求关闭菜单的回调。
  * @param modifier 修饰符。
- * @param offset 相对定位锚点的偏移量。
+ * @param offset 相对定位锚点的间距位移。
  * @param content 菜单内的子项目列表。
  */
 @Composable
@@ -51,9 +54,14 @@ public fun MaiDropdownMenu(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     if (expanded) {
+        val density = LocalDensity.current
+        val offsetPx: IntOffset =
+            with(density) {
+                IntOffset(offset.x.roundToPx(), offset.y.roundToPx())
+            }
         Popup(
             alignment = Alignment.TopEnd,
-            offset = IntOffset(offset.x.value.toInt(), offset.y.value.toInt()),
+            offset = offsetPx,
             onDismissRequest = onDismissRequest,
             properties = PopupProperties(focusable = true, dismissOnClickOutside = true, dismissOnBackPress = true),
         ) {

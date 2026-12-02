@@ -72,6 +72,70 @@ public fun MaiFoldCard(
     headerExtra: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    MaiFoldCardContainer(
+        expanded = expanded,
+        onToggle = onToggle,
+        modifier = modifier,
+        accentColor = accentColor,
+        contentPadding = contentPadding,
+        showDivider = true,
+        enforceHeaderTouchMinHeight = enforceHeaderTouchMinHeight,
+        trailing = trailing,
+        header = {
+            if (leading != null) {
+                leading()
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(MaiSpacing.inline / 3),
+            ) {
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline / 2),
+                    verticalArrangement = Arrangement.spacedBy(MaiSpacing.inline / 4),
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                ) {
+                    MaiText(
+                        text = title,
+                        role = if (compact) MaiTextRole.Body else MaiTextRole.Subtitle,
+                        maxLines = titleMaxLines,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (titleBadge != null) {
+                        titleBadge()
+                    }
+                }
+                if (!subtitle.isNullOrBlank()) {
+                    MaiText(
+                        text = subtitle,
+                        role = MaiTextRole.Caption,
+                        tone = MaiTextTone.Secondary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (headerExtra != null) {
+                    headerExtra()
+                }
+            }
+        },
+        content = content,
+    )
+}
+
+@Composable
+private fun MaiFoldCardContainer(
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier,
+    accentColor: Color?,
+    contentPadding: PaddingValues,
+    showDivider: Boolean,
+    enforceHeaderTouchMinHeight: Boolean,
+    trailing: (@Composable RowScope.() -> Unit)?,
+    header: @Composable RowScope.() -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     val chevronRotation: Float by animateFloatAsState(
         targetValue = foldChevronRotation(expanded = expanded),
         animationSpec = tween(durationMillis = MaiMotion.medium, easing = MaiMotion.mediumEasing),
@@ -95,49 +159,21 @@ public fun MaiFoldCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
             ) {
-                if (leading != null) {
-                    leading()
-                }
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(MaiSpacing.inline / 3),
-                ) {
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
+                header()
+                if (trailing != null) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline / 2),
-                        verticalArrangement = Arrangement.spacedBy(MaiSpacing.inline / 4),
-                        itemVerticalAlignment = Alignment.CenterVertically,
                     ) {
-                        MaiText(
-                            text = title,
-                            role = if (compact) MaiTextRole.Body else MaiTextRole.Subtitle,
-                            maxLines = titleMaxLines,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        if (titleBadge != null) {
-                            titleBadge()
-                        }
-                    }
-                    if (!subtitle.isNullOrBlank()) {
-                        MaiText(
-                            text = subtitle,
-                            role = MaiTextRole.Caption,
-                            tone = MaiTextTone.Secondary,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    if (headerExtra != null) {
-                        headerExtra()
-                    }
-                }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline / 2),
-                ) {
-                    if (trailing != null) {
                         trailing()
+                        MaiIcon(
+                            ref = MaiIcons.Navigation.expand,
+                            contentDescription = null,
+                            tint = MaiColor.contentSecondary,
+                            modifier = Modifier.size(16.dp).rotate(chevronRotation),
+                        )
                     }
+                } else {
                     MaiIcon(
                         ref = MaiIcons.Navigation.expand,
                         contentDescription = null,
@@ -156,10 +192,12 @@ public fun MaiFoldCard(
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .padding(top = if (compact) MaiSpacing.inline else MaiSpacing.field),
-                    verticalArrangement = Arrangement.spacedBy(if (compact) MaiSpacing.inline else MaiSpacing.field),
+                            .padding(top = MaiSpacing.inline),
+                    verticalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
                 ) {
-                    MaiDivider(engraved = false)
+                    if (showDivider) {
+                        MaiDivider(engraved = false)
+                    }
                     content()
                 }
             }

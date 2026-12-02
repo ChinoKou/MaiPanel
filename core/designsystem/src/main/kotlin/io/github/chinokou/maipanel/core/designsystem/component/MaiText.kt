@@ -22,9 +22,6 @@ public enum class MaiTextTone {
     /** 不可用文字。 */
     Disabled,
 
-    /** 危险与错误文字。 */
-    Danger,
-
     /** 强调色上的文字。 */
     OnAccent,
 
@@ -141,7 +138,6 @@ private fun MaiTextTone.color(): Color =
         MaiTextTone.Content -> MaiColor.content
         MaiTextTone.Secondary -> MaiColor.contentSecondary
         MaiTextTone.Disabled -> MaiColor.contentDisabled
-        MaiTextTone.Danger -> MaiColor.dangerText
         MaiTextTone.OnAccent -> MaiColor.onAccent
         MaiTextTone.OnPrimaryAction -> MaiColor.onPrimaryAction
         MaiTextTone.OnDanger -> MaiColor.onDanger

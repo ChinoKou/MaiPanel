@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import io.github.chinokou.maipanel.core.designsystem.R
 import io.github.chinokou.maipanel.core.designsystem.token.LocalMaiThemeTokens
@@ -199,10 +200,12 @@ public fun MaiSwitchControl(
         Box(
             modifier =
                 Modifier
-                    .offset(
-                        x = thumbOffset,
-                        y = (trackHeight - thumbSize) / 2,
-                    ).size(thumbSize)
+                    .offset {
+                        IntOffset(
+                            x = thumbOffset.roundToPx(),
+                            y = ((trackHeight - thumbSize) / 2).roundToPx(),
+                        )
+                    }.size(thumbSize)
                     .background(color = thumbFill, shape = MaiShape.field)
                     .border(width = borderWidth, color = MaiColor.border, shape = MaiShape.field),
         )

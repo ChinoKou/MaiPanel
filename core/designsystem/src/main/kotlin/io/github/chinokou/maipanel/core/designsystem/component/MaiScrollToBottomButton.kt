@@ -5,6 +5,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,6 +28,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -38,6 +40,7 @@ import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
 import io.github.chinokou.maipanel.core.designsystem.token.LocalMaiThemeTokens
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
 import io.github.chinokou.maipanel.core.designsystem.token.MaiShape
+import io.github.chinokou.maipanel.core.designsystem.token.MaiSize
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import kotlin.math.min
 
@@ -93,98 +96,142 @@ public fun MaiScrollToBottomButton(
             Modifier
         }
 
-    Box(
-        modifier =
-            modifier
-                .size(BUTTON_SIZE_DP.dp)
-                .graphicsLayer {
-                    val scale: Float = MIN_SCALE + (1f - MIN_SCALE) * reveal
-                    alpha = reveal
-                    scaleX = scale
-                    scaleY = scale
-                    translationY = (1f - reveal) * RISE_OFFSET_DP.dp.toPx()
-                    shadowElevation = (ELEVATION_DP * reveal).dp.toPx()
-                    this.shape = shape
-                    clip = false
-                }.then(blurModifier)
-                .clip(shape)
-                .background(surfaceColor)
-                .drawWithContent {
-                    drawContent()
-                    val strokePx: Float = progressStrokeDp.toPx()
-                    val baseStrokePx: Float = baseStrokeDp.toPx()
-                    val inset: Float = strokePx / 2f
-                    val cornerPx: Float = cornerRadiusDp.toPx()
-                    buildTopCenterClockwiseRectPath(
-                        path = borderPath,
-                        width = size.width,
-                        height = size.height,
-                        inset = inset,
-                        cornerRadiusPx = cornerPx,
-                    )
-                    drawPath(
-                        path = borderPath,
-                        color = trackBorderColor,
-                        style = Stroke(width = baseStrokePx, join = StrokeJoin.Round),
-                    )
-                    if (clampedProgress >= FULL_RING_THRESHOLD) {
-                        drawPath(
-                            path = borderPath,
-                            color = accentBorderColor,
-                            style =
-                                Stroke(
-                                    width = strokePx,
-                                    cap = StrokeCap.Round,
-                                    join = StrokeJoin.Round,
-                                ),
-                        )
-                    } else {
-                        pathMeasure.setPath(borderPath, forceClosed = false)
-                        val totalLength: Float = pathMeasure.length
-                        if (totalLength > 0f) {
-                            segmentPath.reset()
-                            pathMeasure.getSegment(
-                                startDistance = 0f,
-                                stopDistance = totalLength * clampedProgress,
-                                destination = segmentPath,
-                                startWithMoveTo = true,
-                            )
-                            drawPath(
-                                path = segmentPath,
-                                color = accentBorderColor,
-                                style =
-                                    Stroke(
-                                        width = strokePx,
-                                        cap = StrokeCap.Round,
-                                        join = StrokeJoin.Round,
-                                    ),
-                            )
-                        }
-                    }
-                }.clickable(
-                    enabled = clampedProgress >= CLICKABLE_PROGRESS_THRESHOLD,
-                    interactionSource = interactionSource,
-                    indication = LocalIndication.current,
-                    role = Role.Button,
-                    onClick = onClick,
-                ).semantics { this.contentDescription = contentDescription },
-        contentAlignment = Alignment.Center,
-    ) {
-        MaiIcon(
-            ref = icon,
-            contentDescription = null,
-            tint = iconColor,
-            modifier =
-                Modifier
-                    .size(ICON_SIZE_DP.dp)
-                    .then(
-                        if (iconRotationDegrees != 0f) {
-                            Modifier.graphicsLayer { rotationZ = iconRotationDegrees }
-                        } else {
+    val clickableNow: Boolean = clampedProgress >= CLICKABLE_PROGRESS_THRESHOLD
+    val visualSize: Dp = BUTTON_SIZE_DP.dp
+    val touchSize: Dp = MaiSize.touchTarget
+
+    // 视觉尺寸维持 44dp，居中向外扩展不可见触摸热区至 48dp 无障碍底线，不改变按钮的停靠坐标。
+    Layout(
+        modifier = modifier,
+        content = {
+            Box(
+                modifier =
+                    Modifier
+                        .size(touchSize)
+                        .clickable(
+                            enabled = clickableNow,
+                            interactionSource = interactionSource,
+                            indication = null,
+                            role = Role.Button,
+                            onClick = onClick,
+                        ).semantics { this.contentDescription = contentDescription },
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    modifier =
+                        Modifier
+                            .size(visualSize)
+                            .graphicsLayer {
+                                val scale: Float = MIN_SCALE + (1f - MIN_SCALE) * reveal
+                                alpha = reveal
+                                scaleX = scale
+                                scaleY = scale
+                                translationY = (1f - reveal) * RISE_OFFSET_DP.dp.toPx()
+                                shadowElevation = (ELEVATION_DP * reveal).dp.toPx()
+                                this.shape = shape
+                                clip = false
+                            }.then(blurModifier)
+                            .clip(shape)
+                            .background(surfaceColor)
+                            .then(
+                                if (clickableNow) {
+                                    Modifier.indication(
+                                        interactionSource = interactionSource,
+                                        indication = LocalIndication.current,
+                                    )
+                                } else {
+                                    Modifier
+                                },
+                            ).drawWithContent {
+                                drawContent()
+                                val strokePx: Float = progressStrokeDp.toPx()
+                                val baseStrokePx: Float = baseStrokeDp.toPx()
+                                val inset: Float = strokePx / 2f
+                                val cornerPx: Float = cornerRadiusDp.toPx()
+                                buildTopCenterClockwiseRectPath(
+                                    path = borderPath,
+                                    width = size.width,
+                                    height = size.height,
+                                    inset = inset,
+                                    cornerRadiusPx = cornerPx,
+                                )
+                                drawPath(
+                                    path = borderPath,
+                                    color = trackBorderColor,
+                                    style = Stroke(width = baseStrokePx, join = StrokeJoin.Round),
+                                )
+                                if (clampedProgress >= FULL_RING_THRESHOLD) {
+                                    drawPath(
+                                        path = borderPath,
+                                        color = accentBorderColor,
+                                        style =
+                                            Stroke(
+                                                width = strokePx,
+                                                cap = StrokeCap.Round,
+                                                join = StrokeJoin.Round,
+                                            ),
+                                    )
+                                } else {
+                                    pathMeasure.setPath(borderPath, forceClosed = false)
+                                    val totalLength: Float = pathMeasure.length
+                                    if (totalLength > 0f) {
+                                        segmentPath.reset()
+                                        pathMeasure.getSegment(
+                                            startDistance = 0f,
+                                            stopDistance = totalLength * clampedProgress,
+                                            destination = segmentPath,
+                                            startWithMoveTo = true,
+                                        )
+                                        drawPath(
+                                            path = segmentPath,
+                                            color = accentBorderColor,
+                                            style =
+                                                Stroke(
+                                                    width = strokePx,
+                                                    cap = StrokeCap.Round,
+                                                    join = StrokeJoin.Round,
+                                                ),
+                                        )
+                                    }
+                                }
+                            },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    MaiIcon(
+                        ref = icon,
+                        contentDescription = null,
+                        tint = iconColor,
+                        modifier =
                             Modifier
-                        },
-                    ),
-        )
+                                .size(ICON_SIZE_DP.dp)
+                                .then(
+                                    if (iconRotationDegrees != 0f) {
+                                        Modifier.graphicsLayer { rotationZ = iconRotationDegrees }
+                                    } else {
+                                        Modifier
+                                    },
+                                ),
+                    )
+                }
+            }
+        },
+    ) { measurables, constraints ->
+        val slotPx: Int = visualSize.roundToPx()
+        val touchPx: Int = touchSize.roundToPx()
+        val childConstraints =
+            constraints.copy(
+                minWidth = touchPx,
+                maxWidth = touchPx,
+                minHeight = touchPx,
+                maxHeight = touchPx,
+            )
+        val placeable = measurables.first().measure(childConstraints)
+        layout(slotPx, slotPx) {
+            placeable.placeRelative(
+                x = (slotPx - placeable.width) / 2,
+                y = (slotPx - placeable.height) / 2,
+            )
+        }
     }
 }
 

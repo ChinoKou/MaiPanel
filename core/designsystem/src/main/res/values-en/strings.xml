@@ -12,8 +12,8 @@
     <string name="mai_switch_off">Off</string>
     <string name="mai_checkbox_checked">Selected</string>
     <string name="mai_checkbox_unchecked">Not selected</string>
-    <string name="mai_tags_add">Add tag</string>
-    <string name="mai_tags_remove">Remove tag “%1$s”</string>
+    <string name="mai_checkbox_indeterminate">Partially selected</string>
+    <string name="mai_search_clear">Clear search</string>
     <string name="mai_bottom_sheet_handle">Expand or collapse the panel</string>
     <string name="mai_bottom_sheet_collapsed">Collapsed</string>
     <string name="mai_bottom_sheet_expanded">Expanded</string>

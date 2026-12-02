@@ -3,6 +3,7 @@ package io.github.chinokou.maipanel.core.designsystem.component
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,9 +20,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import io.github.chinokou.maipanel.core.common.icon.MaiIconRef
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
@@ -158,24 +163,148 @@ public fun MaiKeyValueTag(
 }
 
 /**
- * 轻量圆点状态指示器，用于列表行与卡片角落的在线、运行态提示。
+ * 扁平胶囊筛选芯片：与带物理厚度的 [MaiFilterKeycap] 分层配合，适用于筛选抽屉、角色切换与流式多标签过滤。
+ *
+ * 选中态采用强调色纯底与高对比 [MaiTextTone.OnAccent] 文字；传入 [onClear] 时在右侧附加清除图标。
+ *
+ * @param label 显示文字。
+ * @param selected 是否处于选中态。
+ * @param onClick 点击回调。
+ * @param modifier 修饰符。
+ * @param icon 可选前置图标。
+ * @param onClear 可选清除图标动作；非空时在文字右侧绘制关闭图标。
+ * @param clearContentDescription 清除图标的无障碍描述。
+ * @param enabled 是否可点击。
+ */
+@Composable
+public fun MaiFilterChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: MaiIconRef? = null,
+    onClear: (() -> Unit)? = null,
+    clearContentDescription: String? = null,
+    enabled: Boolean = true,
+) {
+    val tokens = LocalMaiThemeTokens.current
+    val borderWidth: Dp = if (tokens.texture == null) 1.dp else tokens.depth.lineWidth
+    val backgroundColor: Color =
+        when {
+            !enabled -> MaiColor.surfaceSunken.copy(alpha = 0.5f)
+            selected -> MaiColor.accent
+            else -> MaiColor.surfaceSunken
+        }
+    val borderColor: Color =
+        when {
+            !enabled -> MaiColor.border.copy(alpha = 0.25f)
+            selected -> MaiColor.accent
+            else -> MaiColor.border.copy(alpha = 0.55f)
+        }
+    val textTone: MaiTextTone =
+        when {
+            !enabled -> MaiTextTone.Disabled
+            selected -> MaiTextTone.OnAccent
+            else -> MaiTextTone.Secondary
+        }
+    val iconTint: Color =
+        when {
+            !enabled -> MaiColor.contentDisabled
+            selected -> MaiColor.onAccent
+            else -> MaiColor.contentSecondary
+        }
+    Row(
+        modifier =
+            modifier
+                .clip(MaiShape.pill)
+                .background(backgroundColor)
+                .border(width = borderWidth, color = borderColor, shape = MaiShape.pill)
+                .semantics { this.selected = selected },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            modifier =
+                Modifier
+                    .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+                    .padding(
+                        start = FILTER_CHIP_HORIZONTAL_PADDING,
+                        top = FILTER_CHIP_VERTICAL_PADDING,
+                        end = if (onClear == null) FILTER_CHIP_HORIZONTAL_PADDING else FILTER_CHIP_GAP,
+                        bottom = FILTER_CHIP_VERTICAL_PADDING,
+                    ),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(FILTER_CHIP_GAP),
+        ) {
+            if (icon != null) {
+                MaiIcon(
+                    ref = icon,
+                    contentDescription = null,
+                    tint = iconTint,
+                    modifier = Modifier.size(MaiComponentMetrics.tagIconSize),
+                )
+            }
+            MaiText(
+                text = label,
+                role = MaiTextRole.Caption,
+                tone = textTone,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (onClear != null) {
+            Box(
+                modifier =
+                    Modifier
+                        .clickable(enabled = enabled, role = Role.Button, onClick = onClear)
+                        .padding(
+                            start = 2.dp,
+                            top = FILTER_CHIP_VERTICAL_PADDING,
+                            end = FILTER_CHIP_CLEAR_END_PADDING,
+                            bottom = FILTER_CHIP_VERTICAL_PADDING,
+                        ),
+                contentAlignment = Alignment.Center,
+            ) {
+                MaiIcon(
+                    ref = MaiIcons.Navigation.close,
+                    contentDescription = clearContentDescription ?: label,
+                    tint = iconTint,
+                    modifier = Modifier.size(FILTER_CHIP_CLEAR_ICON_SIZE),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * 轻量圆点状态指示器，用于列表行与卡片角落的在线、运行态与未保存提示。
+ *
+ * @param color 圆点颜色。
+ * @param modifier 修饰符。
+ * @param contentDescription 可选无障碍说明。
+ * @param pulsing 为 true 时附带柔和呼吸透明度脉冲（遵循系统减少动画设置）。
+ * @param size 圆点直径，默认取 [MaiComponentMetrics.statusDotSize]。
  */
 @Composable
 public fun MaiStatusDot(
     color: Color,
     modifier: Modifier = Modifier,
     contentDescription: String? = null,
+    pulsing: Boolean = false,
+    size: Dp = MaiComponentMetrics.statusDotSize,
 ) {
+    val pulseAlpha: Float = rememberMaiPulseAlpha(active = pulsing)
     val dotModifier =
         if (contentDescription != null) {
             modifier
-                .size(MaiComponentMetrics.statusDotSize)
-                .semantics { stateDescription = contentDescription }
+                .size(size)
+                .semantics {
+                    this.contentDescription = contentDescription
+                }
         } else {
-            modifier.size(MaiComponentMetrics.statusDotSize)
+            modifier.size(size)
         }
     Canvas(modifier = dotModifier) {
-        drawCircle(color = color)
+        drawCircle(color = color.copy(alpha = color.alpha * pulseAlpha))
     }
 }
 
@@ -187,13 +316,23 @@ public fun MaiStatusDot(
     status: MaiStatus,
     modifier: Modifier = Modifier,
     contentDescription: String? = null,
+    pulsing: Boolean = false,
+    size: Dp = MaiComponentMetrics.statusDotSize,
 ) {
     MaiStatusDot(
         color = status.statusAccentColor(),
         modifier = modifier,
         contentDescription = contentDescription,
+        pulsing = pulsing,
+        size = size,
     )
 }
+
+private val FILTER_CHIP_HORIZONTAL_PADDING: Dp = 10.dp
+private val FILTER_CHIP_VERTICAL_PADDING: Dp = 5.dp
+private val FILTER_CHIP_GAP: Dp = 5.dp
+private val FILTER_CHIP_CLEAR_END_PADDING: Dp = 8.dp
+private val FILTER_CHIP_CLEAR_ICON_SIZE: Dp = 12.dp
 
 private data class TagPalette(
     val background: Color,

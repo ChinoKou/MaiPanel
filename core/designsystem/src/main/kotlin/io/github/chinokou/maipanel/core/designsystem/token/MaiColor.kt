@@ -18,12 +18,8 @@ public object MaiColor {
     public val surface: Color
         @Composable get() = LocalMaiThemeTokens.current.color.surface
 
-    /** 下沉承载面的底色，用于输入框与列表行的容器；新代码使用这个名字。 */
+    /** 下沉承载面的底色，用于输入框与列表行的容器。 */
     public val surfaceSunken: Color
-        @Composable get() = LocalMaiThemeTokens.current.color.surfaceSunken
-
-    /** [surfaceSunken] 的旧名，保留给既有调用点。 */
-    public val surfaceVariant: Color
         @Composable get() = LocalMaiThemeTokens.current.color.surfaceSunken
 
     /** 主要文字与图标。 */

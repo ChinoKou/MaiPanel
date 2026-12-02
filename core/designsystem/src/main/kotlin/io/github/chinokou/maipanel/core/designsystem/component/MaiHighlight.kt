@@ -96,11 +96,12 @@ public data class MaiHighlightStyle(
 )
 
 /**
- * 连续呼吸脉冲透明度；[active] 为 false 时返回 `1f` 且不启动动画。
+ * 连续呼吸脉冲透明度；[active] 为 false 或系统开启减少动画时返回 `1f` 且不启动动画。
  */
 @Composable
 public fun rememberMaiPulseAlpha(active: Boolean): Float {
-    if (!active) {
+    val reduceMotion: Boolean = rememberReduceMotionEnabled()
+    if (!active || reduceMotion) {
         return 1f
     }
     val transition = rememberInfiniteTransition(label = "maiHighlightPulse")
@@ -271,8 +272,8 @@ public fun Modifier.maiOrbitHighlightBorder(
  */
 @Composable
 public fun MaiRecessedCard(
-    highlight: MaiHighlightState = MaiHighlightState.None,
     modifier: Modifier = Modifier,
+    highlight: MaiHighlightState = MaiHighlightState.None,
     surfaceColor: Color = MaiColor.surfaceSunken,
     contentPadding: PaddingValues = PaddingValues(horizontal = MaiSpacing.listItem, vertical = MaiSpacing.inline),
     content: @Composable ColumnScope.() -> Unit,
@@ -345,7 +346,7 @@ public fun MaiCompactActionButton(
             Modifier.padding(horizontal = COMPACT_LABELED_HORIZONTAL_PADDING, vertical = COMPACT_LABELED_VERTICAL_PADDING)
         }
 
-    val resolvedContentColor: Color = resolveReadableCompactTint(tint)
+    val resolvedContentColor: Color = resolveReadableForegroundTint(tint)
     val baseFillColor: Color = MaiColor.keycap.copy(alpha = if (interactive || loading) 1f else COMPACT_ACTION_DISABLED_FACTOR)
 
     Box(
@@ -428,10 +429,10 @@ public fun MaiCompactActionButton(
 }
 
 /**
- * 将前景语义色收口为键帽表面上具备足够对比度的文字/图标色，避免浅色主题下直接把浅填充色用作前景导致难以辨认。
+ * 将前景语义色收口为承载面上具备足够对比度的文字/图标色，避免浅色主题下直接把浅填充色用作前景导致难以辨认。
  */
 @Composable
-private fun resolveReadableCompactTint(tint: Color): Color =
+internal fun resolveReadableForegroundTint(tint: Color): Color =
     when (tint) {
         MaiColor.accent -> MaiColor.accentText
         MaiColor.danger -> MaiColor.dangerText
@@ -443,6 +444,8 @@ private fun resolveReadableCompactTint(tint: Color): Color =
 
 /**
  * 胶囊或状态行前缀使用的微型指示灯；[active] 为 true 时带呼吸光晕，否则显示静态空心环。
+ *
+ * 非活跃态或系统开启减少动画时不启动无限帧动画。
  */
 @Composable
 public fun MaiStatusLed(
@@ -450,23 +453,30 @@ public fun MaiStatusLed(
     activeColor: Color,
     modifier: Modifier = Modifier,
 ) {
-    val transition = rememberInfiniteTransition(label = "maiTagStatusLed")
-    val pulseFraction: Float by
-        transition.animateFloat(
-            initialValue = 0f,
-            targetValue = 1f,
-            animationSpec =
-                infiniteRepeatable(
-                    animation = tween(durationMillis = LED_BREATH_DURATION_MS, easing = FastOutSlowInEasing),
-                    repeatMode = RepeatMode.Reverse,
-                ),
-            label = "maiTagStatusLedFraction",
-        )
+    val reduceMotion: Boolean = rememberReduceMotionEnabled()
     Box(
         modifier = modifier.size(LED_FRAME_SIZE),
         contentAlignment = Alignment.Center,
     ) {
         if (active) {
+            val pulseFraction: Float =
+                if (reduceMotion) {
+                    LED_STATIC_HALO_FRACTION
+                } else {
+                    val transition = rememberInfiniteTransition(label = "maiTagStatusLed")
+                    val animated: Float by
+                        transition.animateFloat(
+                            initialValue = 0f,
+                            targetValue = 1f,
+                            animationSpec =
+                                infiniteRepeatable(
+                                    animation = tween(durationMillis = LED_BREATH_DURATION_MS, easing = FastOutSlowInEasing),
+                                    repeatMode = RepeatMode.Reverse,
+                                ),
+                            label = "maiTagStatusLedFraction",
+                        )
+                    animated
+                }
             val haloScale: Float = LED_HALO_MIN_SCALE + (LED_HALO_MAX_SCALE - LED_HALO_MIN_SCALE) * pulseFraction
             val haloAlpha: Float = LED_HALO_MIN_ALPHA + (LED_HALO_MAX_ALPHA - LED_HALO_MIN_ALPHA) * pulseFraction
             Box(
@@ -532,6 +542,7 @@ private val UNUSED_RING_WIDTH: Dp = 1.5.dp
 private const val FULL_TURN_DEGREES: Float = 360f
 private const val SPIN_DURATION_MS: Int = 900
 private const val LED_BREATH_DURATION_MS: Int = 1400
+private const val LED_STATIC_HALO_FRACTION: Float = 0.5f
 private const val LED_HALO_MIN_SCALE: Float = 0.82f
 private const val LED_HALO_MAX_SCALE: Float = 1.15f
 private const val LED_HALO_MIN_ALPHA: Float = 0.16f
