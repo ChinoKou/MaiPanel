@@ -26,8 +26,8 @@ public val LocalPageTransitions: androidx.compose.runtime.ProvidableCompositionL
 public fun MaiNavDisplay(
     entries: List<NavEntry<NavKey>>,
     onBack: () -> Unit,
-    sceneStrategies: List<SceneStrategy<NavKey>> = rememberMaiSceneStrategies(),
     modifier: Modifier = Modifier,
+    sceneStrategies: List<SceneStrategy<NavKey>> = rememberMaiSceneStrategies(),
 ) {
     val policy = LocalPageTransitions.current
     NavDisplay(
