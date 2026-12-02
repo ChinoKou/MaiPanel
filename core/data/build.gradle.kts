@@ -22,6 +22,7 @@ kotlin {
     jvmToolchain(configuredJavaVersion)
     compilerOptions {
         freeCompilerArgs.add("-Xexpect-actual-classes")
+        freeCompilerArgs.add("-Xwarning-level=UNUSED_EXPRESSION:error")
     }
 
     applyDefaultHierarchyTemplate {
