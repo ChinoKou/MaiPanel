@@ -47,9 +47,10 @@ internal fun Project.configureCompileSdk(spec: CompileSdkSpec) {
         }
 }
 
-/** Kotlin 字节码目标与 Java 编译目标取同一个值（docs/ARCHITECTURE.md §5.3 第 1 条）。 */
+/** Kotlin 字节码目标与 Java 编译目标取同一个值，并将无用表达式（如 `else -> { Unit }`）提升为编译错误（docs/ARCHITECTURE.md §5.3 第 1 条）。 */
 internal fun Project.configureKotlinJvmTarget(options: KotlinJvmCompilerOptions) {
     options.jvmTarget.set(JvmTarget.fromTarget(catalogVersion("javaVersion")))
+    options.freeCompilerArgs.add("-Xwarning-level=UNUSED_EXPRESSION:error")
 }
 
 /**
