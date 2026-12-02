@@ -78,10 +78,8 @@ import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.navigation.BottomSheetAppearance
 import io.github.chinokou.maipanel.core.navigation.Destination
 import io.github.chinokou.maipanel.core.navigation.EntryInstaller
-import io.github.chinokou.maipanel.core.navigation.LocalBottomSheetAppearance
 import io.github.chinokou.maipanel.core.navigation.LocalMaiNavigator
 import io.github.chinokou.maipanel.core.navigation.LocalShellBottomBarController
-import io.github.chinokou.maipanel.core.navigation.LocalSidePanelAppearance
 import io.github.chinokou.maipanel.core.navigation.MaiNavDisplay
 import io.github.chinokou.maipanel.core.navigation.ShellBottomBarVisibilityState
 import io.github.chinokou.maipanel.core.navigation.SidePanelAppearance
@@ -169,6 +167,7 @@ internal fun MainShell(
     unverified: Boolean,
     appViewModel: AppViewModel,
     dispatchers: AppDispatchers,
+    modifier: Modifier = Modifier,
     wizardReturnProfileId: String? = null,
     onWizardReturnHandled: () -> Unit = {},
     pendingPostSwitchTarget: ApplicationNotificationTarget? = null,
@@ -184,7 +183,6 @@ internal fun MainShell(
     navChromeVisible: Boolean = true,
     animateNavEntry: Boolean = false,
     transparentHomeBackdrop: Boolean = false,
-    modifier: Modifier = Modifier,
     themeStyle: MaiThemeStyle = MaiThemeStyle.Millennium,
     searchSources: Set<GlobalSearchSource> = emptySet(),
     savedProfiles: List<BackendProfile> = emptyList(),
@@ -251,7 +249,8 @@ internal fun MainShell(
                 val sceneEntry: NavEntry<NavKey> = production(key)
                 NavEntry(key = key, contentKey = sceneEntry.contentKey, metadata = sceneEntry.metadata) { currentKey ->
                     // 经 CompositionLocal 动态读取当前导航器与底栏顺序，防止被缓存的 NavEntry 沿用旧顺序。
-                    val liveNavigator: TopLevelNavigation = LocalMaiNavigator.current as TopLevelNavigation
+                    val liveNavigator: TopLevelNavigation =
+                        checkNotNull(LocalShellTopLevelNavigation.current) { "MainShell 必须提供 TopLevelNavigation" }
                     val liveNavItems: List<ShellNavItem> = LocalShellNavItems.current
                     val liveNavChromeVisible: Boolean = LocalShellNavChromeVisible.current
                     val liveAnimateNavEntry: Boolean = LocalShellAnimateNavEntry.current
@@ -322,17 +321,14 @@ internal fun MainShell(
             onRegisterShellBridge(null)
         }
     }
-    val sheetAppearance: BottomSheetAppearance? = shellBottomSheetAppearance(themeStyle)
-    val sidePanelAppearance: SidePanelAppearance = shellSidePanelAppearance()
     val showNonHomeUnverifiedBanner: Boolean = unverified && !isOnHomeRoot
     CompositionLocalProvider(
         LocalMaiNavigator provides navigator,
+        LocalShellTopLevelNavigation provides navigator,
         LocalShellNavItems provides navItems,
         LocalShellNavChromeVisible provides navChromeVisible,
         LocalShellAnimateNavEntry provides animateNavEntry,
         LocalGlobalSearch provides searchController,
-        LocalBottomSheetAppearance provides sheetAppearance,
-        LocalSidePanelAppearance provides sidePanelAppearance,
     ) {
         Box(modifier = modifier.fillMaxSize()) {
             Column(modifier = Modifier.fillMaxSize()) {
@@ -596,9 +592,9 @@ internal fun ShellNavigationLayout(
     navItems: List<ShellNavItem>,
     navigator: TopLevelNavigation,
     onOpenCatalog: () -> Unit,
+    modifier: Modifier = Modifier,
     navChromeVisible: Boolean = true,
     animateNavEntry: Boolean = false,
-    modifier: Modifier = Modifier,
     content: @Composable (Modifier) -> Unit,
 ) {
     val wide: Boolean = currentMaiWindowClass().width != MaiWidthClass.Compact
@@ -745,6 +741,10 @@ private fun shellNavItems(navModules: List<ModuleDescriptor>): List<ShellNavItem
         ),
     ) +
         navModules.map { module -> module.toShellNavItem() }
+
+/** 当前主界面的多顶层导航器；供被缓存的 NavEntry 安全读取。 */
+private val LocalShellTopLevelNavigation: ProvidableCompositionLocal<TopLevelNavigation?> =
+    compositionLocalOf { null }
 
 /** 当前主界面的导航栏条目列表；供各顶层场景动态读取最新固定顺序。 */
 private val LocalShellNavItems: ProvidableCompositionLocal<List<ShellNavItem>> =

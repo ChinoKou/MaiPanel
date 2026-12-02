@@ -52,14 +52,14 @@ internal enum class AppMenuItem {
 @Composable
 internal fun AppMenuHost(
     selectedItem: AppMenuItem?,
-    menuEnabled: Boolean = true,
-    showProfilesEntry: Boolean = true,
     onOpenSettings: () -> Unit,
     onOpenProfiles: () -> Unit,
     onOpenStorage: () -> Unit,
     onOpenAbout: () -> Unit,
-    onLogout: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
+    menuEnabled: Boolean = true,
+    showProfilesEntry: Boolean = true,
+    onLogout: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val drawerState: DrawerState = rememberDrawerState(DrawerValue.Closed)
