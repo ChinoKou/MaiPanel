@@ -6,14 +6,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,28 +26,22 @@ import io.github.chinokou.maipanel.core.designsystem.component.MaiButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonSize
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonStyle
 import io.github.chinokou.maipanel.core.designsystem.component.MaiCard
-import io.github.chinokou.maipanel.core.designsystem.component.MaiCompactCheckbox
-import io.github.chinokou.maipanel.core.designsystem.component.MaiDivider
-import io.github.chinokou.maipanel.core.designsystem.component.MaiRecessedCard
+import io.github.chinokou.maipanel.core.designsystem.component.MaiCheckbox
 import io.github.chinokou.maipanel.core.designsystem.component.MaiSelectOption
-import io.github.chinokou.maipanel.core.designsystem.component.MaiSlider
 import io.github.chinokou.maipanel.core.designsystem.component.MaiText
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTextTone
-import io.github.chinokou.maipanel.core.designsystem.material.MaiSurface
-import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceKind
 import io.github.chinokou.maipanel.core.designsystem.token.LocalMaiThemeTokens
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
 import io.github.chinokou.maipanel.core.designsystem.token.MaiShape
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
-import io.github.chinokou.maipanel.core.designsystem.token.MaiTypography
 import io.github.chinokou.maipanel.core.form.ui.MaiExpandableSelect
-import io.github.chinokou.maipanel.core.ui.log.LogTextWrapMode
+import io.github.chinokou.maipanel.core.ui.log.MaiLogDetailBlock
+import io.github.chinokou.maipanel.core.ui.log.MaiLogTypographySettingsCard
 import io.github.chinokou.maipanel.core.ui.template.MaiEditorSheet
 import io.github.chinokou.maipanel.core.ui.time.MaiTimeRangeField
 import io.github.chinokou.maipanel.feature.apps.logs.R
 import io.github.chinokou.maipanel.feature.apps.logs.data.LogsPreferenceDefaults
-import kotlin.math.roundToInt
 
 /**
  * 底部抽屉或宽屏侧面板形式的日志筛选与排版表单。
@@ -65,7 +57,6 @@ internal fun LogsFilterAndSettingsSheet(
 ) {
     val levelOptions: List<MaiSelectOption> = buildLevelSelectOptions()
     val replayOptions: List<MaiSelectOption> = buildReplaySelectOptions()
-    val wrapModeOptions: List<MaiSelectOption> = buildWrapModeSelectOptions()
 
     MaiEditorSheet(
         visible = visible,
@@ -120,47 +111,21 @@ internal fun LogsFilterAndSettingsSheet(
             }
 
             // 2. 示波屏排版分组卡片
-            LogsSettingsGroupCard(
+            MaiLogTypographySettingsCard(
+                typography = state.typography,
+                fontSizeRange = LogsPreferenceDefaults.MIN_FONT_SIZE_SP..LogsPreferenceDefaults.MAX_FONT_SIZE_SP,
+                lineSpacingRange = LogsPreferenceDefaults.MIN_LINE_SPACING_DP..LogsPreferenceDefaults.MAX_LINE_SPACING_DP,
+                onUpdateWrapMode = callbacks.onUpdateWrapMode,
+                onUpdateFontSizeSp = callbacks.onUpdateFontSizeSp,
+                onUpdateLineSpacingDp = callbacks.onUpdateLineSpacingDp,
                 title = stringResource(R.string.logs_sheet_section_typography),
-            ) {
-                MaiExpandableSelect(
-                    title = stringResource(R.string.logs_sheet_wrap_mode_title),
-                    options = wrapModeOptions,
-                    selectedId = state.typography.wrapMode.name,
-                    onSelect = { selected ->
-                        LogTextWrapMode.entries
-                            .firstOrNull { mode -> mode.name == selected }
-                            ?.let(callbacks.onUpdateWrapMode)
-                    },
-                    stateKey = "logs_sheet_wrap_mode",
-                )
-                MaiRecessedCard(
-                    surfaceColor = MaiColor.surfaceSunken.copy(alpha = 0.35f),
-                    contentPadding = PaddingValues(horizontal = MaiSpacing.field, vertical = 6.dp),
-                ) {
-                    MaiSlider(
-                        value = state.typography.fontSizeSp.toFloat(),
-                        onValueChange = { raw -> callbacks.onUpdateFontSizeSp(raw.roundToInt()) },
-                        range =
-                            LogsPreferenceDefaults.MIN_FONT_SIZE_SP.toFloat()..LogsPreferenceDefaults.MAX_FONT_SIZE_SP.toFloat(),
-                        steps = LogsPreferenceDefaults.MAX_FONT_SIZE_SP - LogsPreferenceDefaults.MIN_FONT_SIZE_SP - 1,
-                        label = stringResource(R.string.logs_sheet_font_size),
-                        valueText = "${state.typography.fontSizeSp} sp",
-                        framed = false,
-                    )
-                    MaiDivider()
-                    MaiSlider(
-                        value = state.typography.lineSpacingDp.toFloat(),
-                        onValueChange = { raw -> callbacks.onUpdateLineSpacingDp(raw.roundToInt()) },
-                        range =
-                            LogsPreferenceDefaults.MIN_LINE_SPACING_DP.toFloat()..LogsPreferenceDefaults.MAX_LINE_SPACING_DP.toFloat(),
-                        steps = LogsPreferenceDefaults.MAX_LINE_SPACING_DP - LogsPreferenceDefaults.MIN_LINE_SPACING_DP - 1,
-                        label = stringResource(R.string.logs_sheet_line_spacing),
-                        valueText = "${state.typography.lineSpacingDp} dp",
-                        framed = false,
-                    )
-                }
-            }
+                accentColor = MaiColor.accent,
+                wrapSoftDescription = stringResource(R.string.logs_sheet_wrap_mode_wrap_desc),
+                wrapCompactDescription = stringResource(R.string.logs_sheet_wrap_mode_compact_desc),
+                wrapScrollDescription = stringResource(R.string.logs_sheet_wrap_mode_single_line_desc),
+                recessedSliders = true,
+                stateKeyPrefix = "logs_sheet",
+            )
 
             // 3. 模块筛选分组卡片（默认全部勾选，取消勾选即隐藏展示，无搜索框与屏蔽按钮）
             val totalModuleCount: Int = state.moduleOptions.size
@@ -225,73 +190,26 @@ private fun LogsSettingsGroupCard(
     }
 }
 
-/** 紧凑与中等宽度窗口下使用的日志详情底部抽屉。 */
-@Composable
-internal fun LogsDetailBottomSheet(
-    detail: LogsDetailUiModel?,
-    onDismiss: () -> Unit,
-) {
-    MaiEditorSheet(
-        visible = detail != null,
-        title = stringResource(R.string.logs_detail_title),
-        onDismiss = onDismiss,
-        confirmLabel = null,
-        onConfirm = null,
-        modifier = Modifier.testTag(LogsTestTags.DETAIL_SHEET),
-    ) {
-        if (detail != null) {
-            LogsDetailContent(detail = detail)
-        }
-    }
-}
-
 /** 供抽屉弹窗与大屏侧边检视栏共用的单条日志详情内容。 */
 @Composable
 internal fun LogsDetailContent(
     detail: LogsDetailUiModel,
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(MaiSpacing.field),
-    ) {
-        MaiCard(modifier = Modifier.fillMaxWidth()) {
-            Column(verticalArrangement = Arrangement.spacedBy(MaiSpacing.inline)) {
-                DetailFieldRow(
-                    label = stringResource(R.string.logs_detail_time),
-                    value = detail.fullTimestamp,
-                )
-                DetailFieldRow(
-                    label = stringResource(R.string.logs_detail_level),
-                    value = detail.level.label,
-                )
-                DetailFieldRow(
-                    label = stringResource(R.string.logs_detail_module),
-                    value = detail.moduleLabel,
-                )
-                if (detail.moduleRaw.isNotEmpty() && detail.moduleRaw != detail.moduleLabel) {
-                    DetailFieldRow(
-                        label = stringResource(R.string.logs_detail_module_raw),
-                        value = detail.moduleRaw,
-                    )
-                }
+    val metadataRows: List<Pair<String, String>> =
+        buildList {
+            add(stringResource(R.string.logs_detail_time) to detail.fullTimestamp)
+            add(stringResource(R.string.logs_detail_level) to detail.level.label)
+            add(stringResource(R.string.logs_detail_module) to detail.moduleLabel)
+            if (detail.moduleRaw.isNotEmpty() && detail.moduleRaw != detail.moduleLabel) {
+                add(stringResource(R.string.logs_detail_module_raw) to detail.moduleRaw)
             }
         }
-
-        MaiSurface(
-            kind = MaiSurfaceKind.Scope,
-            shape = MaiShape.field,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            SelectionContainer {
-                androidx.compose.foundation.text.BasicText(
-                    text = detail.message,
-                    style = MaiTypography.code.copy(color = MaiColor.scopeText),
-                    modifier = Modifier.fillMaxWidth().padding(MaiSpacing.card),
-                )
-            }
-        }
-    }
+    MaiLogDetailBlock(
+        metadataRows = metadataRows,
+        messageText = detail.message,
+        modifier = modifier,
+    )
 }
 
 @Composable
@@ -319,7 +237,7 @@ private fun ModuleFilterRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
     ) {
-        MaiCompactCheckbox(
+        MaiCheckbox(
             checked = option.visible,
             onCheckedChange = { onToggleVisible() },
             contentDescription = option.displayName,
@@ -371,26 +289,6 @@ private fun buildReplaySelectOptions(): List<MaiSelectOption> =
     }
 
 @Composable
-private fun buildWrapModeSelectOptions(): List<MaiSelectOption> =
-    listOf(
-        MaiSelectOption(
-            id = LogTextWrapMode.Wrap.name,
-            label = stringResource(R.string.logs_sheet_wrap_mode_wrap),
-            description = stringResource(R.string.logs_sheet_wrap_mode_wrap_desc),
-        ),
-        MaiSelectOption(
-            id = LogTextWrapMode.CompactPreview.name,
-            label = stringResource(R.string.logs_sheet_wrap_mode_compact),
-            description = stringResource(R.string.logs_sheet_wrap_mode_compact_desc),
-        ),
-        MaiSelectOption(
-            id = LogTextWrapMode.SingleLineScroll.name,
-            label = stringResource(R.string.logs_sheet_wrap_mode_single_line),
-            description = stringResource(R.string.logs_sheet_wrap_mode_single_line_desc),
-        ),
-    )
-
-@Composable
 private fun levelDescription(level: String): String =
     when (level) {
         LogsPreferenceDefaults.LEVEL_ALL -> stringResource(R.string.logs_level_desc_all)
@@ -401,30 +299,6 @@ private fun levelDescription(level: String): String =
         "CRITICAL" -> stringResource(R.string.logs_level_desc_critical)
         else -> ""
     }
-
-@Composable
-private fun DetailFieldRow(
-    label: String,
-    value: String,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
-        verticalAlignment = Alignment.Top,
-    ) {
-        MaiText(
-            text = label,
-            role = MaiTextRole.Caption,
-            tone = MaiTextTone.Secondary,
-            modifier = Modifier.weight(0.28f),
-        )
-        MaiText(
-            text = value,
-            role = MaiTextRole.Body,
-            modifier = Modifier.weight(0.72f),
-        )
-    }
-}
 
 @Composable
 internal fun levelDisplayLabel(level: String): String =
