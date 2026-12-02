@@ -32,16 +32,8 @@
     <string name="mai_markdown_image">图片</string>
     <string name="mai_markdown_image_alt">图片：%1$s</string>
     <string name="mai_media_image_description">图片</string>
-    <string name="mai_media_image_failed">无法显示这张图片</string>
-    <string name="mai_media_image_failed_reason">原因：%1$s</string>
-    <string name="mai_media_copy_image">复制图片字节</string>
     <string name="mai_code_editor_large_readonly">文本超过编辑上限，已切换为只读分块显示。</string>
-    <string name="mai_workspace_pane_list">目录</string>
-    <string name="mai_workspace_pane_editor">编辑器</string>
-    <string name="mai_workspace_pane_detail">详情</string>
 
-    <string name="mai_keepalive_sheet_title">后台持续接收准备</string>
-    <string name="mai_keepalive_sheet_subtitle">开启后应用会在通知栏常驻一个静默状态，并在系统允许时于后台持续接收实时日志与消息。</string>
     <string name="mai_keepalive_notification_title">通知权限</string>
     <string name="mai_keepalive_notification_desc">用于显示后台保活状态，并在收到错误或消息时推送提醒</string>
     <string name="mai_keepalive_battery_title">关闭电池优化限制</string>
@@ -55,7 +47,6 @@
     <string name="mai_keepalive_action_ignore_battery">允许忽略</string>
     <string name="mai_keepalive_action_open_app_battery">打开设置</string>
     <string name="mai_keepalive_action_refresh">重新检测</string>
-    <string name="mai_keepalive_action_done">完成</string>
     <string name="mai_keepalive_service_hint">若系统另有自启动或高耗电白名单开关，建议一并放行</string>
     <string name="mai_log_jump_to_bottom">回到底部</string>
     <string name="mai_log_jump_to_bottom_count">回到底部 (+%1$d)</string>
@@ -103,6 +94,32 @@
     <string name="mai_json_collapse_raw">收起源码</string>
     <string name="mai_qr_scanner_preview_title">二维码扫描</string>
     <string name="mai_qr_scanner_preview_body">当前预览环境不可调用相机，请直接在页面粘贴配对码。</string>
+    <string name="mai_pagination_prev">上一页</string>
+    <string name="mai_pagination_next">下一页</string>
+    <string name="mai_pagination_total">共 %1$d 条</string>
+    <string name="mai_code_search_find">查找与替换</string>
+    <string name="mai_code_search_find_placeholder">查找内容</string>
+    <string name="mai_code_search_replace_placeholder">替换为</string>
+    <string name="mai_code_search_invalid_regex">正则语法错误</string>
+    <string name="mai_code_search_no_matches">无匹配</string>
+    <string name="mai_code_search_prev">上一处</string>
+    <string name="mai_code_search_next">下一处</string>
+    <string name="mai_code_search_match_case">区分大小写</string>
+    <string name="mai_code_search_regex">正则表达式</string>
+    <string name="mai_code_search_close">收起查找</string>
+    <string name="mai_code_search_replace">替换</string>
+    <string name="mai_code_search_replace_all">全部替换</string>
+    <string name="mai_log_detail_title">日志详情</string>
+    <string name="mai_log_detail_empty">点击左侧任意一条日志查看完整详情。</string>
+    <string name="mai_log_detail_close">关闭详情</string>
+    <string name="mai_log_typography_card_title">示波屏排版</string>
+    <string name="mai_log_typography_reset">恢复默认</string>
+    <string name="mai_log_typography_wrap_title">换行模式</string>
+    <string name="mai_log_typography_wrap_soft">自动换行</string>
+    <string name="mai_log_typography_wrap_compact">紧凑预览（最多 3 行）</string>
+    <string name="mai_log_typography_wrap_scroll">单行横向滚动</string>
+    <string name="mai_log_typography_font_size">字号</string>
+    <string name="mai_log_typography_line_spacing">行距</string>
     <string-array name="mai_time_weekdays">
         <item>一</item>
         <item>二</item>

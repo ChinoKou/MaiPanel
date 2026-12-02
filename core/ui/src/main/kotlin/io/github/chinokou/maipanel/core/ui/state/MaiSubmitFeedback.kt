@@ -78,7 +78,7 @@ public fun MaiSubmitFeedback(
                 text = statusText(state = state, resources = resources, submittingText = submittingText),
                 role = MaiTextRole.Body,
                 modifier = Modifier.weight(1f),
-                tone = if (state is SubmitState.Failed) MaiTextTone.Danger else MaiTextTone.Content,
+                tone = if (state is SubmitState.Failed) MaiTextTone.DangerText else MaiTextTone.Content,
             )
             if (hasLeadingIcon) {
                 MaiIconButton(

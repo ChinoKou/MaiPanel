@@ -54,9 +54,9 @@ import java.util.concurrent.atomic.AtomicBoolean
 public fun MaiCodeEditor(
     state: TextFieldState,
     language: CodeLanguage,
+    modifier: Modifier = Modifier,
     readOnly: Boolean = false,
     errorOffset: Int? = null,
-    modifier: Modifier = Modifier,
 ) {
     // 全局注册表的初始化固定在首次组合的主线程上完成（docs/ARCHITECTURE.md §11.6 第 6 条）。
     val lexer: Lexer = remember(language) { CodeLanguages.lexerOf(language) }

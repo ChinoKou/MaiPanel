@@ -11,17 +11,24 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -37,6 +44,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,7 +52,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -105,7 +114,11 @@ public fun MaiEditorSheet(
 ) {
     if (!visible) return
 
-    val wide: Boolean = LocalConfiguration.current.screenWidthDp >= SIDE_PANEL_MIN_WIDTH_DP
+    val wide: Boolean =
+        with(LocalDensity.current) {
+            LocalWindowInfo.current.containerSize.width
+                .toDp() >= SIDE_PANEL_MIN_WIDTH_DP.dp
+        }
     val coroutineScope = rememberCoroutineScope()
 
     if (wide) {
@@ -126,12 +139,14 @@ public fun MaiEditorSheet(
         val isMillennium = themeTokens.texture != null
         var showDiscardConfirm by remember { mutableStateOf(false) }
         var allowDismiss by remember { mutableStateOf(false) }
+        val latestDirty: Boolean by rememberUpdatedState(dirty)
+        val latestOnDismiss: () -> Unit by rememberUpdatedState(onDismiss)
 
         val sheetState: SheetState =
             rememberBottomSheetState(
                 initialValue = SheetValue.Hidden,
                 confirmValueChange = { targetValue ->
-                    if (targetValue == SheetValue.Hidden && dirty && !allowDismiss) {
+                    if (targetValue == SheetValue.Hidden && latestDirty && !allowDismiss) {
                         showDiscardConfirm = true
                         false
                     } else {
@@ -142,10 +157,10 @@ public fun MaiEditorSheet(
 
         ModalBottomSheet(
             onDismissRequest = {
-                if (dirty && !allowDismiss) {
+                if (latestDirty && !allowDismiss) {
                     showDiscardConfirm = true
                 } else {
-                    onDismiss()
+                    latestOnDismiss()
                 }
             },
             sheetState = sheetState,
@@ -287,36 +302,60 @@ private fun SidePanelEditor(
     val motionShort: Int = MaiMotion.short
     val motionEasing = MaiMotion.mediumEasing
     var animatedVisible by remember { mutableStateOf(false) }
+    var hasEntered by remember { mutableStateOf(false) }
+    var isExiting by remember { mutableStateOf(false) }
     var showDiscardConfirm by remember { mutableStateOf(false) }
+    var pendingConfirmOnExit by remember { mutableStateOf(false) }
+    val latestDirty: Boolean by rememberUpdatedState(dirty)
+    val latestOnDismiss: () -> Unit by rememberUpdatedState(onDismiss)
+    val latestOnConfirm: (() -> Unit)? by rememberUpdatedState(onConfirm)
 
     LaunchedEffect(Unit) {
         animatedVisible = true
     }
 
-    Dialog(
-        onDismissRequest = {
-            if (dirty) {
+    val requestDismiss: () -> Unit = {
+        if (!isExiting) {
+            if (latestDirty) {
                 showDiscardConfirm = true
             } else {
+                pendingConfirmOnExit = false
+                isExiting = true
                 animatedVisible = false
             }
-        },
+        }
+    }
+
+    Dialog(
+        onDismissRequest = requestDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         val transition = updateTransition(targetState = animatedVisible, label = "SidePanelEditorTransition")
 
-        LaunchedEffect(transition.currentState, transition.targetState) {
-            if (!transition.currentState && !transition.targetState && !animatedVisible) {
-                onDismiss()
+        LaunchedEffect(transition.currentState, transition.targetState, animatedVisible) {
+            if (transition.currentState || transition.targetState) {
+                hasEntered = true
+            }
+            if (hasEntered && isExiting && !transition.currentState && !transition.targetState && !animatedVisible) {
+                isExiting = false
+                val shouldConfirm: Boolean = pendingConfirmOnExit
+                pendingConfirmOnExit = false
+                val confirmCallback: (() -> Unit)? = latestOnConfirm
+                if (shouldConfirm && confirmCallback != null) {
+                    confirmCallback()
+                } else {
+                    latestOnDismiss()
+                }
             }
         }
 
-        Box(
+        BoxWithConstraints(
             modifier =
                 modifier
                     .fillMaxSize()
                     .imePadding(),
         ) {
+            val panelWidth: Dp = minOf(SIDE_PANEL_MAX_WIDTH, maxWidth * SIDE_PANEL_WIDTH_FRACTION)
             // 背景遮罩
             transition.AnimatedVisibility(
                 visible = { target -> target },
@@ -328,13 +367,9 @@ private fun SidePanelEditor(
                         Modifier
                             .fillMaxSize()
                             .background(MaiColor.floatShadow)
-                            .pointerInput(dirty) {
+                            .pointerInput(Unit) {
                                 detectTapGestures {
-                                    if (dirty) {
-                                        showDiscardConfirm = true
-                                    } else {
-                                        animatedVisible = false
-                                    }
+                                    requestDismiss()
                                 }
                             },
                 )
@@ -369,13 +404,20 @@ private fun SidePanelEditor(
                     shape = shape,
                     modifier =
                         Modifier
-                            .width(440.dp)
+                            .width(panelWidth)
                             .fillMaxHeight()
                             .clip(shape)
                             .pointerInput(Unit) { detectTapGestures { } },
                 ) {
+                    val panelInsets: WindowInsets =
+                        WindowInsets.systemBars
+                            .union(WindowInsets.displayCutout)
+                            .only(WindowInsetsSides.Top + WindowInsetsSides.End + WindowInsetsSides.Bottom)
                     Column(
-                        modifier = Modifier.fillMaxSize(),
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .windowInsetsPadding(panelInsets),
                     ) {
                         Row(
                             modifier =
@@ -402,9 +444,14 @@ private fun SidePanelEditor(
                                 MaiButton(
                                     text = confirmLabel,
                                     onClick = {
-                                        onConfirm()
                                         if (dismissOnConfirm) {
-                                            animatedVisible = false
+                                            if (!isExiting) {
+                                                pendingConfirmOnExit = true
+                                                isExiting = true
+                                                animatedVisible = false
+                                            }
+                                        } else {
+                                            onConfirm()
                                         }
                                     },
                                     size = MaiButtonSize.Small,
@@ -440,6 +487,8 @@ private fun SidePanelEditor(
                 dismissLabel = stringResource(R.string.mai_editor_discard_cancel),
                 onConfirm = {
                     showDiscardConfirm = false
+                    pendingConfirmOnExit = false
+                    isExiting = true
                     animatedVisible = false
                 },
                 onDismiss = {
@@ -449,3 +498,6 @@ private fun SidePanelEditor(
         }
     }
 }
+
+private val SIDE_PANEL_MAX_WIDTH: Dp = 440.dp
+private const val SIDE_PANEL_WIDTH_FRACTION: Float = 0.6f

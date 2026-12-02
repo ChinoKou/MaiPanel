@@ -32,6 +32,7 @@ import io.github.chinokou.maipanel.core.designsystem.token.MaiShape
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
 import io.github.chinokou.maipanel.core.ui.R
+import io.github.chinokou.maipanel.core.ui.format.MaiFormatters
 import kotlinx.coroutines.delay
 import java.io.File
 import java.io.IOException
@@ -149,7 +150,7 @@ public fun MaiVoicePlayer(
                     MaiText(
                         text = stringResource(R.string.mai_voice_failed),
                         role = MaiTextRole.Caption,
-                        tone = MaiTextTone.Danger,
+                        tone = MaiTextTone.DangerText,
                     )
                 } else {
                     val progress: Float =
@@ -174,7 +175,7 @@ public fun MaiVoicePlayer(
                                 if (durationMs > 0) {
                                     "${formatSeconds(positionMs)} / ${formatSeconds(durationMs)}"
                                 } else {
-                                    formatByteSize(audioBytes.size.toLong())
+                                    MaiFormatters.formatByteSize(audioBytes.size.toLong())
                                 },
                             role = MaiTextRole.Caption,
                             tone = MaiTextTone.Secondary,
@@ -201,12 +202,5 @@ private fun formatSeconds(millis: Int): String {
     val sec: Int = totalSec % 60
     return "$min:${sec.toString().padStart(2, '0')}"
 }
-
-private fun formatByteSize(bytes: Long): String =
-    when {
-        bytes < 1024L -> "${bytes}B"
-        bytes < 1024L * 1024L -> "${bytes / 1024L}KB"
-        else -> "${bytes / (1024L * 1024L)}MB"
-    }
 
 private const val VOICE_POLL_INTERVAL_MS: Long = 200L
