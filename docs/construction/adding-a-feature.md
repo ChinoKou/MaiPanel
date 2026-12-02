@@ -1,6 +1,6 @@
 # 新增 feature 模块
 
-本文件是新增 feature 模块的施工模板。模块划分、依赖方向与能力归宿以 `docs/ARCHITECTURE.md` 为准：feature 模块在该能力区域的第一个页面施工时创建（§14），区域与服务端领域的对应见 §7.1，主要页面见 §10.2。
+本文件是新增 feature 模块的施工模板。模块划分、依赖方向与能力归宿以 `docs/ARCHITECTURE.md` 为准：feature 模块在该能力区域的第一个页面施工时创建（§14），区域与服务端领域的对应见 §7.1，主要页面见 §10.2。移动端界面设计参考、`core` 组件选用索引与按需抽象方法见 `docs/construction/ui-design-guide.md`。
 
 ## 1. 目录
 
@@ -73,7 +73,7 @@ object MemoryModule {
 
 若本应用仅需跳转到全局设置、通知设置或统一存储管理中的本模块存储域，直接经 `core.navigation.settings` 下的目标页（如 `LocalStorage(profileId = ..., domainId = "memory", query = ...)` 或 `NotificationSettings`）导航即可，无需在本地另建存储设置界面。
 
-当应用被固定到导航栏成为顶层根页面时，传给内容槽的 `onBack` 为 `null`（隐藏根级返回按钮）；未固定打开时传入返回首页/目录的回调。需要阻止用户带着未保存草稿切走或返回时，在 Route 或页面中使用 `NavigationLeaveEffect(enabled, onRequestLeave)` 统一拦截全部离开操作。
+当应用被固定到导航栏成为顶层根页面时，传给内容槽的 `onBack` 为 `null`（隐藏根级返回按钮）；未固定打开时传入返回首页/目录的回调。需要接收跨应用跳转或通知携带的一次性参数时，在 Route 中使用 `ConsumeAppLaunchArgsEffect(appId)` 消费并自动清理参数。需要阻止用户带着未保存草稿切走或返回时，在 Route 或页面中使用 `NavigationLeaveEffect(enabled, onRequestLeave)` 统一拦截全部离开操作。
 
 `ModuleDescriptor.id` 是保存首页与导航排列的稳定标识。`title`、`shortTitle` 和关键词需要中英文资源。`defaultHomeVisible` 表达首页初始可见性。所有注册应用都进入目录与搜索。固定到导航栏使其作为常驻顶层入口显示在底栏和侧栏；任意入口触发的离场行为都统一经由 `NavigationLeaveEffect` 确认。
 
@@ -107,14 +107,14 @@ fun summaryCard(): HomeCard = HomeCard(
 3. 如需在应用内部持久化记录或保存自有配置，在 `core:data` 增加表结构与 `DatabaseMigration` 升级步骤，在应用内接入 `PreferencesStore` 强类型模块配置与 `StorageDomainHandler`。
 4. 写 `domain/` 的 Repository：经 `core:session` 取得当前会话，调用 contract 声明，把 DTO 映射为领域模型，`ApiResult` 原样向上传递。
 5. 写 ViewModel 与 UiState：只依赖 Repository，以 `StateFlow<UiState>` 发布状态。
-6. 为每个页面选择 ARCHITECTURE §11.2 的页面模板，写 Route、Screen 与内部 `MaiPageHost` 二级页：复用 `core:ui` 与 `core:form`；多个 feature 都会用到的界面能力放进 ARCHITECTURE §11.5 指定的归属位置。
+6. 参照 `docs/construction/ui-design-guide.md` 与 ARCHITECTURE §11.2 组合 `MaiScaffold` 与轻量页面骨架，写 Route、Screen 与内部 `MaiPageHost` 二级页：按需复用 `core:designsystem`、`core:ui` 与 `core:form`；确认存在跨模块复用的界面能力再按需提炼进 ARCHITECTURE §11.5 指定的归属位置。
 7. 通过 Hilt 注册 `PanelApplication`、按需注册 `HomeCard`、`StorageDomainHandler`/`StorageDomainUiSpec`、`NotificationChannelUiSpec` 与 `GlobalSearchSource`。
 8. 写中英文字符串资源。
 9. 写测试（第 7 节），运行质量门。
 
 ## 5. 页面清单
 
-1. 页面使用 ARCHITECTURE §11.2 的一个页面模板，状态用 `core:ui` 的状态容器，覆盖加载、空、错误、内容与部分可用。
+1. 页面组合 `MaiScaffold` 或 ARCHITECTURE §11.2 的轻量页面骨架，状态用 `core:ui` 的状态容器，覆盖加载、空、错误、内容与部分可用。
 2. compact、medium 与 expanded 宽度、字号放大下都可用；预览覆盖 ARCHITECTURE §11.10 的矩阵，预览不需要应用外壳。
 3. 写操作按 ARCHITECTURE §11.7 的风险等级确认，风险等级在领域层声明。
 4. UiState 中不出现 contract DTO、`Secret` 与网络类型（ARCHITECTURE §9.2）。
@@ -124,7 +124,7 @@ fun summaryCard(): HomeCard = HomeCard(
 ## 6. 承载面与主题风格
 
 1. 页面根用机壳承载面：`MaiScaffold` 与 `MaiHomeTemplate` 已经画好底色、厚度与纹理，页面不再各自绘制底色或边框。卡片与浮层用面板承载面（`MaiCard` 已提供），输入类控件用屏幕承载面，可点击控件用键帽承载面；需要自己选承载面时用 `MaiSurface(MaiSurfaceKind.…)`，五种取值是 `Shell`、`Panel`、`Screen`、`Scope`、`Keycap`。厚度、描边、斜面与纹理全部取 token，页面不写这些参数。
-2. 页面与组件不判断主题风格。风格由 `MaiThemeStyle` 表达，`MaiTheme` 按风格构造 token 与 Material 方案，页面只读 `MaiColor`、`MaiSpacing`、`MaiShape`、`MaiTypography`、`MaiMotion` 与 `MaiElevation`。需要按风格分支的行为只出现在 `core:designsystem` 的主题装配与外壳的浮层外观参数里。
+2. 页面与组件不判断主题风格。风格由 `MaiThemeStyle` 表达，`MaiTheme` 按风格构造 token 与 Material 方案，页面只读 `MaiColor`、`MaiSpacing`、`MaiShape`、`MaiTypography`、`MaiMotion` 与 `MaiSize`。需要按风格分支的行为只出现在 `core:designsystem` 的主题装配与外壳的浮层外观参数里。
 3. 预览覆盖两套风格：`@MaiPreviews` 分别以原版与千禧组合一次，浅色、深色与动态色彩、三种宽度与中英文按 ARCHITECTURE §11.10 的矩阵选取。像素字体只用于展示文字，按钮、导航与正文使用系统无衬线（ARCHITECTURE §11.4）。
 4. 千禧下没有涟漪：反馈方式由 token 的 `MaiFeedbackTokens` 给出，可点击的承载面自带按压位移与方头焦点轮廓。拿不到主题反馈的残留 Material3 组件用 `Modifier.maiFocusRing()` 补绘焦点轮廓。
 

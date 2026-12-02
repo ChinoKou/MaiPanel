@@ -106,6 +106,7 @@ Gradle 模块与目录一一对应：模块路径 `:a:b` 对应目录 `a/b/`，�
 - `benchmark/`：`:benchmark`
 - `docs/ARCHITECTURE.md`：本文档
 - `docs/construction/adding-a-feature.md`：新增 feature 模块的施工模板
+- `docs/construction/ui-design-guide.md`：移动端界面设计参考、Core 组件选用索引与按需扩展指南
 - `docs/development/extracting-mai-contract.md`：契约提取与本机实例工作流的使用说明
 - `docs/development/maibot-frontend-display-rules.md`：麦麦设置展示层的规则表、生成过程、前端特例采纳清单与维护流程
 - `README.md`、`README.en.md`、`AGENTS.md`、`CLAUDE.md`、`.gitignore`、`.editorconfig`
@@ -124,7 +125,7 @@ Gradle 模块与目录一一对应：模块路径 `:a:b` 对应目录 `a/b/`，�
 | `:core:session` | `core/session/` | JVM | 当前实例、握手、登录与登出、实例切换、会话状态机；`RealtimeCoordinator` 与 `SessionBackgroundCollector` 统一实时连接与后台采集生命周期；向 feature 提供当前 BackendSession |
 | `:core:liveinstance` | `core/liveinstance/` | JVM | 本机 MaiBot 实例的统一访问接口 `LiveMaiBot`（端点、凭证、会话、Api 实现），实例目录校验、清理与凭证读写，`startLiveInstance` 与 `stopLiveInstance` 任务（§13 第 3 条） |
 | `:core:designsystem` | `core/designsystem/` | Android | 主题装配与设计令牌（颜色、间距、深度、纹理、排版、动效、反馈）、五种承载面与按压反馈、图标集与字体、基础组件（`Mai*`） |
-| `:core:ui` | `core/ui/` | Android | 与业务无关的复合界面能力（§11.5）、页面模板与首页卡片宿主（§11.2）、`MediaSource`（§6.6）；第三方界面库只在本模块内部使用 |
+| `:core:ui` | `core/ui/` | Android | 与业务无关的复合界面能力（§11.5）、轻量页面骨架与首页卡片宿主（§11.2）、`MediaSource`（§6.6）；第三方界面库只在本模块内部使用 |
 | `:core:form` | `core/form/` | Android | 动态表单引擎，以及服务端两种配置 schema 方言到表单模型的适配 |
 | `:core:navigation` | `core/navigation/` | Android | 全部 NavKey、模块描述、导航器、场景策略 |
 | `:core:testing` | `core/testing/` | JVM | 测试替身（`FakeClock`、`FakeMaiBotServer`、`TestMaiPanelDatabase`、各 Store 替身）、测试会话构建、契约声明扫描（契约覆盖测试使用）；通过 api 重新导出 fixtures 与本机实例访问接口 |
@@ -539,7 +540,7 @@ flowchart LR
 
 各 feature 通过 Hilt 提供 `PanelApplication`。`panelApplication` 将带有稳定标识、标题、图标、关键词、默认排序、`defaultNavPinned` 标记以及可选关联存储域标识（`storageDomainId`）的 `ModuleDescriptor` 与页面内容一起注册，并统一绑定 `AppDestination(id)` 入口，无需在 `core:navigation` 新增应用 `.kt` 文件；应用内部多子页通过 `MaiPageHost` 承接。应用外壳据此安装统一分发器并向首页、目录、导航和搜索提供同一集合，并根据当前入口是否属于顶层目的地决定向应用根页面传入可空 `onBack` 回调（顶层根页面传入空值，未挂载打开时传入 `goBack`）；当目标应用因模块裁剪或 KSP 丢失未注册时，宿主呈现兜底不可用页而不崩溃。应用标识与入口均须唯一。首页由 `HomeModule` 描述。
 
-应用注册、分组与默认顺序归 `core.navigation.apps`。`AppDestination(appId, args)` 支持在跨应用跳转或点击通知时携带初始定位参数，宿主在组合树中通过 `LocalAppLaunchArgs` 向下透传。系统状态栏通知、应用内顶部横幅与首页通知中心共用 `LocalNotificationTargetHandler` 与 `ApplicationNotificationTarget`（含应用标识、来源实例标识、可选 `args` 与可选 `systemRoute`）：来源为当前实例且会话处于 `Ready` 时经 `resolveNotification` 立即直达目标应用并透传参数；来源实例已删除时弹窗提示；来源为其他实例或当前会话未就绪时弹出包含「取消」与「切换并打开」两个操作的确认框，确认后先通过活跃页面离场守卫，登记待跳转目标并经 `SessionController.selectProfile` 切往来源实例，自动登录进入 `Ready` 后自动直达目标页面，需要手动登录则在连接页顶部展示待跳转提示条并在登录成功后自动直达。`feature:panel:settings` 统一汇总所有已注册存储域与面板日志，并负责全部保留策略、按条删除、导出、清空与空间整理（`VACUUM`）；`feature:apps:chat` 注册 `app_chat` 与 `app_chat_observe` 两个存储域与两个独立后台订阅开关，`feature:apps:logs` 注册 `app_logs` 存储域，均可直达统一存储页中的对应 `domainId`；`feature:apps:reasoning` 不注册本机存储域、后台采集器与通知渠道。
+应用注册、分组与默认顺序归 `core.navigation.apps`。`AppDestination(appId, args)` 支持在跨应用跳转或点击通知时携带初始定位参数，宿主在组合树中通过 `LocalAppLaunchArgs` 向下透传，应用页通过 `ConsumeAppLaunchArgsEffect` 消费并经 `MaiNavigator.clearLaunchArgs` 清理一次性启动参数。系统状态栏通知、应用内顶部横幅与首页通知中心共用 `LocalNotificationTargetHandler` 与 `ApplicationNotificationTarget`（含应用标识、来源实例标识、可选 `args` 与可选 `systemRoute`）：来源为当前实例且会话处于 `Ready` 时经 `resolveNotification` 立即直达目标应用并透传参数；来源实例已删除时弹窗提示；来源为其他实例或当前会话未就绪时弹出包含「取消」与「切换并打开」两个操作的确认框，确认后先通过活跃页面离场守卫，登记待跳转目标并经 `SessionController.selectProfile` 切往来源实例，自动登录进入 `Ready` 后自动直达目标页面，需要手动登录则在连接页顶部展示待跳转提示条并在登录成功后自动直达。`feature:panel:settings` 统一汇总所有已注册存储域与面板日志，并负责全部保留策略、按条删除、导出、清空与空间整理（`VACUUM`）；`feature:apps:chat` 注册 `app_chat` 与 `app_chat_observe` 两个存储域与两个独立后台订阅开关，`feature:apps:logs` 注册 `app_logs` 存储域，均可直达统一存储页中的对应 `domainId`；`feature:apps:reasoning` 不注册本机存储域、后台采集器与通知渠道。
 
 导航快捷入口按稳定应用标识保存，首页固定，其他入口最多四项。未自定义时按模块声明顺序（`ModuleDescriptor.defaultOrder` 与 `core:navigation` 的 `AppDefaultOrder`）自动挂载 `defaultNavPinned = true` 的可固定应用（当前默认顺序为 `maibot-settings`、`model-config`、`chat`、`logs`、`reasoning`，其中 `chat` 与 `logs` 默认固定在导航栏，依次位于第 2 位与第 3 位，其余项默认不固定），自定义后按保存顺序读取有效标识并去重。手机底栏在顶层根页面常驻，展示首页与固定应用并高亮当前顶层；宽屏侧栏在内容区左侧常驻，依次列出首页、固定应用与“全部应用”入口，普通二级页面在右侧内容区切换、侧栏保持原位。首页全局搜索汇总已装配 `ModuleDescriptor`、各模块登记的 `GlobalSearchSource` 与已保存实例档案 `BackendProfile`。
 
@@ -572,7 +573,7 @@ flowchart LR
 
 1. 导航使用 Navigation 3。系统区、连接、首页、设置等区域键通过 `Destination` 定义在 `core:navigation`，独立应用复用共享的 `AppDestination(appId)`，并在模块 DI 中通过 `panelApplication(...)` 登记元数据与条目安装器；模块不可用或缺少构建产物时，壳层渲染 `UnavailableModuleScreen` 保护现场。应用内二级页面在内部使用 `MaiPageHost` 配合状态键与 `BackHandler` 管理。全部顶层键通过 kotlinx.serialization 保存和恢复。
 2. 每个 feature 以 Hilt multibinding 提供 entry builder，类型是 `core:navigation` 定义的 `EntryInstaller`（`fun interface`，唯一方法接收 `EntryProviderScope<NavKey>`），`:app` 汇总后交给 `NavDisplay`。feature 用 `core:navigation` 的注册函数声明条目与窗格、浮层 metadata，不直接构造 metadata。
-3. 主界面以首页为起点，每个顶层目的地持有各自独立的 back stack；顶层清单由首页与固定快捷入口组成，卸载顶层时从当前顶层列表移除并在需要时退回首页。`NavigationLeaveEffect` 向当前导航器（`TopLevelNavigation` 或 `SimpleNavigation`）注册活跃条目的离场守卫：`goBack`（底层无浮层时）、`popToStart`、`select`、`selectRoot`、跳转到非浮层目标的 `navigate` 以及宿主发起的离开动作（如退出登录）都会先询问守卫；存在未保存草稿或进行中提交时保留在当前界面等待用户确认放弃后再执行原定导航目标。`currentEntry` 标识当前页面，浮层使用 `OverlayDestination` 与 `BottomSheetDestination`，相同的底部面板在收起动画期间不接受重复打开。列表详情、对话框与底部面板的场景策略位于 `core:navigation`。`MaiPanes` 提供窗格 metadata；外壳经 `BottomSheetAppearance` 与 `SidePanelAppearance` 提供主题外观，窄窗口使用底部面板，宽窗口使用右侧面板。
+3. 主界面以首页为起点，每个顶层目的地持有各自独立的 back stack；顶层清单由首页与固定快捷入口组成，卸载顶层时从当前顶层列表移除并在需要时退回首页。`NavigationLeaveEffect` 向当前导航器（`TopLevelNavigation` 或 `SimpleNavigation`）注册活跃条目的离场守卫：`goBack`（底层无浮层时）、`popToStart`、`select`、`selectRoot`、跳转到非浮层目标的 `navigate` 以及宿主发起的离开动作（如退出登录）都会先询问守卫；存在未保存草稿或进行中提交时保留在当前界面等待用户确认放弃后再执行原定导航目标。`currentEntry` 标识当前页面，浮层使用 `OverlayDestination` 与 `BottomSheetDestination`，相同的底部面板在收起动画期间不接受重复打开。底部面板的场景策略位于 `core:navigation`（`MaiOverlays.bottomSheet`）；外壳经 `BottomSheetAppearance` 与 `SidePanelAppearance` 提供主题外观，窄窗口使用底部面板，宽窗口使用右侧面板。
 4. ViewModel 经 ViewModelStore entry decorator 绑定到 NavEntry。
 5. 导航状态以实例档案 id 为 key 保存，切换实例时全部 back stack 重建，同一实例在进程重建后恢复导航位置；entry 级 ViewModel 的存储由会话作用域持有，会话 id 改变时清除，旧会话的状态不会进入新会话；存储由 Activity 级持有者按会话 id 提供，跨 Activity 重建存活。连接流程例外：登录页的导航与 ViewModel 使用固定作用域，不随当前实例或会话 id 重建，避免首次保存实例与登录握手期间清除进行中的提交。
 6. `MaiNavDisplay` 统一承载连接与主界面导航。compact 宽度的二级页面占满内容区，wide 宽度的导航常驻。菜单、对话框和面板优先关闭，顶部返回与系统返回遵循同一离场确认。转场策略见 §11.4 第 7 条。
@@ -596,19 +597,18 @@ flowchart LR
 4. UiState 中不出现 contract DTO、`Secret` 与网络类型。
 5. 页面先呈现用户当前要做的事，再呈现服务端的字段结构；复杂数据按摘要、列表、详情逐级展开。
 
-### 11.2 页面模板
+### 11.2 页面骨架
 
-每个页面从下表选择一个模板。模板由 `core:ui` 提供，只负责布局与通用交互；内容与业务文案由 feature 提供。连接页是例外：它以单槽自动登录区与可展开实例卡片列表直接组合 `MaiScaffold`，不套用下表模板。
+页面直接组合 `MaiScaffold` 与下表的轻量骨架组件。骨架组件由 `core:ui` 提供，只负责布局与通用交互；内容与业务文案由 feature 提供。移动端界面设计原则与按意图选用组件的完整索引见 `docs/construction/ui-design-guide.md`。
 
-| 模板 | 结构 | 宽窗口 | 典型页面 |
+| 骨架组件 | 结构 | 宽窗口 | 典型页面 |
 |---|---|---|---|
-| Home | 顶部行在网格之外（含桥接态 EasyTier 胶囊）；顶部实例总览卡、固定抽屉卡、小组件与居中文字的"编辑小组件"入口的单个惰性网格，宽内容区为双列瀑布流 | 内容居中，单列最宽 840dp、双列最宽 1200dp | 首页 |
-| Overview | 摘要卡片、状态条、快捷操作、最近事件 | 卡片按列排布 | 运行状态、统计看板、统计摘要 |
-| Collection | 筛选排序栏、分页列表、选择与批量操作、空状态；顶部可带返回 | 与 Detail 组成列表-详情 | 全部应用、通知、人物、表达方式、黑话、表情包库、已安装插件、插件市场、文件管理、聊天流、记忆记录、导入任务 |
-| Detail | 对象摘要、分组内容、主要操作 | 作为详情窗格 | 插件详情、人物详情、聊天流详情、Episode |
-| Editor | 字段或文本编辑、草稿、与服务端基线的差异、保存状态 | 编辑区与差异或预览并排 | Bot 配置、模型管理、提示词、插件配置、记忆配置、适配器配置文件 |
-| Monitor | 实时流、过滤器、暂停与跟随、条目详情 | 流与详情并排 | 麦麦日志、推理过程、聊天流实时观察、插件安装进度 |
-| Workspace | 列表、编辑器、预览或详情的多窗格组合 | 两栏或三栏，compact 时逐级收起 | 本地聊天室、Agent 对话、远程电脑桌面、记忆图谱、检索调优 |
+| `MaiHomeTemplate` | 顶部行在网格之外（含桥接态 EasyTier 胶囊）；顶部实例总览卡、固定抽屉卡、小组件与居中文字的"编辑小组件"入口的单个惰性网格，宽内容区为双列瀑布流 | 内容居中，单列最宽 840dp、双列最宽 1200dp | 首页 |
+| `MaiMonitorTemplate` | 顶栏、可选筛选条与实时流主内容区 | 页面按需在内容槽内组织宽屏分栏 | 通用实时监控、聊天观察、聊天侧栏 |
+| `MaiLogMonitorScaffold` | 示波屏日志列表、被动跟底与回底浮钮、顶部更早记录加载锚点保持、详情浮层或右侧栏 | 示波屏与详情双栏并排 | 实时日志、面板日志 |
+| `MaiDetailTemplate` | 对象摘要、分组内容、主要操作 | 作为详情窗格 | 对象详情 |
+| `MaiEditorContent` / `MaiEditorTemplate` | 字段或文本编辑、草稿、与服务端基线的差异、保存状态 | 编辑区与差异或预览并排 | 麦麦设置、文本配置编辑 |
+| `MaiEditorSheet` | 自适应编辑与筛选浮层，支持未保存脏态放弃确认与键盘避让 | 从右侧滑入，窄窗口为可拖拽底部面板 | 日志筛选排版、任务详情、观察辅助面板、联网服务编辑 |
 
 1. 每个页面有一个主要操作，放在底部可达区域或固定操作栏；次要操作进入上下文菜单或详情窗格。
 2. 编辑页面的保存、应用、取消位置固定。
@@ -617,24 +617,23 @@ flowchart LR
 5. 重要操作不只通过滑动手势提供。
 6. 麦麦设置页使用 `core:ui` 的 `MaiEditorContent`：编辑内容只提供编辑区、差异与提交反馈，标题栏、概览一级行、组与页签导航、保存与刷新由页面提供一份。高级设置开关只对图形编辑域显示，放在页内顶部，开关组按内容宽度排在行末，与导航入口之间是可伸缩的间距；开关组不撑满整行，也不与顶栏的保存按钮贴在一起。组合编辑域不显示全局高级开关，规格声明的字段全部渲染，低频参数用折叠块表达，本地校验包含高级字段；组合页从第一个块直接开始，不渲染页面级标题与说明，块状态用圆点表示：未保存为黄色呼吸圆点、保存失败为红色圆点、待修正为橙色圆点，状态文字只进入无障碍描述。源文件编辑是特殊组的页签，顶栏常驻，不叠加第二套标题栏，页签内不再自带侧栏入口。保存胶囊读取当前编辑域的状态，按“失败、提交中、未保存、已同步”的优先级取一个状态：失败时显示红色与失败原因短标题，保存按钮变为重试；概览一级行不显示胶囊与保存按钮，刷新保留。模型管理模块使用单导航入口内的两级页面结构与页面级内存草稿模式：全部配置编辑先停留在 ViewModel 内存变量中（不持久化，离开或刷新前若存在未保存修改则确认放弃），一级主页面顶部直接展示厂商与模型概要入口卡片，中间呈现全部功能分配列表，列表底部按失效引用与可选未分配项分级收纳默认折叠的紧凑提醒栏；二级管理页以厂商为单位提供可折叠展开的卡片管理提供商与旗下模型，联网搜索服务与失效厂商归属模型独立折叠于下方；顶栏使用共用的保存状态胶囊统一提交整份模型配置与 `web` 分节，长按顶栏保存胶囊弹出统一的配置副本管理弹窗，提供商与模型在页内全屏独立二级编辑页中按分页直填（高频率与高级设置分标签页展示，按模板锁定对应地址与协议），联网服务与任务详情使用页面内浮层，宽窗口从右侧进入，compact 宽度用底部面板，均不增加页面级导航记录。
 7. 首页模板的网格容量与结构：内容区宽度不到 720dp 时是单列网格，可见应用数不超过列数乘二减一（"更多"格不计入容量，5 列时 9 个应用加"更多"、4 列时 7 个应用加"更多"都正好两行），顶部实例总览卡、固定抽屉卡与编辑入口占整行；内容区宽度达到 720dp 时改成双列瀑布流，顶部实例总览卡与编辑入口占整行，小组件按保存顺序流入两列，固定抽屉卡不出现（wide 宽度的侧导航已经列出全部功能）。外框宽度由卡片宿主统一；准备函数在惰性容器之外执行，可见条件不满足的卡片不创建网格项。注册表包含六项，标识与默认顺序唯一，默认添加前五项；顺序与添加状态写入应用设置，编辑小组件面板与全部应用页是仅有的两个管理入口。
-8. Collection 与 Monitor 模板作为普通页面时顶部提供返回，作为顶层页面时不显示返回。
-9. Workspace 模板的 compact 宽度一次显示一个窗格，初始窗格由调用方给出（默认是列表），用顶部的窗格切换按钮逐级进入。
-10. `feature:panel:settings` 各页面（面板设置、外观、语言、后台保活、通知、存储空间、面板日志、关于与开源许可）直接组合 `MaiScaffold`、分组 `MaiCard` 与底部固定主操作栏，选用 `MaiSegmentedBar`、`MaiChoiceGroup`、`MaiInlineSelect` 与 `MaiSettingSwitch` 呈现各项选择与开关配置，保持与麦麦设置、模型管理一致的视觉层次，页面内不再使用弹出式下拉菜单。
+8. `MaiMonitorTemplate` 与 `MaiLogMonitorScaffold` 作为普通页面时顶部提供返回，作为顶层页面时不显示返回。
+9. `feature:panel:settings` 各页面（面板设置、外观、语言、后台保活、通知、存储空间、面板日志、关于与开源许可）直接组合 `MaiScaffold`、分组 `MaiCard` 与底部固定主操作栏，选用 `MaiSegmentedBar`、`MaiChoiceGroup`、`MaiInlineSelect` 与 `MaiSettingSwitch` 呈现各项选择与开关配置，保持与麦麦设置、模型管理一致的视觉层次，页面内不再使用弹出式下拉菜单。
 
 ### 11.3 自适应布局
 
 1. 应用以 Android 17 及以上为目标平台时，系统在大屏（sw ≥ 600dp）上忽略方向、可调整大小与宽高比限制，每个页面都必须适配全部窗口尺寸。
-2. 列表-详情类页面经 `core:navigation` 的场景策略在单窗格与双窗格之间切换；页面内的局部布局用 `core:ui` 的自适应框架，按窗口宽度类别、内容最小宽度与可用高度选择，不靠缩小字号适配。窗口高度为 compact 时（如手机横屏）减少顶部留白，主要操作保持可见。
+2. 页面内的单窗格、双窗格与局部布局用 `core:ui` 的自适应框架，按窗口宽度类别、内容最小宽度与可用高度选择，不靠缩小字号适配。窗口高度为 compact 时（如手机横屏）减少顶部留白，主要操作保持可见。
 3. 界面采用 edge-to-edge，内边距一律来自 `WindowInsets`。背景画到屏幕底边，可读、可点的内容用 `WindowInsets.safeDrawing` 或 `navigationBars` 抬起；滚动列表把底部内边距放在滚动容器的 `contentPadding` 上，最后一项能停在手势条上方，滚动过程中内容从手势条下方穿过。固定操作区与键盘的底部内边距取 `navigationBars` 与 `ime` 的并集，同边取最大值，不相加；`MaiScaffold` 下发的 `PaddingValues` 由内容区应用并 consume 一次。横屏时系统导航栏位于左右侧，相关界面使用 `safeDrawing` 的横向边。应用菜单的抽屉面板铺满窗口高度，内容列按 `safeDrawing` 留白，遮罩层铺满窗口并承接点击关闭；面板底部不留露出下层页面的缝隙。不使用固定的导航栏高度，手势条、三键导航栏与横屏侧边导航栏都来自系统 inset，系统手势条由系统绘制，应用不另铺色带。
 
 ### 11.4 设计系统
 
-1. 设计令牌分六组，由 `MaiThemeTokens` 汇总：`MaiColorTokens`（语义颜色与材质色）、`MaiSpacingTokens`（页面、分组、卡片、字段、列表行与行内间距）、`MaiDepthTokens`（线宽、四档圆角、键帽与浮层厚度、屏幕外沿、阴影高度）、可选的 `MaiTextureTokens`（点阵与网格）、`MaiMotionTokens`（三段时长与曲线）、`MaiFeedbackTokens`（反馈方式与涟漪开关）；排版由 `MaiTypeTokens` 给出十个样式与字体族，其中 `input` 用于输入控件、比正文略大。访问对象 `MaiColor`、`MaiSpacing`、`MaiShape`、`MaiTypography`、`MaiMotion` 与 `MaiElevation` 只读 `LocalMaiThemeTokens`；控件尺寸 `MaiSize` 是普通对象，控件高度与触摸目标不随主题变化。`core:designsystem` 的 `theme` 包以外的代码与 `core:ui` 不引用 `MaterialTheme` 的三组方案，由架构测试检查。组件的固有几何（状态标签图标的边长、进度环的直径与线宽、导航键帽与容器内边距、开关轨道与滑块、复选框方框、分段进度的色段、滑块轨道、底部面板的散热栅格、通知角标圆点的直径）集中放在内部常量对象里，随主题变化的颜色、间距、线宽与动效仍取自 token。
+1. 设计令牌分六组，由 `MaiThemeTokens` 汇总：`MaiColorTokens`（语义颜色与材质色）、`MaiSpacingTokens`（页面、分组、卡片、字段、列表行与行内间距）、`MaiDepthTokens`（线宽、四档圆角、键帽与浮层厚度、屏幕外沿、阴影高度）、可选的 `MaiTextureTokens`（点阵与网格）、`MaiMotionTokens`（三段时长与曲线）、`MaiFeedbackTokens`（反馈方式与涟漪开关）；排版由 `MaiTypeTokens` 给出十个样式与字体族，其中 `input` 用于输入控件、比正文略大。访问对象 `MaiColor`、`MaiSpacing`、`MaiShape`、`MaiTypography` 与 `MaiMotion` 只读 `LocalMaiThemeTokens`；控件尺寸 `MaiSize` 是普通对象，控件高度与触摸目标不随主题变化。`core:designsystem` 的 `theme` 包以外的代码与 `core:ui` 不引用 `MaterialTheme` 的三组方案，由架构测试检查。组件的固有几何（状态标签图标的边长、进度环的直径与线宽、导航键帽与容器内边距、开关轨道与滑块、复选框方框、分段进度的色段、滑块轨道、底部面板的散热栅格、通知角标圆点的直径）集中放在内部常量对象里，随主题变化的颜色、间距、线宽与动效仍取自 token。
 2. 主题支持浅色、深色、Android 12 及以上的动态色彩、品牌色板，以及跟随系统对比度设置的高对比度方案。`MaiTheme` 接收主题风格（`MaiThemeStyle`），按风格构造 token，并向下提供 token、完整的 `MaterialTheme` 方案、`LocalMaiIconSet`、`LocalIndication` 与 `LocalRippleConfiguration`；Material 的配色按风格解析后进入颜色令牌，形状由深度令牌派生，文字样式由排版令牌映射到 Material 的排版角色。动态色彩只在原版风格生效；千禧使用固定色板、无涟漪与方头焦点轮廓。主题风格切换立即生效，只更换 token 与 Material 方案，不重建内容子树，也不做整树交叉淡入。正文、次要文字、危险文字、强调文字与状态文字对机壳、面板与屏幕三种承载面达到 4.5:1；焦点轮廓与状态图标达到 3:1，系统对比度加强时只调整对比度相关角色。状态在颜色之外还以图标、文字或形状表达。
-3. 承载面原语 `MaiSurface` 有五种：机壳、面板、屏幕、示波屏、键帽；面板通过 `MaiSurfaceDock` 区分悬浮（`Floating`）与贴边停靠（`Bottom`、`Start`、`End`）。页面根（`MaiScaffold` 与首页模板）是机壳，卡片、对话框与弹出菜单是悬浮面板，底栏、底部面板、侧栏与抽屉是对应方向的停靠面板，输入类控件是屏幕，可点击控件是键帽。厚度参与布局：键帽厚度记入控件高度，悬浮面板的厚度作为底部内边距，贴边停靠面板不计底部浮层厚度并把背景与点阵铺满至屏幕边缘，只在与内容区相接的单边绘制结构线与斜面，屏幕的外沿与内容内边距作为四周留白；底色与内斜面画在内容之下，面板与键帽的外沿结构线画在内容之上以防通栏子元素切破外框，背景、裁剪与外沿描边使用同一 `Shape` 与 `Outline`，屏幕与机壳的外沿按实际形状绘制，原版为连续圆角、千禧为方角。导航键帽在带物理厚度的主题下为选中项叠加额外底座厚度并在可见顶面内补偿顶部线宽居中，平面原版主题不叠加额外底座厚度，标签行高与字体盒紧密收敛。`MaiListRow` 保持纯粹的行内容与交互语义，不自绘底部分隔线；行间分隔统一由容器经 `MaiDivider` 控制，默认提供 `1.dp` 轻量分隔线与可选水平缩进，头部、脚部与大区块分界使用 `engraved = true`（千禧下绘制 `1.dp` 暗线加 `1.dp` 亮线刻槽）。错误与焦点状态共用一个描边入口：`MaiTextField` 与 `MaiSelectField` 经同一函数按状态取描边色，原版只描错误与焦点，千禧按 token 线宽与边框色常驻一圈。`MaiSwitch` 的整行修饰符在尺寸与最小触摸区域确定后依次是 `clip(MaiShape.field)`、`toggleable(...)`，裁剪包含指示反馈，原版涟漪遵守圆角、千禧保持方角，整行只有唯一的 `Role.Switch`。`MaiSelectField` 保留轻量锚点与展开语义，展开菜单是面板材质的浮层，宽度取锚点宽度，从锚点下沿向下展开，下方空间不足时改到上方展开并把菜单限制在窗口内，超出时在菜单内部滚动，缩放原点在左上角，选项的焦点与按压反馈取当前主题。点阵与网格纹理各有暗、亮两层，由承载面各自绘制，瓦片按密度与颜色缓存，相位以窗口原点为基准，相邻承载面的纹理连续；无纹理主题不安装用于纹理相位的窗口位置写入。亮层圆点在格角，瓦片四边的圆点按边界复制。可点击承载面驱动按压状态，厚度与位移按短时长令牌做动画，并在原版使用 Material 涟漪、在千禧使用方头焦点轮廓；残留的 Material3 组件拿不到主题反馈时，调用方用 `Modifier.maiFocusRing()` 补绘。
+3. 承载面原语 `MaiSurface` 有五种：机壳、面板、屏幕、示波屏、键帽；面板通过 `MaiSurfaceDock` 区分悬浮（`Floating`）与贴边停靠（`Bottom`、`Start`、`End`）。页面根（`MaiScaffold` 与首页模板）是机壳，卡片、对话框与弹出菜单是悬浮面板，底栏、底部面板、侧栏与抽屉是对应方向的停靠面板，输入类控件是屏幕，可点击控件是键帽。厚度参与布局：键帽厚度记入控件高度，悬浮面板的厚度作为底部内边距，贴边停靠面板不计底部浮层厚度并把背景与点阵铺满至屏幕边缘，只在与内容区相接的单边绘制结构线与斜面，屏幕的外沿与内容内边距作为四周留白；底色与内斜面画在内容之下，面板与键帽的外沿结构线画在内容之上以防通栏子元素切破外框，背景、裁剪与外沿描边使用同一 `Shape` 与 `Outline`，屏幕与机壳的外沿按实际形状绘制，原版为连续圆角、千禧为方角。导航键帽在带物理厚度的主题下为选中项叠加额外底座厚度并在可见顶面内补偿顶部线宽居中，平面原版主题不叠加额外底座厚度，标签行高与字体盒紧密收敛。`MaiListRow` 保持纯粹的行内容与交互语义，不自绘底部分隔线；行间分隔统一由容器经 `MaiDivider` 控制，默认提供 `1.dp` 轻量分隔线与可选水平缩进，头部、脚部与大区块分界使用 `engraved = true`（千禧下绘制 `1.dp` 暗线加 `1.dp` 亮线刻槽）。错误与焦点状态共用一个描边入口：`MaiTextField` 系列经同一函数按状态取描边色，原版只描错误与焦点，千禧按 token 线宽与边框色常驻一圈。`MaiSwitch` 的整行修饰符在尺寸与最小触摸区域确定后依次是 `clip(MaiShape.field)`、`toggleable(...)`，裁剪包含指示反馈，原版涟漪遵守圆角、千禧保持方角，整行只有唯一的 `Role.Switch`。`MaiDropdownMenu` 是面板材质的工具栏溢出菜单浮层，按窗口边界自动避让，选项的焦点与按压反馈取当前主题。点阵与网格纹理各有暗、亮两层，由承载面各自绘制，瓦片按密度与颜色缓存，相位以窗口原点为基准，相邻承载面的纹理连续；无纹理主题不安装用于纹理相位的窗口位置写入。亮层圆点在格角，瓦片四边的圆点按边界复制。可点击承载面驱动按压状态，厚度与位移按短时长令牌做动画，并在原版使用 Material 涟漪、在千禧使用方头焦点轮廓；残留的 Material3 组件拿不到主题反馈时，调用方用 `Modifier.maiFocusRing()` 补绘。
 4. 图标以 `core:common` 的 `MaiIconRef` 表示。源文件在 `core/designsystem/src/main/icons/`，是 24×24 视口、只含 `path` 元素的 SVG，来自 Lucide（ISC 许可），文件头注释写明上游文件与授权。`:tools:gen-icons` 读取源文件生成 `MaiIconsGenerated.kt`：`Round` 与 `Square` 两套变体，生成物带内容校验值，禁止手改。`MaiIconSet` 按标识给出矢量，`LocalMaiIconSet` 由主题提供，`MaiIcon` 从图标集取图；缺标识就地抛出。新增图标按同一流程加源文件与标识。进入下一层页面的行尾用 `Navigation.forward`；`expand` 与 `collapse` 只表达展开与收起，不用作跳转提示。
 5. 随包字体两款：Departure Mono（像素拉丁）与 JetBrains Mono Medium（等宽），都是 OFL 授权，放在 `res/font`；`MaiFonts.pixelLatin` 与 `MaiFonts.mono` 给出字体族。像素字体只用于展示文字（`display`、`title` 与底栏标签以外的展示场景），按钮、导航与正文使用系统无衬线；像素字体的字号按最终像素取整，行高随字号，字号放大时不重复乘缩放比例；中文不指定字体族，由系统字体回退。字体、图标集、EasyTier 原生库与「麦麦形象」（注明来自 MaiBot 项目团队）的许可与版权声明在 `app/config/aboutlibraries/` 中登记，与全部第三方依赖一并由 AboutLibraries 汇总并在开源许可页展示。`MaiMascot` 以静态矢量原样绘制麦麦形象。
-6. `Mai*` 组件对 Material3 做项目级封装，按类别有框架与导航（`MaiScaffold`、`MaiTopBar`、`MaiNavigationSuite`、`MaiNavigationEntry`）、容器与分割线（`MaiCard` 支持副标题、图标、左侧识别色带、右侧扩展与底部区；`MaiFoldCard` 与 `MaiExpandablePanel` 支持可折叠面板；`MaiSection` 支持前置图标、副标题与右侧扩展；`MaiDivider`、`MaiScopePanel`、`MaiMetricTile`、`MaiBanner`、`MaiCollapsibleBanner`、`MaiModuleCard`、`MaiSummaryRow`、`MaiCompactStatusGrid`、`MaiCompactMetricStrip`、`MaiResourceCard` 与 `MaiKeyValueRow`）、标签与指示（`MaiStatusPill`、`MaiBadge`、`MaiIconBadge`、`MaiTag`、`MaiKeyValueTag`、`MaiStatusDot`、`MaiMeter`）、选择与开关输入（`MaiTextField`、`MaiNumberField`、`MaiSecretField`、`MaiInlineSelect`、`MaiChoiceCard`、`MaiChoiceGroup`、`MaiSegmentedBar`、`MaiSettingSwitch` 与保留兼容性支持的 `MaiSelectField`）、浮层（`MaiBottomSheet`、`MaiDialog`、`MaiInfoDialog`、`MaiConfirmPanel`、`MaiSheetHeatGrille`）、列表与状态（`MaiListRow`、`MaiFilterBar`、`MaiEmptyState`、`MaiErrorState`、`MaiLoadingState`、`MaiProgress`、`MaiPullToRefresh`）、文字与图标（`MaiText` 含 `ScreenContent`、`ScreenSecondary`、`ScopeContent` 角色、`MaiIcon`、`MaiIcons`、`MaiDomain` 与 `MaiColor.domain(...)`）、承载面（`MaiSurface`）。`core:form` 复用设计系统的 `MaiSettingSwitch`、`MaiInfoDialog`、`MaiExpandablePanel` 与 `MaiInlineSelect` 提供高级表单字段控件。按钮、开关、筛选芯片、进度、刻度条与导航条目自绘，形状与厚度取 token；输入类、行内展开框与指标磁贴采用下沉屏幕材质，遥测仪表盘采用示波屏材质，对话框与导航底部面板采用面板材质；每个组件提供语义属性、最小触摸尺寸与预览样本。
+6. `Mai*` 组件对 Material3 做项目级封装，按类别有框架与导航（`MaiScaffold`、`MaiTopBar`、`MaiNavigationSuite`、`MaiNavigationEntry`、`MaiAppDrawer`）、容器与分割线（`MaiCard` 支持副标题、图标、左侧识别色带、右侧扩展与底部区；`MaiFoldCard` 与 `MaiExpandablePanel` 支持可折叠面板；`MaiRecessedCard` 表达下沉子区块；`MaiSection` 支持前置图标、副标题与右侧扩展；`MaiDivider`、`MaiScopePanel`、`MaiScreenMetricRow`、`MaiScreenSpecGrid`、`MaiCodePreviewBox`、`MaiBanner`、`MaiInlineFeedbackStrip`、`MaiModuleCard`、`MaiSummaryRow`、`MaiCompactStatusGrid`、`MaiCompactMetricStrip` 与 `MaiKeyValueRow`）、按钮与操作（`MaiButton`、`MaiIconButton`、`MaiRefreshIconButton`、`MaiCompactActionButton`、`MaiInlineIconButton`、`MaiScrollToBottomButton`、`MaiScrollToTopButton`）、标签与指示（`MaiSplitStatusCapsule`、`MaiStatusPill`、`MaiBadge`、`MaiIconBadge`、`MaiTag`、`MaiKeyValueTag`、`MaiFilterChip`、`MaiStatusDot`、`MaiStatusLed`、`MaiMeter`）、选择与开关输入（`MaiTextField`、`MaiNumberField`、`MaiSecretField`、`MaiInlineSearchField`、`MaiCheckbox`、`MaiSwitch`、`MaiSettingSwitch`、`MaiInlineSwitch`、`MaiSlider`、`MaiInlineSelect`、`MaiChoiceCard`、`MaiChoiceGroup`、`MaiSegmentedBar`、`MaiDropdownMenu`）、浮层（`MaiBottomSheet`、`MaiDialog`、`MaiDialogContent`、`MaiInfoDialog`、`MaiConfirmPanel`、`MaiSheetHeatGrille`）、列表与状态（`MaiListRow`、`MaiFilterBar`、`MaiFilterKeycap`、`MaiEmptyState`、`MaiErrorState`、`MaiLoadingState`、`MaiProgress`、`MaiPullToRefresh`）、文字与图标（`MaiText` 含 `ScreenContent`、`ScreenSecondary`、`ScopeContent` 角色、`MaiIcon`、`MaiIcons`、`MaiDomain` 与 `MaiColor.domain(...)`）、承载面（`MaiSurface`）。`core:form` 复用设计系统的 `MaiSettingSwitch`、`MaiInfoDialog`、`MaiExpandablePanel` 与 `MaiInlineSelect` 提供高级表单字段控件。按钮、开关、筛选芯片、进度、刻度条与导航条目自绘，形状与厚度取 token；输入类、行内展开框、分段切换槽与下沉指标条采用下沉屏幕材质，遥测仪表盘采用示波屏材质，对话框与导航底部面板采用面板材质；每个组件提供语义属性、最小触摸尺寸与预览样本。
 7. 导航目的地通过 `MaiNavDisplay` 接入转场，页内整页切换使用 `MaiPageHost`，以稳定的页面标识和切换方向调用 `PageTransitionPolicy`。默认即时呈现。预测式返回由 Navigation 3 驱动，取消恢复原页，确认只返回一层。控件反馈由控件负责，数据刷新保留当前页面。
 8. 中性启动外观由 `MaiStartupTheme` 提供：中性灰底色与内容色、跟随系统明暗、不使用尚未读出的主题风格与纹理。设置读取完成后由 `MaiTheme` 接管，第一帧业务内容即使用保存的风格。
 9. feature 的界面元素只来自设计令牌、`Mai*` 组件、`core:ui` 与 `core:form`（R10），不写字面颜色与尺寸。
@@ -647,25 +646,27 @@ flowchart LR
 | 承载面与触控反馈 | `core:designsystem` 的 `material` 包（`MaiSurface`、`MaiIndication`、`MaiTexture`） | 全部界面模块 |
 | 图标与字体 | `core:designsystem` 的 `icon` 包与 `font` 包；图标源文件在 `core/designsystem/src/main/icons/`，生成物由 `:tools:gen-icons` 产出 | 全部界面模块 |
 | 开源许可清单 | 由 `:app` 的 AboutLibraries 插件在构建期扫描依赖并合并 `app/config/aboutlibraries/` 下的字体、图标、原生库与麦麦形象声明生成到 `res/raw/aboutlibraries.json`；加载器与展示页在 `feature:panel:settings` 的 `legal` 与 `ui/licenses` 包 | `feature:panel:settings`（开源许可页） |
-| 页面状态容器 | `core:ui` 的 `state` 包 | 全部 feature |
-| 页面模板与自适应框架 | `core:ui` 的 `template` 包（`MaiEditorContent` 提供不带标题栏与底部操作栏的编辑内容） | 全部 feature；配置页使用 `MaiEditorContent` |
-| 页面内左侧抽屉 | `core:ui` 的 `drawer` 包（`MaiSideDrawer`） | config |
+| 页面状态容器与定位高亮 | `core:ui` 的 `state` 包（`MaiStateContainer`、`MaiSubmitFeedback`、`rememberTimedHighlight`） | 全部 feature |
+| 页面骨架与自适应框架 | `core:ui` 的 `template` 包（`MaiMonitorTemplate`、`MaiDetailTemplate`、`MaiEditorContent`、`MaiEditorTemplate`、`MaiEditorSheet`、`MaiWindowClass`） | 全部 feature；配置页使用 `MaiEditorContent` |
+| 顶栏下可折叠工具抽屉 | `core:ui` 的 `chrome` 包（`MaiUtilityDrawer`） | `logs`、`settings`、`chat`、`reasoning` |
+| 页面内左侧抽屉 | `core:ui` 的 `drawer` 包（`MaiSideDrawer`） | `bot-settings` |
 | 首页模板与小组件宿主 | `core:ui` 的 `home` 包（`MaiHomeTemplate`、`HomeCard`、`HomeCardHost`、`rememberPreparedHomeCards`、`homeCards`、`LocalGlobalSearch`） | `feature:panel:home` 与各卡片提供方 |
 | 首页抽屉卡与编辑小组件面板 | `feature:panel:home` 的 `ui/home` 与 `ui/cards`（`HomeDrawerCard`、`HomeCardsSheet`）；只由首页使用，不向其他模块开放 | `feature:panel:home` |
-| 集合 | `core:ui` 的 `collection` 包 | home、system、resources、memory、plugins、chat、transfer |
-| 日志查看器 | `core:ui` 的 `log` 包（`MaiLogViewer`、`LogContrastColor`、`LogDisplayModel`） | `logs`、`settings`、plugins |
-| 文本导出、后台就绪引导、缺口提示与后台订阅声明 | `core:ui` 的 `export` 包（`rememberTextDocumentExporter`、`LocalTextDocumentExporter`）与 `platform` 包（`BackgroundReadinessChecklist`、`BackgroundReadinessSheet`、`BackgroundGapCard`、`BackgroundSubscriptionUiSpec`、`LocalBackgroundKeepAliveController`） | `chat`、`logs`、`reasoning`、`settings` |
-| 图表 | `core:ui` 的 `chart` 包（`MaiTimeSeriesChart`、`MaiRankedBarChart`）；Vico 是唯一图表库，只在 `core:ui` 内部使用，feature 不接触第三方图表类型；坐标轴文字取 `MaiColor` 的次要文字色，轴线、刻度与辅助线取分隔色，不依赖图表库默认配色；纵轴刻度小于一千保留最多两位小数，小于十万按整数显示，更大的取值用 K、M、B 缩写；请求趋势用折线，Token 趋势与按日统计用柱状，Token 的输入与输出在同一根柱上堆叠 | home、statistics、memory、plugins |
-| 关系图 | `core:ui` 的 `graph` 包 | memory |
-| 文本与代码编辑器 | `core:ui` 的 `editor` 包 | config、reasoning、plugins、memory |
-| 时间线 | `core:ui` 的 `timeline` 包 | memory、agent、system、chat、reasoning |
-| Markdown 与链接打开 | `core:ui` 的 `markdown` 包；链接打开的接口 `LinkOpener` 在 `core:common` 的 `platform` 包，实现入口 `rememberLinkOpener` 与 `LocalLinkOpener` 在 `core:ui` 的 `link` 包 | plugins、system、home、chat、reasoning |
-| 媒体、`MediaSource` 与文件选择 | `core:ui` 的 `media` 包（`MaiAvatarImage`、`MaiMediaThumbnail`、`MaiImageLightboxDialog`、`MaiVoicePlayer`、`LocalMediaPicker`） | system、resources、chat、memory、agent、reasoning、plugins |
-| 聊天消息气泡与引用块 | `core:ui` 的 `chat` 包（`MaiMessageBubble`、`MaiReplyQuoteBlock`） | chat |
+| 列表分页、左滑与排序 | `core:ui` 的 `list` 包（`MaiPaginationBar`、`rememberScrollToBottomMetrics`）与 `reorder` 包（`MaiSwipeRevealCard`、`MaiReorderableColumn`、`MaiReorderableLazyColumn`） | `home`、`connection`、`model-manager`、`reasoning`、`logs`、`settings` |
+| 日志监控与查看器 | `core:ui` 的 `log` 包（`MaiLogMonitorScaffold`、`MaiLogViewer`、`MaiLogTypographySettingsCard`、`MaiLogDetailBlock`、`LogContrastColor`、`LogDisplayModel`） | `logs`、`settings`、`plugins` |
+| 文本导出、后台就绪引导、缺口提示与后台订阅声明 | `core:ui` 的 `export` 包（`rememberTextDocumentExporter`、`LocalTextDocumentExporter`）与 `platform` 包（`BackgroundReadinessChecklist`、`BackgroundGapCard`、`BackgroundSubscriptionUiSpec`、`LocalBackgroundKeepAliveController`） | `chat`、`logs`、`reasoning`、`settings` |
+| 图表与时间范围选择 | `core:ui` 的 `chart` 包（`MaiTimeSeriesChart`、`MaiRankedBarChart`）与 `time` 包（`MaiTimeRangeField`）；Vico 是唯一图表库，只在 `core:ui` 内部使用，feature 不接触第三方图表类型；坐标轴文字取 `MaiColor` 的次要文字色，轴线、刻度与辅助线取分隔色，不依赖图表库默认配色；纵轴刻度小于一千保留最多两位小数，小于十万按整数显示，更大的取值用 K、M、B 缩写；请求趋势用折线，Token 趋势与按日统计用柱状，Token 的输入与输出在同一根柱上堆叠 | `home`、`logs`、`statistics`、`memory`、`plugins` |
+| 关系图 | `core:ui` 的 `graph` 包 | `memory` |
+| 文本、代码编辑器与 JSON 视图 | `core:ui` 的 `editor` 包（`MaiCodeEditor`、`MaiCodeSearchToolbar`、`ConfigSaveCapsule`、`ConfigSectionHubHeaderContent`）与 `json` 包（`MaiJsonView`） | `bot-settings`、`model-manager`、`reasoning`、`plugins`、`memory` |
+| 时间线与过程折叠 | `core:ui` 的 `timeline` 包（`MaiTimelineRailBlock`、`MaiDisclosureChip`、`rememberBulkExpandState`、`MaiExpandableText`、`MaiOverflowFlowRow`） | `chat`、`reasoning`、`memory`、`agent`、`system` |
+| 通用格式化 | `core:ui` 的 `format` 包（`MaiFormatters`） | `home`、`chat`、`reasoning`、`model-manager` |
+| Markdown 与链接打开 | `core:ui` 的 `markdown` 包；链接打开的接口 `LinkOpener` 在 `core:common` 的 `platform` 包，实现入口 `rememberLinkOpener` 与 `LocalLinkOpener` 在 `core:ui` 的 `link` 包 | `plugins`、`system`、`home`、`chat`、`reasoning` |
+| 媒体、`MediaSource`、文件选择与扫码 | `core:ui` 的 `media` 包（`MaiAvatarImage`、`MaiMediaThumbnail`、`MaiImageLightboxDialog`、`MaiVoicePlayer`、`LocalMediaPicker`）与 `scanner` 包（`MaiQrScannerOverlay`、`QrScannerHost`、`LocalQrScannerHost`） | `connection`、`system`、`resources`、`chat`、`memory`、`agent`、`reasoning`、`plugins` |
+| 聊天消息气泡与引用块 | `core:ui` 的 `conversation` 包（`MaiMessageBubble`、`MaiReplyQuoteBlock`） | `chat` |
 | 风险确认 | 确认流程在 `core:ui` 的 `risk` 包；等级类型 `MaiRiskLevel` 与确认面板在 `core:designsystem` | 全部写操作 |
-| 敏感剪贴板 | `core:ui` 的 `secure` 包（`SensitiveClipboard`） | connection、reasoning |
-| 网页宿主接口 | `core:ui` 的 `webhost` 包（`SandboxedHtmlView`、`LocalSandboxedHtmlRenderer`），`app/platform/webview` 实现 | reasoning、plugins |
-| 动态表单 | `core:form`（对象列表、键值对、字段覆盖入口、多行文本与 JSON 代码编辑器） | config、plugins、memory、connection |
+| 敏感剪贴板 | `core:ui` 的 `secure` 包（`SensitiveClipboard`） | `connection`、`reasoning` |
+| 网页宿主接口 | `core:ui` 的 `webhost` 包（`MaiSandboxedHtmlView`、`LocalSandboxedHtmlRenderer`），`app/platform/webview` 实现 | `reasoning`、`plugins` |
+| 动态表单与差异确认 | `core:form`（`MaiForm`、`MaiFieldDiff`、`MaiFieldDiffDialog`、`MaiExpandableField`、`MaiExpandableSelect`、`MaiStringListEditor`、对象列表、键值对、字段覆盖入口、多行文本与 JSON 代码编辑器） | `bot-settings`、`plugins`、`memory`、`connection` |
 
 ### 11.6 复杂能力的行为约束
 
@@ -709,10 +710,10 @@ flowchart LR
 1. 表单值模型是服务端返回的原始 JSON 对象，由 contract DTO 以 `JsonObject` 携带；提交时保留客户端不识别的字段，提交形状与读取到的形状一致。
 2. 控件按 schema 的控件建议选择；不识别的控件建议按字段类型选择默认控件；schema 为空时页面提示后提供原始文本编辑。
 3. 每个字段的状态包含当前值、服务端基线值、是否修改、本地校验错误、服务端校验错误与可编辑性。校验错误与服务端 422 字段错误显示在对应字段上。
-4. 保存流程：重新读取服务端当前值并与基线比较，基线已变化时显示差异由用户决定；按 §11.7 确认；服务端提供分区写入端点时只提交修改过的分区；多个分区按导航顺序串行提交，某个分区失败不停止后续，全部结束后汇总失败；提交后读取验证结果。
+4. 保存流程：重新读取服务端当前值并与基线比较，基线已变化时经 `MaiFieldDiffDialog` 显示差异由用户决定；按 §11.7 确认；服务端提供分区写入端点时只提交修改过的分区；多个分区按导航顺序串行提交，某个分区失败不停止后续，全部结束后汇总失败；提交后读取验证结果。
 5. 表单基线按 schema 的默认值补齐缺失字段；没有默认值的字段保持缺失，由字段的必填校验提示。分区、提供商与模型的对象表单把对象包一层固定根键，字段路径从根键开始，不使用空路径。
 6. 密码字段的已存值不进入表单基线：未修改时提交里省略该字段，服务端的对象合并保留原值；界面状态只持有不含密码值的表单投影，密码输入留在 ViewModel。
-7. 页面可以按字段路径注册专用编辑器；编辑器接收只读的 `FormEditorContext`，按 `FormEditorKey<T>` 读取页面准备的数据，默认空上下文，`MaiForm` 与递归元素表单传递同一份上下文。对象列表按元素 schema 生成子表单并支持增删与排序，默认折叠成摘要行，展开后才显示字段，条目在页内编辑浮层中编辑，不增加页面级导航记录；字符串键值对按行编辑，未注册的字段走通用控件。字符串数组使用芯片编辑，不直接显示 JSON 原文。平台列表在图形域与组合域激活时从 `bot.platform` 与 `bot.platforms` 解析，`platform:账号` 取冒号前，去空、去重，只读且不进入草稿与提交。表达与黑话的学习规则复用 `core:form` 的 `MaiExpandableField`：收起时在标题行显示字段标签、单行截断说明与当前开关/额外规则摘要，长按标题行弹出 `MaiFieldInfoDialog` 展示字段说明与规则优先级提示；展开后展示「全局默认」开关卡片（包含「使用」与「学习」两个开关）及「额外的学习规则」列表，点击额外规则或添加后在 `MaiEditorSheet` 中用 `MaiForm` 编辑单条规则；平台字段在浮层里用下拉选择，没有列表时退回文本输入，当前值不在列表时补「当前值」；新增指定聊天流规则要求平台与聊天流 ID 都非空，平台默认范围不能清空平台，非全局规则不会变成全局规则；规则数组整体写回，只覆盖变化的键。后端已有标签但文案有误时用 `ConfigOverrides.correctedLabels` 校正，当前 `expression.expression_groups` 校正为「表达共享组」。组合页里的表达学习、黑话学习两个块分别绘制各自的 `MaiCard`。侧栏使用概览一级行、组、页签与页面导航；组行只负责展开与收起；多页页签点击只展开与收起页面行，单页页签点击进入编辑域，页面行点击切换编辑域；有子页的页面节点只负责展开与收起，根页面与其它子页一样是可选中的页面。页面按写出范围渲染字段，隐藏字段不渲染也不提交空值。客户端不识别的键随对象原样保留。
+7. 页面可以按字段路径注册专用编辑器；编辑器接收只读的 `FormEditorContext`，按 `FormEditorKey<T>` 读取页面准备的数据，默认空上下文，`MaiForm` 与递归元素表单传递同一份上下文。对象列表按元素 schema 生成子表单并支持增删与排序，默认折叠成摘要行，展开后才显示字段，条目在页内编辑浮层中编辑，不增加页面级导航记录；字符串键值对按行编辑，未注册的字段走通用控件。字符串数组使用芯片编辑，不直接显示 JSON 原文。平台列表在图形域与组合域激活时从 `bot.platform` 与 `bot.platforms` 解析，`platform:账号` 取冒号前，去空、去重，只读且不进入草稿与提交。表达与黑话的学习规则复用 `core:form` 的 `MaiExpandableField`：收起时在标题行显示字段标签、单行截断说明与当前开关/额外规则摘要，长按标题行弹出 `MaiInfoDialog` 展示字段说明与规则优先级提示；展开后展示「全局默认」开关卡片（包含「使用」与「学习」两个开关）及「额外的学习规则」列表，点击额外规则或添加后在 `MaiEditorSheet` 中用 `MaiForm` 编辑单条规则；平台字段在浮层里用行内选择，没有列表时退回文本输入，当前值不在列表时补「当前值」；新增指定聊天流规则要求平台与聊天流 ID 都非空，平台默认范围不能清空平台，非全局规则不会变成全局规则；规则数组整体写回，只覆盖变化的键。后端已有标签但文案有误时用 `ConfigOverrides.correctedLabels` 校正，当前 `expression.expression_groups` 校正为「表达共享组」。组合页里的表达学习、黑话学习两个块分别绘制各自的 `MaiCard`。侧栏使用概览一级行、组、页签与页面导航；组行只负责展开与收起；多页页签点击只展开与收起页面行，单页页签点击进入编辑域，页面行点击切换编辑域；有子页的页面节点只负责展开与收起，根页面与其它子页一样是可选中的页面。页面按写出范围渲染字段，隐藏字段不渲染也不提交空值。客户端不识别的键随对象原样保留。
 8. 麦麦设置的展示页由页面树给出，一个页签一棵树：分区根页面、`uiUseSubTabs` 的对象子页与 `uiParent` 子分区页来自 schema 页面，源文件编辑、共享组与四个常用组合页是固定页面；有子页的分区在导航里是分支节点，根页面是它的第一个子项。字段按最长写出范围归属唯一页面；页面脏状态由本域分区的修改路径投影得到，失败单元下只有有修改的页面标红，保存结束后只跳转到第一个失败单元的主页面并定位一个修改项。
 9. 概览是组之上的一级可选中行，不构成编辑域，也没有页面树；进入概览时销毁当前编辑域，显示只读的概览内容与跳转入口。常用组的身份与人格、聊天与回复、记忆与学习、消息与显示四个页签是组合编辑域：每页一份纯数据规格声明分区、块、块内字段组、字段表面（表单、页内多行文本）与排除表，页面按规格排版，字段仍按 `(section, path)` 写入顶层分区；页面从第一个块直接开始，不渲染页面级标题与说明。记忆与学习页只声明 `a_memorix.plugin.enabled`、`a_memorix.person_profile.enabled`、`a_memorix.integration.heuristic_memory_recall_enabled` 与 `a_memorix.image_memory.enabled` 四个记忆开关，`a_memorix` 的其余字段全部进入页面排除表、只在全部组编辑；表达与黑话各自保留学习配置，表情包合并为一个「表情包」块并只保留收集聊天表情、启用内容过滤、采用新表情包发送逻辑、最大注册数量、满额后替换旧表情与启用缓存自动清理六个高频设置，表情包发送候选数、检查间隔、大小上限与缓存清理周期、保留天数进入页面排除表、只在全部组编辑。聊天与回复页保留回复行为、上下文、回复频率、防抖与引用频率，对话提示词移到身份与人格页编辑，私聊暂停、动态发言、快速反应、状态摘要字符上限与空闲退避进入页面排除表、只在全部组编辑。身份与人格页保留昵称与别名、人格与表达以及来自 `chat` 分区的对话提示词（`chat.reply_style.group_chat_prompt`、`chat.reply_style.private_chat_prompts`、`chat.reply_style.chat_prompts`），人设库与备用表达进入页面排除表、只在全部组编辑。消息与显示页按「消息过滤与语音」「视觉与图片」「回复加工」三个块组织高频设置：纳入 `voice.enable_asr`、违禁词与正则、`visual.image_quality`、`visual.handle_oversized_images`、`visual.max_image_size_mb`、`visual.oversized_image_handle_method`、`visual.image_cache_cleanup.enabled`、`response_post_process.enable_response_post_process`、`response_splitter` 的开关/模式/单条长度/最多分割条数，以及 `chinese_typo` 的启用与纠正引用开关；多模态最大图片数、识图等待上限、图片清理周期与保留天数、打字速度、错别字概率与字频调参、其余分段参数、关键词反应与桌宠只在全部组编辑。草稿按分区组织，提交单元是顶层分区，单元顺序即规格的分区顺序；块状态由分区修改路径与失败单元派生，块内有失败或待校验字段时折叠块自动展开，块状态以圆点表示（未保存黄色呼吸圆点、保存失败红色圆点、待修正橙色圆点），状态文字只进入无障碍描述；保存结束只定位一次第一个失败块，概览卡片可以带块标识直达指定块。声明 ∪ 排除 ∪ 全局隐藏等于该页分区经表单字段展开得到的全部字段，由覆盖测试保证。概览一级行按常用组五个页签组织布局：顶部展示身份总览卡片（昵称、别名、平台计数、`MaiScopePanel` 指标与 12 项常用能力启用进度条，以及昵称与别名、人格与表达、对话提示词三栏直达入口），紧凑宽度下将侧栏目录入口融入卡片头部；下方分模块展示聊天与回复、记忆与学习、消息与显示、共享组四个常用模块卡片（宽屏分两列排布，并在页签存在未保存修改或保存失败时显示状态标签），复用 `core:designsystem` 的 `MaiModuleCard`、`MaiSummaryRow`、`MaiCompactStatusGrid` 与 `MaiCompactMetricStrip` 呈现各区块配置摘要；底部保留全部分区与 TOML 源码快捷入口。点击模块头部、行条目或分栏时直达对应组合页或共享组，传入目标块标识后自动展开折叠块、滚动定位并触发边框高亮；概览的分区行索引按专用度去重，共用分区的索引指向主要归属页签。
 
