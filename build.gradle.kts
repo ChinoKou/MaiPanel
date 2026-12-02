@@ -35,7 +35,7 @@ moduleGraphAssert {
             ":core:testing -> :core:(common|contract|network|data|session|liveinstance)",
             ":core:testing -> :core:testing:fixtures",
             ":feature:(panel|apps):[a-z-]+ -> :core:(common|contract|network|data|session|designsystem|ui|form|navigation)",
-            ":tools:contract-extract -> :core:(common|contract|liveinstance)",
+            ":tools:contract-extract -> :core:(common|contract|network|liveinstance)",
         )
     configurations =
         setOf(

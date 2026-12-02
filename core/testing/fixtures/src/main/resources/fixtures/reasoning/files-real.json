@@ -1,0 +1,102 @@
+{
+    "fixtureSource": {
+        "commit": "c6429547af711555e3d4d1b8d04b413572cb616c",
+        "version": "1.3.19",
+        "capturedBy": "GET /api/webui/reasoning-process/files?stage=planner"
+    },
+    "items": [
+        {
+            "stage": "planner",
+            "session_id": "internal_private_owner",
+            "resolved_session_id": "id-14",
+            "session_display_name": "契约测试用户的私聊",
+            "platform": "internal",
+            "chat_type": "private",
+            "target_id": "owner",
+            "stem": "1762576802000",
+            "timestamp": 1762576800000,
+            "text_path": null,
+            "html_path": null,
+            "json_path": "planner/internal_private_owner/1762576802000.json",
+            "output_preview": null,
+            "selected_expressions": null,
+            "action_preview": "动作：stop",
+            "display_title": null,
+            "related_json_paths": [],
+            "model_name": "maipanel-mock-planner",
+            "duration_ms": 42.0,
+            "prompt_tokens": 120,
+            "completion_tokens": 32,
+            "total_tokens": 152,
+            "size": 1024,
+            "modified_at": 1.7625768E9
+        },
+        {
+            "stage": "planner",
+            "session_id": "internal_private_owner",
+            "resolved_session_id": "id-14",
+            "session_display_name": "契约测试用户的私聊",
+            "platform": "internal",
+            "chat_type": "private",
+            "target_id": "owner",
+            "stem": "1762576800000",
+            "timestamp": 1762576800000,
+            "text_path": null,
+            "html_path": null,
+            "json_path": "planner/internal_private_owner/1762576800000.json",
+            "output_preview": null,
+            "selected_expressions": null,
+            "action_preview": "动作：reply",
+            "display_title": null,
+            "related_json_paths": [],
+            "model_name": "maipanel-mock-planner",
+            "duration_ms": 42.0,
+            "prompt_tokens": 120,
+            "completion_tokens": 32,
+            "total_tokens": 152,
+            "size": 1024,
+            "modified_at": 1.7625768E9
+        }
+    ],
+    "total": 2,
+    "page": 1,
+    "page_size": 20,
+    "stages": [
+        "maisaka.replyer",
+        "planner",
+        "replyer"
+    ],
+    "stage_infos": [
+        {
+            "name": "maisaka.replyer",
+            "session_count": 1,
+            "latest_modified_at": 1.7625768E9
+        },
+        {
+            "name": "planner",
+            "session_count": 1,
+            "latest_modified_at": 1.7625768E9
+        },
+        {
+            "name": "replyer",
+            "session_count": 1,
+            "latest_modified_at": 1.7625768E9
+        }
+    ],
+    "sessions": [
+        "internal_private_owner"
+    ],
+    "session_infos": [
+        {
+            "name": "internal_private_owner",
+            "platform": "internal",
+            "chat_type": "private",
+            "target_id": "owner",
+            "resolved_session_id": "id-14",
+            "display_name": "契约测试用户的私聊",
+            "account_id": "self",
+            "matched_current_account": true
+        }
+    ],
+    "selected_session": "internal_private_owner"
+}

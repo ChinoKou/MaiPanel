@@ -4,11 +4,13 @@ import io.github.chinokou.maipanel.core.common.coroutines.DefaultAppDispatchers
 import io.github.chinokou.maipanel.core.common.platform.ApplicationNotificationTarget
 import io.github.chinokou.maipanel.core.common.result.ApiResult
 import io.github.chinokou.maipanel.core.common.security.Secret
+import io.github.chinokou.maipanel.core.contract.ContractJson
 import io.github.chinokou.maipanel.core.data.panel.connection.BackendProfile
 import io.github.chinokou.maipanel.core.navigation.apps.AppLaunchKeys
 import io.github.chinokou.maipanel.core.network.realtime.RealtimeTiming
 import io.github.chinokou.maipanel.core.session.RealtimeCoordinator
 import io.github.chinokou.maipanel.core.testing.FakeResponse
+import io.github.chinokou.maipanel.core.testing.Fixtures
 import io.github.chinokou.maipanel.core.testing.InMemoryAppChatConfigStore
 import io.github.chinokou.maipanel.core.testing.InMemoryAppChatObserveEventStore
 import io.github.chinokou.maipanel.core.testing.RecordingRealtimeAlertNotifier
@@ -16,6 +18,9 @@ import io.github.chinokou.maipanel.core.testing.TestSessionEnvironment
 import io.github.chinokou.maipanel.core.testing.await
 import io.github.chinokou.maipanel.feature.apps.chat.data.ChatConstants
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import org.junit.After
@@ -278,6 +283,67 @@ class ChatObserveCollectorTest {
                 assertTrue(collector.backgroundGapOccurred.value)
                 collector.dismissBackgroundGap()
                 assertFalse(collector.backgroundGapOccurred.value)
+            } finally {
+                coordinator.close()
+            }
+        }
+
+    @Test
+    fun replaysCapturedRealMonitorSnapshotsAndPlannerDeltaSequence() =
+        runBlocking {
+            val collector = newCollector()
+            val coordinator = newCoordinator(collector)
+            try {
+                coordinator.start()
+                environment.routeHandshake()
+                val profile: BackendProfile = environment.seedProfile(accessToken = Secret.of("tok"))
+                environment.controller.connect()
+
+                awaitUntil {
+                    collector.receivingActive.value &&
+                        serverSockets.isNotEmpty() &&
+                        inboundFrames.any { it.contains("\"domain\":\"maisaka_monitor\"") }
+                }
+                val ws = serverSockets.last()
+
+                val sessionsData = Fixtures.read("realtime", "monitor-sessions-snapshot-real")
+                val stageData = Fixtures.read("realtime", "monitor-stage-snapshot-real")
+                ws.send("""{"op":"event","domain":"maisaka_monitor","topic":"main","event":"sessions.snapshot","data":$sessionsData}""")
+                ws.send("""{"op":"event","domain":"maisaka_monitor","topic":"main","event":"stage.snapshot","data":$stageData}""")
+
+                val sequenceRoot =
+                    ContractJson.parseToJsonElement(Fixtures.read("realtime", "monitor-planner-sequence-real")).jsonObject
+                val frames = sequenceRoot.getValue("frames").jsonArray
+                var sessionId = ""
+                frames.forEach { elem ->
+                    val frameObj = elem.jsonObject
+                    val event = frameObj.getValue("event").jsonPrimitive.content
+                    val dataObj = frameObj.getValue("data").jsonObject
+                    if (sessionId.isEmpty()) {
+                        sessionId = dataObj["session_id"]?.jsonPrimitive?.content.orEmpty()
+                    }
+                    ws.send(
+                        """{"op":"event","domain":"maisaka_monitor","topic":"main","event":"$event","data":$dataObj}""",
+                    )
+                }
+                assertTrue(sessionId.isNotBlank(), "真实规划帧序列应携带 session_id")
+
+                awaitUntil {
+                    val cycles =
+                        collector.liveSnapshot.value.timelinesBySession[sessionId]
+                            ?.filterIsInstance<ChatObserveTimelineItem.PlannerCycle>()
+                            .orEmpty()
+                    cycles.any { it.finalized && it.tools.isNotEmpty() }
+                }
+
+                val finalizedCycle =
+                    collector.liveSnapshot.value.timelinesBySession[sessionId]
+                        ?.filterIsInstance<ChatObserveTimelineItem.PlannerCycle>()
+                        ?.first { it.finalized && it.tools.isNotEmpty() }
+                assertTrue(finalizedCycle != null, "应通过真实 planner.delta 序列还原出完整 PlannerCycle")
+                assertTrue(finalizedCycle.modelName.isNotBlank())
+                assertTrue(finalizedCycle.tools.any { it.toolName == "reply" && it.success })
+                awaitUntil { runBlocking { eventStore.currentEvents(profile.id).isNotEmpty() } }
             } finally {
                 coordinator.close()
             }

@@ -1,0 +1,33 @@
+{
+    "fixtureSource": {
+        "commit": "c6429547af711555e3d4d1b8d04b413572cb616c",
+        "version": "1.3.19",
+        "capturedBy": "GET /api/chat/history"
+    },
+    "success": true,
+    "messages": [
+        {
+            "id": "id-17",
+            "type": "user",
+            "content": "你好麦麦，这是一条契约验证消息",
+            "timestamp": 1.7625768E9,
+            "sender_name": "契约测试用户",
+            "sender_id": "owner",
+            "is_bot": false,
+            "message_type": "text",
+            "segments": null
+        },
+        {
+            "id": "send_api_1762576803000",
+            "type": "bot",
+            "content": "麦麦测试回复：已收到你的消息",
+            "timestamp": 1.7625768E9,
+            "sender_name": "麦麦",
+            "sender_id": "bot",
+            "is_bot": true,
+            "message_type": "text",
+            "segments": null
+        }
+    ],
+    "total": 2
+}

@@ -613,4 +613,113 @@ class ReasoningViewModelTest {
                 }
             }
         }
+
+    @Test
+    fun loadsCapturedRealReasoningFlow() =
+        runBlocking {
+            val realEnv = TestSessionEnvironment()
+            try {
+                val realConfigStore = InMemoryAppReasoningConfigStore()
+                val realRepo = ReasoningRepository(sessionController = realEnv.controller)
+                realEnv.routeHandshake()
+                realEnv.server.on("GET", "/api/webui/reasoning-process/stages") {
+                    FakeResponse(body = Fixtures.read("reasoning", "stages-real"))
+                }
+                realEnv.server.on("GET", "/api/webui/reasoning-process/files") {
+                    FakeResponse(body = Fixtures.read("reasoning", "files-real"))
+                }
+                realEnv.server.on("GET", "/api/webui/reasoning-process/file") {
+                    FakeResponse(body = Fixtures.read("reasoning", "file-real"))
+                }
+                realEnv.server.on("GET", "/api/webui/reasoning-process/tool-call-records") {
+                    FakeResponse(body = Fixtures.read("reasoning", "tool-call-records-real"))
+                }
+                realEnv.server.on("GET", "/api/webui/reasoning-process/tool-call-source") {
+                    FakeResponse(body = Fixtures.read("reasoning", "tool-call-source-real"))
+                }
+                realEnv.server.on("GET", "/api/webui/config/model") {
+                    FakeResponse(body = """{"success":true,"config":{"models":[{"name":"maipanel-mock-chat"}]}}""")
+                }
+                realEnv.server.on("POST", "/api/webui/reasoning-process/replay") {
+                    FakeResponse(body = Fixtures.read("reasoning", "replay-real"))
+                }
+
+                realEnv.seedProfile(accessToken = Secret.of("tok"))
+                realEnv.controller.connect()
+                await(description = "等待会话连接就绪") {
+                    if (realEnv.controller.activeSession.value != null) Unit else null
+                }
+
+                val vm =
+                    ReasoningViewModel(
+                        profileStore = realEnv.profileStore,
+                        configStore = realConfigStore,
+                        reasoningRepository = realRepo,
+                        dispatchers = DefaultAppDispatchers,
+                    )
+
+                await(description = "等待真实阶段列表加载完成") {
+                    val stages =
+                        vm.state.value.records.stageGroups
+                            .flatMap { it.stages }
+                    if (stages.any { it.name == "planner" }) Unit else null
+                }
+
+                vm.openStageFiles("planner")
+                await(description = "等待真实 planner 文件列表加载完成") {
+                    if (vm.state.value.records.records
+                            .isNotEmpty()
+                    ) {
+                        Unit
+                    } else {
+                        null
+                    }
+                }
+                val firstRecord =
+                    vm.state.value.records.records
+                        .first()
+                vm.selectRecord(firstRecord, openDetailPage = true)
+                await(description = "等待真实推理详情与工具追踪加载完成") {
+                    val rec = vm.state.value.records
+                    if (
+                        rec.subPage == ReasoningSubPage.FileDetail &&
+                        rec.parsedPrompt != null &&
+                        rec.toolCallTargets.isNotEmpty()
+                    ) {
+                        Unit
+                    } else {
+                        null
+                    }
+                }
+                val parsed = assertNotNull(vm.state.value.records.parsedPrompt)
+                assertTrue(parsed.requestItems.isNotEmpty())
+                assertTrue(parsed.outputItems.isNotEmpty())
+
+                vm.openReplayWorkbench()
+                await(description = "等待真实重放工作台就绪") {
+                    if (
+                        vm.state.value.records.subPage == ReasoningSubPage.ReplayWorkbench &&
+                        vm.state.value.replay.items
+                            .isNotEmpty()
+                    ) {
+                        Unit
+                    } else {
+                        null
+                    }
+                }
+                vm.updateReplayRepeatCount(1)
+                vm.runReplayBatch()
+                await(description = "等待真实重放样本返回结果") {
+                    val replay = vm.state.value.replay
+                    if (!replay.running && replay.outcomes.size == 1) Unit else null
+                }
+                val outcome =
+                    vm.state.value.replay.outcomes
+                        .single()
+                assertTrue(outcome.success, "真实重放样本应标记为成功")
+                assertTrue(outcome.outputItems.isNotEmpty(), "真实重放样本应解析出 output_items")
+            } finally {
+                realEnv.close()
+            }
+        }
 }

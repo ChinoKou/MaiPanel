@@ -112,6 +112,26 @@ class HomeRuntimeRepositoryTest {
             }
         }
 
+    @Test
+    fun refreshReplaysCapturedRealSystemStatus() =
+        runTest {
+            val environment = connectedEnvironment()
+            try {
+                environment.server.on("GET", "/api/webui/system/status") {
+                    FakeResponse(body = Fixtures.read("system", "system-status-real"))
+                }
+                environment.routeBotConfig()
+                environment.routeModelConfig()
+                val repository = newRepository(environment)
+
+                val runtime: HomeRuntime = requireContent(repository.refresh())
+                assertTrue(runtime.status.running, "真实状态样本 running 应为 true")
+                assertTrue(runtime.status.version.isNotBlank(), "真实状态样本 version 不能为空")
+            } finally {
+                environment.close()
+            }
+        }
+
     private suspend fun connectedEnvironment(): TestSessionEnvironment {
         val environment = TestSessionEnvironment()
         environment.routeHandshake()

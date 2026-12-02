@@ -1,0 +1,29 @@
+{
+    "fixtureSource": {
+        "commit": "c6429547af711555e3d4d1b8d04b413572cb616c",
+        "version": "1.3.19",
+        "capturedBy": "GET /api/webui/reasoning-process/stages"
+    },
+    "stages": [
+        "maisaka.replyer",
+        "planner",
+        "replyer"
+    ],
+    "stage_infos": [
+        {
+            "name": "maisaka.replyer",
+            "session_count": 1,
+            "latest_modified_at": 1.7625768E9
+        },
+        {
+            "name": "planner",
+            "session_count": 1,
+            "latest_modified_at": 1.7625768E9
+        },
+        {
+            "name": "replyer",
+            "session_count": 1,
+            "latest_modified_at": 1.7625768E9
+        }
+    ]
+}

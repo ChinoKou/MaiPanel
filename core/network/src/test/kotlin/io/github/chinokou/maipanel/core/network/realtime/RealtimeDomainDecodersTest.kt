@@ -37,6 +37,9 @@ import io.github.chinokou.maipanel.core.contract.realtime.parsedPayload
 import io.github.chinokou.maipanel.core.testing.Fixtures
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -269,6 +272,73 @@ class RealtimeDomainDecodersTest {
         assertFailsWith<RealtimeDecoderCorruptedException> {
             domain.decode("planner.progress", """{"session_id":"s1","cycle_id":1,"event_id":103}""")
         }
+    }
+
+    @Test
+    fun realCapturedRealtimeFramesDecodeWithoutError() {
+        val logsDomain = ContractRealtimeDomains.logs()
+        val logsSnapshot =
+            assertIs<LogsSnapshotEventDto>(logsDomain.decode("snapshot", Fixtures.read("realtime", "logs-snapshot-real")))
+        assertTrue(logsSnapshot.entries.isNotEmpty(), "真实日志快照应包含条目")
+        val logsEntry =
+            assertIs<LogsEntryEventDto>(logsDomain.decode("entry", Fixtures.read("realtime", "logs-entry-real")))
+        assertTrue(logsEntry.entry.message.isNotBlank())
+
+        val chatDomain = ContractRealtimeDomains.chat()
+        val sessionInfo =
+            assertIs<ChatSessionInfoEventDto>(
+                chatDomain.decode("session_info", Fixtures.read("realtime", "chat-session-info-real")),
+            )
+        assertTrue(sessionInfo.sessionId.isNotBlank())
+        val botMessage =
+            assertIs<ChatBotMessageEventDto>(
+                chatDomain.decode("bot_message", Fixtures.read("realtime", "chat-bot-message-real")),
+            )
+        assertTrue(botMessage.content.isNotBlank())
+
+        val monitorDomain = ContractRealtimeDomains.monitor()
+        val monitorSessions =
+            assertIs<MonitorSessionsSnapshotEventDto>(
+                monitorDomain.decode("sessions.snapshot", Fixtures.read("realtime", "monitor-sessions-snapshot-real")),
+            )
+        assertTrue(monitorSessions.sessions.isNotEmpty())
+        assertNotNull(monitorSessions.timestamp)
+        assertIs<MonitorStageSnapshotEventDto>(
+            monitorDomain.decode("stage.snapshot", Fixtures.read("realtime", "monitor-stage-snapshot-real")),
+        )
+    }
+
+    @Test
+    fun monitorReplaysCapturedRealPlannerDeltaSequence() {
+        val domain: RealtimeDomain<MonitorEventDto> = ContractRealtimeDomains.monitor()
+        val root = json(Fixtures.read("realtime", "monitor-planner-sequence-real"))
+        val frames = root.getValue("frames").jsonArray
+        assertTrue(frames.size >= 2, "真实规划帧序列应至少包含首帧与增量帧")
+
+        val decodedSnapshots = mutableListOf<MonitorPlannerSnapshotDto>()
+        frames.forEach { frameElement ->
+            val frameObj = frameElement.jsonObject
+            val event = frameObj.getValue("event").jsonPrimitive.content
+            val data = frameObj.getValue("data").toString()
+            val decoded = assertNotNull(domain.decode(event, data), "真实帧解码失败：$event")
+            if (decoded is MonitorPlannerSnapshotDto) {
+                decodedSnapshots += decoded
+            }
+        }
+
+        assertTrue(decodedSnapshots.isNotEmpty(), "应成功还原真实规划快照")
+        assertTrue(decodedSnapshots.any { it.finalized }, "真实帧序列应包含至少一次 finalized 快照")
+        val finalizedWithTools =
+            decodedSnapshots.firstOrNull { snapshot ->
+                snapshot.finalized && (snapshot.parsedPayload()?.tools?.isNotEmpty() == true)
+            } ?: decodedSnapshots.last { it.finalized }
+        val payload = assertNotNull(finalizedWithTools.parsedPayload(), "还原后的完整快照应能解析为结构化载荷")
+        assertTrue(payload.sessionId.isNotBlank())
+        assertNotNull(payload.planner, "还原后的完整快照应包含 planner")
+        assertTrue(payload.tools.isNotEmpty(), "首轮 reply 周期应还原出非空 tools 列表")
+        assertTrue(
+            !payload.finalState.agentState.isNullOrBlank() || !payload.finalState.endReason.isNullOrBlank(),
+        )
     }
 
     private fun json(text: String): JsonObject = ContractJson.parseToJsonElement(text) as JsonObject

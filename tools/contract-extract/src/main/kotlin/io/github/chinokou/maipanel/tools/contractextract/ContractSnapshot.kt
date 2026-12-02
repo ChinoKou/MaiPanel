@@ -3,11 +3,15 @@ package io.github.chinokou.maipanel.tools.contractextract
 import io.github.chinokou.maipanel.core.contract.EndpointDisposition
 import io.github.chinokou.maipanel.core.contract.EndpointDispositions
 import io.github.chinokou.maipanel.core.contract.compat.CoreVersion
+import io.github.chinokou.maipanel.core.contract.realtime.RealtimeDomainNames
+import io.github.chinokou.maipanel.core.contract.reasoning.ReasoningSchemaConstants
+import io.github.chinokou.maipanel.core.network.realtime.ContractRealtimeDomains
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -49,6 +53,7 @@ internal fun contractSnapshot(
         put("endpoints", JsonObject(endpoints))
         put("openapi", JsonObject(documents))
         put("configSchemas", schemas)
+        registry["protocolFacts"]?.let { put("protocolFacts", it) }
     }
 }
 
@@ -72,6 +77,41 @@ internal fun missingTyped(snapshot: JsonObject): List<String> {
         .map { "${it.method.name} ${it.pathTemplate}" }
         .filterNot(endpoints::containsKey)
         .sorted()
+}
+
+/**
+ * 校验运行时观察器导出的非 OpenAPI 协议事实与客户端契约常量的一致性。
+ *
+ * 返回所有不匹配项的中文说明；空列表表示全部一致。
+ */
+internal fun checkProtocolFacts(snapshot: JsonObject): List<String> {
+    val facts = snapshot["protocolFacts"] as? JsonObject ?: return listOf("缺少 protocolFacts 自省节点")
+    val issues = mutableListOf<String>()
+
+    val reasoning = facts["reasoning"] as? JsonObject
+    val itemSchemaVersion = (reasoning?.get("contextItemSchemaVersion") as? JsonPrimitive)?.intOrNull
+    if (itemSchemaVersion != ReasoningSchemaConstants.ITEM_SCHEMA_VERSION) {
+        issues += "推理 ContextItem schema 版本不一致：服务端=$itemSchemaVersion，客户端=${ReasoningSchemaConstants.ITEM_SCHEMA_VERSION}"
+    }
+
+    val websocket = facts["websocket"] as? JsonObject
+    val serverDomains =
+        (websocket?.get("subscriptionDomains") as? JsonArray)
+            ?.mapNotNull { (it as? JsonPrimitive)?.content }
+            ?.toSet()
+            .orEmpty()
+    val missingDomains = RealtimeDomainNames.subscriptionDomains - serverDomains
+    if (missingDomains.isNotEmpty()) {
+        issues += "WebSocket 订阅域缺失：${missingDomains.sorted().joinToString(", ")}"
+    }
+
+    val plannerDelta = websocket?.get("plannerDelta") as? JsonObject
+    val serverMaxBases = (plannerDelta?.get("maxPlannerBases") as? JsonPrimitive)?.intOrNull
+    if (serverMaxBases != ContractRealtimeDomains.MAX_PLANNER_BASES) {
+        issues += "PlannerDelta 缓存上限不一致：服务端=$serverMaxBases，客户端=${ContractRealtimeDomains.MAX_PLANNER_BASES}"
+    }
+
+    return issues
 }
 
 internal fun differences(

@@ -1,0 +1,25 @@
+{
+    "fixtureSource": {
+        "commit": "c6429547af711555e3d4d1b8d04b413572cb616c",
+        "version": "1.3.19",
+        "capturedBy": "WS chat event session_info"
+    },
+    "type": "session_info",
+    "session_id": "id-11:verify-session",
+    "user_id": "owner",
+    "user_name": "契约测试用户",
+    "bot_name": "麦麦",
+    "platform": "internal",
+    "client_mode": "webui",
+    "client": {
+        "type": "webui",
+        "name": "MaiPanel Verify"
+    },
+    "capabilities": {
+        "history": true,
+        "rich_segments": true,
+        "typing": true,
+        "attachments": true,
+        "nickname_update": true
+    }
+}

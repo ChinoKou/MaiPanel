@@ -1,5 +1,8 @@
 package io.github.chinokou.maipanel.feature.apps.reasoning.domain
 
+import io.github.chinokou.maipanel.core.contract.ContractJson
+import io.github.chinokou.maipanel.core.contract.reasoning.ReasoningFileDto
+import io.github.chinokou.maipanel.core.testing.Fixtures
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -445,5 +448,23 @@ class ReasoningSchemaParserTest {
         assertNull(ReasoningSchemaParser.extractStandaloneJsonDocument("普通自然语言回复文本"))
         assertNull(ReasoningSchemaParser.extractStandaloneJsonDocument("<message user=\"甲\">你好</message>"))
         assertNull(ReasoningSchemaParser.extractStandaloneJsonDocument("{broken json"))
+    }
+
+    @Test
+    fun parsesCapturedRealReasoningFileEndToEnd() {
+        val fileDto = ContractJson.decodeFromString<ReasoningFileDto>(Fixtures.read("reasoning", "file-real"))
+        val parsed = assertNotNull(ReasoningSchemaParser.parseStructuredPrompt(fileDto.content))
+        assertEquals(6, parsed.schemaVersion)
+        assertTrue(parsed.requestItems.isNotEmpty(), "真实推理记录应包含 request_items")
+        assertTrue(parsed.outputItems.isNotEmpty(), "真实推理记录应包含 output_items")
+        assertTrue(parsed.toolDefinitions.isNotEmpty(), "真实推理记录应包含 tool_definitions")
+        assertTrue(parsed.generationAttempts.isNotEmpty(), "真实推理记录应包含 generation_attempts")
+
+        val editableItems = ReasoningSchemaParser.createEditableReplayItems(parsed.requestItems)
+        assertEquals(parsed.requestItems.size, editableItems.size)
+        val builtRequestObjects = ReasoningSchemaParser.buildReplayRequestJsonObjects(editableItems)
+        assertEquals(editableItems.size, builtRequestObjects.size)
+        val editableTools = ReasoningSchemaParser.createEditableReplayToolDefs(parsed.toolDefinitions)
+        assertEquals(parsed.toolDefinitions.size, editableTools.size)
     }
 }

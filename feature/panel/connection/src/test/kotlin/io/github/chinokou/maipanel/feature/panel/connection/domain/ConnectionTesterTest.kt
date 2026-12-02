@@ -89,6 +89,21 @@ class ConnectionTesterTest {
     }
 
     @Test
+    fun reachableInstanceReplaysCapturedRealHandshakeResponses() {
+        server.on("GET", "/api/webui/health") { FakeResponse(body = Fixtures.read("auth", "health-real")) }
+        server.on("GET", "/api/webui/version-compatibility") {
+            FakeResponse(body = Fixtures.read("auth", "version-compatibility-real"))
+        }
+
+        val result: ApiResult<ConnectionConclusion> = test()
+
+        val conclusion = assertIs<ApiResult.Success<ConnectionConclusion>>(result).value
+        val reachable = assertIs<ConnectionConclusion.Reachable>(conclusion)
+        assertTrue(reachable.version.toString().isNotBlank(), "真实样本应返回非空主程序版本")
+        assertEquals(CoreSupport.Supported, reachable.support, "已验证基线版本的真实样本应为 Supported")
+    }
+
+    @Test
     fun unverifiedVersionIsReported() {
         server.on("GET", "/api/webui/health") { FakeResponse(body = Fixtures.read("auth", "health-ok")) }
         server.on("GET", "/api/webui/version-compatibility") {
