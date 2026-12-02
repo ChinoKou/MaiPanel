@@ -665,7 +665,7 @@ private fun PendingNotificationSwitchBanner(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        color = MaiColor.surfaceVariant,
+        color = MaiColor.surfaceSunken,
         contentColor = MaiColor.content,
     ) {
         Row(

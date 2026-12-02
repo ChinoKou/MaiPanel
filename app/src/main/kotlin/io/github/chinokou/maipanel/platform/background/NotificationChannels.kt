@@ -3,7 +3,6 @@ package io.github.chinokou.maipanel.platform.background
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
-import android.os.Build
 import io.github.chinokou.maipanel.R
 import io.github.chinokou.maipanel.core.common.platform.AlertImportance
 import io.github.chinokou.maipanel.core.ui.notifications.NotificationChannelUiSpec
@@ -32,9 +31,6 @@ internal object NotificationChannels {
         context: Context,
         channelSpecs: Set<NotificationChannelUiSpec> = emptySet(),
     ) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-            return
-        }
         val manager: NotificationManager =
             context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
         val channels: MutableList<NotificationChannel> =

@@ -12,8 +12,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
@@ -34,8 +34,11 @@ import io.github.chinokou.maipanel.core.common.coroutines.AppDispatchers
 import io.github.chinokou.maipanel.core.common.icon.MaiIconRef
 import io.github.chinokou.maipanel.core.data.panel.connection.BackendProfile
 import io.github.chinokou.maipanel.core.data.panel.connection.ProfileId
+import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonSize
+import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonStyle
 import io.github.chinokou.maipanel.core.designsystem.component.MaiCard
 import io.github.chinokou.maipanel.core.designsystem.component.MaiEmptyState
+import io.github.chinokou.maipanel.core.designsystem.component.MaiIconButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiListRow
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTag
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTagTone
@@ -43,7 +46,9 @@ import io.github.chinokou.maipanel.core.designsystem.component.MaiTextField
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
+import io.github.chinokou.maipanel.core.navigation.BottomSheetAppearance
 import io.github.chinokou.maipanel.core.navigation.Destination
+import io.github.chinokou.maipanel.core.navigation.LocalBottomSheetAppearance
 import io.github.chinokou.maipanel.core.navigation.apps.ModuleDescriptor
 import io.github.chinokou.maipanel.core.navigation.connection.ConnectionDestination
 import io.github.chinokou.maipanel.core.navigation.search.GlobalSearchSource
@@ -200,6 +205,7 @@ internal fun GlobalSearchOverlay(
             }
     }
 
+    val appearance: BottomSheetAppearance? = LocalBottomSheetAppearance.current
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState =
@@ -207,6 +213,10 @@ internal fun GlobalSearchOverlay(
                 initialValue = SheetValue.Hidden,
                 enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
             ),
+        shape = appearance?.shape ?: BottomSheetDefaults.ExpandedShape,
+        containerColor = appearance?.containerColor ?: BottomSheetDefaults.ContainerColor,
+        scrimColor = appearance?.scrimColor ?: BottomSheetDefaults.ScrimColor,
+        dragHandle = appearance?.dragHandle,
     ) {
         Column(
             modifier = Modifier.fillMaxSize().padding(top = MaiSpacing.field),
@@ -224,12 +234,13 @@ internal fun GlobalSearchOverlay(
                         placeholder = stringResource(R.string.shell_search_hint),
                     )
                 }
-                IconButton(onClick = onDismiss) {
-                    MaiIcon(
-                        ref = MaiIcons.Navigation.close,
-                        contentDescription = stringResource(R.string.shell_search_close),
-                    )
-                }
+                MaiIconButton(
+                    icon = MaiIcons.Navigation.close,
+                    contentDescription = stringResource(R.string.shell_search_close),
+                    onClick = onDismiss,
+                    style = MaiButtonStyle.Text,
+                    size = MaiButtonSize.Small,
+                )
             }
             if (results.isEmpty()) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

@@ -92,10 +92,6 @@ internal class AndroidRealtimeAlertNotifier
         }
 
         override fun clearSystemChannel(channelId: String) {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-                NotificationManagerCompat.from(context).cancelAll()
-                return
-            }
             val manager =
                 context.getSystemService(Context.NOTIFICATION_SERVICE) as? android.app.NotificationManager ?: return
             val targetChannelId: String = NotificationChannels.systemChannelId(channelId, channelSpecs)

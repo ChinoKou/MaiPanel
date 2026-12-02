@@ -72,8 +72,8 @@ import kotlin.math.roundToInt
 internal fun InAppAlertBannerHost(
     bus: InAppAlertBus?,
     onOpenAlert: (InAppAlertBannerEvent) -> Unit,
-    onDismissed: () -> Unit = {},
     modifier: Modifier = Modifier,
+    onDismissed: () -> Unit = {},
 ) {
     if (bus == null) return
     var activeEvent: InAppAlertBannerEvent? by remember { mutableStateOf(null) }

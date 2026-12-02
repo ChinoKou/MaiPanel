@@ -33,7 +33,7 @@ import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
 internal fun UnverifiedBanner(modifier: Modifier = Modifier) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        color = MaiColor.surfaceVariant,
+        color = MaiColor.surfaceSunken,
         contentColor = MaiColor.content,
     ) {
         Column(
