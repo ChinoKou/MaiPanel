@@ -266,7 +266,7 @@ internal fun VersionActionDialog(
                         MaiText(
                             text = stringResource(R.string.config_model_version_delete_confirm),
                             role = MaiTextRole.Body,
-                            tone = MaiTextTone.Danger,
+                            tone = MaiTextTone.DangerText,
                         )
                     }
 
@@ -290,7 +290,7 @@ internal fun VersionActionDialog(
                     }
                 }
                 dialog.error?.let { error ->
-                    MaiText(text = error, role = MaiTextRole.Caption, tone = MaiTextTone.Danger)
+                    MaiText(text = error, role = MaiTextRole.Caption, tone = MaiTextTone.DangerText)
                 }
             }
         },

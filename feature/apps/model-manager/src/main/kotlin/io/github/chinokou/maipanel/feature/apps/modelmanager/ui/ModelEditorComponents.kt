@@ -255,12 +255,12 @@ internal fun EditorResponsiveColumns(
 @Composable
 internal fun EditorGroupSection(
     title: String,
+    modifier: Modifier = Modifier,
     subtitle: String? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null,
     modified: Boolean = false,
     hasError: Boolean = false,
     accentColor: Color = MaiColor.accent,
-    modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val resolvedAccentColor: Color =
@@ -610,7 +610,7 @@ internal fun ConnectionTestResult(state: ConnectionTestUiState?) {
             MaiText(
                 text = text,
                 role = MaiTextRole.Caption,
-                tone = if (state.networkOk) MaiTextTone.Content else MaiTextTone.Danger,
+                tone = if (state.networkOk) MaiTextTone.Content else MaiTextTone.DangerText,
             )
         }
     }

@@ -16,6 +16,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.chinokou.maipanel.core.designsystem.component.MaiBanner
+import io.github.chinokou.maipanel.core.designsystem.component.MaiCompactActionButton
+import io.github.chinokou.maipanel.core.designsystem.component.MaiHighlightState
+import io.github.chinokou.maipanel.core.designsystem.component.MaiRecessedCard
 import io.github.chinokou.maipanel.core.designsystem.component.MaiSelectOption
 import io.github.chinokou.maipanel.core.designsystem.component.MaiStatus
 import io.github.chinokou.maipanel.core.designsystem.component.MaiText
@@ -213,7 +216,7 @@ private fun ProviderBasicTabContent(
         trailing =
             if (!editor.isNew) {
                 {
-                    CompactActionIconButton(
+                    MaiCompactActionButton(
                         icon = MaiIcons.Action.test,
                         contentDescription = stringResource(R.string.config_model_test_connection),
                         onClick = callbacks.onTestConnection,
@@ -264,14 +267,14 @@ private fun ProviderBasicTabContent(
             editor.connection?.let { connection ->
                 val result: ConnectionTestUiState.Result? = connection as? ConnectionTestUiState.Result
                 val connectionOk: Boolean? = result?.let { it.networkOk && it.apiKeyValid != false }
-                val highlight: ModelCardHighlight =
+                val highlight: MaiHighlightState =
                     when {
-                        connection is ConnectionTestUiState.Running -> ModelCardHighlight.Testing
-                        connectionOk == true -> ModelCardHighlight.TestPassed
-                        connectionOk == false -> ModelCardHighlight.TestFailed
-                        else -> ModelCardHighlight.None
+                        connection is ConnectionTestUiState.Running -> MaiHighlightState.Running
+                        connectionOk == true -> MaiHighlightState.Success
+                        connectionOk == false -> MaiHighlightState.Error
+                        else -> MaiHighlightState.None
                     }
-                RecessedSubCard(highlight = highlight) {
+                MaiRecessedCard(highlight = highlight) {
                     ConnectionTestResult(connection)
                 }
             }

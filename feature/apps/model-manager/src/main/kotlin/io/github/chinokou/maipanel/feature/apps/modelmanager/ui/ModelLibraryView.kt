@@ -41,15 +41,18 @@ import androidx.compose.ui.unit.dp
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonSize
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonStyle
-import io.github.chinokou.maipanel.core.designsystem.component.MaiCompactCheckbox
+import io.github.chinokou.maipanel.core.designsystem.component.MaiCheckbox
+import io.github.chinokou.maipanel.core.designsystem.component.MaiCompactActionButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiDivider
 import io.github.chinokou.maipanel.core.designsystem.component.MaiEmptyState
 import io.github.chinokou.maipanel.core.designsystem.component.MaiFilterBar
 import io.github.chinokou.maipanel.core.designsystem.component.MaiFilterOption
 import io.github.chinokou.maipanel.core.designsystem.component.MaiFoldCard
+import io.github.chinokou.maipanel.core.designsystem.component.MaiHighlightState
 import io.github.chinokou.maipanel.core.designsystem.component.MaiIconBadge
 import io.github.chinokou.maipanel.core.designsystem.component.MaiIconBadgeSize
 import io.github.chinokou.maipanel.core.designsystem.component.MaiIconBadgeTone
+import io.github.chinokou.maipanel.core.designsystem.component.MaiRecessedCard
 import io.github.chinokou.maipanel.core.designsystem.component.MaiStatus
 import io.github.chinokou.maipanel.core.designsystem.component.MaiStatusDot
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTag
@@ -57,6 +60,7 @@ import io.github.chinokou.maipanel.core.designsystem.component.MaiTagTone
 import io.github.chinokou.maipanel.core.designsystem.component.MaiText
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTextField
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTextTone
+import io.github.chinokou.maipanel.core.designsystem.component.maiHighlightBorder
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
 import io.github.chinokou.maipanel.core.designsystem.token.MaiMotion
@@ -312,8 +316,9 @@ private fun LibraryToolbar(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
                     ) {
-                        MaiCompactCheckbox(
+                        MaiCheckbox(
                             checked = allSelected,
+                            indeterminate = !allSelected && selectedCount > 0,
                             onCheckedChange = { onToggleAllSelection() },
                             contentDescription =
                                 stringResource(
@@ -358,7 +363,7 @@ private fun LibraryToolbar(
                     size = MaiButtonSize.Small,
                 )
 
-                CompactActionIconButton(
+                MaiCompactActionButton(
                     icon = if (searchVisible) MaiIcons.Navigation.close else MaiIcons.Action.search,
                     contentDescription = stringResource(R.string.config_model_search_toggle),
                     onClick = onToggleSearch,
@@ -389,7 +394,7 @@ private fun LibraryToolbar(
                         style = MaiButtonStyle.Text,
                         size = MaiButtonSize.Small,
                     )
-                    CompactActionIconButton(
+                    MaiCompactActionButton(
                         icon = if (searchVisible) MaiIcons.Navigation.close else MaiIcons.Action.search,
                         contentDescription = stringResource(R.string.config_model_search_toggle),
                         onClick = onToggleSearch,
@@ -537,13 +542,13 @@ private fun ProviderFoldCard(
     val hasProviderEdgeModify: Boolean =
         dirtyProviderConfig || dirtyProviderRemovedModels || (!expanded && dirtyProviderChildren)
     val anyModelTesting: Boolean = models.any { model -> model.testState is ModelTestUiState.Running }
-    val cardHighlight: ModelCardHighlight =
+    val cardHighlight: MaiHighlightState =
         when {
-            connectionTest is ConnectionTestUiState.Running || (!expanded && anyModelTesting) -> ModelCardHighlight.Testing
-            hasProviderEdgeModify -> ModelCardHighlight.Modified
-            connectionOk == true -> ModelCardHighlight.TestPassed
-            connectionOk == false -> ModelCardHighlight.TestFailed
-            else -> ModelCardHighlight.None
+            connectionTest is ConnectionTestUiState.Running || (!expanded && anyModelTesting) -> MaiHighlightState.Running
+            hasProviderEdgeModify -> MaiHighlightState.Modified
+            connectionOk == true -> MaiHighlightState.Success
+            connectionOk == false -> MaiHighlightState.Error
+            else -> MaiHighlightState.None
         }
     val accentColor =
         when {
@@ -556,6 +561,8 @@ private fun ProviderFoldCard(
     val providerModelNames: Set<String> = models.map { model -> model.name }.toSet()
     val providerAllSelected: Boolean =
         providerModelNames.isNotEmpty() && providerModelNames.all { name -> name in selection }
+    val providerSomeSelected: Boolean =
+        !providerAllSelected && providerModelNames.any { name -> name in selection }
     MaiFoldCard(
         title = provider.name,
         subtitle = provider.baseUrl.takeIf { url -> url.isNotBlank() },
@@ -565,7 +572,7 @@ private fun ProviderFoldCard(
         modifier =
             Modifier
                 .testTag(ConfigTestTags.MODEL_PROVIDER_PREFIX + provider.name)
-                .panelHighlightBorder(cardHighlight),
+                .maiHighlightBorder(cardHighlight),
         titleBadge = {
             MaiTag(
                 text = provider.clientType,
@@ -578,8 +585,9 @@ private fun ProviderFoldCard(
         },
         trailing = {
             if (batchSelectMode && models.isNotEmpty()) {
-                MaiCompactCheckbox(
+                MaiCheckbox(
                     checked = providerAllSelected,
+                    indeterminate = providerSomeSelected,
                     onCheckedChange = { checked ->
                         val next: Set<String> =
                             if (checked) selection + providerModelNames else selection - providerModelNames
@@ -589,20 +597,20 @@ private fun ProviderFoldCard(
                         stringResource(R.string.config_model_batch_provider_select_desc, provider.name),
                 )
             } else {
-                CompactActionIconButton(
+                MaiCompactActionButton(
                     icon = MaiIcons.Action.test,
                     contentDescription = stringResource(R.string.config_model_test_connection),
                     onClick = { callbacks.onTestProvider(provider.name) },
                     loading = connectionTest is ConnectionTestUiState.Running,
                     tint = MaiColor.accentText,
                 )
-                CompactActionIconButton(
+                MaiCompactActionButton(
                     icon = MaiIcons.Action.edit,
                     contentDescription = stringResource(R.string.config_model_provider_edit),
                     onClick = { callbacks.onOpenProvider(provider.name) },
                     tint = MaiColor.contentSecondary,
                 )
-                CompactActionIconButton(
+                MaiCompactActionButton(
                     icon = MaiIcons.Action.delete,
                     contentDescription = stringResource(R.string.config_model_delete),
                     onClick = { callbacks.onDeleteProvider(provider.name) },
@@ -612,14 +620,14 @@ private fun ProviderFoldCard(
         },
     ) {
         if (connectionTest != null) {
-            val testHighlight: ModelCardHighlight =
+            val testHighlight: MaiHighlightState =
                 when {
-                    connectionTest is ConnectionTestUiState.Running -> ModelCardHighlight.Testing
-                    connectionOk == true -> ModelCardHighlight.TestPassed
-                    connectionOk == false -> ModelCardHighlight.TestFailed
-                    else -> ModelCardHighlight.None
+                    connectionTest is ConnectionTestUiState.Running -> MaiHighlightState.Running
+                    connectionOk == true -> MaiHighlightState.Success
+                    connectionOk == false -> MaiHighlightState.Error
+                    else -> MaiHighlightState.None
                 }
-            RecessedSubCard(highlight = testHighlight) {
+            MaiRecessedCard(highlight = testHighlight) {
                 ConnectionTestResult(connectionTest)
             }
         }
@@ -737,16 +745,16 @@ private fun ModelItemCard(
 ) {
     val isUsed: Boolean = model.assignedTasks.isNotEmpty()
     val visionEnabled: Boolean = model.visual || model.modelType == MODEL_TYPE_VLM
-    val highlight: ModelCardHighlight =
+    val highlight: MaiHighlightState =
         when {
-            model.testState is ModelTestUiState.Running -> ModelCardHighlight.Testing
-            dirty -> ModelCardHighlight.Modified
-            model.testState is ModelTestUiState.Success -> ModelCardHighlight.TestPassed
-            model.testState is ModelTestUiState.Failed -> ModelCardHighlight.TestFailed
-            else -> ModelCardHighlight.None
+            model.testState is ModelTestUiState.Running -> MaiHighlightState.Running
+            dirty -> MaiHighlightState.Modified
+            model.testState is ModelTestUiState.Success -> MaiHighlightState.Success
+            model.testState is ModelTestUiState.Failed -> MaiHighlightState.Error
+            else -> MaiHighlightState.None
         }
 
-    RecessedSubCard(
+    MaiRecessedCard(
         highlight = highlight,
         surfaceColor = surfaceColor,
         modifier =
@@ -766,7 +774,7 @@ private fun ModelItemCard(
                 horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
             ) {
                 if (batchSelectMode) {
-                    MaiCompactCheckbox(
+                    MaiCheckbox(
                         checked = selected,
                         onCheckedChange = { onToggleSelect() },
                         contentDescription = "${model.name} ${stringResource(R.string.config_model_selected)}",
@@ -839,20 +847,20 @@ private fun ModelItemCard(
                         verticalArrangement = Arrangement.spacedBy(MODEL_ACTION_VERTICAL_GAP),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        CompactActionIconButton(
+                        MaiCompactActionButton(
                             icon = MaiIcons.Action.test,
                             contentDescription = stringResource(R.string.config_model_test),
                             onClick = onTest,
                             loading = model.testState is ModelTestUiState.Running,
                             tint = MaiColor.accentText,
                         )
-                        CompactActionIconButton(
+                        MaiCompactActionButton(
                             icon = MaiIcons.Action.edit,
                             contentDescription = stringResource(R.string.config_model_model_edit),
                             onClick = onEdit,
                             tint = MaiColor.contentSecondary,
                         )
-                        CompactActionIconButton(
+                        MaiCompactActionButton(
                             icon = MaiIcons.Action.delete,
                             contentDescription = stringResource(R.string.config_model_delete),
                             onClick = onDelete,
@@ -930,7 +938,7 @@ private fun ModelTestSummaryRow(
                 MaiText(
                     text = "${stringResource(R.string.config_model_test_fail)}：${testState.detail}",
                     role = MaiTextRole.Caption,
-                    tone = MaiTextTone.Danger,
+                    tone = MaiTextTone.DangerText,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -958,11 +966,11 @@ private fun WebServicesFoldCard(
             .orEmpty()
             .toSet()
     val hasAnyWebChange: Boolean = state.dirtyWebSectionMeta || state.dirtyWebServices.isNotEmpty()
-    val webCardHighlight: ModelCardHighlight =
+    val webCardHighlight: MaiHighlightState =
         if (state.dirtyWebSectionMeta || (!expanded && hasAnyWebChange)) {
-            ModelCardHighlight.Modified
+            MaiHighlightState.Modified
         } else {
-            ModelCardHighlight.None
+            MaiHighlightState.None
         }
 
     MaiFoldCard(
@@ -979,7 +987,7 @@ private fun WebServicesFoldCard(
         modifier =
             Modifier
                 .testTag(ConfigTestTags.MODEL_WEB_SECTION)
-                .panelHighlightBorder(webCardHighlight),
+                .maiHighlightBorder(webCardHighlight),
         titleBadge = {
             MaiTag(
                 text = state.webServices.size.toString(),
@@ -1030,8 +1038,8 @@ private fun WebPreviewLimitRow(
     modified: Boolean,
     onEdit: () -> Unit,
 ) {
-    RecessedSubCard(
-        highlight = if (modified) ModelCardHighlight.Modified else ModelCardHighlight.None,
+    MaiRecessedCard(
+        highlight = if (modified) MaiHighlightState.Modified else MaiHighlightState.None,
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1054,7 +1062,7 @@ private fun WebPreviewLimitRow(
                     tone = MaiTextTone.Secondary,
                 )
             }
-            CompactActionIconButton(
+            MaiCompactActionButton(
                 icon = MaiIcons.Action.edit,
                 contentDescription = stringResource(R.string.config_model_web_preview_edit),
                 onClick = onEdit,
@@ -1073,8 +1081,8 @@ private fun WebServiceSubCard(
     onEdit: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    RecessedSubCard(
-        highlight = if (dirty) ModelCardHighlight.Modified else ModelCardHighlight.None,
+    MaiRecessedCard(
+        highlight = if (dirty) MaiHighlightState.Modified else MaiHighlightState.None,
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1123,14 +1131,14 @@ private fun WebServiceSubCard(
                 verticalArrangement = Arrangement.spacedBy(MODEL_ACTION_VERTICAL_GAP),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                CompactActionIconButton(
+                MaiCompactActionButton(
                     icon = MaiIcons.Action.edit,
                     contentDescription = stringResource(R.string.config_model_web_edit),
                     enabled = !assigned,
                     onClick = onEdit,
                     tint = MaiColor.contentSecondary,
                 )
-                CompactActionIconButton(
+                MaiCompactActionButton(
                     icon = MaiIcons.Action.delete,
                     contentDescription = stringResource(R.string.config_model_web_delete),
                     onClick = onDelete,

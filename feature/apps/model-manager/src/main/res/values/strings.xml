@@ -229,7 +229,7 @@
     <string name="config_model_used_count">已配置 %1$d 个模型</string>
     <string name="config_model_used_badge">已在任务中使用</string>
     <string name="config_model_unused_badge">未使用</string>
-    <string name="config_model_test_running">测试中...</string>
+    <string name="config_model_test_running">测试中…</string>
     <string name="config_model_test_pass">测试通过</string>
     <string name="config_model_test_fail">测试未通过</string>
     <string name="config_model_test_untested">未测试</string>

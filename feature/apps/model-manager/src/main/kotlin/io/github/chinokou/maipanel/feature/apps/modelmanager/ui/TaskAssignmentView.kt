@@ -17,7 +17,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,7 +28,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -64,21 +62,24 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonSize
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonStyle
 import io.github.chinokou.maipanel.core.designsystem.component.MaiCard
-import io.github.chinokou.maipanel.core.designsystem.component.MaiCompactCheckbox
+import io.github.chinokou.maipanel.core.designsystem.component.MaiCheckbox
+import io.github.chinokou.maipanel.core.designsystem.component.MaiCompactActionButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiFoldCard
+import io.github.chinokou.maipanel.core.designsystem.component.MaiHighlightState
 import io.github.chinokou.maipanel.core.designsystem.component.MaiInlineSwitch
+import io.github.chinokou.maipanel.core.designsystem.component.MaiRecessedCard
 import io.github.chinokou.maipanel.core.designsystem.component.MaiStatus
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTag
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTagTone
 import io.github.chinokou.maipanel.core.designsystem.component.MaiText
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTextTone
+import io.github.chinokou.maipanel.core.designsystem.component.maiHighlightBorder
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
 import io.github.chinokou.maipanel.core.designsystem.token.LocalMaiThemeTokens
@@ -89,6 +90,7 @@ import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
 import io.github.chinokou.maipanel.core.ui.editor.ConfigSectionHubHeaderContent
 import io.github.chinokou.maipanel.core.ui.editor.hubTitleCollapseGraphicsLayer
+import io.github.chinokou.maipanel.core.ui.reorder.MaiSwipeRevealCard
 import io.github.chinokou.maipanel.feature.apps.modelmanager.R
 import io.github.chinokou.maipanel.feature.apps.modelmanager.domain.WEB_SEARCH_TASK
 import kotlinx.coroutines.launch
@@ -330,11 +332,11 @@ internal fun TaskFoldCard(
         } else {
             Modifier
         }
-    val cardHighlight: ModelCardHighlight =
+    val cardHighlight: MaiHighlightState =
         when {
-            dirty -> ModelCardHighlight.Modified
-            hasInvalidRef -> ModelCardHighlight.TestFailed
-            else -> ModelCardHighlight.None
+            dirty -> MaiHighlightState.Modified
+            hasInvalidRef -> MaiHighlightState.Error
+            else -> MaiHighlightState.None
         }
     val accentColor =
         when {
@@ -360,7 +362,7 @@ internal fun TaskFoldCard(
         titleMaxLines = TASK_TITLE_MAX_LINES,
         contentPadding = cardPadding,
         enforceHeaderTouchMinHeight = false,
-        modifier = modifier.panelHighlightBorder(cardHighlight).then(focusBorderModifier),
+        modifier = modifier.maiHighlightBorder(cardHighlight).then(focusBorderModifier),
         titleBadge = {
             MaiTag(
                 text = task.name,
@@ -445,14 +447,14 @@ internal fun TaskFoldCard(
                 null
             },
         trailing = {
-            CompactActionIconButton(
+            MaiCompactActionButton(
                 icon = MaiIcons.Status.info,
                 contentDescription = stringResource(R.string.config_model_task_info),
                 onClick = onOpenInfo,
                 tint = MaiColor.contentSecondary,
             )
             if (!isWebSearch) {
-                CompactActionIconButton(
+                MaiCompactActionButton(
                     icon = MaiIcons.Action.edit,
                     contentDescription = stringResource(R.string.config_model_task_edit_params),
                     onClick = onEditParams,
@@ -631,88 +633,92 @@ private fun TaskModelsReorderableList(
                     },
                     onToggleCheckbox = { onToggleBatchSelect(selectionKey) },
                     onRemove = { onRemoveModel(targetName) },
-                    dragHandleModifier =
-                        Modifier.pointerInput(taskName, entry.uid, dragEnabled) {
-                            if (!dragEnabled) {
-                                return@pointerInput
-                            }
-                            detectVerticalDragGestures(
-                                onDragStart = {
-                                    onRevealSwipeChange(null)
-                                    draggingUid = entry.uid
-                                    dragDeltaY = 0f
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                },
-                                onVerticalDrag = { change, dragAmount ->
-                                    change.consume()
-                                    dragDeltaY += dragAmount
-                                    var index: Int = localEntries.indexOfFirst { item -> item.uid == entry.uid }
-                                    if (index < 0) {
-                                        return@detectVerticalDragGestures
+                    dragHandle = {
+                        DragHandleGrip(
+                            modifier =
+                                Modifier.pointerInput(taskName, entry.uid, dragEnabled) {
+                                    if (!dragEnabled) {
+                                        return@pointerInput
                                     }
-                                    while (dragDeltaY > 0f && index < localEntries.lastIndex) {
-                                        val nextEntry: OrderedTaskTarget = localEntries[index + 1]
-                                        val stepHeight: Float =
-                                            ((itemHeightsPx[nextEntry.uid] ?: fallbackHeightPx) + spacingPx).toFloat()
-                                        if (dragDeltaY >= stepHeight * DRAG_SWAP_FRACTION) {
-                                            val updated: MutableList<OrderedTaskTarget> = localEntries.toMutableList()
-                                            val moving: OrderedTaskTarget = updated.removeAt(index)
-                                            updated.add(index + 1, moving)
-                                            localEntries = updated
-                                            dragDeltaY -= stepHeight
-                                            animateSlotShift(nextEntry.uid, stepHeight)
-                                            index += 1
-                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        } else {
-                                            break
-                                        }
-                                    }
-                                    while (dragDeltaY < 0f && index > 0) {
-                                        val prevEntry: OrderedTaskTarget = localEntries[index - 1]
-                                        val stepHeight: Float =
-                                            ((itemHeightsPx[prevEntry.uid] ?: fallbackHeightPx) + spacingPx).toFloat()
-                                        if (dragDeltaY <= -stepHeight * DRAG_SWAP_FRACTION) {
-                                            val updated: MutableList<OrderedTaskTarget> = localEntries.toMutableList()
-                                            val moving: OrderedTaskTarget = updated.removeAt(index)
-                                            updated.add(index - 1, moving)
-                                            localEntries = updated
-                                            dragDeltaY += stepHeight
-                                            animateSlotShift(prevEntry.uid, -stepHeight)
-                                            index -= 1
-                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        } else {
-                                            break
-                                        }
-                                    }
-                                },
-                                onDragEnd = {
-                                    val residualDelta: Float = dragDeltaY
-                                    draggingUid = null
-                                    dragDeltaY = 0f
-                                    if (abs(residualDelta) > MOTION_EPSILON_PX) {
-                                        animateSlotShift(entry.uid, residualDelta)
-                                    }
-                                    val reordered: List<String> = localEntries.map { item -> item.name }
-                                    if (reordered != latestServerOrder) {
-                                        latestReorder(reordered)
-                                    }
-                                },
-                                onDragCancel = {
-                                    val residualDelta: Float = dragDeltaY
-                                    draggingUid = null
-                                    dragDeltaY = 0f
-                                    if (abs(residualDelta) > MOTION_EPSILON_PX) {
-                                        animateSlotShift(entry.uid, residualDelta)
-                                    }
-                                    if (localEntries.map { item -> item.name } != latestServerOrder) {
-                                        localEntries =
-                                            latestServerOrder.mapIndexed { idx, name ->
-                                                OrderedTaskTarget(uid = idx, name = name)
+                                    detectVerticalDragGestures(
+                                        onDragStart = {
+                                            onRevealSwipeChange(null)
+                                            draggingUid = entry.uid
+                                            dragDeltaY = 0f
+                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        },
+                                        onVerticalDrag = { change, dragAmount ->
+                                            change.consume()
+                                            dragDeltaY += dragAmount
+                                            var index: Int = localEntries.indexOfFirst { item -> item.uid == entry.uid }
+                                            if (index < 0) {
+                                                return@detectVerticalDragGestures
                                             }
-                                    }
+                                            while (dragDeltaY > 0f && index < localEntries.lastIndex) {
+                                                val nextEntry: OrderedTaskTarget = localEntries[index + 1]
+                                                val stepHeight: Float =
+                                                    ((itemHeightsPx[nextEntry.uid] ?: fallbackHeightPx) + spacingPx).toFloat()
+                                                if (dragDeltaY >= stepHeight * DRAG_SWAP_FRACTION) {
+                                                    val updated: MutableList<OrderedTaskTarget> = localEntries.toMutableList()
+                                                    val moving: OrderedTaskTarget = updated.removeAt(index)
+                                                    updated.add(index + 1, moving)
+                                                    localEntries = updated
+                                                    dragDeltaY -= stepHeight
+                                                    animateSlotShift(nextEntry.uid, stepHeight)
+                                                    index += 1
+                                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                } else {
+                                                    break
+                                                }
+                                            }
+                                            while (dragDeltaY < 0f && index > 0) {
+                                                val prevEntry: OrderedTaskTarget = localEntries[index - 1]
+                                                val stepHeight: Float =
+                                                    ((itemHeightsPx[prevEntry.uid] ?: fallbackHeightPx) + spacingPx).toFloat()
+                                                if (dragDeltaY <= -stepHeight * DRAG_SWAP_FRACTION) {
+                                                    val updated: MutableList<OrderedTaskTarget> = localEntries.toMutableList()
+                                                    val moving: OrderedTaskTarget = updated.removeAt(index)
+                                                    updated.add(index - 1, moving)
+                                                    localEntries = updated
+                                                    dragDeltaY += stepHeight
+                                                    animateSlotShift(prevEntry.uid, -stepHeight)
+                                                    index -= 1
+                                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                } else {
+                                                    break
+                                                }
+                                            }
+                                        },
+                                        onDragEnd = {
+                                            val residualDelta: Float = dragDeltaY
+                                            draggingUid = null
+                                            dragDeltaY = 0f
+                                            if (abs(residualDelta) > MOTION_EPSILON_PX) {
+                                                animateSlotShift(entry.uid, residualDelta)
+                                            }
+                                            val reordered: List<String> = localEntries.map { item -> item.name }
+                                            if (reordered != latestServerOrder) {
+                                                latestReorder(reordered)
+                                            }
+                                        },
+                                        onDragCancel = {
+                                            val residualDelta: Float = dragDeltaY
+                                            draggingUid = null
+                                            dragDeltaY = 0f
+                                            if (abs(residualDelta) > MOTION_EPSILON_PX) {
+                                                animateSlotShift(entry.uid, residualDelta)
+                                            }
+                                            if (localEntries.map { item -> item.name } != latestServerOrder) {
+                                                localEntries =
+                                                    latestServerOrder.mapIndexed { idx, name ->
+                                                        OrderedTaskTarget(uid = idx, name = name)
+                                                    }
+                                            }
+                                        },
+                                    )
                                 },
-                            )
-                        },
+                        )
+                    },
                     onSizeMeasured = { height -> itemHeightsPx[entry.uid] = height },
                 )
             }
@@ -740,15 +746,11 @@ private fun SwipeableTaskModelRow(
     onLongClick: () -> Unit,
     onToggleCheckbox: () -> Unit,
     onRemove: () -> Unit,
-    dragHandleModifier: Modifier,
+    dragHandle: @Composable () -> Unit,
     onSizeMeasured: (Int) -> Unit,
 ) {
     val density = LocalDensity.current
-    val actionWidthPx: Float = with(density) { SWIPE_DELETE_WIDTH_DP.dp.toPx() }
-    val offsetX = remember(rowKey) { Animatable(0f) }
-    val coroutineScope = rememberCoroutineScope()
     val swipeEnabled: Boolean = !batchSelectMode && !isDragging
-    val latestRevealChange by rememberUpdatedState(onRevealSwipeChange)
 
     val liftProgress: Float by animateFloatAsState(
         targetValue = if (isDragging) 1f else 0f,
@@ -770,18 +772,12 @@ private fun SwipeableTaskModelRow(
     val elevationPx: Float = with(density) { (DRAG_LIFT_ELEVATION_DP * liftProgress).dp.toPx() }
     val blurRadius = (SIBLING_BLUR_MAX_DP * siblingDimProgress).dp
 
-    LaunchedEffect(revealedSwipeKey, batchSelectMode, isDragging) {
-        if ((revealedSwipeKey != rowKey || batchSelectMode || isDragging) && offsetX.value != 0f) {
-            offsetX.animateTo(0f)
-        }
-    }
-
-    val highlight: ModelCardHighlight =
+    val highlight: MaiHighlightState =
         when {
-            isDragging -> ModelCardHighlight.Testing
-            missing -> ModelCardHighlight.TestFailed
-            selected && batchSelectMode -> ModelCardHighlight.Modified
-            else -> ModelCardHighlight.None
+            isDragging -> MaiHighlightState.Running
+            missing -> MaiHighlightState.Error
+            selected && batchSelectMode -> MaiHighlightState.Modified
+            else -> MaiHighlightState.None
         }
 
     val blurModifier: Modifier =
@@ -813,102 +809,64 @@ private fun SwipeableTaskModelRow(
                     clip = false
                 }.onSizeChanged { size -> onSizeMeasured(size.height) },
     ) {
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .then(blurModifier)
-                    .clip(rowShape),
-        ) {
-            if (offsetX.value < -SWIPE_REVEAL_EPSILON_PX && !batchSelectMode) {
+        MaiSwipeRevealCard(
+            revealed = revealedSwipeKey == rowKey,
+            onRevealChange = { revealed ->
+                if (revealed) {
+                    onRevealSwipeChange(rowKey)
+                } else if (revealedSwipeKey == rowKey) {
+                    onRevealSwipeChange(null)
+                }
+            },
+            actionWidth = SWIPE_DELETE_WIDTH_DP.dp,
+            enabled = swipeEnabled,
+            shape = rowShape,
+            modifier = blurModifier,
+            actions = { canTriggerAction ->
                 Box(
-                    modifier = Modifier.matchParentSize(),
-                    contentAlignment = Alignment.CenterEnd,
+                    modifier =
+                        Modifier
+                            .width(SWIPE_DELETE_WIDTH_DP.dp)
+                            .fillMaxHeight()
+                            .background(MaiColor.danger)
+                            .clickable(enabled = canTriggerAction, role = Role.Button) {
+                                onRevealSwipeChange(null)
+                                onRemove()
+                            },
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Box(
-                        modifier =
-                            Modifier
-                                .width(SWIPE_DELETE_WIDTH_DP.dp)
-                                .fillMaxHeight()
-                                .background(MaiColor.danger)
-                                .clickable(
-                                    enabled = offsetX.value <= -actionWidthPx * SWIPE_CLICK_THRESHOLD,
-                                    role = Role.Button,
-                                ) {
-                                    latestRevealChange(null)
-                                    onRemove()
-                                },
-                        contentAlignment = Alignment.Center,
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline / 3),
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline / 3),
-                        ) {
-                            MaiIcon(
-                                ref = MaiIcons.Action.delete,
-                                contentDescription = stringResource(R.string.config_model_remove_model),
-                                tint = Color.White,
-                                modifier = Modifier.size(15.dp),
-                            )
-                            MaiText(
-                                text = stringResource(R.string.config_model_task_remove_item),
-                                role = MaiTextRole.Caption,
-                                tone = MaiTextTone.OnAccent,
-                            )
-                        }
+                        MaiIcon(
+                            ref = MaiIcons.Action.delete,
+                            contentDescription = stringResource(R.string.config_model_remove_model),
+                            tint = MaiColor.onDanger,
+                            modifier = Modifier.size(15.dp),
+                        )
+                        MaiText(
+                            text = stringResource(R.string.config_model_task_remove_item),
+                            role = MaiTextRole.Caption,
+                            tone = MaiTextTone.OnDanger,
+                        )
                     }
                 }
-            }
-
-            val swipeModifier: Modifier =
-                Modifier.pointerInput(rowKey, swipeEnabled) {
-                    if (!swipeEnabled) {
-                        return@pointerInput
-                    }
-                    detectHorizontalDragGestures(
-                        onDragStart = {
-                            latestRevealChange(rowKey)
-                        },
-                        onHorizontalDrag = { change, dragAmount ->
-                            change.consume()
-                            val next: Float = (offsetX.value + dragAmount).coerceIn(-actionWidthPx, 0f)
-                            coroutineScope.launch { offsetX.snapTo(next) }
-                        },
-                        onDragEnd = {
-                            val open: Boolean = offsetX.value <= -actionWidthPx * SWIPE_SNAP_THRESHOLD
-                            coroutineScope.launch {
-                                offsetX.animateTo(if (open) -actionWidthPx else 0f)
-                                latestRevealChange(if (open) rowKey else null)
-                            }
-                        },
-                        onDragCancel = {
-                            coroutineScope.launch {
-                                offsetX.animateTo(0f)
-                                if (revealedSwipeKey == rowKey) {
-                                    latestRevealChange(null)
-                                }
-                            }
-                        },
-                    )
-                }
-
-            RecessedSubCard(
+            },
+        ) { isSwipeOpen, closeSwipe, swipeModifier ->
+            MaiRecessedCard(
                 highlight = highlight,
                 modifier =
-                    Modifier
-                        .offset { IntOffset(offsetX.value.roundToInt(), 0) }
-                        .then(swipeModifier)
-                        .combinedClickable(
-                            onClick = {
-                                if (offsetX.value < -SWIPE_REVEAL_EPSILON_PX) {
-                                    coroutineScope.launch { offsetX.animateTo(0f) }
-                                    latestRevealChange(null)
-                                } else {
-                                    onClick()
-                                }
-                            },
-                            onLongClick = onLongClick,
-                        ),
+                    swipeModifier.combinedClickable(
+                        onClick = {
+                            if (isSwipeOpen) {
+                                closeSwipe()
+                            } else {
+                                onClick()
+                            }
+                        },
+                        onLongClick = onLongClick,
+                    ),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth().heightIn(min = MODEL_ROW_CONTENT_MIN_HEIGHT_DP.dp),
@@ -920,7 +878,7 @@ private fun SwipeableTaskModelRow(
                         contentAlignment = Alignment.Center,
                     ) {
                         if (batchSelectMode) {
-                            MaiCompactCheckbox(
+                            MaiCheckbox(
                                 checked = selected,
                                 onCheckedChange = { onToggleCheckbox() },
                                 contentDescription = "$targetName ${stringResource(R.string.config_model_selected)}",
@@ -930,7 +888,7 @@ private fun SwipeableTaskModelRow(
                             MaiText(
                                 text = orderNumber.toString(),
                                 role = MaiTextRole.Number,
-                                tone = if (missing) MaiTextTone.Danger else MaiTextTone.Secondary,
+                                tone = if (missing) MaiTextTone.DangerText else MaiTextTone.Secondary,
                                 maxLines = 1,
                             )
                         }
@@ -946,14 +904,14 @@ private fun SwipeableTaskModelRow(
                     MaiText(
                         text = targetName,
                         role = MaiTextRole.Body,
-                        tone = if (missing) MaiTextTone.Danger else MaiTextTone.Content,
+                        tone = if (missing) MaiTextTone.DangerText else MaiTextTone.Content,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
 
                     if (dragEnabled) {
-                        DragHandleGrip(modifier = dragHandleModifier)
+                        dragHandle()
                     }
                 }
             }
@@ -1013,6 +971,3 @@ private const val Z_INDEX_SETTLING: Float = 1f
 private const val DRAG_HANDLE_WIDTH_DP: Int = 24
 private const val DRAG_HANDLE_HEIGHT_DP: Int = 30
 private const val SWIPE_DELETE_WIDTH_DP: Int = 76
-private const val SWIPE_REVEAL_EPSILON_PX: Float = 1f
-private const val SWIPE_SNAP_THRESHOLD: Float = 0.45f
-private const val SWIPE_CLICK_THRESHOLD: Float = 0.5f
