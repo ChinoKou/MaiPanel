@@ -1,10 +1,6 @@
 package io.github.chinokou.maipanel.feature.apps.botsettings.ui.bot
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -18,8 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,17 +23,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import io.github.chinokou.maipanel.core.designsystem.component.MaiCard
 import io.github.chinokou.maipanel.core.designsystem.component.MaiDialog
-import io.github.chinokou.maipanel.core.designsystem.component.MaiIconButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiInlineSwitch
+import io.github.chinokou.maipanel.core.designsystem.component.MaiRefreshIconButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiScaffold
 import io.github.chinokou.maipanel.core.designsystem.component.MaiText
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTopBar
@@ -73,7 +65,6 @@ import io.github.chinokou.maipanel.feature.apps.botsettings.ui.bot.scope.Capsule
 import io.github.chinokou.maipanel.feature.apps.botsettings.ui.bot.scope.EditScopeContent
 import io.github.chinokou.maipanel.feature.apps.botsettings.ui.bot.scope.EditScopeKind
 import io.github.chinokou.maipanel.feature.config.R
-import kotlinx.coroutines.isActive
 import kotlinx.serialization.json.JsonElement
 import io.github.chinokou.maipanel.core.ui.R as EditorR
 
@@ -152,28 +143,6 @@ internal fun BotSettingsScreen(
         )
     }
 
-    val refreshRotation = remember { Animatable(0f) }
-    LaunchedEffect(state.refreshing) {
-        if (state.refreshing) {
-            while (isActive) {
-                refreshRotation.animateTo(
-                    targetValue = refreshRotation.value + 360f,
-                    animationSpec = tween(durationMillis = 800, easing = LinearEasing),
-                )
-            }
-        } else {
-            val current = refreshRotation.value
-            val remainder = current % 360f
-            if (remainder > 0f) {
-                val target = current + (360f - remainder)
-                refreshRotation.animateTo(
-                    targetValue = target,
-                    animationSpec = tween(durationMillis = 250, easing = FastOutSlowInEasing),
-                )
-            }
-            refreshRotation.snapTo(0f)
-        }
-    }
     LaunchedEffect(wide) {
         if (wide) {
             callbacks.onOpenDrawer()
@@ -213,15 +182,12 @@ internal fun BotSettingsScreen(
                                 modifier = Modifier.testTag(ConfigTestTags.BOT_SAVE),
                             )
                         }
-                        MaiIconButton(
-                            icon = MaiIcons.Action.refresh,
-                            contentDescription = stringResource(R.string.config_bot_refresh),
+                        MaiRefreshIconButton(
+                            refreshing = state.refreshing,
                             onClick = callbacks.onRefresh,
+                            contentDescription = stringResource(R.string.config_bot_refresh),
                             enabled = (state.scope != null || state.overview != null) && !state.refreshing,
-                            modifier =
-                                Modifier
-                                    .graphicsLayer { rotationZ = refreshRotation.value % 360f }
-                                    .testTag(ConfigTestTags.BOT_REFRESH),
+                            modifier = Modifier.testTag(ConfigTestTags.BOT_REFRESH),
                         )
                     }
                 },
@@ -526,6 +492,8 @@ private fun BotPageContent(
             SharedGroupsView(
                 load = scope.load,
                 content = scope.content as? EditScopeContent.SharedGroups,
+                failure = scope.failures.firstOrNull()?.error,
+                onDismissFeedback = callbacks.onDismissFeedback,
                 callbacks =
                     SharedGroupsCallbacks(
                         onSelectKind = callbacks.onSelectSharedKind,

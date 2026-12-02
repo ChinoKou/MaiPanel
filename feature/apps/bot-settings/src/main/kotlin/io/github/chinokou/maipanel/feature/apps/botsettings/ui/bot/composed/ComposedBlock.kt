@@ -1,49 +1,30 @@
 package io.github.chinokou.maipanel.feature.apps.botsettings.ui.bot.composed
 
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.chinokou.maipanel.core.designsystem.component.MaiCard
 import io.github.chinokou.maipanel.core.designsystem.component.MaiDivider
+import io.github.chinokou.maipanel.core.designsystem.component.MaiFoldCard
+import io.github.chinokou.maipanel.core.designsystem.component.MaiStatusDot
 import io.github.chinokou.maipanel.core.designsystem.component.MaiText
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTextTone
-import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcon
-import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
 import io.github.chinokou.maipanel.core.designsystem.token.LocalMaiThemeTokens
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
 import io.github.chinokou.maipanel.core.designsystem.token.MaiMotion
@@ -52,6 +33,7 @@ import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
 import io.github.chinokou.maipanel.core.form.model.FieldPath
 import io.github.chinokou.maipanel.core.form.ui.FormEditorContext
+import io.github.chinokou.maipanel.core.ui.state.rememberTimedHighlight
 import io.github.chinokou.maipanel.feature.apps.botsettings.ui.bot.presentation.ComposedBlockKind
 import io.github.chinokou.maipanel.feature.apps.botsettings.ui.bot.presentation.ComposedBlockSpec
 import io.github.chinokou.maipanel.feature.apps.botsettings.ui.bot.presentation.ComposedFieldGroup
@@ -79,8 +61,8 @@ internal fun ComposedBlock(
     focusFieldToken: Long,
     savedRecently: Boolean,
     onChange: (FieldPath, JsonElement) -> Unit,
-    editorContext: FormEditorContext = FormEditorContext.Empty,
     modifier: Modifier = Modifier,
+    editorContext: FormEditorContext = FormEditorContext.Empty,
     showGroupDividers: Boolean = false,
     showGroupTitles: Boolean = false,
     summary: String? = null,
@@ -93,19 +75,18 @@ internal fun ComposedBlock(
     val focus: ComposedPageFocus = LocalComposedPageFocus.current
     val requester = remember { BringIntoViewRequester() }
     val isFocusTarget: Boolean = focus.targetBlockId == block.id
-    var highlightActive: Boolean by remember(block.id) { mutableStateOf(false) }
-    LaunchedEffect(focus.token, isFocusTarget) {
-        if (isFocusTarget && focus.token > 0L) {
-            highlightActive = true
-            requester.bringIntoView()
-            delay(FOCUS_EXPAND_SETTLE_DELAY_MS)
-            requester.bringIntoView()
-            delay(FOCUS_HIGHLIGHT_DURATION_MS)
-            highlightActive = false
-        } else {
-            highlightActive = false
-        }
-    }
+    val highlightedBlockId: String? =
+        rememberTimedHighlight(
+            triggerToken = focus.token,
+            targetKey = if (isFocusTarget) block.id else null,
+            durationMillis = FOCUS_HIGHLIGHT_DURATION_MS,
+            onHighlightStart = {
+                requester.bringIntoView()
+                delay(FOCUS_EXPAND_SETTLE_DELAY_MS)
+                requester.bringIntoView()
+            },
+        )
+    val highlightActive: Boolean = highlightedBlockId == block.id
     val highlightAlpha: Float by animateFloatAsState(
         targetValue = if (highlightActive) 1f else 0f,
         animationSpec = tween(durationMillis = MaiMotion.medium, easing = MaiMotion.mediumEasing),
@@ -136,38 +117,35 @@ internal fun ComposedBlock(
             Modifier
         }
     if (block.kind == ComposedBlockKind.Fold) {
-        MaiCard(
+        MaiFoldCard(
+            title = title,
+            subtitle = subtitle,
+            expanded = expanded,
+            onToggle = onToggleExpanded,
             modifier = modifier.fillMaxWidth().then(focusModifier).then(highlightModifier),
             accentColor = accentColor,
-        ) {
-            FoldBlockHeader(
-                title = title,
-                subtitle = subtitle,
-                expanded = expanded,
-                onToggleExpanded = onToggleExpanded,
-            ) {
+            enforceHeaderTouchMinHeight = false,
+            trailing = {
                 summary?.let { text -> HeaderText(text = text) }
                 HeaderText(text = fieldCount)
                 BlockStatusDot(ui = ui)
                 headerExtra?.invoke(this)
-            }
-            if (expanded) {
+            },
+        ) {
+            BlockGroups(
+                block = block,
+                page = page,
+                content = content,
+                focusFieldToken = focusFieldToken,
+                savedRecently = savedRecently,
+                showGroupDividers = showGroupDividers,
+                showGroupTitles = showGroupTitles,
+                onChange = onChange,
+                editorContext = editorContext,
+            )
+            if (footer != null) {
                 MaiDivider(modifier = Modifier.padding(vertical = MaiSpacing.field))
-                BlockGroups(
-                    block = block,
-                    page = page,
-                    content = content,
-                    focusFieldToken = focusFieldToken,
-                    savedRecently = savedRecently,
-                    showGroupDividers = showGroupDividers,
-                    showGroupTitles = showGroupTitles,
-                    onChange = onChange,
-                    editorContext = editorContext,
-                )
-                if (footer != null) {
-                    MaiDivider(modifier = Modifier.padding(vertical = MaiSpacing.field))
-                    footer()
-                }
+                footer()
             }
         }
     } else {
@@ -196,42 +174,6 @@ internal fun ComposedBlock(
                 editorContext = editorContext,
             )
         }
-    }
-}
-
-@Composable
-private fun FoldBlockHeader(
-    title: String,
-    subtitle: String?,
-    expanded: Boolean,
-    onToggleExpanded: () -> Unit,
-    trailing: @Composable RowScope.() -> Unit,
-) {
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .clickable(role = Role.Button, onClick = onToggleExpanded),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
-    ) {
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MaiSpacing.inline / 2)) {
-            MaiText(text = title, role = MaiTextRole.Subtitle)
-            if (!subtitle.isNullOrBlank()) {
-                MaiText(text = subtitle, role = MaiTextRole.Caption, tone = MaiTextTone.Secondary)
-            }
-        }
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline / 2),
-            content = trailing,
-        )
-        MaiIcon(
-            ref = MaiIcons.Navigation.expand,
-            contentDescription = null,
-            tint = MaiColor.contentSecondary,
-            modifier = Modifier.size(16.dp).rotate(if (expanded) 180f else 0f),
-        )
     }
 }
 
@@ -286,31 +228,11 @@ private fun BlockStatusDot(ui: ComposedBlockUi) {
             ComposedBlockStatus.Dirty -> MaiColor.warning
             ComposedBlockStatus.None -> return
         }
-    val alpha: Float =
-        if (status == ComposedBlockStatus.Dirty) {
-            val transition = rememberInfiniteTransition(label = "composedBlockDirtyDot")
-            val animated: Float by
-                transition.animateFloat(
-                    initialValue = 0.35f,
-                    targetValue = 1f,
-                    animationSpec =
-                        infiniteRepeatable(
-                            animation = tween(durationMillis = 900, easing = FastOutSlowInEasing),
-                            repeatMode = RepeatMode.Reverse,
-                        ),
-                    label = "composedBlockDirtyDotAlpha",
-                )
-            animated
-        } else {
-            1f
-        }
-    Box(
-        modifier =
-            Modifier
-                .size(BLOCK_STATUS_DOT_SIZE)
-                .clip(MaiShape.pill)
-                .background(color.copy(alpha = alpha))
-                .semantics { contentDescription = description },
+    MaiStatusDot(
+        color = color,
+        contentDescription = description,
+        pulsing = status == ComposedBlockStatus.Dirty,
+        size = BLOCK_STATUS_DOT_SIZE,
     )
 }
 

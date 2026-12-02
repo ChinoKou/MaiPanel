@@ -3,11 +3,6 @@ package io.github.chinokou.maipanel.feature.apps.botsettings.ui.bot
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -46,8 +41,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.chinokou.maipanel.core.designsystem.component.MaiStatusDot
 import io.github.chinokou.maipanel.core.designsystem.component.MaiText
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTextTone
+import io.github.chinokou.maipanel.core.designsystem.component.rememberMaiPulseAlpha
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
@@ -280,7 +277,7 @@ private fun NavRowItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val pulseAlpha = rememberPulseAlpha(active = row.dirty && !row.failed)
+    val pulseAlpha: Float = rememberMaiPulseAlpha(active = row.dirty && !row.failed)
     val borderColor: Color? =
         when {
             row.failed -> MaiColor.danger
@@ -332,12 +329,9 @@ private fun NavRowItem(
             modifier = Modifier.weight(1f),
         )
         if (row.failed || row.dirty) {
-            Box(
-                modifier =
-                    Modifier
-                        .size(7.dp)
-                        .clip(MaiShape.pill)
-                        .background(if (row.failed) MaiColor.danger else MaiColor.warning.copy(alpha = pulseAlpha)),
+            MaiStatusDot(
+                color = if (row.failed) MaiColor.danger else MaiColor.warning.copy(alpha = pulseAlpha),
+                size = 7.dp,
             )
         }
         if (navRowShowsExpandIcon(row)) {
@@ -357,25 +351,6 @@ private fun NavRowItem(
             )
         }
     }
-}
-
-@Composable
-private fun rememberPulseAlpha(active: Boolean): Float {
-    if (!active) {
-        return 0f
-    }
-    val infiniteTransition = rememberInfiniteTransition(label = "navDirtyPulse")
-    val pulseAlpha by infiniteTransition.animateFloat(
-        initialValue = 0.35f,
-        targetValue = 0.95f,
-        animationSpec =
-            infiniteRepeatable(
-                animation = tween(durationMillis = 900, easing = FastOutSlowInEasing),
-                repeatMode = RepeatMode.Reverse,
-            ),
-        label = "navDirtyPulseAlpha",
-    )
-    return pulseAlpha
 }
 
 private val INDENT: Dp = 24.dp

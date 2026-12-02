@@ -23,19 +23,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import io.github.chinokou.maipanel.core.common.result.ApiError
 import io.github.chinokou.maipanel.core.designsystem.component.MaiBanner
-import io.github.chinokou.maipanel.core.designsystem.component.MaiButton
-import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonStyle
-import io.github.chinokou.maipanel.core.designsystem.component.MaiDialogContent
 import io.github.chinokou.maipanel.core.designsystem.component.MaiStatus
 import io.github.chinokou.maipanel.core.designsystem.component.MaiText
-import io.github.chinokou.maipanel.core.designsystem.component.MaiTextTone
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
 import io.github.chinokou.maipanel.core.form.model.FieldDiff
 import io.github.chinokou.maipanel.core.form.model.FieldPath
 import io.github.chinokou.maipanel.core.form.model.FieldState
 import io.github.chinokou.maipanel.core.form.ui.FormEditorContext
-import io.github.chinokou.maipanel.core.form.ui.MaiFieldDiff
+import io.github.chinokou.maipanel.core.form.ui.MaiFieldDiffDialog
 import io.github.chinokou.maipanel.core.ui.state.ContentState
 import io.github.chinokou.maipanel.core.ui.state.MaiStateContainer
 import io.github.chinokou.maipanel.core.ui.state.SubmitState
@@ -122,8 +118,8 @@ internal fun ComposedPageHost(
     focusFieldToken: Long,
     wide: Boolean,
     callbacks: ComposedPageCallbacks,
-    editorContext: FormEditorContext = FormEditorContext.Empty,
     modifier: Modifier = Modifier,
+    editorContext: FormEditorContext = FormEditorContext.Empty,
     focusBlockId: String? = null,
 ) {
     MaiStateContainer(
@@ -174,30 +170,14 @@ internal fun ComposedPageHost(
         }
         val diffEntries: List<FieldDiff> = content.pendingDiff
         if (diffEntries.isNotEmpty()) {
-            MaiDialogContent(
+            MaiFieldDiffDialog(
+                entries = diffEntries,
                 title = stringResource(R.string.config_bot_baseline_changed),
+                description = stringResource(R.string.config_bot_baseline_changed_hint),
+                confirmLabel = stringResource(R.string.config_bot_continue_save),
+                dismissLabel = stringResource(R.string.config_bot_cancel),
+                onConfirm = callbacks.onConfirmDiff,
                 onDismiss = callbacks.onDismissDiff,
-                body = {
-                    Column(verticalArrangement = Arrangement.spacedBy(MaiSpacing.field)) {
-                        MaiText(
-                            text = stringResource(R.string.config_bot_baseline_changed_hint),
-                            role = MaiTextRole.Body,
-                            tone = MaiTextTone.Secondary,
-                        )
-                        MaiFieldDiff(entries = diffEntries)
-                    }
-                },
-                buttons = {
-                    MaiButton(
-                        text = stringResource(R.string.config_bot_cancel),
-                        onClick = callbacks.onDismissDiff,
-                        style = MaiButtonStyle.Text,
-                    )
-                    MaiButton(
-                        text = stringResource(R.string.config_bot_continue_save),
-                        onClick = callbacks.onConfirmDiff,
-                    )
-                },
             )
         }
     }

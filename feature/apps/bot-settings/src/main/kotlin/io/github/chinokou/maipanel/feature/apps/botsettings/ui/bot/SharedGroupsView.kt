@@ -3,6 +3,7 @@ package io.github.chinokou.maipanel.feature.apps.botsettings.ui.bot
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,12 +11,15 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import io.github.chinokou.maipanel.core.common.result.ApiError
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonStyle
 import io.github.chinokou.maipanel.core.designsystem.component.MaiCard
@@ -36,6 +40,8 @@ import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
 import io.github.chinokou.maipanel.core.ui.state.ContentState
 import io.github.chinokou.maipanel.core.ui.state.MaiStateContainer
+import io.github.chinokou.maipanel.core.ui.state.MaiSubmitFeedback
+import io.github.chinokou.maipanel.core.ui.state.SubmitState
 import io.github.chinokou.maipanel.feature.apps.botsettings.domain.ChatTargetOption
 import io.github.chinokou.maipanel.feature.apps.botsettings.domain.RULE_TYPE_PRIVATE
 import io.github.chinokou.maipanel.feature.apps.botsettings.domain.SharedGroupKind
@@ -64,11 +70,22 @@ internal fun SharedGroupsView(
     content: EditScopeContent.SharedGroups?,
     callbacks: SharedGroupsCallbacks,
     modifier: Modifier = Modifier,
+    failure: ApiError? = null,
+    onDismissFeedback: () -> Unit = {},
 ) {
     Column(
-        modifier = modifier.fillMaxSize().padding(horizontal = MaiSpacing.page),
+        modifier =
+            modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = MaiSpacing.page, vertical = MaiSpacing.field),
         verticalArrangement = Arrangement.spacedBy(MaiSpacing.field),
     ) {
+        MaiSubmitFeedback(
+            state = failure?.let { error -> SubmitState.Failed(error) } ?: SubmitState.Idle,
+            onDismiss = onDismissFeedback,
+            contentPadding = PaddingValues(0.dp),
+        )
         val shared: EditScopeContent.SharedGroups? = content
         MaiStateContainer(
             state = load,
@@ -101,6 +118,7 @@ internal fun SharedGroupsView(
                     options = sharedKindOptions(),
                     selectedId = shared.kind.name,
                     onSelect = { id -> callbacks.onSelectKind(SharedGroupKind.valueOf(id)) },
+                    contentPadding = PaddingValues(vertical = MaiSpacing.inline / 2),
                 )
                 MaiText(
                     text = stringResource(R.string.config_bot_shared_hint),

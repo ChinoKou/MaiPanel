@@ -25,6 +25,7 @@ import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
 import io.github.chinokou.maipanel.core.ui.editor.CodeLanguage
 import io.github.chinokou.maipanel.core.ui.editor.MaiCodeEditor
+import io.github.chinokou.maipanel.core.ui.editor.MaiCodeSearchToolbar
 import io.github.chinokou.maipanel.core.ui.state.ContentState
 import io.github.chinokou.maipanel.core.ui.state.MaiStateContainer
 import io.github.chinokou.maipanel.core.ui.state.MaiSubmitFeedback
@@ -49,8 +50,8 @@ internal fun BotSourceView(
     onDismissDiff: () -> Unit,
     onConfirmSave: () -> Unit,
     onDismissFeedback: () -> Unit,
-    wide: Boolean = false,
     modifier: Modifier = Modifier,
+    wide: Boolean = false,
 ) {
     val text: String = content?.text.orEmpty()
     val textState: TextFieldState = remember { TextFieldState(text) }
@@ -73,7 +74,7 @@ internal fun BotSourceView(
                 .padding(top = if (wide) MaiSpacing.inline else 0.dp),
         verticalArrangement = Arrangement.spacedBy(MaiSpacing.field),
     ) {
-        BotSourceToolbar(textState = textState)
+        MaiCodeSearchToolbar(textState = textState)
         MaiSubmitFeedback(
             state = failure?.let { error -> SubmitState.Failed(error) } ?: SubmitState.Idle,
             onDismiss = onDismissFeedback,

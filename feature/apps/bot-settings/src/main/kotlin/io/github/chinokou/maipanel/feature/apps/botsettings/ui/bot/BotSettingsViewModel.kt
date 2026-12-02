@@ -197,6 +197,5 @@ internal class BotSettingsViewModel
 
         override fun onCleared() {
             coordinator.dispose()
-            super.onCleared()
         }
     }
