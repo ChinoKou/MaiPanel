@@ -52,6 +52,7 @@ import io.github.chinokou.maipanel.feature.apps.modelmanager.domain.ModelDraftSa
 import io.github.chinokou.maipanel.feature.apps.modelmanager.domain.ModelMutation
 import io.github.chinokou.maipanel.feature.apps.modelmanager.domain.ModelStatusRepository
 import io.github.chinokou.maipanel.feature.apps.modelmanager.domain.ModelSummary
+import io.github.chinokou.maipanel.feature.apps.modelmanager.domain.ModelWarning
 import io.github.chinokou.maipanel.feature.apps.modelmanager.domain.TaskRuntimeModelSummary
 import io.github.chinokou.maipanel.feature.apps.modelmanager.domain.WEB_ADAPTER_DEEPSEEK
 import io.github.chinokou.maipanel.feature.apps.modelmanager.domain.WEB_ADAPTER_STEPSEARCH_MCP
@@ -79,6 +80,7 @@ import io.github.chinokou.maipanel.feature.apps.modelmanager.domain.webServiceRe
 import io.github.chinokou.maipanel.feature.apps.modelmanager.domain.withTaskAssignment
 import io.github.chinokou.maipanel.feature.apps.modelmanager.domain.withWeb
 import io.github.chinokou.maipanel.feature.apps.modelmanager.domain.withoutInvalidReferences
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -90,6 +92,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import kotlin.math.roundToInt
 
@@ -114,10 +117,14 @@ internal class ModelConfigViewModel
         val state: StateFlow<ModelConfigUiState> = mutableState.asStateFlow()
 
         private val statusViewModel: ModelStatusViewModel = ModelStatusViewModel(statusRepository)
-        private val connectionTestClearJobs: MutableMap<String, Job> = mutableMapOf()
-        private val modelTestClearJobs: MutableMap<String, Job> = mutableMapOf()
-        private val deferredClearModelTests: MutableSet<String> = mutableSetOf()
+        private val connectionTestClearJobs: ConcurrentHashMap<String, Job> = ConcurrentHashMap()
+        private val modelTestClearJobs: ConcurrentHashMap<String, Job> = ConcurrentHashMap()
+        private val deferredClearModelTests: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+        @Volatile
         private var providerEditorConnectionClearJob: Job? = null
+
+        @Volatile
         private var modelPullFeedbackClearJob: Job? = null
 
         private var baselineDocument: ModelConfigDocument? = null
@@ -1141,17 +1148,26 @@ internal class ModelConfigViewModel
 
         /** 关闭模型测试结果详情弹窗；若测试结果已到达消失时机则在弹窗关闭后清除。 */
         fun closeModelTestDetail() {
-            val closedName: String? = mutableState.value.selectedModelTestName
-            mutableState.update { current -> current.copy(selectedModelTestName = null) }
-            if (closedName != null && deferredClearModelTests.remove(closedName)) {
-                val activeState: ModelTestUiState? = mutableState.value.modelTests[closedName]
-                if (activeState != null && activeState !is ModelTestUiState.Running) {
-                    mutableState.update { current ->
-                        current.copy(modelTests = current.modelTests - closedName)
+            var consumedDeferredName: String? = null
+            rebuild { current ->
+                consumedDeferredName = null
+                val closedName: String? = current.selectedModelTestName
+                if (closedName != null && closedName in deferredClearModelTests) {
+                    consumedDeferredName = closedName
+                    val activeState: ModelTestUiState? = current.modelTests[closedName]
+                    if (activeState != null && activeState !is ModelTestUiState.Running) {
+                        current.copy(
+                            selectedModelTestName = null,
+                            modelTests = current.modelTests - closedName,
+                        )
+                    } else {
+                        current.copy(selectedModelTestName = null)
                     }
-                    rebuild()
+                } else {
+                    current.copy(selectedModelTestName = null)
                 }
             }
+            consumedDeferredName?.let(deferredClearModelTests::remove)
         }
 
         // ------------------------------------------------------------ 任务分工
@@ -2303,42 +2319,39 @@ internal class ModelConfigViewModel
             return isProviderSyncedWithBaseline(draftModel.apiProvider)
         }
 
-        private fun rebuild(markContentReady: Boolean = false) {
-            val current: ModelConfigSnapshot = snapshot ?: return
-            val state: ModelConfigUiState = mutableState.value
+        private fun rebuild(
+            markContentReady: Boolean = false,
+            transform: (ModelConfigUiState) -> ModelConfigUiState = { it },
+        ) {
+            val current: ModelConfigSnapshot =
+                snapshot ?: run {
+                    mutableState.update(transform)
+                    return
+                }
             val providerNames: Set<String> = current.providers.map { provider -> provider.name }.toSet()
             val modelNames: Set<String> = current.models.map { model -> model.name }.toSet()
-            val activeConnectionTests: Map<String, ConnectionTestUiState> =
-                state.connectionTests.filterKeys { name -> name in providerNames }
-            val activeModelTests: Map<String, ModelTestUiState> =
-                state.modelTests.filterKeys { name -> name in modelNames }
-            val search: String = state.modelSearch.trim().lowercase(Locale.ROOT)
-            val selectedProvider: String? =
-                state.selectedProvider?.takeIf { name -> current.providers.any { provider -> provider.name == name } }
-            val allModels: List<ModelUi> =
-                current.models.map { model ->
-                    ModelUi(
-                        name = model.name,
-                        modelIdentifier = model.modelIdentifier,
-                        providerName = model.providerName,
-                        modelType = model.modelType,
-                        visual = model.visual,
-                        assignedTasks = model.assignedTasks,
-                        priceIn = model.priceIn,
-                        priceOut = model.priceOut,
-                        testState = activeModelTests[model.name],
+            val providersUi: List<ProviderUi> =
+                current.providers.map { provider ->
+                    ProviderUi(
+                        name = provider.name,
+                        modelCount = provider.modelCount,
+                        clientType = provider.clientType,
+                        baseUrl = provider.baseUrl,
+                        hasApiKey = provider.hasApiKey,
                     )
                 }
-            val filteredModels: List<ModelUi> =
-                allModels
-                    .filter { model -> selectedProvider == null || model.providerName == selectedProvider }
-                    .filter { model ->
-                        state.modelTypeFilter == null || model.modelType == state.modelTypeFilter
-                    }.filter { model ->
-                        search.isEmpty() ||
-                            "${model.name} ${model.modelIdentifier} ${model.providerName}".lowercase(Locale.ROOT).contains(search)
-                    }
-
+            val tasksUi: List<TaskUi> =
+                current.tasks.map { task ->
+                    TaskUi(
+                        name = task.name,
+                        modelNames = task.modelNames,
+                        selectionStrategy = task.selectionStrategy,
+                        temperature = task.temperature,
+                        maxTokens = task.maxTokens,
+                        hardTimeout = task.hardTimeout,
+                    )
+                }
+            val warnings: List<ModelWarning> = modelWarnings(current)
             val dirty: Boolean = hasUnsavedChanges()
             val areas: List<ModelUnsavedArea> = if (dirty) unsavedAreas() else emptyList()
             val diff: DirtyModelDiff = computeDirtyDiff(baselineDocument, draftDocument)
@@ -2351,38 +2364,50 @@ internal class ModelConfigViewModel
                     else -> ModelSaveCapsule.Synced
                 }
 
-            mutableState.update { ui ->
+            mutableState.update { rawUi ->
+                val ui: ModelConfigUiState = transform(rawUi)
+                val activeConnectionTests: Map<String, ConnectionTestUiState> =
+                    ui.connectionTests.filterKeys { name -> name in providerNames }
+                val activeModelTests: Map<String, ModelTestUiState> =
+                    ui.modelTests.filterKeys { name -> name in modelNames }
+                val search: String = ui.modelSearch.trim().lowercase(Locale.ROOT)
+                val selectedProvider: String? =
+                    ui.selectedProvider?.takeIf { name -> current.providers.any { provider -> provider.name == name } }
+                val allModels: List<ModelUi> =
+                    current.models.map { model ->
+                        ModelUi(
+                            name = model.name,
+                            modelIdentifier = model.modelIdentifier,
+                            providerName = model.providerName,
+                            modelType = model.modelType,
+                            visual = model.visual,
+                            assignedTasks = model.assignedTasks,
+                            priceIn = model.priceIn,
+                            priceOut = model.priceOut,
+                            testState = activeModelTests[model.name],
+                        )
+                    }
+                val filteredModels: List<ModelUi> =
+                    allModels
+                        .filter { model -> selectedProvider == null || model.providerName == selectedProvider }
+                        .filter { model ->
+                            ui.modelTypeFilter == null || model.modelType == ui.modelTypeFilter
+                        }.filter { model ->
+                            search.isEmpty() ||
+                                "${model.name} ${model.modelIdentifier} ${model.providerName}".lowercase(Locale.ROOT).contains(search)
+                        }
                 ui.copy(
                     content = if (markContentReady) ContentState.Content(Unit) else ui.content,
-                    providers =
-                        current.providers.map { provider ->
-                            ProviderUi(
-                                name = provider.name,
-                                modelCount = provider.modelCount,
-                                clientType = provider.clientType,
-                                baseUrl = provider.baseUrl,
-                                hasApiKey = provider.hasApiKey,
-                            )
-                        },
+                    providers = providersUi,
                     allModels = allModels,
                     models = filteredModels,
-                    tasks =
-                        current.tasks.map { task ->
-                            TaskUi(
-                                name = task.name,
-                                modelNames = task.modelNames,
-                                selectionStrategy = task.selectionStrategy,
-                                temperature = task.temperature,
-                                maxTokens = task.maxTokens,
-                                hardTimeout = task.hardTimeout,
-                            )
-                        },
+                    tasks = tasksUi,
                     webServices = current.webServices,
                     webPreviewChars = current.web.previewChars,
-                    warnings = modelWarnings(current),
+                    warnings = warnings,
                     selectedProvider = selectedProvider,
                     expandedProviders = ui.expandedProviders.intersect(providerNames),
-                    selectedModelTestName = state.selectedModelTestName?.takeIf { name -> name in activeModelTests },
+                    selectedModelTestName = ui.selectedModelTestName?.takeIf { name -> name in activeModelTests },
                     saveCapsule = capsule,
                     hasUnsavedChanges = dirty,
                     unsavedAreas = areas,
@@ -2523,7 +2548,7 @@ internal class ModelConfigViewModel
             modelTestClearJobs.values.forEach { job -> job.cancel() }
             modelTestClearJobs.clear()
             deferredClearModelTests.clear()
-            mutableState.update { current ->
+            rebuild { current ->
                 current.copy(
                     page = if (switchToOverview) ModelConfigPage.Overview else current.page,
                     connectionTests = emptyMap(),
@@ -2531,77 +2556,103 @@ internal class ModelConfigViewModel
                     selectedModelTestName = null,
                 )
             }
-            rebuild()
         }
 
         private fun scheduleConnectionTestAutoClear(name: String) {
             connectionTestClearJobs.remove(name)?.cancel()
-            connectionTestClearJobs[name] =
-                viewModelScope.launch {
+            var scheduledJob: Job? = null
+            scheduledJob =
+                viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
                     delay(testResultTimeoutMillis)
-                    connectionTestClearJobs.remove(name)
-                    val currentState: ConnectionTestUiState? = mutableState.value.connectionTests[name]
-                    if (currentState != null && currentState !is ConnectionTestUiState.Running) {
-                        mutableState.update { current ->
+                    scheduledJob?.let { job -> connectionTestClearJobs.remove(name, job) }
+                    mutableState.update { current ->
+                        val currentState: ConnectionTestUiState? = current.connectionTests[name]
+                        if (currentState != null && currentState !is ConnectionTestUiState.Running) {
                             current.copy(connectionTests = current.connectionTests - name)
+                        } else {
+                            current
                         }
                     }
                 }
+            connectionTestClearJobs[name] = scheduledJob
         }
 
         private fun scheduleProviderEditorConnectionAutoClear() {
             providerEditorConnectionClearJob?.cancel()
-            providerEditorConnectionClearJob =
-                viewModelScope.launch {
+            var scheduledJob: Job? = null
+            scheduledJob =
+                viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
                     delay(testResultTimeoutMillis)
-                    providerEditorConnectionClearJob = null
-                    val connectionState: ConnectionTestUiState? = mutableState.value.providerEditor?.connection
-                    if (connectionState != null && connectionState !is ConnectionTestUiState.Running) {
-                        updateProviderEditor { editor -> editor.copy(connection = null) }
+                    if (providerEditorConnectionClearJob === scheduledJob) {
+                        providerEditorConnectionClearJob = null
+                    }
+                    updateProviderEditor { editor ->
+                        val connectionState: ConnectionTestUiState? = editor.connection
+                        if (connectionState != null && connectionState !is ConnectionTestUiState.Running) {
+                            editor.copy(connection = null)
+                        } else {
+                            editor
+                        }
                     }
                 }
+            providerEditorConnectionClearJob = scheduledJob
         }
 
         private fun scheduleModelTestAutoClear(name: String) {
             modelTestClearJobs.remove(name)?.cancel()
-            modelTestClearJobs[name] =
-                viewModelScope.launch {
+            var scheduledJob: Job? = null
+            scheduledJob =
+                viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
                     delay(testResultTimeoutMillis)
-                    modelTestClearJobs.remove(name)
-                    val currentState: ModelTestUiState? = mutableState.value.modelTests[name]
-                    if (currentState == null || currentState is ModelTestUiState.Running) {
-                        return@launch
-                    }
-                    if (mutableState.value.selectedModelTestName == name) {
-                        deferredClearModelTests += name
-                    } else {
-                        mutableState.update { current ->
-                            current.copy(modelTests = current.modelTests - name)
+                    scheduledJob?.let { job -> modelTestClearJobs.remove(name, job) }
+                    rebuild { current ->
+                        val currentState: ModelTestUiState? = current.modelTests[name]
+                        when {
+                            currentState == null || currentState is ModelTestUiState.Running -> {
+                                current
+                            }
+
+                            current.selectedModelTestName == name -> {
+                                deferredClearModelTests += name
+                                current
+                            }
+
+                            else -> {
+                                deferredClearModelTests.remove(name)
+                                current.copy(modelTests = current.modelTests - name)
+                            }
                         }
-                        rebuild()
                     }
                 }
+            modelTestClearJobs[name] = scheduledJob
         }
 
         private fun scheduleModelPullFeedbackAutoClear() {
             modelPullFeedbackClearJob?.cancel()
-            modelPullFeedbackClearJob =
-                viewModelScope.launch {
+            var scheduledJob: Job? = null
+            scheduledJob =
+                viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
                     delay(testResultTimeoutMillis)
-                    modelPullFeedbackClearJob = null
-                    val pullState: SubmitState? = mutableState.value.modelEditor?.pullState
-                    if (pullState != null && pullState !is SubmitState.Submitting && pullState != SubmitState.Idle) {
-                        updateModelEditor { editor -> editor.copy(pullState = SubmitState.Idle) }
+                    if (modelPullFeedbackClearJob === scheduledJob) {
+                        modelPullFeedbackClearJob = null
+                    }
+                    updateModelEditor { editor ->
+                        val pullState: SubmitState = editor.pullState
+                        if (pullState !is SubmitState.Submitting && pullState != SubmitState.Idle) {
+                            editor.copy(pullState = SubmitState.Idle)
+                        } else {
+                            editor
+                        }
                     }
                 }
+            modelPullFeedbackClearJob = scheduledJob
         }
 
         private fun setModelTest(
             name: String,
             testState: ModelTestUiState,
         ) {
-            mutableState.update { current -> current.copy(modelTests = current.modelTests + (name to testState)) }
-            rebuild()
+            rebuild { current -> current.copy(modelTests = current.modelTests + (name to testState)) }
         }
 
         private fun templateList(): List<ProviderTemplateUi> =
