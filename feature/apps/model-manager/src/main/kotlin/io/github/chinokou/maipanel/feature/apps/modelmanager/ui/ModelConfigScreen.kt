@@ -2,10 +2,6 @@ package io.github.chinokou.maipanel.feature.apps.modelmanager.ui
 
 import android.content.res.Resources
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -28,9 +24,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -45,8 +41,8 @@ import io.github.chinokou.maipanel.core.designsystem.component.MaiConfirmPanel
 import io.github.chinokou.maipanel.core.designsystem.component.MaiDialog
 import io.github.chinokou.maipanel.core.designsystem.component.MaiDialogContent
 import io.github.chinokou.maipanel.core.designsystem.component.MaiFieldLabelPlacement
-import io.github.chinokou.maipanel.core.designsystem.component.MaiIconButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiPullToRefresh
+import io.github.chinokou.maipanel.core.designsystem.component.MaiRefreshIconButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiScaffold
 import io.github.chinokou.maipanel.core.designsystem.component.MaiStatus
 import io.github.chinokou.maipanel.core.designsystem.component.MaiStatusDot
@@ -73,7 +69,6 @@ import io.github.chinokou.maipanel.core.ui.state.SubmitState
 import io.github.chinokou.maipanel.core.ui.state.summaryTitle
 import io.github.chinokou.maipanel.feature.apps.modelmanager.ConfigTestTags
 import io.github.chinokou.maipanel.feature.apps.modelmanager.R
-import kotlinx.coroutines.isActive
 import kotlinx.serialization.json.JsonElement
 import io.github.chinokou.maipanel.core.ui.R as EditorR
 
@@ -174,8 +169,11 @@ internal fun ModelConfigScreen(
     var selection: Set<String> by rememberSaveable { mutableStateOf(emptySet()) }
     var pullingRefresh: Boolean by rememberSaveable { mutableStateOf(false) }
     var overviewTasksSticky: Boolean by remember { mutableStateOf(false) }
-    val refreshRotation = remember { Animatable(0f) }
-    val wide: Boolean = LocalConfiguration.current.screenWidthDp >= SIDE_PANEL_MIN_WIDTH_DP
+    val wide: Boolean =
+        with(LocalDensity.current) {
+            LocalWindowInfo.current.containerSize.width
+                .toDp() >= SIDE_PANEL_MIN_WIDTH_DP.dp
+        }
 
     LaunchedEffect(state.page) {
         if (state.page != ModelConfigPage.Overview) {
@@ -186,27 +184,6 @@ internal fun ModelConfigScreen(
     LaunchedEffect(state.content, state.refreshing) {
         if (state.content !is ContentState.Loading && !state.refreshing) {
             pullingRefresh = false
-        }
-    }
-
-    LaunchedEffect(state.refreshing) {
-        if (state.refreshing) {
-            while (isActive) {
-                refreshRotation.animateTo(
-                    targetValue = refreshRotation.value + REFRESH_DEGREES,
-                    animationSpec = tween(durationMillis = REFRESH_ANIM_MILLIS, easing = LinearEasing),
-                )
-            }
-        } else {
-            val current: Float = refreshRotation.value
-            val remainder: Float = current % REFRESH_DEGREES
-            if (remainder > 0f) {
-                refreshRotation.animateTo(
-                    targetValue = current + (REFRESH_DEGREES - remainder),
-                    animationSpec = tween(durationMillis = REFRESH_SETTLE_MILLIS, easing = FastOutSlowInEasing),
-                )
-            }
-            refreshRotation.snapTo(0f)
         }
     }
 
@@ -371,12 +348,11 @@ internal fun ModelConfigScreen(
                                     modifier = Modifier.testTag(ConfigTestTags.MODEL_SAVE_CAPSULE),
                                 )
                             }
-                            MaiIconButton(
-                                icon = MaiIcons.Action.refresh,
+                            MaiRefreshIconButton(
+                                refreshing = state.refreshing,
+                                onClick = callbacks.onRefresh,
                                 contentDescription = stringResource(R.string.config_model_refresh),
                                 enabled = !state.refreshing,
-                                onClick = callbacks.onRefresh,
-                                modifier = Modifier.graphicsLayer { rotationZ = refreshRotation.value % REFRESH_DEGREES },
                             )
                         }
                     },
@@ -948,9 +924,6 @@ private fun ModelSaveCapsule.toCapsuleStatus(resources: Resources): ConfigCapsul
         }
     }
 
-private const val REFRESH_DEGREES: Float = 360f
-private const val REFRESH_ANIM_MILLIS: Int = 800
-private const val REFRESH_SETTLE_MILLIS: Int = 250
 private val PROVIDER_DELETE_DETAILS_MAX_HEIGHT: Dp = 220.dp
 private val PROVIDER_DELETE_ITEM_SPACING: Dp = 4.dp
 private val PROVIDER_DELETE_NOTICE_DOT_TOP_PADDING: Dp = 5.dp

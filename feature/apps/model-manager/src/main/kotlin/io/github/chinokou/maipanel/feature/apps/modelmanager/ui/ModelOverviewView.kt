@@ -57,23 +57,26 @@ import io.github.chinokou.maipanel.core.designsystem.component.MaiCard
 import io.github.chinokou.maipanel.core.designsystem.component.MaiDivider
 import io.github.chinokou.maipanel.core.designsystem.component.MaiEmptyState
 import io.github.chinokou.maipanel.core.designsystem.component.MaiFoldCard
+import io.github.chinokou.maipanel.core.designsystem.component.MaiHighlightState
 import io.github.chinokou.maipanel.core.designsystem.component.MaiIconBadge
 import io.github.chinokou.maipanel.core.designsystem.component.MaiIconBadgeSize
 import io.github.chinokou.maipanel.core.designsystem.component.MaiIconBadgeTone
+import io.github.chinokou.maipanel.core.designsystem.component.MaiScreenMetric
+import io.github.chinokou.maipanel.core.designsystem.component.MaiScreenMetricRow
 import io.github.chinokou.maipanel.core.designsystem.component.MaiStatus
 import io.github.chinokou.maipanel.core.designsystem.component.MaiStatusDot
 import io.github.chinokou.maipanel.core.designsystem.component.MaiText
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTextTone
 import io.github.chinokou.maipanel.core.designsystem.component.chunkSummaryGridRows
+import io.github.chinokou.maipanel.core.designsystem.component.maiHighlightBorder
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
-import io.github.chinokou.maipanel.core.designsystem.material.MaiSurface
-import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceKind
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
 import io.github.chinokou.maipanel.core.designsystem.token.MaiShape
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
 import io.github.chinokou.maipanel.core.ui.editor.rememberHubScrollProgress
+import io.github.chinokou.maipanel.core.ui.state.rememberTimedHighlight
 import io.github.chinokou.maipanel.feature.apps.modelmanager.ConfigTestTags
 import io.github.chinokou.maipanel.feature.apps.modelmanager.R
 import io.github.chinokou.maipanel.feature.apps.modelmanager.domain.ModelWarning
@@ -112,7 +115,6 @@ internal fun ModelOverviewView(
     }
     var revealedSwipeKey: TaskModelSelectionKey? by remember { mutableStateOf(null) }
     var hubHeaderHeightPx: Int by remember { mutableIntStateOf(0) }
-    var highlightedTaskName: String? by remember { mutableStateOf(null) }
     val density = LocalDensity.current
 
     val visibleTasks: List<TaskUi> =
@@ -175,47 +177,45 @@ internal fun ModelOverviewView(
         }
     }
 
-    LaunchedEffect(state.focusTaskToken, state.focusTaskName, state.tasks.isNotEmpty(), wide) {
-        val targetTask: String = state.focusTaskName ?: return@LaunchedEffect
-        if (state.focusTaskToken <= 0L || state.tasks.none { task -> task.name == targetTask }) {
-            return@LaunchedEffect
-        }
-        val needAdvanced: Boolean = isAdvancedTask(targetTask) && !showAdvancedTasks
-        if (needAdvanced) {
-            advancedToggleGeneration += 1
-            showAdvancedTasks = true
-        }
-        val targetVisibleTasks: List<TaskUi> =
-            filterVisibleTasks(
-                tasks = state.tasks,
-                showAdvancedTasks = showAdvancedTasks || isAdvancedTask(targetTask),
-            )
-        val baseIndex: Int = (if (hasVersionBanner) 1 else 0) + 2
-        val targetItemOffset: Int =
-            if (wide) {
-                chunkSummaryGridRows(items = targetVisibleTasks, columns = WIDE_TASK_COLUMNS)
-                    .indexOfFirst { row -> row.any { task -> task.name == targetTask } }
-            } else {
-                targetVisibleTasks.indexOfFirst { task -> task.name == targetTask }
-            }
-        if (targetItemOffset < 0) {
-            return@LaunchedEffect
-        }
-        expandedTasks = expandedTasks + targetTask
-        highlightedTaskName = targetTask
-        val scrollTopPaddingPx: Int = with(density) { FOCUS_TASK_SCROLL_TOP_OFFSET_DP.dp.roundToPx() }
-        if (needAdvanced) {
-            delay(FOCUS_TASK_SETTLE_DELAY_MS)
-        }
-        listState.animateScrollToItem(
-            index = baseIndex + targetItemOffset,
-            scrollOffset = -scrollTopPaddingPx,
+    val focusTargetTask: String? =
+        state.focusTaskName?.takeIf { target -> state.tasks.any { task -> task.name == target } }
+    val highlightedTaskName: String? =
+        rememberTimedHighlight(
+            triggerToken = state.focusTaskToken,
+            targetKey = focusTargetTask,
+            durationMillis = FOCUS_TASK_HIGHLIGHT_DURATION_MS,
+            onHighlightStart = { targetTask ->
+                val needAdvanced: Boolean = isAdvancedTask(targetTask) && !showAdvancedTasks
+                if (needAdvanced) {
+                    advancedToggleGeneration += 1
+                    showAdvancedTasks = true
+                }
+                val targetVisibleTasks: List<TaskUi> =
+                    filterVisibleTasks(
+                        tasks = state.tasks,
+                        showAdvancedTasks = showAdvancedTasks || isAdvancedTask(targetTask),
+                    )
+                val baseIndex: Int = (if (hasVersionBanner) 1 else 0) + 2
+                val targetItemOffset: Int =
+                    if (wide) {
+                        chunkSummaryGridRows(items = targetVisibleTasks, columns = WIDE_TASK_COLUMNS)
+                            .indexOfFirst { row -> row.any { task -> task.name == targetTask } }
+                    } else {
+                        targetVisibleTasks.indexOfFirst { task -> task.name == targetTask }
+                    }
+                if (targetItemOffset >= 0) {
+                    expandedTasks = expandedTasks + targetTask
+                    val scrollTopPaddingPx: Int = with(density) { FOCUS_TASK_SCROLL_TOP_OFFSET_DP.dp.roundToPx() }
+                    if (needAdvanced) {
+                        delay(FOCUS_TASK_SETTLE_DELAY_MS)
+                    }
+                    listState.animateScrollToItem(
+                        index = baseIndex + targetItemOffset,
+                        scrollOffset = -scrollTopPaddingPx,
+                    )
+                }
+            },
         )
-        delay(FOCUS_TASK_HIGHLIGHT_DURATION_MS)
-        if (highlightedTaskName == targetTask) {
-            highlightedTaskName = null
-        }
-    }
 
     val toggleTaskExpanded: (String) -> Unit = { taskName ->
         revealedSwipeKey = null
@@ -583,8 +583,8 @@ private fun ModelResourcesSummaryCard(
             modifier
                 .fillMaxWidth()
                 .testTag(ConfigTestTags.MODEL_ENTRY_CARD)
-                .panelHighlightBorder(
-                    if (libraryHasUnsaved) ModelCardHighlight.Modified else ModelCardHighlight.None,
+                .maiHighlightBorder(
+                    if (libraryHasUnsaved) MaiHighlightState.Modified else MaiHighlightState.None,
                 ),
         contentPadding = PaddingValues(MaiSpacing.card),
     ) {
@@ -630,95 +630,45 @@ private fun ModelResourcesSummaryCard(
                 }
             }
 
-            MaiSurface(
-                kind = MaiSurfaceKind.Screen,
-                modifier = Modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = MaiSpacing.field, vertical = MaiSpacing.inline),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    OverviewMetricCell(
-                        label = stringResource(R.string.config_model_overview_stat_providers),
-                        value =
-                            stringResource(
-                                R.string.config_model_overview_stat_providers_value,
-                                state.providers.size,
-                            ),
-                        valueTone = MaiTextTone.ScreenContent,
-                        modifier = Modifier.weight(1f),
-                    )
-                    OverviewMetricDivider()
-                    OverviewMetricCell(
-                        label = stringResource(R.string.config_model_overview_stat_models),
-                        value =
-                            stringResource(
-                                R.string.config_model_overview_stat_models_value,
-                                state.allModels.size,
-                            ),
-                        valueTone =
-                            if (state.allModels.isNotEmpty()) {
-                                MaiTextTone.SuccessText
-                            } else {
-                                MaiTextTone.WarningText
-                            },
-                        modifier = Modifier.weight(1f),
-                    )
-                    OverviewMetricDivider()
-                    OverviewMetricCell(
-                        label = stringResource(R.string.config_model_overview_stat_web),
-                        value =
-                            stringResource(
-                                R.string.config_model_overview_stat_web_value,
-                                state.webServices.size,
-                            ),
-                        valueTone = MaiTextTone.ScreenContent,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
+            MaiScreenMetricRow(
+                metrics =
+                    listOf(
+                        MaiScreenMetric(
+                            label = stringResource(R.string.config_model_overview_stat_providers),
+                            value =
+                                stringResource(
+                                    R.string.config_model_overview_stat_providers_value,
+                                    state.providers.size,
+                                ),
+                            valueTone = MaiTextTone.ScreenContent,
+                        ),
+                        MaiScreenMetric(
+                            label = stringResource(R.string.config_model_overview_stat_models),
+                            value =
+                                stringResource(
+                                    R.string.config_model_overview_stat_models_value,
+                                    state.allModels.size,
+                                ),
+                            valueTone =
+                                if (state.allModels.isNotEmpty()) {
+                                    MaiTextTone.SuccessText
+                                } else {
+                                    MaiTextTone.WarningText
+                                },
+                        ),
+                        MaiScreenMetric(
+                            label = stringResource(R.string.config_model_overview_stat_web),
+                            value =
+                                stringResource(
+                                    R.string.config_model_overview_stat_web_value,
+                                    state.webServices.size,
+                                ),
+                            valueTone = MaiTextTone.ScreenContent,
+                        ),
+                    ),
+            )
         }
     }
-}
-
-@Composable
-private fun OverviewMetricCell(
-    label: String,
-    value: String,
-    valueTone: MaiTextTone,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier.padding(horizontal = MaiSpacing.inline / 2),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        MaiText(
-            text = label,
-            role = MaiTextRole.Caption,
-            tone = MaiTextTone.ScreenSecondary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        MaiText(
-            text = value,
-            role = MaiTextRole.Subtitle,
-            tone = valueTone,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-@Composable
-private fun OverviewMetricDivider() {
-    Box(
-        modifier =
-            Modifier
-                .width(1.dp)
-                .height(METRIC_DIVIDER_HEIGHT_DP.dp)
-                .background(MaiColor.divider),
-    )
 }
 
 /**
@@ -818,7 +768,6 @@ private const val ADVANCED_ENTRANCE_SLIDE_DP: Int = 12
 private const val ADVANCED_INITIAL_SCALE: Float = 0.90f
 private const val ADVANCED_ENTRANCE_DAMPING: Float = Spring.DampingRatioMediumBouncy
 private const val ADVANCED_ENTRANCE_STIFFNESS: Float = 380f
-private const val METRIC_DIVIDER_HEIGHT_DP: Int = 28
 private const val WARNING_LIST_MAX_HEIGHT_DP: Int = 220
 private const val FOCUS_TASK_SCROLL_TOP_OFFSET_DP: Int = 64
 private const val FOCUS_TASK_SETTLE_DELAY_MS: Long = 120L

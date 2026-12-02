@@ -15,6 +15,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonStyle
+import io.github.chinokou.maipanel.core.designsystem.component.MaiCodePreviewBox
+import io.github.chinokou.maipanel.core.designsystem.component.MaiCodePreviewSurface
 import io.github.chinokou.maipanel.core.designsystem.component.MaiDialogContent
 import io.github.chinokou.maipanel.core.designsystem.component.MaiKeyValueTag
 import io.github.chinokou.maipanel.core.designsystem.component.MaiStatus
@@ -24,6 +26,7 @@ import io.github.chinokou.maipanel.core.designsystem.component.MaiText
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTextTone
 import io.github.chinokou.maipanel.core.designsystem.material.MaiSurface
 import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceKind
+import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
 import io.github.chinokou.maipanel.feature.apps.modelmanager.ConfigTestTags
@@ -207,17 +210,12 @@ private fun DetailOutputBlock(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(MaiSpacing.inline / 2)) {
         MaiText(text = label, role = MaiTextRole.Subtitle)
-        MaiSurface(
-            kind = MaiSurfaceKind.Screen,
-            modifier = Modifier.fillMaxWidth(),
+        MaiCodePreviewBox(
+            text = content,
+            surface = MaiCodePreviewSurface.Screen,
             contentPadding = PaddingValues(MaiSpacing.inline),
-        ) {
-            MaiText(
-                text = content,
-                role = MaiTextRole.Code,
-                tone = if (isDanger) MaiTextTone.Danger else MaiTextTone.ScreenContent,
-            )
-        }
+            textColor = if (isDanger) MaiColor.dangerText else null,
+        )
     }
 }
 

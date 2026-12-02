@@ -237,7 +237,7 @@
     <string name="config_model_used_count">%1$d models configured</string>
     <string name="config_model_used_badge">Used in tasks</string>
     <string name="config_model_unused_badge">Unused</string>
-    <string name="config_model_test_running">Testing...</string>
+    <string name="config_model_test_running">Testing…</string>
     <string name="config_model_test_pass">Test passed</string>
     <string name="config_model_test_fail">Test failed</string>
     <string name="config_model_test_untested">Untested</string>

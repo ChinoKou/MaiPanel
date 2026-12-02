@@ -23,7 +23,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import io.github.chinokou.maipanel.core.designsystem.component.MaiBanner
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonStyle
+import io.github.chinokou.maipanel.core.designsystem.component.MaiCompactActionButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiFieldLabelPlacement
+import io.github.chinokou.maipanel.core.designsystem.component.MaiHighlightState
+import io.github.chinokou.maipanel.core.designsystem.component.MaiRecessedCard
 import io.github.chinokou.maipanel.core.designsystem.component.MaiStatus
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTag
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTagTone
@@ -229,8 +232,8 @@ private fun PricePeriodSummaryCard(
     val priceOut: Double = period.doubleValue(KEY_PRICE_OUT) ?: 0.0
     val cachePriceIn: Double = period.doubleValue(KEY_CACHE_PRICE_IN) ?: 0.0
 
-    RecessedSubCard(
-        highlight = ModelCardHighlight.None,
+    MaiRecessedCard(
+        highlight = MaiHighlightState.None,
         surfaceColor = MaiColor.surface,
         modifier = Modifier.clickable(enabled = editable, role = Role.Button, onClick = onEdit),
     ) {
@@ -300,13 +303,13 @@ private fun PricePeriodSummaryCard(
                     horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline / 2),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    CompactActionIconButton(
+                    MaiCompactActionButton(
                         icon = MaiIcons.Action.edit,
                         contentDescription = stringResource(R.string.config_model_edit),
                         onClick = onEdit,
                         tint = MaiColor.contentSecondary,
                     )
-                    CompactActionIconButton(
+                    MaiCompactActionButton(
                         icon = MaiIcons.Action.delete,
                         contentDescription = stringResource(R.string.config_model_delete),
                         onClick = onDelete,

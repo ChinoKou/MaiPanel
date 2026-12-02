@@ -4,8 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -15,7 +13,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -23,16 +20,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import io.github.chinokou.maipanel.core.common.icon.MaiIconRef
-import io.github.chinokou.maipanel.core.designsystem.component.MaiCompactActionButton
-import io.github.chinokou.maipanel.core.designsystem.component.MaiHighlightState
-import io.github.chinokou.maipanel.core.designsystem.component.MaiRecessedCard
 import io.github.chinokou.maipanel.core.designsystem.component.MaiStatus
 import io.github.chinokou.maipanel.core.designsystem.component.MaiStatusLed
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTag
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTagTone
 import io.github.chinokou.maipanel.core.designsystem.component.MaiText
-import io.github.chinokou.maipanel.core.designsystem.component.maiHighlightBorder
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
@@ -40,46 +32,6 @@ import io.github.chinokou.maipanel.core.designsystem.token.MaiShape
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
 import io.github.chinokou.maipanel.feature.apps.modelmanager.R
-
-/** 卡片或内嵌子卡片的边缘高亮状态，按测试进行、未保存改动与最近测试结果优先级展示。 */
-internal enum class ModelCardHighlight {
-    None,
-    Testing,
-    Modified,
-    TestPassed,
-    TestFailed,
-}
-
-private fun ModelCardHighlight.toDesignHighlight(): MaiHighlightState =
-    when (this) {
-        ModelCardHighlight.None -> MaiHighlightState.None
-        ModelCardHighlight.Testing -> MaiHighlightState.Running
-        ModelCardHighlight.Modified -> MaiHighlightState.Modified
-        ModelCardHighlight.TestPassed -> MaiHighlightState.Success
-        ModelCardHighlight.TestFailed -> MaiHighlightState.Error
-    }
-
-/** 为外层面板卡片应用边缘高亮描边；无高亮时不附加边框。 */
-@Composable
-internal fun Modifier.panelHighlightBorder(highlight: ModelCardHighlight): Modifier = this.maiHighlightBorder(highlight.toDesignHighlight())
-
-/** 厂商卡片与联网服务卡片内部使用的子卡片容器，支持草稿修改与测试状态边缘反馈。 */
-@Composable
-internal fun RecessedSubCard(
-    highlight: ModelCardHighlight,
-    modifier: Modifier = Modifier,
-    surfaceColor: Color = MaiColor.surfaceSunken,
-    contentPadding: PaddingValues = PaddingValues(horizontal = MaiSpacing.listItem, vertical = MaiSpacing.inline),
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    MaiRecessedCard(
-        highlight = highlight.toDesignHighlight(),
-        modifier = modifier,
-        surfaceColor = surfaceColor,
-        contentPadding = contentPadding,
-        content = content,
-    )
-}
 
 /** 列表折叠区内部顶部的等宽矮新增按钮，用于模型列表、联网服务与价格时段等内嵌新增入口。 */
 @Composable
@@ -122,28 +74,6 @@ internal fun LibraryListAddButton(
             overflow = TextOverflow.Ellipsis,
         )
     }
-}
-
-/** 紧贴条目右侧的方圆角快捷图标操作按钮，委托至设计系统 [MaiCompactActionButton]。 */
-@Composable
-internal fun CompactActionIconButton(
-    icon: MaiIconRef,
-    contentDescription: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    loading: Boolean = false,
-    tint: Color = MaiColor.contentSecondary,
-) {
-    MaiCompactActionButton(
-        icon = icon,
-        contentDescription = contentDescription,
-        onClick = onClick,
-        modifier = modifier,
-        enabled = enabled,
-        loading = loading,
-        tint = tint,
-    )
 }
 
 /** 卡片下方展示的分配状态胶囊：前缀状态动画配自定义或默认“已分配 / 未分配”短文案。 */

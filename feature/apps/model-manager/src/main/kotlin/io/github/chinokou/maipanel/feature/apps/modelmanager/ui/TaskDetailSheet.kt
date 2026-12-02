@@ -36,11 +36,13 @@ import io.github.chinokou.maipanel.core.designsystem.component.MaiBanner
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonStyle
 import io.github.chinokou.maipanel.core.designsystem.component.MaiCard
-import io.github.chinokou.maipanel.core.designsystem.component.MaiCompactCheckbox
+import io.github.chinokou.maipanel.core.designsystem.component.MaiCheckbox
 import io.github.chinokou.maipanel.core.designsystem.component.MaiDialogContent
 import io.github.chinokou.maipanel.core.designsystem.component.MaiDivider
 import io.github.chinokou.maipanel.core.designsystem.component.MaiFieldLabelPlacement
+import io.github.chinokou.maipanel.core.designsystem.component.MaiHighlightState
 import io.github.chinokou.maipanel.core.designsystem.component.MaiProgress
+import io.github.chinokou.maipanel.core.designsystem.component.MaiRecessedCard
 import io.github.chinokou.maipanel.core.designsystem.component.MaiSelectOption
 import io.github.chinokou.maipanel.core.designsystem.component.MaiSlider
 import io.github.chinokou.maipanel.core.designsystem.component.MaiStatus
@@ -173,7 +175,7 @@ internal fun TaskParamSheet(
                     MaiText(
                         text = message,
                         role = MaiTextRole.Caption,
-                        tone = MaiTextTone.Danger,
+                        tone = MaiTextTone.DangerText,
                     )
                 }
             }
@@ -454,8 +456,8 @@ private fun ModelProviderPickerGroups(
         verticalArrangement = Arrangement.spacedBy(MaiSpacing.field),
     ) {
         groups.forEach { group ->
-            RecessedSubCard(
-                highlight = ModelCardHighlight.None,
+            MaiRecessedCard(
+                highlight = MaiHighlightState.None,
                 surfaceColor = MaiColor.surfaceSunken,
                 contentPadding = PaddingValues(MaiSpacing.field),
             ) {
@@ -492,7 +494,7 @@ private fun ModelProviderPickerGroups(
                             onClick = { onToggleModel(model.name) },
                         ) {
                             if (!isSingleSelect) {
-                                MaiCompactCheckbox(
+                                MaiCheckbox(
                                     checked = selected,
                                     enabled = compatible,
                                     onCheckedChange = { onToggleModel(model.name) },
@@ -912,7 +914,7 @@ private fun TaskUsageModelRow(model: TaskUsageModelUi) {
             MaiText(
                 text = failureText,
                 role = MaiTextRole.Number,
-                tone = if (model.failureRate > 0.0) MaiTextTone.Danger else MaiTextTone.Content,
+                tone = if (model.failureRate > 0.0) MaiTextTone.DangerText else MaiTextTone.Content,
                 maxLines = 1,
             )
         }
