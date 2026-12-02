@@ -27,7 +27,9 @@ import io.github.chinokou.maipanel.core.designsystem.component.MaiButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonSize
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonStyle
 import io.github.chinokou.maipanel.core.designsystem.component.MaiDivider
-import io.github.chinokou.maipanel.core.designsystem.component.MaiSelectField
+import io.github.chinokou.maipanel.core.designsystem.component.MaiInlineSelect
+import io.github.chinokou.maipanel.core.designsystem.component.MaiSegmentedBar
+import io.github.chinokou.maipanel.core.designsystem.component.MaiSegmentedOption
 import io.github.chinokou.maipanel.core.designsystem.component.MaiSelectOption
 import io.github.chinokou.maipanel.core.designsystem.component.MaiSwitch
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTag
@@ -35,6 +37,7 @@ import io.github.chinokou.maipanel.core.designsystem.component.MaiTagTone
 import io.github.chinokou.maipanel.core.designsystem.component.MaiText
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTextField
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTextTone
+import io.github.chinokou.maipanel.core.designsystem.component.toChoiceOptions
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
@@ -300,13 +303,21 @@ internal object LearningRulesEditor : FormFieldEditor {
                 dirty = form.modifiedPaths().isNotEmpty(),
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(MaiSpacing.field)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
-                    ) {
-                        MaiButton(
-                            text = stringResource(R.string.config_bot_learning_scope_platform),
-                            onClick = {
+                    MaiSegmentedBar(
+                        options =
+                            listOf(
+                                MaiSegmentedOption(
+                                    id = SCOPE_PLATFORM_ID,
+                                    label = stringResource(R.string.config_bot_learning_scope_platform),
+                                ),
+                                MaiSegmentedOption(
+                                    id = SCOPE_CHAT_ID,
+                                    label = stringResource(R.string.config_bot_learning_scope_chat),
+                                ),
+                            ),
+                        selectedId = if (sheetSpecific) SCOPE_CHAT_ID else SCOPE_PLATFORM_ID,
+                        onSelect = { selected ->
+                            if (selected == SCOPE_PLATFORM_ID) {
                                 sheetSpecific = false
                                 var nextForm = sheetForm?.update(ITEM_PATH, JsonPrimitive(""))
                                 val currentPlatform: String =
@@ -316,20 +327,13 @@ internal object LearningRulesEditor : FormFieldEditor {
                                 }
                                 sheetForm = nextForm
                                 sheetError = false
-                            },
-                            style = if (sheetSpecific) MaiButtonStyle.Secondary else MaiButtonStyle.Primary,
-                            modifier = Modifier.weight(1f),
-                        )
-                        MaiButton(
-                            text = stringResource(R.string.config_bot_learning_scope_chat),
-                            onClick = {
+                            } else {
                                 sheetSpecific = true
                                 sheetError = false
-                            },
-                            style = if (sheetSpecific) MaiButtonStyle.Primary else MaiButtonStyle.Secondary,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
+                            }
+                        },
+                        compact = true,
+                    )
                     MaiForm(
                         state = form,
                         showAdvanced = true,
@@ -351,7 +355,7 @@ internal object LearningRulesEditor : FormFieldEditor {
                         MaiText(
                             text = stringResource(R.string.config_bot_learning_invalid_rule),
                             role = MaiTextRole.Caption,
-                            tone = MaiTextTone.Danger,
+                            tone = MaiTextTone.DangerText,
                         )
                     }
                     if (editingIndex >= 0) {
@@ -519,16 +523,17 @@ private class LearningPlatformFieldEditor(
                     }
                 MaiSelectOption(id = value, label = label)
             }
-        MaiSelectField(
-            options = selectOptions,
+        MaiInlineSelect(
+            title = view.field.label,
+            options = selectOptions.toChoiceOptions(),
             selectedId = current,
             onSelect = { value ->
                 if (value.isNotBlank() || allowAll) {
                     onChange(JsonPrimitive(value))
                 }
             },
-            label = view.field.label,
             enabled = view.state.editable,
+            stateKey = "learning_platform_${view.field.path}",
         )
     }
 }
@@ -619,6 +624,8 @@ private fun ruleDraft(rule: JsonObject): JsonObject =
     )
 
 private const val RULE_ROOT: String = "rule"
+private const val SCOPE_PLATFORM_ID: String = "platform"
+private const val SCOPE_CHAT_ID: String = "chat"
 private const val NEW_RULE_INDEX: Int = -1
 private val PLATFORM_PATH: FieldPath = FieldPath.parse("rule.platform")
 private val ITEM_PATH: FieldPath = FieldPath.parse("rule.item_id")
