@@ -89,12 +89,12 @@ public fun MaiMarkdown(
             colors =
                 markdownColor(
                     text = MaiColor.content,
-                    codeBackground = MaiColor.surfaceVariant,
-                    inlineCodeBackground = MaiColor.surfaceVariant,
+                    codeBackground = MaiColor.surfaceSunken,
+                    inlineCodeBackground = MaiColor.surfaceSunken,
                     dividerColor = MaiColor.divider,
                     tableBackground = MaiColor.surface,
                     highlightText = MaiColor.content,
-                    highlightBackground = MaiColor.surfaceVariant,
+                    highlightBackground = MaiColor.surfaceSunken,
                 ),
             typography =
                 markdownTypography(

@@ -3,47 +3,29 @@ package io.github.chinokou.maipanel.core.ui.platform
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.BottomSheetDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetState
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.ProvidableCompositionLocal
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.chinokou.maipanel.core.common.platform.BackgroundKeepAliveController
 import io.github.chinokou.maipanel.core.common.platform.BackgroundReadinessStatus
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonSize
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonStyle
 import io.github.chinokou.maipanel.core.designsystem.component.MaiDivider
-import io.github.chinokou.maipanel.core.designsystem.component.MaiSheetHeatGrille
 import io.github.chinokou.maipanel.core.designsystem.component.MaiText
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTextTone
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
-import io.github.chinokou.maipanel.core.designsystem.token.LocalMaiThemeTokens
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
 import io.github.chinokou.maipanel.core.designsystem.token.MaiShape
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
@@ -172,105 +154,6 @@ public fun BackgroundReadinessChecklist(
                     onClick = onRefresh,
                     style = MaiButtonStyle.Text,
                     size = MaiButtonSize.Small,
-                )
-            }
-        }
-    }
-}
-
-/**
- * 后台持续接收权限与省电白名单检查弹窗（docs/ARCHITECTURE.md §11.5）。
- *
- * 回到前台（`ON_RESUME`）自动重新检测系统状态，引导用户完成通知授权、取消电池优化与解除后台受限。
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-public fun BackgroundReadinessSheet(
-    controller: BackgroundKeepAliveController,
-    onDismiss: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val lifecycleOwner: LifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner, controller) {
-        controller.refreshReadiness()
-        val observer =
-            LifecycleEventObserver { _, event ->
-                if (event == Lifecycle.Event.ON_RESUME) {
-                    controller.refreshReadiness()
-                }
-            }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
-
-    val status: BackgroundReadinessStatus by controller.readiness.collectAsStateWithLifecycle()
-    val themeTokens = LocalMaiThemeTokens.current
-    val isMillennium: Boolean = themeTokens.texture != null
-    val sheetState: SheetState =
-        rememberBottomSheetState(
-            initialValue = SheetValue.Hidden,
-            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-        )
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        shape = if (isMillennium) MaiShape.sheet else BottomSheetDefaults.ExpandedShape,
-        containerColor = MaiColor.surface,
-        scrimColor = MaiColor.floatShadow,
-        dragHandle =
-            if (isMillennium) {
-                {
-                    Box(
-                        modifier = Modifier.fillMaxWidth().padding(top = MaiSpacing.inline, bottom = 4.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        MaiSheetHeatGrille()
-                    }
-                }
-            } else {
-                null
-            },
-        modifier = modifier,
-    ) {
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = MaiSpacing.page, vertical = MaiSpacing.inline),
-            verticalArrangement = Arrangement.spacedBy(MaiSpacing.section),
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(MaiSpacing.inline / 2)) {
-                MaiText(
-                    text = stringResource(R.string.mai_keepalive_sheet_title),
-                    role = MaiTextRole.Title,
-                )
-                MaiText(
-                    text = stringResource(R.string.mai_keepalive_sheet_subtitle),
-                    role = MaiTextRole.Body,
-                    tone = MaiTextTone.Secondary,
-                )
-            }
-
-            BackgroundReadinessChecklist(
-                status = status,
-                controller = controller,
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(bottom = MaiSpacing.page),
-                horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline, Alignment.End),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                MaiButton(
-                    text = stringResource(R.string.mai_keepalive_action_refresh),
-                    onClick = { controller.refreshReadiness() },
-                    style = MaiButtonStyle.Text,
-                )
-                MaiButton(
-                    text = stringResource(R.string.mai_keepalive_action_done),
-                    onClick = onDismiss,
                 )
             }
         }

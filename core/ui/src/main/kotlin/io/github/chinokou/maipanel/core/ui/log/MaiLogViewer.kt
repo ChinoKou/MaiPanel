@@ -177,7 +177,7 @@ public fun MaiLogViewer(
 
     val twoDimensionalScrollModifier: Modifier =
         if (isSingleLine2D) {
-            rememberTwoDimensionalScrollModifier(
+            Modifier.twoDimensionalScroll(
                 listState = listState,
                 coroutineScope = coroutineScope,
                 splineDecay = splineDecay,
@@ -295,7 +295,7 @@ public fun MaiLogViewer(
  * - 松手后 X/Y 双轴分别按系统 [splineDecay] 并行惯性滑行，单轴撞边时各自转入对应方向的弹性回弹，另一轴继续滑行。
  */
 @Composable
-private fun rememberTwoDimensionalScrollModifier(
+private fun Modifier.twoDimensionalScroll(
     listState: LazyListState,
     coroutineScope: CoroutineScope,
     splineDecay: DecayAnimationSpec<Float>,
@@ -305,187 +305,189 @@ private fun rememberTwoDimensionalScrollModifier(
     maxOverflowPxRef: FloatArray,
     onUserScrollActiveChanged: (Boolean) -> Unit,
 ): Modifier =
-    remember(listState, splineDecay, horizontalOverscroll, verticalOverscroll) {
-        Modifier.pointerInput(listState, splineDecay, horizontalOverscroll, verticalOverscroll) {
-            var activeFlingJob: Job? = null
-            var gestureGeneration: Long = 0L
+    this.then(
+        remember(listState, splineDecay, horizontalOverscroll, verticalOverscroll) {
+            Modifier.pointerInput(listState, splineDecay, horizontalOverscroll, verticalOverscroll) {
+                var activeFlingJob: Job? = null
+                var gestureGeneration: Long = 0L
 
-            fun consumeHorizontalStep(
-                dx: Float,
-                source: NestedScrollSource,
-                allowEdgeOverscroll: Boolean,
-            ): Float {
-                if (dx == 0f) {
-                    return 0f
-                }
-                val maxOffset: Float = maxOverflowPxRef[0]
-                if (maxOffset <= 0f) {
-                    return 0f
-                }
-                val selfScroll: (Offset) -> Offset = { available ->
+                fun consumeHorizontalStep(
+                    dx: Float,
+                    source: NestedScrollSource,
+                    allowEdgeOverscroll: Boolean,
+                ): Float {
+                    if (dx == 0f) {
+                        return 0f
+                    }
+                    val maxOffset: Float = maxOverflowPxRef[0]
+                    if (maxOffset <= 0f) {
+                        return 0f
+                    }
+                    val selfScroll: (Offset) -> Offset = { available ->
+                        val prevX: Float = horizontalScrollPx.floatValue.coerceIn(0f, maxOffset)
+                        val nextX: Float = (prevX - available.x).coerceIn(0f, maxOffset)
+                        horizontalScrollPx.floatValue = nextX
+                        Offset(x = -(nextX - prevX), y = 0f)
+                    }
+                    val effect: OverscrollEffect? = horizontalOverscroll
+                    if (effect == null) {
+                        return selfScroll(Offset(dx, 0f)).x
+                    }
                     val prevX: Float = horizontalScrollPx.floatValue.coerceIn(0f, maxOffset)
-                    val nextX: Float = (prevX - available.x).coerceIn(0f, maxOffset)
-                    horizontalScrollPx.floatValue = nextX
-                    Offset(x = -(nextX - prevX), y = 0f)
-                }
-                val effect: OverscrollEffect? = horizontalOverscroll
-                if (effect == null) {
-                    return selfScroll(Offset(dx, 0f)).x
-                }
-                val prevX: Float = horizontalScrollPx.floatValue.coerceIn(0f, maxOffset)
-                val hitsEdge: Boolean = (prevX <= EDGE_TOLERANCE_PX && dx > 0f) || (prevX >= maxOffset - EDGE_TOLERANCE_PX && dx < 0f)
-                return if (!hitsEdge || allowEdgeOverscroll || effect.isInProgress) {
-                    effect.applyToScroll(Offset(dx, 0f), source, selfScroll).x
-                } else {
-                    selfScroll(Offset(dx, 0f)).x
-                }
-            }
-
-            fun consumeVerticalStep(
-                dy: Float,
-                source: NestedScrollSource,
-            ): Float {
-                if (dy == 0f) {
-                    return 0f
-                }
-                val selfScroll: (Offset) -> Offset = { available ->
-                    val consumedListDelta: Float = listState.dispatchRawDelta(-available.y)
-                    Offset(x = 0f, y = -consumedListDelta)
-                }
-                val effect: OverscrollEffect? = verticalOverscroll
-                return if (effect != null) {
-                    effect.applyToScroll(Offset(0f, dy), source, selfScroll).y
-                } else {
-                    selfScroll(Offset(0f, dy)).y
-                }
-            }
-
-            fun applyDragDelta(delta: Offset) {
-                val horizontalIntent: Boolean = abs(delta.x) >= abs(delta.y) * HORIZONTAL_OVERSCROLL_RATIO
-                consumeHorizontalStep(
-                    dx = delta.x,
-                    source = NestedScrollSource.UserInput,
-                    allowEdgeOverscroll = horizontalIntent,
-                )
-                consumeVerticalStep(dy = delta.y, source = NestedScrollSource.UserInput)
-            }
-
-            awaitEachGesture {
-                val down: PointerInputChange = awaitFirstDown(requireUnconsumed = false)
-                gestureGeneration += 1L
-                val currentGeneration: Long = gestureGeneration
-                activeFlingJob?.cancel()
-                activeFlingJob = null
-
-                val velocityTracker = VelocityTracker()
-                velocityTracker.addPointerInputChange(down)
-
-                var activePointerId: PointerId = down.id
-                var dragOrigin: Offset = down.position
-                var dragging = false
-                val touchSlop: Float = viewConfiguration.touchSlop
-
-                while (true) {
-                    val event = awaitPointerEvent()
-                    val pressedChanges = event.changes.filter { candidate -> candidate.pressed }
-                    if (pressedChanges.isEmpty()) {
-                        break
-                    }
-                    val current: PointerInputChange? =
-                        pressedChanges.firstOrNull { candidate -> candidate.id == activePointerId }
-                    val change: PointerInputChange =
-                        if (current != null) {
-                            current
-                        } else {
-                            val nextPointer = pressedChanges.first()
-                            activePointerId = nextPointer.id
-                            dragOrigin = nextPointer.position
-                            velocityTracker.resetTracking()
-                            velocityTracker.addPointerInputChange(nextPointer)
-                            nextPointer
-                        }
-
-                    velocityTracker.addPointerInputChange(change)
-
-                    if (!dragging) {
-                        val sinceOrigin: Offset = change.position - dragOrigin
-                        val distance: Float = sinceOrigin.getDistance()
-                        if (distance > touchSlop) {
-                            dragging = true
-                            onUserScrollActiveChanged(true)
-                            change.consume()
-                            val slopVector: Offset = sinceOrigin * (touchSlop / distance)
-                            applyDragDelta(sinceOrigin - slopVector)
-                        }
+                    val hitsEdge: Boolean = (prevX <= EDGE_TOLERANCE_PX && dx > 0f) || (prevX >= maxOffset - EDGE_TOLERANCE_PX && dx < 0f)
+                    return if (!hitsEdge || allowEdgeOverscroll || effect.isInProgress) {
+                        effect.applyToScroll(Offset(dx, 0f), source, selfScroll).x
                     } else {
-                        val delta: Offset = change.positionChange()
-                        if (delta != Offset.Zero) {
-                            change.consume()
-                            applyDragDelta(delta)
-                        }
+                        selfScroll(Offset(dx, 0f)).x
                     }
                 }
 
-                if (dragging) {
-                    val maxVel: Float = viewConfiguration.maximumFlingVelocity
-                    val minVel: Float = max(viewConfiguration.minimumFlingVelocity, MIN_AXIS_FLING_VELOCITY_PX)
-                    val velocity: Velocity = velocityTracker.calculateVelocity(Velocity(maxVel, maxVel))
-                    val rawVx: Float = if (abs(velocity.x) > minVel && maxOverflowPxRef[0] > 0f) velocity.x else 0f
-                    val horizontalIntent: Boolean = abs(rawVx) >= abs(velocity.y) * HORIZONTAL_FLING_RATIO
-                    val vx: Float = if (horizontalIntent || horizontalOverscroll?.isInProgress == true) rawVx else 0f
-                    val vy: Float = if (abs(velocity.y) > minVel) velocity.y else 0f
+                fun consumeVerticalStep(
+                    dy: Float,
+                    source: NestedScrollSource,
+                ): Float {
+                    if (dy == 0f) {
+                        return 0f
+                    }
+                    val selfScroll: (Offset) -> Offset = { available ->
+                        val consumedListDelta: Float = listState.dispatchRawDelta(-available.y)
+                        Offset(x = 0f, y = -consumedListDelta)
+                    }
+                    val effect: OverscrollEffect? = verticalOverscroll
+                    return if (effect != null) {
+                        effect.applyToScroll(Offset(0f, dy), source, selfScroll).y
+                    } else {
+                        selfScroll(Offset(0f, dy)).y
+                    }
+                }
 
-                    activeFlingJob =
-                        coroutineScope.launch {
-                            try {
-                                coroutineScope {
-                                    if (vx != 0f || horizontalOverscroll?.isInProgress == true) {
-                                        launch {
-                                            runAxisFlingWithOverscroll(
-                                                initialVelocity = vx,
-                                                overscroll = horizontalOverscroll,
-                                                splineDecay = splineDecay,
-                                                toVelocity = { speed -> Velocity(x = speed, y = 0f) },
-                                                fromVelocity = { vel -> vel.x },
-                                                toOffset = { dist -> Offset(x = dist, y = 0f) },
-                                                fromOffset = { off -> off.x },
-                                                consumeSelf = { step, source ->
-                                                    consumeHorizontalStep(
-                                                        dx = step,
-                                                        source = source,
-                                                        allowEdgeOverscroll = true,
-                                                    )
-                                                },
-                                            )
-                                        }
-                                    }
-                                    if (vy != 0f || verticalOverscroll?.isInProgress == true) {
-                                        launch {
-                                            runAxisFlingWithOverscroll(
-                                                initialVelocity = vy,
-                                                overscroll = verticalOverscroll,
-                                                splineDecay = splineDecay,
-                                                toVelocity = { speed -> Velocity(x = 0f, y = speed) },
-                                                fromVelocity = { vel -> vel.y },
-                                                toOffset = { dist -> Offset(x = 0f, y = dist) },
-                                                fromOffset = { off -> off.y },
-                                                consumeSelf = { step, source ->
-                                                    consumeVerticalStep(dy = step, source = source)
-                                                },
-                                            )
-                                        }
-                                    }
-                                }
-                            } finally {
-                                if (gestureGeneration == currentGeneration) {
-                                    onUserScrollActiveChanged(false)
-                                }
+                fun applyDragDelta(delta: Offset) {
+                    val horizontalIntent: Boolean = abs(delta.x) >= abs(delta.y) * HORIZONTAL_OVERSCROLL_RATIO
+                    consumeHorizontalStep(
+                        dx = delta.x,
+                        source = NestedScrollSource.UserInput,
+                        allowEdgeOverscroll = horizontalIntent,
+                    )
+                    consumeVerticalStep(dy = delta.y, source = NestedScrollSource.UserInput)
+                }
+
+                awaitEachGesture {
+                    val down: PointerInputChange = awaitFirstDown(requireUnconsumed = false)
+                    gestureGeneration += 1L
+                    val currentGeneration: Long = gestureGeneration
+                    activeFlingJob?.cancel()
+                    activeFlingJob = null
+
+                    val velocityTracker = VelocityTracker()
+                    velocityTracker.addPointerInputChange(down)
+
+                    var activePointerId: PointerId = down.id
+                    var dragOrigin: Offset = down.position
+                    var dragging = false
+                    val touchSlop: Float = viewConfiguration.touchSlop
+
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val pressedChanges = event.changes.filter { candidate -> candidate.pressed }
+                        if (pressedChanges.isEmpty()) {
+                            break
+                        }
+                        val current: PointerInputChange? =
+                            pressedChanges.firstOrNull { candidate -> candidate.id == activePointerId }
+                        val change: PointerInputChange =
+                            if (current != null) {
+                                current
+                            } else {
+                                val nextPointer = pressedChanges.first()
+                                activePointerId = nextPointer.id
+                                dragOrigin = nextPointer.position
+                                velocityTracker.resetTracking()
+                                velocityTracker.addPointerInputChange(nextPointer)
+                                nextPointer
+                            }
+
+                        velocityTracker.addPointerInputChange(change)
+
+                        if (!dragging) {
+                            val sinceOrigin: Offset = change.position - dragOrigin
+                            val distance: Float = sinceOrigin.getDistance()
+                            if (distance > touchSlop) {
+                                dragging = true
+                                onUserScrollActiveChanged(true)
+                                change.consume()
+                                val slopVector: Offset = sinceOrigin * (touchSlop / distance)
+                                applyDragDelta(sinceOrigin - slopVector)
+                            }
+                        } else {
+                            val delta: Offset = change.positionChange()
+                            if (delta != Offset.Zero) {
+                                change.consume()
+                                applyDragDelta(delta)
                             }
                         }
+                    }
+
+                    if (dragging) {
+                        val maxVel: Float = viewConfiguration.maximumFlingVelocity
+                        val minVel: Float = max(viewConfiguration.minimumFlingVelocity, MIN_AXIS_FLING_VELOCITY_PX)
+                        val velocity: Velocity = velocityTracker.calculateVelocity(Velocity(maxVel, maxVel))
+                        val rawVx: Float = if (abs(velocity.x) > minVel && maxOverflowPxRef[0] > 0f) velocity.x else 0f
+                        val horizontalIntent: Boolean = abs(rawVx) >= abs(velocity.y) * HORIZONTAL_FLING_RATIO
+                        val vx: Float = if (horizontalIntent || horizontalOverscroll?.isInProgress == true) rawVx else 0f
+                        val vy: Float = if (abs(velocity.y) > minVel) velocity.y else 0f
+
+                        activeFlingJob =
+                            coroutineScope.launch {
+                                try {
+                                    coroutineScope {
+                                        if (vx != 0f || horizontalOverscroll?.isInProgress == true) {
+                                            launch {
+                                                runAxisFlingWithOverscroll(
+                                                    initialVelocity = vx,
+                                                    overscroll = horizontalOverscroll,
+                                                    splineDecay = splineDecay,
+                                                    toVelocity = { speed -> Velocity(x = speed, y = 0f) },
+                                                    fromVelocity = { vel -> vel.x },
+                                                    toOffset = { dist -> Offset(x = dist, y = 0f) },
+                                                    fromOffset = { off -> off.x },
+                                                    consumeSelf = { step, source ->
+                                                        consumeHorizontalStep(
+                                                            dx = step,
+                                                            source = source,
+                                                            allowEdgeOverscroll = true,
+                                                        )
+                                                    },
+                                                )
+                                            }
+                                        }
+                                        if (vy != 0f || verticalOverscroll?.isInProgress == true) {
+                                            launch {
+                                                runAxisFlingWithOverscroll(
+                                                    initialVelocity = vy,
+                                                    overscroll = verticalOverscroll,
+                                                    splineDecay = splineDecay,
+                                                    toVelocity = { speed -> Velocity(x = 0f, y = speed) },
+                                                    fromVelocity = { vel -> vel.y },
+                                                    toOffset = { dist -> Offset(x = 0f, y = dist) },
+                                                    fromOffset = { off -> off.y },
+                                                    consumeSelf = { step, source ->
+                                                        consumeVerticalStep(dy = step, source = source)
+                                                    },
+                                                )
+                                            }
+                                        }
+                                    }
+                                } finally {
+                                    if (gestureGeneration == currentGeneration) {
+                                        onUserScrollActiveChanged(false)
+                                    }
+                                }
+                            }
+                    }
                 }
             }
-        }
-    }
+        },
+    )
 
 private suspend fun runAxisFlingWithOverscroll(
     initialVelocity: Float,

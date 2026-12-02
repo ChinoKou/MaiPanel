@@ -1,5 +1,6 @@
 package io.github.chinokou.maipanel.core.ui.drawer
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -42,7 +43,6 @@ import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceDock
 import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceKind
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
-import io.github.chinokou.maipanel.core.ui.navigation.MaiBackHandler
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -110,7 +110,7 @@ public fun MaiSideDrawer(
                 0f
             }
 
-        MaiBackHandler(enabled = open) {
+        BackHandler(enabled = open) {
             coroutineScope.launch {
                 offsetX.animateTo(
                     targetValue = -drawerWidthPx,

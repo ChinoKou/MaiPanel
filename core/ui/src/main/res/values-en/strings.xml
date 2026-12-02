@@ -33,16 +33,8 @@
     <string name="mai_markdown_image">Image</string>
     <string name="mai_markdown_image_alt">Image: %1$s</string>
     <string name="mai_media_image_description">Image</string>
-    <string name="mai_media_image_failed">Can\'t display this image</string>
-    <string name="mai_media_image_failed_reason">Reason: %1$s</string>
-    <string name="mai_media_copy_image">Copy image bytes</string>
     <string name="mai_code_editor_large_readonly">The text exceeds the editing limit and is shown read-only in chunks.</string>
-    <string name="mai_workspace_pane_list">List</string>
-    <string name="mai_workspace_pane_editor">Editor</string>
-    <string name="mai_workspace_pane_detail">Details</string>
 
-    <string name="mai_keepalive_sheet_title">Background reception readiness</string>
-    <string name="mai_keepalive_sheet_subtitle">When enabled, a quiet notification keeps the WebSocket connection active for logs and incoming alerts while in the background.</string>
     <string name="mai_keepalive_notification_title">Notification permission</string>
     <string name="mai_keepalive_notification_desc">Required for the ongoing status indicator and error alert notifications.</string>
     <string name="mai_keepalive_battery_title">Ignore battery optimizations</string>
@@ -56,7 +48,6 @@
     <string name="mai_keepalive_action_ignore_battery">Allow</string>
     <string name="mai_keepalive_action_open_app_battery">App settings</string>
     <string name="mai_keepalive_action_refresh">Recheck</string>
-    <string name="mai_keepalive_action_done">Done</string>
     <string name="mai_keepalive_service_hint">If your device OEM provides extra autostart, high power whitelist, or recents lock toggles, allow MaiPanel there as well.</string>
     <string name="mai_log_jump_to_bottom">Latest</string>
     <string name="mai_log_jump_to_bottom_count">Latest (+%1$d)</string>
@@ -104,6 +95,32 @@
     <string name="mai_json_collapse_raw">Collapse raw</string>
     <string name="mai_qr_scanner_preview_title">QR code scanner</string>
     <string name="mai_qr_scanner_preview_body">Camera scanning is unavailable in preview. Paste the pairing code instead.</string>
+    <string name="mai_pagination_prev">Previous page</string>
+    <string name="mai_pagination_next">Next page</string>
+    <string name="mai_pagination_total">%1$d total</string>
+    <string name="mai_code_search_find">Find and replace</string>
+    <string name="mai_code_search_find_placeholder">Find</string>
+    <string name="mai_code_search_replace_placeholder">Replace with</string>
+    <string name="mai_code_search_invalid_regex">Invalid regex</string>
+    <string name="mai_code_search_no_matches">No matches</string>
+    <string name="mai_code_search_prev">Previous match</string>
+    <string name="mai_code_search_next">Next match</string>
+    <string name="mai_code_search_match_case">Match case</string>
+    <string name="mai_code_search_regex">Regular expression</string>
+    <string name="mai_code_search_close">Hide search</string>
+    <string name="mai_code_search_replace">Replace</string>
+    <string name="mai_code_search_replace_all">Replace all</string>
+    <string name="mai_log_detail_title">Log details</string>
+    <string name="mai_log_detail_empty">Tap any log line to inspect its full details.</string>
+    <string name="mai_log_detail_close">Close details</string>
+    <string name="mai_log_typography_card_title">Viewer typography</string>
+    <string name="mai_log_typography_reset">Reset defaults</string>
+    <string name="mai_log_typography_wrap_title">Line wrap</string>
+    <string name="mai_log_typography_wrap_soft">Soft wrap</string>
+    <string name="mai_log_typography_wrap_compact">Compact preview (3 lines)</string>
+    <string name="mai_log_typography_wrap_scroll">Single-line scroll</string>
+    <string name="mai_log_typography_font_size">Font size</string>
+    <string name="mai_log_typography_line_spacing">Line spacing</string>
     <string-array name="mai_time_weekdays">
         <item>Mon</item>
         <item>Tue</item>
