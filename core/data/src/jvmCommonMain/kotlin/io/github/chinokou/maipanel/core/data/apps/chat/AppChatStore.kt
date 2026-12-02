@@ -76,6 +76,11 @@ public interface AppChatMessageStore {
     public suspend fun flush() {}
 }
 
+/** 聊天实例数据清理时同步清理对应媒体缓存的监听契约。 */
+public fun interface ChatMediaEvictionListener {
+    public fun onProfileEvicted(profileId: ProfileId)
+}
+
 /** 麦麦聊天配置（`app_chat_config`）与按实例隔离的虚拟身份标签页（`app_chat_virtual_tabs`）仓库接口。 */
 public interface AppChatConfigStore {
     public val config: Flow<AppChatConfig>
