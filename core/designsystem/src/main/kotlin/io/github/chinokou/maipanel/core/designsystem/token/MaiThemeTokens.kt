@@ -99,7 +99,7 @@ public data class MaiSpacingTokens(
  *
  * 厚度参与布局：`keycapDepth` 与 `keycapPressedDepth` 记入键帽高度，`floatDepth` 作为面板与
  * 浮层的底部内边距，`screenInset` 作为屏幕的外沿。`screenPadding*` 是屏幕内容相对外沿的内边距，
- * 四边分开给出，原版全为零、千禧为 12/12/12/4。
+ * 四边分开给出，原版全为零、千禧为 6/2/6/0。
  */
 public data class MaiDepthTokens(
     public val lineWidth: Dp,

@@ -65,6 +65,21 @@ import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
 
 /**
+ * 选项的基础定义（用于表单与设置项的单选列表）。
+ *
+ * @param id 选项唯一标识。
+ * @param label 显示标题。
+ * @param description 辅助说明。
+ * @param enabled 是否可选。
+ */
+public data class MaiSelectOption(
+    public val id: String,
+    public val label: String,
+    public val description: String? = null,
+    public val enabled: Boolean = true,
+)
+
+/**
  * 卡片化选项定义：供 [MaiChoiceCard]、[MaiChoiceGroup] 与 [MaiInlineSelect] 使用。
  *
  * @param id 选项唯一标识。
@@ -373,6 +388,7 @@ public fun MaiInlineSelect(
         errorText = errorText,
         stateDescription = stateDescription ?: displayLabel,
         containerModifier = containerModifier,
+        headerModifier = headerModifier,
         leading = leading,
         stateKey = stateKey,
         trailingSummary = {
@@ -478,7 +494,7 @@ public fun MaiChoiceCard(
                 tint =
                     when {
                         !enabled -> MaiColor.contentDisabled
-                        selected -> MaiColor.accent
+                        selected -> MaiColor.accentText
                         else -> MaiColor.contentSecondary
                     },
                 modifier = Modifier.size(18.dp),
@@ -521,7 +537,7 @@ public fun MaiChoiceCard(
             MaiIcon(
                 ref = MaiIcons.Status.success,
                 contentDescription = null,
-                tint = MaiColor.accent,
+                tint = MaiColor.accentText,
                 modifier = Modifier.size(18.dp),
             )
         }

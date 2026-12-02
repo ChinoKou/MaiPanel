@@ -119,7 +119,7 @@ public fun MaiSummaryRow(
         }
     val resolvedTone: MaiTextTone =
         valueTone
-            ?: leadingStatus?.summaryValueTone()
+            ?: leadingStatus?.statusTextTone()
             ?: MaiTextTone.Secondary
 
     Row(
@@ -395,7 +395,7 @@ private fun CompactStatusCell(
         MaiText(
             text = item.statusText,
             role = MaiTextRole.Caption,
-            tone = item.status.summaryValueTone(),
+            tone = item.status.statusTextTone(),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -484,15 +484,6 @@ public fun MaiCompactMetricStrip(
         }
     }
 }
-
-private fun MaiStatus.summaryValueTone(): MaiTextTone =
-    when (this) {
-        MaiStatus.Success -> MaiTextTone.SuccessText
-        MaiStatus.Warning -> MaiTextTone.WarningText
-        MaiStatus.Danger -> MaiTextTone.DangerText
-        MaiStatus.Info -> MaiTextTone.InfoText
-        MaiStatus.Neutral -> MaiTextTone.Secondary
-    }
 
 private const val DEFAULT_STATUS_GRID_COLUMNS: Int = 2
 

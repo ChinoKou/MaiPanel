@@ -24,8 +24,8 @@ internal val materialSourceTypography: Typography = Typography()
 /**
  * 由排版令牌构造 Material 的完整文字样式（docs/ARCHITECTURE.md §11.4 第 2 条）。
  *
- * 九个 token 样式映射到 Material 的排版角色：标题从 `display`、`title`、`subtitle` 取，正文与说明
- * 从 `body`、`caption` 取，按钮与标签从 `label` 取，数字样式供 Mai 组件使用。千禧主题的像素字体
+ * 十个 token 样式映射到 Material 的排版角色：标题从 `display`、`title`、`subtitle` 取，正文与说明
+ * 从 `body`、`caption` 取，按钮与标签从 `label` 取，输入与数字样式供 Mai 组件使用。千禧主题的像素字体
  * 因此也作用于 Material3 组件。
  *
  * @param type 排版令牌。
@@ -52,11 +52,11 @@ internal fun maiMaterialTypography(type: MaiTypeTokens): Typography =
 /**
  * 原版主题的取值（docs/ARCHITECTURE.md §11.4）。
  *
- * 颜色按 §11.4 的映射取 Material 方案与扩展颜色；间距、圆角与阴影保持阶段一的取值；材质厚度与
- * 纹理为零，承载面因此是平的。动效取 100 / 220 / 400 毫秒三段。
+ * 颜色按 §11.4 的映射取 Material 方案与扩展颜色；间距、圆角与阴影保持原版基线取值；材质厚度与
+ * 纹理为零，承载面因此是平的。动效取 100 / 220 / 320 毫秒三段。
  *
  * @param colorScheme 已解析的 Material 配色，含动态色彩。
- * @param typography Material 标准文字样式，九个 token 样式以它为来源。
+ * @param typography Material 标准文字样式，十个 token 样式以它为来源。
  * @param extended 状态四色与领域色。
  * @param contrast 系统对比度取值；原版取值与它无关，保留参数供两套风格的装配签名一致。
  */

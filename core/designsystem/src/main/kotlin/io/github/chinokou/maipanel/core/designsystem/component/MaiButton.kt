@@ -1,7 +1,12 @@
 package io.github.chinokou.maipanel.core.designsystem.component
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -11,6 +16,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -18,11 +24,13 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
@@ -31,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import io.github.chinokou.maipanel.core.common.icon.MaiIconRef
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
+import io.github.chinokou.maipanel.core.designsystem.mascot.rememberReduceMotionEnabled
 import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceKind
 import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceStyled
 import io.github.chinokou.maipanel.core.designsystem.material.maiInsetOutline
@@ -38,8 +47,10 @@ import io.github.chinokou.maipanel.core.designsystem.material.resolveKeycapFaceT
 import io.github.chinokou.maipanel.core.designsystem.token.LocalMaiThemeTokens
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
 import io.github.chinokou.maipanel.core.designsystem.token.MaiShape
+import io.github.chinokou.maipanel.core.designsystem.token.MaiSize
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTypography
+import kotlinx.coroutines.isActive
 import kotlin.math.max
 
 /** 按钮的四种样式。 */
@@ -206,6 +217,7 @@ public fun MaiButton(
  * @param enabled 是否可用。
  * @param style 图标按钮样式；[MaiButtonStyle.Text] 用于卡片或行内的无底框轻量操作。
  * @param tint 可选图标着色覆盖；为空时按 [style] 与 [enabled] 取默认色。
+ * @param showBadgeDot 为 true 时在按钮右上角叠加小号激活圆点（常用于标识筛选器已激活）。
  */
 @Composable
 public fun MaiIconButton(
@@ -217,12 +229,46 @@ public fun MaiIconButton(
     enabled: Boolean = true,
     style: MaiButtonStyle = MaiButtonStyle.Secondary,
     tint: Color? = null,
+    showBadgeDot: Boolean = false,
+) {
+    MaiIconButtonCore(
+        icon = icon,
+        contentDescription = contentDescription,
+        onClick = onClick,
+        modifier = modifier,
+        size = size,
+        enabled = enabled,
+        style = style,
+        tint = tint,
+        showBadgeDot = showBadgeDot,
+        iconRotationDegrees = 0f,
+    )
+}
+
+@Composable
+private fun MaiIconButtonCore(
+    icon: MaiIconRef,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    size: MaiButtonSize,
+    enabled: Boolean,
+    style: MaiButtonStyle,
+    tint: Color?,
+    showBadgeDot: Boolean,
+    iconRotationDegrees: Float,
 ) {
     val iconSize: Dp =
         when (size) {
             MaiButtonSize.Small -> ICON_SIZE_SMALL
             MaiButtonSize.Medium -> ICON_SIZE_MEDIUM
             MaiButtonSize.Large -> ICON_SIZE_LARGE
+        }
+    val iconModifier: Modifier =
+        if (iconRotationDegrees != 0f) {
+            Modifier.size(iconSize).graphicsLayer { rotationZ = iconRotationDegrees }
+        } else {
+            Modifier.size(iconSize)
         }
     val interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
     val touchContainerModifier: Modifier =
@@ -243,29 +289,39 @@ public fun MaiIconButton(
                 MaiColor.contentDisabled
             }
         MinTouchContainer(modifier = touchContainerModifier) {
-            Box(
-                modifier =
-                    Modifier
-                        .size(size.minHeight)
-                        .clip(MaiShape.pill)
-                        .then(
-                            if (enabled) {
-                                Modifier.indication(
-                                    interactionSource = interactionSource,
-                                    indication = LocalIndication.current,
-                                )
-                            } else {
-                                Modifier
-                            },
-                        ),
-                contentAlignment = Alignment.Center,
-            ) {
-                MaiIcon(
-                    ref = icon,
-                    contentDescription = contentDescription,
-                    tint = iconColor,
-                    modifier = Modifier.size(iconSize),
-                )
+            Box(contentAlignment = Alignment.Center) {
+                Box(
+                    modifier =
+                        Modifier
+                            .size(size.minHeight)
+                            .clip(MaiShape.pill)
+                            .then(
+                                if (enabled) {
+                                    Modifier.indication(
+                                        interactionSource = interactionSource,
+                                        indication = LocalIndication.current,
+                                    )
+                                } else {
+                                    Modifier
+                                },
+                            ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    MaiIcon(
+                        ref = icon,
+                        contentDescription = contentDescription,
+                        tint = iconColor,
+                        modifier = iconModifier,
+                    )
+                }
+                if (showBadgeDot) {
+                    IconButtonBadgeDot(
+                        modifier =
+                            Modifier
+                                .align(Alignment.TopEnd)
+                                .offset(x = (-2).dp, y = 2.dp),
+                    )
+                }
             }
         }
         return
@@ -291,27 +347,102 @@ public fun MaiIconButton(
     val iconTopInset: Dp =
         resolveKeycapFaceTopInset(hasTexture = tokens.texture != null, lineWidth = tokens.depth.lineWidth)
     MinTouchContainer(modifier = touchContainerModifier) {
-        MaiSurfaceStyled(
-            kind = MaiSurfaceKind.Keycap,
-            modifier = Modifier.size(size.minHeight).then(outlineModifier),
-            onClick = null,
-            enabled = enabled,
-            interactionSource = interactionSource,
-            interactive = enabled,
-            showIndication = enabled,
-            fillColor = if (enabled) fill else fill.copy(alpha = DISABLED_ALPHA),
-            sideColor = if (enabled) side else side.copy(alpha = DISABLED_ALPHA),
-            contentPadding = PaddingValues(top = iconTopInset),
-            contentAlignment = Alignment.Center,
-        ) {
-            MaiIcon(
-                ref = icon,
-                contentDescription = contentDescription,
-                tint = iconColor,
-                modifier = Modifier.size(iconSize),
-            )
+        Box(contentAlignment = Alignment.Center) {
+            MaiSurfaceStyled(
+                kind = MaiSurfaceKind.Keycap,
+                modifier = Modifier.size(size.minHeight).then(outlineModifier),
+                onClick = null,
+                enabled = enabled,
+                interactionSource = interactionSource,
+                interactive = enabled,
+                showIndication = enabled,
+                fillColor = if (enabled) fill else fill.copy(alpha = DISABLED_ALPHA),
+                sideColor = if (enabled) side else side.copy(alpha = DISABLED_ALPHA),
+                contentPadding = PaddingValues(top = iconTopInset),
+                contentAlignment = Alignment.Center,
+            ) {
+                MaiIcon(
+                    ref = icon,
+                    contentDescription = contentDescription,
+                    tint = iconColor,
+                    modifier = iconModifier,
+                )
+            }
+            if (showBadgeDot) {
+                IconButtonBadgeDot(
+                    modifier =
+                        Modifier
+                            .align(Alignment.TopEnd)
+                            .offset(x = (-2).dp, y = 2.dp),
+                )
+            }
         }
     }
+}
+
+@Composable
+private fun IconButtonBadgeDot(modifier: Modifier = Modifier) {
+    Box(
+        modifier =
+            modifier
+                .size(ICON_BUTTON_BADGE_DOT_SIZE)
+                .clip(MaiShape.pill)
+                .background(MaiColor.primaryAction)
+                .border(width = 1.dp, color = MaiColor.surface, shape = MaiShape.pill),
+    )
+}
+
+/**
+ * 带平滑整圈归零旋转动效的顶栏刷新图标按钮。
+ *
+ * [refreshing] 为 true 时线性持续旋转；结束后补齐当前剩余角度平滑归零，系统开启减少动画时保持静态。
+ */
+@Composable
+public fun MaiRefreshIconButton(
+    refreshing: Boolean,
+    onClick: () -> Unit,
+    contentDescription: String,
+    modifier: Modifier = Modifier,
+    size: MaiButtonSize = MaiButtonSize.Medium,
+    enabled: Boolean = true,
+    style: MaiButtonStyle = MaiButtonStyle.Secondary,
+    tint: Color? = null,
+) {
+    val reduceMotion: Boolean = rememberReduceMotionEnabled()
+    val rotation = remember { Animatable(0f) }
+    LaunchedEffect(refreshing, reduceMotion) {
+        if (reduceMotion) {
+            rotation.snapTo(0f)
+        } else if (refreshing) {
+            while (isActive) {
+                rotation.snapTo(0f)
+                rotation.animateTo(
+                    targetValue = REFRESH_FULL_TURN_DEGREES,
+                    animationSpec = tween(durationMillis = REFRESH_SPIN_DURATION_MS, easing = LinearEasing),
+                )
+            }
+        } else if (rotation.value > 0f && rotation.value < REFRESH_FULL_TURN_DEGREES) {
+            rotation.animateTo(
+                targetValue = REFRESH_FULL_TURN_DEGREES,
+                animationSpec = tween(durationMillis = REFRESH_SETTLE_DURATION_MS, easing = FastOutSlowInEasing),
+            )
+            rotation.snapTo(0f)
+        } else {
+            rotation.snapTo(0f)
+        }
+    }
+    MaiIconButtonCore(
+        icon = MaiIcons.Action.refresh,
+        contentDescription = contentDescription,
+        onClick = onClick,
+        modifier = modifier,
+        size = size,
+        enabled = enabled && !refreshing,
+        style = style,
+        tint = tint,
+        showBadgeDot = false,
+        iconRotationDegrees = rotation.value,
+    )
 }
 
 /**
@@ -420,8 +551,15 @@ private val ICON_SIZE_MEDIUM: Dp = 18.dp
 /** 大号图标按钮内置矢量边长。 */
 private val ICON_SIZE_LARGE: Dp = 22.dp
 
-/** 行内微操作按钮的可点击无障碍最小边长，布局由自定义测量保持视觉尺寸紧凑。 */
-private val INLINE_TOUCH_TARGET: Dp = 48.dp
+/** 图标按钮激活指示圆点直径。 */
+private val ICON_BUTTON_BADGE_DOT_SIZE: Dp = 7.dp
+
+private const val REFRESH_FULL_TURN_DEGREES: Float = 360f
+private const val REFRESH_SPIN_DURATION_MS: Int = 800
+private const val REFRESH_SETTLE_DURATION_MS: Int = 250
+
+/** 行内微操作按钮的可点击无障碍最小边长，取自 [MaiSize.touchTarget]。 */
+private val INLINE_TOUCH_TARGET: Dp = MaiSize.touchTarget
 
 /**
  * 行内轻巧微图标按钮：可视区域保持 [visualSize] 正方形或圆形（内嵌 [iconSize] 比例图标），

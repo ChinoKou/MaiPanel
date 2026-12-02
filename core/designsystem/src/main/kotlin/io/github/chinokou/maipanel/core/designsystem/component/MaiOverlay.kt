@@ -158,7 +158,7 @@ public fun MaiConfirmPanel(
                     MaiText(
                         text = stringResource(R.string.mai_confirm_type_hint, confirmLabel),
                         role = MaiTextRole.Caption,
-                        tone = MaiTextTone.Danger,
+                        tone = MaiTextTone.DangerText,
                     )
                     MaiTextField(
                         value = confirmation,

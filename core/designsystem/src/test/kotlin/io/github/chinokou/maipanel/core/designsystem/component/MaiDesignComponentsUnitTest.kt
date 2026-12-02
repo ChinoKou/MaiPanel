@@ -3,6 +3,7 @@ package io.github.chinokou.maipanel.core.designsystem.component
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceDock
@@ -199,5 +200,28 @@ class MaiDesignComponentsUnitTest {
         assertEquals(Color(0xFFB99AD8), darkDomains[MaiDomain.Statistics.index])
         assertEquals(6, lightDomains.toSet().size)
         assertEquals(6, darkDomains.toSet().size)
+    }
+
+    @Test
+    fun `filterNumberInput allows single leading sign and at most one decimal`() {
+        assertEquals("-42", filterNumberInput("-42", allowDecimal = false))
+        assertEquals("+1234", filterNumberInput("+12-3.4", allowDecimal = false))
+        assertEquals("-12.345", filterNumberInput("-12.3.4-5abc", allowDecimal = true))
+        assertEquals("+.5", filterNumberInput("+.5..", allowDecimal = true))
+        assertEquals(".5", filterNumberInput(".5", allowDecimal = true))
+        assertEquals("+", filterNumberInput("+", allowDecimal = false))
+        assertEquals("-", filterNumberInput("-", allowDecimal = true))
+        assertEquals("-12", filterNumberInput("--12", allowDecimal = false))
+        assertEquals("+3", filterNumberInput("+-3", allowDecimal = false))
+        assertEquals("123", filterNumberInput("12-3", allowDecimal = true))
+        assertEquals("", filterNumberInput("abc", allowDecimal = true))
+    }
+
+    @Test
+    fun `resolveCheckboxToggleState maps indeterminate before checked`() {
+        assertEquals(ToggleableState.Indeterminate, resolveCheckboxToggleState(checked = false, indeterminate = true))
+        assertEquals(ToggleableState.Indeterminate, resolveCheckboxToggleState(checked = true, indeterminate = true))
+        assertEquals(ToggleableState.On, resolveCheckboxToggleState(checked = true, indeterminate = false))
+        assertEquals(ToggleableState.Off, resolveCheckboxToggleState(checked = false, indeterminate = false))
     }
 }

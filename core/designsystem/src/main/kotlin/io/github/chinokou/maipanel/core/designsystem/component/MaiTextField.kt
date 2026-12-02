@@ -1,6 +1,8 @@
 package io.github.chinokou.maipanel.core.designsystem.component
 
 import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -10,9 +12,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicSecureTextField
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
@@ -21,6 +25,7 @@ import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -58,9 +63,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setText
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.chinokou.maipanel.core.common.icon.MaiIconRef
 import io.github.chinokou.maipanel.core.designsystem.R
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
@@ -68,7 +76,6 @@ import io.github.chinokou.maipanel.core.designsystem.mascot.rememberReduceMotion
 import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceKind
 import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceStyled
 import io.github.chinokou.maipanel.core.designsystem.material.maiFieldOutline
-import io.github.chinokou.maipanel.core.designsystem.material.maiFocusRing
 import io.github.chinokou.maipanel.core.designsystem.material.maiInsetOutline
 import io.github.chinokou.maipanel.core.designsystem.token.LocalMaiThemeTokens
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
@@ -399,8 +406,6 @@ private fun MaiTextFieldControlled(
     maxLines: Int,
     inputTransformation: InputTransformation?,
 ) {
-    val support: String? = errorText ?: warningText ?: helperText
-    val focusRequester = remember { FocusRequester() }
     val state: TextFieldState = rememberTextFieldState(initialText = value)
     val syncState: TextFieldValueSync = remember { TextFieldValueSync(lastDispatchedText = value) }
     val latestOnValueChange: (String) -> Unit by rememberUpdatedState(onValueChange)
@@ -426,6 +431,61 @@ private fun MaiTextFieldControlled(
             }
     }
 
+    MaiTextFieldStateContent(
+        state = state,
+        label = label,
+        modifier = modifier,
+        helperText = helperText,
+        warningText = warningText,
+        errorText = errorText,
+        errorPulse = errorPulse,
+        onFocusChange = onFocusChange,
+        placeholder = placeholder,
+        enabled = enabled,
+        keyboardOptions = keyboardOptions,
+        labelPlacement = labelPlacement,
+        showLabel = showLabel,
+        minLines = minLines,
+        maxLines = maxLines,
+        inputTransformation = inputTransformation,
+        onSetTextOverride = { text ->
+            state.setTextAndPlaceCursorAtEnd(text)
+            syncState.lastDispatchedText = text
+            latestOnValueChange(text)
+        },
+        onInsertTextOverride = { inserted ->
+            state.insertTextAtCursorPosition(inserted)
+            val updated: String = state.text.toString()
+            syncState.lastDispatchedText = updated
+            latestOnValueChange(updated)
+        },
+    )
+}
+
+@Composable
+private fun MaiTextFieldStateContent(
+    state: TextFieldState,
+    label: String,
+    modifier: Modifier,
+    helperText: String?,
+    warningText: String?,
+    errorText: String?,
+    errorPulse: Boolean,
+    onFocusChange: ((Boolean) -> Unit)?,
+    placeholder: String?,
+    enabled: Boolean,
+    keyboardOptions: KeyboardOptions,
+    labelPlacement: MaiFieldLabelPlacement,
+    showLabel: Boolean,
+    minLines: Int,
+    maxLines: Int,
+    inputTransformation: InputTransformation?,
+    onSetTextOverride: ((String) -> Unit)? = null,
+    onInsertTextOverride: ((String) -> Unit)? = null,
+) {
+    val support: String? = errorText ?: warningText ?: helperText
+    val focusRequester = remember { FocusRequester() }
+
     MaiFieldFrame(
         label = label,
         support = support,
@@ -443,17 +503,8 @@ private fun MaiTextFieldControlled(
                 enabled = enabled,
                 focusRequester = focusRequester,
                 shownText = state.text.toString(),
-                onSetText = { text ->
-                    state.setTextAndPlaceCursorAtEnd(text)
-                    syncState.lastDispatchedText = text
-                    latestOnValueChange(text)
-                },
-                onInsertText = { inserted ->
-                    state.insertTextAtCursorPosition(inserted)
-                    val updated: String = state.text.toString()
-                    syncState.lastDispatchedText = updated
-                    latestOnValueChange(updated)
-                },
+                onSetText = onSetTextOverride ?: { text -> state.setTextAndPlaceCursorAtEnd(text) },
+                onInsertText = onInsertTextOverride ?: { inserted -> state.insertTextAtCursorPosition(inserted) },
             ),
         focusRequester = focusRequester,
     ) {
@@ -494,9 +545,13 @@ private fun MaiTextFieldControlled(
  * @param helperText 辅助文字。
  * @param warningText 警告文字；非空且没有错误时显示警告状态。
  * @param errorText 错误文字。
+ * @param errorPulse 是否启用错误边框脉冲提示。
+ * @param onFocusChange 焦点变化回调。
  * @param placeholder 输入框为空时的灰色示例文字。
  * @param enabled 是否可用。
+ * @param keyboardOptions 键盘选项。
  * @param labelPlacement 标签位置。
+ * @param showLabel 是否渲染标签文本。
  * @param minLines 最少显示行数。
  * @param maxLines 最多显示行数。
  */
@@ -508,62 +563,80 @@ public fun MaiTextField(
     helperText: String? = null,
     warningText: String? = null,
     errorText: String? = null,
+    errorPulse: Boolean = false,
+    onFocusChange: ((Boolean) -> Unit)? = null,
     placeholder: String? = null,
     enabled: Boolean = true,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     labelPlacement: MaiFieldLabelPlacement = MaiFieldLabelPlacement.Inside,
+    showLabel: Boolean = true,
     minLines: Int = 1,
     maxLines: Int = 1,
 ) {
-    val support: String? = errorText ?: warningText ?: helperText
-    val focusRequester = remember { FocusRequester() }
-    MaiFieldFrame(
+    MaiTextFieldStateContent(
+        state = state,
         label = label,
-        support = support,
-        isError = errorText != null,
-        isWarning = errorText == null && warningText != null,
-        enabled = enabled,
-        labelPlacement = labelPlacement,
         modifier = modifier,
-        semanticsModifier =
-            Modifier.fieldSemantics(
-                label = label,
-                enabled = enabled,
-                focusRequester = focusRequester,
-                shownText = state.text.toString(),
-                onSetText = { text -> state.setTextAndPlaceCursorAtEnd(text) },
-                onInsertText = { inserted -> state.insertTextAtCursorPosition(inserted) },
-            ),
-        focusRequester = focusRequester,
-    ) {
-        Box(modifier = Modifier.fillMaxWidth()) {
-            if (state.text.isEmpty() && placeholder != null) {
-                BasicText(
-                    text = placeholder,
-                    modifier = Modifier.clearAndSetSemantics {},
-                    style = MaiTypography.input.copy(color = MaiColor.contentDisabled),
-                    maxLines = 1,
-                )
-            }
-            BasicTextField(
-                state = state,
-                modifier = Modifier.fillMaxWidth().focusRequester(focusRequester).clearAndSetSemantics {},
-                enabled = enabled,
-                textStyle = MaiTypography.input.copy(color = if (enabled) MaiColor.screenText else MaiColor.contentDisabled),
-                keyboardOptions = KeyboardOptions.Default,
-                cursorBrush = SolidColor(MaiColor.accent),
-                lineLimits =
-                    if (minLines <= 1 && maxLines <= 1) {
-                        TextFieldLineLimits.SingleLine
-                    } else {
-                        TextFieldLineLimits.MultiLine(minHeightInLines = minLines, maxHeightInLines = maxLines)
-                    },
-            )
-        }
-    }
+        helperText = helperText,
+        warningText = warningText,
+        errorText = errorText,
+        errorPulse = errorPulse,
+        onFocusChange = onFocusChange,
+        placeholder = placeholder,
+        enabled = enabled,
+        keyboardOptions = keyboardOptions,
+        labelPlacement = labelPlacement,
+        showLabel = showLabel,
+        minLines = minLines,
+        maxLines = maxLines,
+        inputTransformation = null,
+    )
 }
 
 /**
- * 数字输入：只接受数字、正负号与小数点（[allowDecimal] 为 true 时）。
+ * 过滤数字输入字符串：只保留首位单个正负号、ASCII 数字，以及当 [allowDecimal] 为 true 时的首个小数点。
+ */
+internal fun filterNumberInput(
+    input: String,
+    allowDecimal: Boolean,
+): String {
+    val builder = StringBuilder(input.length)
+    var hasDecimal = false
+    for (character in input) {
+        when {
+            character in '0'..'9' -> {
+                builder.append(character)
+            }
+
+            (character == '+' || character == '-') && builder.isEmpty() -> {
+                builder.append(character)
+            }
+
+            allowDecimal && character == '.' && !hasDecimal -> {
+                hasDecimal = true
+                builder.append(character)
+            }
+        }
+    }
+    return builder.toString()
+}
+
+@Composable
+private fun rememberNumberInputTransformation(allowDecimal: Boolean): InputTransformation =
+    remember(allowDecimal) {
+        InputTransformation {
+            val current: String = asCharSequence().toString()
+            val filtered: String = filterNumberInput(input = current, allowDecimal = allowDecimal)
+            if (filtered != current) {
+                val cursor: Int = selection.start.coerceIn(0, filtered.length)
+                replace(0, length, filtered)
+                selection = TextRange(cursor)
+            }
+        }
+    }
+
+/**
+ * 数字输入：只接受数字、首位正负号与单个小数点（[allowDecimal] 为 true 时）。
  *
  * @param value 当前文字。
  * @param onValueChange 文字变化回调，调用方收到的值已经过滤。
@@ -585,30 +658,10 @@ public fun MaiNumberField(
     enabled: Boolean = true,
     allowDecimal: Boolean = false,
 ) {
-    val numberFilter: InputTransformation =
-        remember(allowDecimal) {
-            InputTransformation {
-                val current: String = asCharSequence().toString()
-                val filtered: String =
-                    current.filter { character ->
-                        character.isDigit() || character == '+' || character == '-' || (allowDecimal && character == '.')
-                    }
-                if (filtered != current) {
-                    val cursor: Int = selection.start.coerceIn(0, filtered.length)
-                    replace(0, length, filtered)
-                    selection = TextRange(cursor)
-                }
-            }
-        }
+    val numberFilter: InputTransformation = rememberNumberInputTransformation(allowDecimal = allowDecimal)
     MaiTextFieldControlled(
         value = value,
-        onValueChange = { input ->
-            onValueChange(
-                input.filter { character ->
-                    character.isDigit() || character == '+' || character == '-' || (allowDecimal && character == '.')
-                },
-            )
-        },
+        onValueChange = { input -> onValueChange(filterNumberInput(input = input, allowDecimal = allowDecimal)) },
         label = label,
         modifier = modifier,
         helperText = helperText,
@@ -618,8 +671,50 @@ public fun MaiNumberField(
         onFocusChange = null,
         placeholder = null,
         enabled = enabled,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        keyboardOptions =
+            KeyboardOptions(
+                keyboardType = if (allowDecimal) KeyboardType.Decimal else KeyboardType.Number,
+            ),
         labelPlacement = MaiFieldLabelPlacement.Inside,
+        showLabel = true,
+        minLines = 1,
+        maxLines = 1,
+        inputTransformation = numberFilter,
+    )
+}
+
+/**
+ * 数字输入（[TextFieldState] 版本）：只接受数字、首位正负号与单个小数点（[allowDecimal] 为 true 时）。
+ */
+@Composable
+public fun MaiNumberField(
+    state: TextFieldState,
+    label: String,
+    modifier: Modifier = Modifier,
+    helperText: String? = null,
+    errorText: String? = null,
+    enabled: Boolean = true,
+    allowDecimal: Boolean = false,
+    placeholder: String? = null,
+    labelPlacement: MaiFieldLabelPlacement = MaiFieldLabelPlacement.Inside,
+) {
+    val numberFilter: InputTransformation = rememberNumberInputTransformation(allowDecimal = allowDecimal)
+    MaiTextFieldStateContent(
+        state = state,
+        label = label,
+        modifier = modifier,
+        helperText = helperText,
+        warningText = null,
+        errorText = errorText,
+        errorPulse = false,
+        onFocusChange = null,
+        placeholder = placeholder,
+        enabled = enabled,
+        keyboardOptions =
+            KeyboardOptions(
+                keyboardType = if (allowDecimal) KeyboardType.Decimal else KeyboardType.Number,
+            ),
+        labelPlacement = labelPlacement,
         showLabel = true,
         minLines = 1,
         maxLines = 1,
@@ -718,6 +813,7 @@ internal fun MaiSecretFieldContent(
                 {
                     SecretRevealToggle(
                         visible = visible,
+                        enabled = enabled,
                         label =
                             stringResource(
                                 if (visible) R.string.mai_secret_hide else R.string.mai_secret_show,
@@ -760,15 +856,10 @@ internal fun MaiSecretFieldContent(
 @Composable
 private fun SecretRevealToggle(
     visible: Boolean,
+    enabled: Boolean,
     label: String,
     onClick: () -> Unit,
 ) {
-    val focusRing: Modifier =
-        if (LocalMaiThemeTokens.current.feedback.rippleEnabled) {
-            Modifier
-        } else {
-            Modifier.maiFocusRing()
-        }
     Box(
         modifier =
             Modifier
@@ -776,21 +867,179 @@ private fun SecretRevealToggle(
                 .size(MaiSize.controlSmall)
                 .clip(MaiShape.field)
                 .clickable(
+                    enabled = enabled,
                     interactionSource = remember { MutableInteractionSource() },
                     indication = LocalIndication.current,
                     role = Role.Button,
                     onClick = onClick,
-                ).then(focusRing)
-                .semantics { contentDescription = label }
+                ).semantics { contentDescription = label }
                 .testTag(MaiTestTags.SECRET_TOGGLE),
         contentAlignment = Alignment.Center,
     ) {
         MaiIcon(
             ref = if (visible) MaiIcons.Action.hide else MaiIcons.Action.show,
             contentDescription = null,
-            tint = MaiColor.screenTextSecondary,
+            tint = if (enabled) MaiColor.screenTextSecondary else MaiColor.contentDisabled,
         )
     }
+}
+
+/**
+ * 紧凑单行内联搜索框（[TextFieldState] 版本）：适用于抽屉筛选、下拉面板搜索与源码查找。
+ *
+ * 外观维持 38dp 单行高度，尾部清空区域占满整高避免与文本光标区互相遮挡。
+ *
+ * @param state 输入状态。
+ * @param placeholder 空态提示文字。
+ * @param modifier 修饰符。
+ * @param leadingIcon 左侧引导图标，默认为搜索图标。
+ * @param enabled 是否可编辑。
+ * @param clearContentDescription 清空按钮的无障碍描述。
+ * @param onClear 清空回调；为空时直接清空 [state]。
+ * @param onSubmit 键盘搜索动作回调。
+ */
+@Composable
+public fun MaiInlineSearchField(
+    state: TextFieldState,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+    leadingIcon: MaiIconRef = MaiIcons.Action.search,
+    enabled: Boolean = true,
+    clearContentDescription: String = stringResource(R.string.mai_search_clear),
+    onClear: (() -> Unit)? = null,
+    onSubmit: (() -> Unit)? = null,
+) {
+    val tokens = LocalMaiThemeTokens.current
+    val borderWidth: Dp = if (tokens.texture == null) 1.dp else tokens.depth.lineWidth
+    val showClear: Boolean = state.text.isNotEmpty() && enabled
+    Row(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .height(INLINE_SEARCH_HEIGHT)
+                .clip(MaiShape.field)
+                .background(MaiColor.screen)
+                .border(width = borderWidth, color = MaiColor.border.copy(alpha = 0.65f), shape = MaiShape.field)
+                .padding(
+                    start = INLINE_SEARCH_HORIZONTAL_PADDING,
+                    end = if (showClear) INLINE_SEARCH_CLEAR_END_PADDING else INLINE_SEARCH_HORIZONTAL_PADDING,
+                ),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(INLINE_SEARCH_GAP),
+    ) {
+        MaiIcon(
+            ref = leadingIcon,
+            contentDescription = null,
+            tint = if (enabled) MaiColor.screenTextSecondary else MaiColor.contentDisabled,
+            modifier = Modifier.size(INLINE_SEARCH_LEADING_ICON_SIZE),
+        )
+        Box(
+            modifier = Modifier.weight(1f),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            if (state.text.isEmpty()) {
+                MaiText(
+                    text = placeholder,
+                    role = MaiTextRole.Caption,
+                    tone = if (enabled) MaiTextTone.ScreenSecondary else MaiTextTone.Disabled,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            BasicTextField(
+                state = state,
+                enabled = enabled,
+                lineLimits = TextFieldLineLimits.SingleLine,
+                textStyle = MaiTypography.body.copy(color = if (enabled) MaiColor.screenText else MaiColor.contentDisabled),
+                cursorBrush = SolidColor(MaiColor.accent),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                onKeyboardAction = onSubmit?.let { callback -> { callback() } },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        if (showClear) {
+            Box(
+                modifier =
+                    Modifier
+                        .height(INLINE_SEARCH_HEIGHT)
+                        .width(INLINE_SEARCH_CLEAR_WIDTH)
+                        .clip(MaiShape.field)
+                        .clickable(
+                            role = Role.Button,
+                            onClick = {
+                                if (onClear != null) {
+                                    onClear()
+                                } else {
+                                    state.clearText()
+                                }
+                            },
+                        ).semantics { contentDescription = clearContentDescription },
+                contentAlignment = Alignment.Center,
+            ) {
+                MaiIcon(
+                    ref = MaiIcons.Navigation.close,
+                    contentDescription = null,
+                    tint = MaiColor.screenTextSecondary,
+                    modifier = Modifier.size(INLINE_SEARCH_CLEAR_ICON_SIZE),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * 紧凑单行内联搜索框（受控值版本）：适用于外部统一管理查询词字符串的筛选栏与工具条。
+ */
+@Composable
+public fun MaiInlineSearchField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+    leadingIcon: MaiIconRef = MaiIcons.Action.search,
+    enabled: Boolean = true,
+    clearContentDescription: String = stringResource(R.string.mai_search_clear),
+    onSubmit: (() -> Unit)? = null,
+) {
+    val state: TextFieldState = rememberTextFieldState(initialText = value)
+    val syncState: TextFieldValueSync = remember { TextFieldValueSync(lastDispatchedText = value) }
+    val latestOnValueChange: (String) -> Unit by rememberUpdatedState(onValueChange)
+
+    LaunchedEffect(value) {
+        syncState.lastDispatchedText = value
+        if (state.text.toString() != value) {
+            val cursor: Int = state.selection.start.coerceIn(0, value.length)
+            state.edit {
+                replace(0, length, value)
+                selection = TextRange(cursor)
+            }
+        }
+    }
+
+    LaunchedEffect(state) {
+        snapshotFlow { state.text.toString() }
+            .collect { currentText ->
+                if (currentText != syncState.lastDispatchedText) {
+                    syncState.lastDispatchedText = currentText
+                    latestOnValueChange(currentText)
+                }
+            }
+    }
+
+    MaiInlineSearchField(
+        state = state,
+        placeholder = placeholder,
+        modifier = modifier,
+        leadingIcon = leadingIcon,
+        enabled = enabled,
+        clearContentDescription = clearContentDescription,
+        onClear = {
+            state.clearText()
+            syncState.lastDispatchedText = ""
+            latestOnValueChange("")
+        },
+        onSubmit = onSubmit,
+    )
 }
 
 @MaiPreviews
@@ -872,3 +1121,10 @@ private val FIELD_ABOVE_MIN_HEIGHT: Dp = 38.dp
 private val FIELD_INSIDE_MIN_HEIGHT: Dp = 44.dp
 private val FIELD_VERTICAL_PADDING: Dp = 5.dp
 private val FIELD_ERROR_PULSE_BORDER_WIDTH: Dp = 1.75.dp
+private val INLINE_SEARCH_HEIGHT: Dp = 38.dp
+private val INLINE_SEARCH_HORIZONTAL_PADDING: Dp = 10.dp
+private val INLINE_SEARCH_GAP: Dp = 6.dp
+private val INLINE_SEARCH_LEADING_ICON_SIZE: Dp = 15.dp
+private val INLINE_SEARCH_CLEAR_END_PADDING: Dp = 2.dp
+private val INLINE_SEARCH_CLEAR_WIDTH: Dp = 32.dp
+private val INLINE_SEARCH_CLEAR_ICON_SIZE: Dp = 14.dp

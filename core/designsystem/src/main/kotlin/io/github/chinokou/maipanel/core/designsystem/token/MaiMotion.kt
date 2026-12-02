@@ -22,15 +22,15 @@ public object MaiMotion {
     public val long: Int
         @Composable get() = LocalMaiThemeTokens.current.motion.longMillis
 
-    /** 短时长对应的曲线：先快后慢。 */
+    /** 短时长对应的缓动曲线，由当前主题指定。 */
     public val shortEasing: Easing
         @Composable get() = LocalMaiThemeTokens.current.motion.shortEasing
 
-    /** 中等时长对应的曲线：两端缓入缓出。 */
+    /** 中等时长对应的缓动曲线，由当前主题指定。 */
     public val mediumEasing: Easing
         @Composable get() = LocalMaiThemeTokens.current.motion.mediumEasing
 
-    /** 长时长对应的曲线：先慢后快。 */
+    /** 长时长对应的缓动曲线，由当前主题指定。 */
     public val longEasing: Easing
         @Composable get() = LocalMaiThemeTokens.current.motion.longEasing
 }

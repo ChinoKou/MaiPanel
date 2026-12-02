@@ -104,12 +104,6 @@ internal object MaiComponentMetrics {
     /** 进度条的高度。 */
     val progressHeight = 5.dp
 
-    /** 进度条色段的宽度。 */
-    val progressSegmentWidth = 8.dp
-
-    /** 进度条色段的间隔。 */
-    val progressSegmentGap = 2.dp
-
     /** 滑块轨道的粗细。 */
     val sliderTrackThickness = 6.dp
 
@@ -161,9 +155,6 @@ internal object MaiComponentMetrics {
     /** 提示横幅图标尺寸。 */
     val bannerIconSize = 18.dp
 
-    /** 分段刻度指示条单格宽度。 */
-    val meterSegmentWidth = 8.dp
-
     /** 分段刻度指示条单格高度。 */
     val meterSegmentHeight = 10.dp
 
@@ -178,7 +169,4 @@ internal object MaiComponentMetrics {
 
     /** 摘要列表行尾随指向箭头的边长。 */
     val summaryChevronSize = 16.dp
-
-    /** 可折叠提示横幅展开区的最大高度。 */
-    val bannerExpandedMaxHeight = 160.dp
 }
