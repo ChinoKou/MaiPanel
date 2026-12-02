@@ -1,16 +1,5 @@
 package io.github.chinokou.maipanel.feature.apps.chat.ui
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -28,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -41,7 +29,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
@@ -53,6 +40,7 @@ import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonStyle
 import io.github.chinokou.maipanel.core.designsystem.component.MaiCompactActionButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiDivider
 import io.github.chinokou.maipanel.core.designsystem.component.MaiIconButton
+import io.github.chinokou.maipanel.core.designsystem.component.MaiSplitStatusCapsule
 import io.github.chinokou.maipanel.core.designsystem.component.MaiStatus
 import io.github.chinokou.maipanel.core.designsystem.component.MaiStatusLed
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTag
@@ -66,6 +54,7 @@ import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
 import io.github.chinokou.maipanel.core.designsystem.token.MaiShape
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
+import io.github.chinokou.maipanel.core.ui.chrome.MaiUtilityDrawer
 import io.github.chinokou.maipanel.core.ui.media.MaiAvatarImage
 import io.github.chinokou.maipanel.core.ui.platform.BackgroundGapCard
 import io.github.chinokou.maipanel.core.ui.template.MaiMonitorTemplate
@@ -120,70 +109,50 @@ internal fun ChatSidebarPane(
         },
         filterBar = {
             Column(modifier = Modifier.fillMaxWidth()) {
-                AnimatedVisibility(
-                    visible = utilityDrawerExpanded,
-                    enter = expandVertically() + fadeIn(),
-                    exit = shrinkVertically() + fadeOut(),
-                ) {
-                    Column(
+                MaiUtilityDrawer(expanded = utilityDrawerExpanded) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
+                    ) {
+                        MaiTextField(
+                            value = state.sidebarSearchQuery,
+                            onValueChange = callbacks.onSidebarSearchChange,
+                            label = stringResource(R.string.chat_search_sessions_label),
+                            placeholder = stringResource(R.string.chat_search_sessions_hint),
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (state.sidebarSearchQuery.isNotEmpty()) {
+                            MaiIconButton(
+                                icon = MaiIcons.Navigation.close,
+                                contentDescription = stringResource(R.string.chat_search_clear),
+                                onClick = { callbacks.onSidebarSearchChange("") },
+                                size = MaiButtonSize.Small,
+                            )
+                        }
+                    }
+                    Row(
                         modifier =
                             Modifier
                                 .fillMaxWidth()
-                                .background(MaiColor.surface),
+                                .horizontalScroll(rememberScrollState()),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
                     ) {
-                        Column(
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = MaiSpacing.page, vertical = MaiSpacing.inline),
-                            verticalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
-                            ) {
-                                MaiTextField(
-                                    value = state.sidebarSearchQuery,
-                                    onValueChange = callbacks.onSidebarSearchChange,
-                                    label = stringResource(R.string.chat_search_sessions_label),
-                                    placeholder = stringResource(R.string.chat_search_sessions_hint),
-                                    modifier = Modifier.weight(1f),
-                                )
-                                if (state.sidebarSearchQuery.isNotEmpty()) {
-                                    MaiIconButton(
-                                        icon = MaiIcons.Navigation.close,
-                                        contentDescription = stringResource(R.string.chat_search_clear),
-                                        onClick = { callbacks.onSidebarSearchChange("") },
-                                        size = MaiButtonSize.Small,
-                                    )
-                                }
-                            }
-                            Row(
-                                modifier =
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .horizontalScroll(rememberScrollState()),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
-                            ) {
-                                MaiButton(
-                                    text = stringResource(R.string.chat_action_manage_storage),
-                                    onClick = callbacks.onManageStorage,
-                                    style = MaiButtonStyle.Secondary,
-                                    size = MaiButtonSize.Small,
-                                    icon = MaiIcons.BotSettings.files,
-                                )
-                                MaiButton(
-                                    text = stringResource(R.string.chat_action_notifications),
-                                    onClick = callbacks.onOpenNotifications,
-                                    style = MaiButtonStyle.Secondary,
-                                    size = MaiButtonSize.Small,
-                                    icon = MaiIcons.Action.notifications,
-                                )
-                            }
-                        }
-                        MaiDivider(engraved = false)
+                        MaiButton(
+                            text = stringResource(R.string.chat_action_manage_storage),
+                            onClick = callbacks.onManageStorage,
+                            style = MaiButtonStyle.Secondary,
+                            size = MaiButtonSize.Small,
+                            icon = MaiIcons.BotSettings.files,
+                        )
+                        MaiButton(
+                            text = stringResource(R.string.chat_action_notifications),
+                            onClick = callbacks.onOpenNotifications,
+                            style = MaiButtonStyle.Secondary,
+                            size = MaiButtonSize.Small,
+                            icon = MaiIcons.Action.notifications,
+                        )
                     }
                 }
                 if (state.feedback != null || state.showBackgroundGapBanner) {
@@ -300,18 +269,6 @@ internal fun ChatStatusCapsule(
     onRefreshStreams: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val transition = rememberInfiniteTransition(label = "chatStatusSyncSpin")
-    val spinRotation: Float by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec =
-            infiniteRepeatable(
-                animation = tween(durationMillis = 850, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart,
-            ),
-        label = "chatStatusSpinAngle",
-    )
-
     val isSyncing: Boolean =
         refreshing ||
             connectionStatus == ChatConnectionUiStatus.Connecting ||
@@ -343,96 +300,39 @@ internal fun ChatStatusCapsule(
             ChatConnectionUiStatus.Connecting -> MaiTextTone.InfoText
             ChatConnectionUiStatus.Connected -> if (receivingActive) MaiTextTone.Secondary else MaiTextTone.WarningText
         }
-    val borderColor: Color =
-        when {
-            connectionStatus == ChatConnectionUiStatus.Disconnected -> MaiColor.danger.copy(alpha = 0.85f)
-
-            connectionStatus == ChatConnectionUiStatus.Reconnecting ||
-                connectionStatus == ChatConnectionUiStatus.Suspended -> MaiColor.warning.copy(alpha = 0.85f)
-
-            isSyncing -> MaiColor.accent.copy(alpha = 0.65f)
-
-            else -> MaiColor.border.copy(alpha = 0.45f)
-        }
-    val containerColor: Color =
-        when {
-            connectionStatus == ChatConnectionUiStatus.Disconnected -> MaiColor.danger.copy(alpha = 0.1f)
-
-            connectionStatus == ChatConnectionUiStatus.Reconnecting ||
-                connectionStatus == ChatConnectionUiStatus.Suspended -> MaiColor.warning.copy(alpha = 0.1f)
-
-            else -> MaiColor.surfaceSunken.copy(alpha = 0.45f)
+    val capsuleStatus: MaiStatus =
+        when (connectionStatus) {
+            ChatConnectionUiStatus.Disconnected -> MaiStatus.Danger
+            ChatConnectionUiStatus.Reconnecting, ChatConnectionUiStatus.Suspended -> MaiStatus.Warning
+            else -> MaiStatus.Neutral
         }
     val statusClickable: Boolean = isDisconnected || !receivingActive
 
-    Row(
-        modifier =
-            modifier
-                .height(34.dp)
-                .clip(MaiShape.pill)
-                .background(containerColor, MaiShape.pill)
-                .border(1.dp, borderColor, MaiShape.pill)
-                .padding(start = 10.dp, end = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Row(
-            modifier =
-                Modifier
-                    .clip(MaiShape.pill)
-                    .then(if (statusClickable) Modifier.clickable(role = Role.Button, onClick = onReconnect) else Modifier)
-                    .padding(vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-        ) {
-            MaiStatusLed(
-                active = connectionStatus == ChatConnectionUiStatus.Connected && receivingActive,
-                activeColor = ledColor,
-            )
-            MaiText(
-                text = stringResource(labelRes),
-                role = MaiTextRole.Caption,
-                tone = labelTone,
-                maxLines = 1,
-            )
-        }
-
-        Box(
-            modifier =
-                Modifier
-                    .width(1.dp)
-                    .height(14.dp)
-                    .background(borderColor.copy(alpha = borderColor.alpha * 0.85f)),
-        )
-
-        Box(
-            modifier =
-                Modifier
-                    .size(26.dp)
-                    .clip(MaiShape.pill)
-                    .clickable(
-                        enabled = !refreshing,
-                        role = Role.Button,
-                        onClick = {
-                            if (isDisconnected) {
-                                onReconnect()
-                            }
-                            onRefreshStreams()
-                        },
-                    ),
-            contentAlignment = Alignment.Center,
-        ) {
-            MaiIcon(
-                ref = MaiIcons.Action.refresh,
-                contentDescription = stringResource(R.string.chat_action_refresh_streams),
-                tint = if (isSyncing) MaiColor.accent else MaiColor.contentSecondary,
-                modifier =
-                    Modifier
-                        .size(15.dp)
-                        .graphicsLayer { rotationZ = if (isSyncing) spinRotation else 0f },
-            )
-        }
-    }
+    MaiSplitStatusCapsule(
+        label = stringResource(labelRes),
+        actionIcon = MaiIcons.Action.refresh,
+        actionContentDescription = stringResource(R.string.chat_action_refresh_streams),
+        status = capsuleStatus,
+        showLeadingLed = true,
+        leadingLedActive = connectionStatus == ChatConnectionUiStatus.Connected && receivingActive,
+        leadingLedColor = ledColor,
+        actionSpinning = isSyncing,
+        actionTint = if (isSyncing) MaiColor.accentText else MaiColor.contentSecondary,
+        labelTone = labelTone,
+        onLeadingClick = if (statusClickable) onReconnect else null,
+        onActionClick =
+            if (!refreshing) {
+                {
+                    if (isDisconnected) {
+                        onReconnect()
+                    }
+                    onRefreshStreams()
+                }
+            } else {
+                null
+            },
+        modifier = modifier,
+    )
 }
 
 @Composable

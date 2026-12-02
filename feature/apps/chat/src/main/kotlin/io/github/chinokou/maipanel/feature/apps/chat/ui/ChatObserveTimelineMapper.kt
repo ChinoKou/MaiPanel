@@ -1,5 +1,6 @@
 package io.github.chinokou.maipanel.feature.apps.chat.ui
 
+import io.github.chinokou.maipanel.core.ui.format.MaiFormatters
 import io.github.chinokou.maipanel.feature.apps.chat.domain.ChatObserveStageStatus
 import io.github.chinokou.maipanel.feature.apps.chat.domain.ChatObserveTimelineItem
 import java.util.Locale
@@ -523,20 +524,10 @@ private fun buildLoopHeadline(
 }
 
 /** 从带提供商前缀的模型名中提取紧凑可读短名。 */
-internal fun shortenModelName(raw: String): String {
-    val clean: String = raw.trim()
-    if (clean.isEmpty()) return ""
-    val tail: String = if (clean.contains('/')) clean.substringAfterLast('/') else clean
-    return tail.ifBlank { clean }
-}
+internal fun shortenModelName(raw: String): String = MaiFormatters.formatShortModelName(raw)
 
 /** 紧凑格式化整数计数（千以 `k` 表示，百万以 `M` 表示）。 */
-internal fun formatCompactCount(value: Long): String =
-    when {
-        value < 1_000L -> value.toString()
-        value < 1_000_000L -> String.format(Locale.US, "%.1fk", value / 1_000.0)
-        else -> String.format(Locale.US, "%.2fM", value / 1_000_000.0)
-    }
+internal fun formatCompactCount(value: Long): String = MaiFormatters.formatCompactCount(value)
 
 /** 将上下文分段键名映射为可读中文名称。 */
 internal fun observeContextSectionLabel(key: String): String =

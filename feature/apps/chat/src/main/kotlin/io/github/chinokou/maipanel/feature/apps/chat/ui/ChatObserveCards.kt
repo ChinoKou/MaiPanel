@@ -19,11 +19,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -31,15 +29,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import io.github.chinokou.maipanel.core.common.icon.MaiIconRef
 import io.github.chinokou.maipanel.core.common.json.StructuredJsonDocument
 import io.github.chinokou.maipanel.core.common.json.StructuredJsonNode
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButton
@@ -64,8 +59,15 @@ import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
 import io.github.chinokou.maipanel.core.ui.conversation.MaiMessageBubble
 import io.github.chinokou.maipanel.core.ui.conversation.MaiReplyQuoteBlock
+import io.github.chinokou.maipanel.core.ui.format.MaiFormatters
 import io.github.chinokou.maipanel.core.ui.json.MaiJsonView
 import io.github.chinokou.maipanel.core.ui.media.MaiMediaThumbnail
+import io.github.chinokou.maipanel.core.ui.timeline.MaiBulkExpandState
+import io.github.chinokou.maipanel.core.ui.timeline.MaiDisclosureChip
+import io.github.chinokou.maipanel.core.ui.timeline.MaiExpandableText
+import io.github.chinokou.maipanel.core.ui.timeline.MaiOverflowFlowRow
+import io.github.chinokou.maipanel.core.ui.timeline.MaiTimelineRailBlock
+import io.github.chinokou.maipanel.core.ui.timeline.rememberBulkExpandState
 import io.github.chinokou.maipanel.feature.apps.chat.R
 import io.github.chinokou.maipanel.feature.apps.chat.domain.ChatObserveLearnerResult
 import io.github.chinokou.maipanel.feature.apps.chat.domain.ChatObserveMediaItem
@@ -203,8 +205,7 @@ internal fun AgentLoopGroupCard(
 ) {
     var manualExpanded: Boolean? by rememberSaveable(group.groupKey, defaultExpanded) { mutableStateOf(null) }
     val expanded: Boolean = manualExpanded ?: (defaultExpanded || group.isRunning)
-    var bulkCycleEpoch by remember { mutableIntStateOf(0) }
-    var bulkCycleExpanded by remember { mutableStateOf<Boolean?>(null) }
+    val bulkExpandState: MaiBulkExpandState = rememberBulkExpandState(scopeKey = group.groupKey)
 
     val highlightState: MaiHighlightState =
         when {
@@ -367,14 +368,14 @@ internal fun AgentLoopGroupCard(
                             Spacer(modifier = Modifier.weight(1f))
                         }
                         if (group.cycles.size > 1) {
-                            val nextExpandAll: Boolean = bulkCycleExpanded != true
+                            val currentlyAllExpanded: Boolean = bulkExpandState.targetExpanded == true
                             MaiText(
                                 text =
                                     stringResource(
-                                        if (nextExpandAll) {
-                                            R.string.chat_observe_cycles_expand_all
-                                        } else {
+                                        if (currentlyAllExpanded) {
                                             R.string.chat_observe_cycles_collapse_all
+                                        } else {
+                                            R.string.chat_observe_cycles_expand_all
                                         },
                                     ),
                                 role = MaiTextRole.Caption,
@@ -383,8 +384,7 @@ internal fun AgentLoopGroupCard(
                                     Modifier
                                         .clip(MaiShape.field)
                                         .clickable(role = Role.Button) {
-                                            bulkCycleExpanded = nextExpandAll
-                                            bulkCycleEpoch += 1
+                                            bulkExpandState.toggle(currentlyAllExpanded = currentlyAllExpanded)
                                         }.padding(horizontal = 4.dp, vertical = 2.dp),
                             )
                         }
@@ -409,8 +409,7 @@ internal fun AgentLoopGroupCard(
                     CycleRailBlock(
                         cycle = cycle,
                         defaultExpanded = group.cycles.size == 1 || !cycle.finalized || cycleHasError,
-                        bulkExpandEpoch = bulkCycleEpoch,
-                        bulkExpandValue = bulkCycleExpanded,
+                        bulkExpandState = bulkExpandState,
                         callbacks = callbacks,
                     )
                 }
@@ -429,8 +428,7 @@ internal fun AgentLoopGroupCard(
 private fun CycleRailBlock(
     cycle: ChatObserveTimelineItem.PlannerCycle,
     defaultExpanded: Boolean,
-    bulkExpandEpoch: Int,
-    bulkExpandValue: Boolean?,
+    bulkExpandState: MaiBulkExpandState,
     callbacks: ChatScreenCallbacks,
 ) {
     val cycleAccent: Color =
@@ -443,31 +441,21 @@ private fun CycleRailBlock(
     val shortModel: String = shortenModelName(cycle.modelName)
     var cycleExpanded by rememberSaveable("cycle-${cycle.stableId}", defaultExpanded) { mutableStateOf(defaultExpanded) }
     var reasoningOpen by rememberSaveable("reason-${cycle.stableId}") { mutableStateOf(false) }
-    var contentOpen by rememberSaveable("content-${cycle.stableId}") { mutableStateOf(false) }
 
-    LaunchedEffect(bulkExpandEpoch) {
-        if (bulkExpandEpoch > 0 && bulkExpandValue != null) {
-            cycleExpanded = bulkExpandValue
+    LaunchedEffect(bulkExpandState.epoch) {
+        val target: Boolean? = bulkExpandState.targetExpanded
+        if (bulkExpandState.epoch > 0 && target != null) {
+            cycleExpanded = target
         }
     }
 
     val toolSummary: String = remember(cycle.tools, cycle.finalized, cycle.endReason) { summarizeCycleTools(cycle) }
     val railColor: Color = cycleAccent.copy(alpha = 0.7f)
 
-    Column(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .drawBehind {
-                    val x: Float = 2.dp.toPx()
-                    drawLine(
-                        color = railColor,
-                        start = Offset(x, 4.dp.toPx()),
-                        end = Offset(x, (size.height - 4.dp.toPx()).coerceAtLeast(4.dp.toPx())),
-                        strokeWidth = 2.dp.toPx(),
-                    )
-                }.padding(start = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+    MaiTimelineRailBlock(
+        railColor = railColor,
+        contentGap = 8.dp,
+        contentSpacing = 6.dp,
     ) {
         Row(
             modifier =
@@ -589,33 +577,14 @@ private fun CycleRailBlock(
                 }
 
                 if (cycle.content.isNotBlank()) {
-                    val isLongContent: Boolean =
-                        cycle.content.length > CYCLE_CONTENT_COLLAPSE_CHARS ||
-                            cycle.content.count { it == '\n' } >= CYCLE_CONTENT_COLLAPSE_LINES
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        MaiText(
-                            text = cycle.content,
-                            role = MaiTextRole.Caption,
-                            tone = MaiTextTone.Content,
-                            maxLines = if (!isLongContent || contentOpen) Int.MAX_VALUE else CYCLE_CONTENT_COLLAPSE_LINES,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        if (isLongContent) {
-                            MaiText(
-                                text =
-                                    stringResource(
-                                        if (contentOpen) R.string.chat_observe_collapse_text else R.string.chat_observe_expand_full_text,
-                                    ),
-                                role = MaiTextRole.Caption,
-                                tone = MaiTextTone.AccentText,
-                                modifier =
-                                    Modifier
-                                        .clip(MaiShape.field)
-                                        .clickable(role = Role.Button) { contentOpen = !contentOpen }
-                                        .padding(vertical = 2.dp),
-                            )
-                        }
-                    }
+                    MaiExpandableText(
+                        text = cycle.content,
+                        collapsedMaxLines = CYCLE_CONTENT_COLLAPSE_LINES,
+                        collapseCharThreshold = CYCLE_CONTENT_COLLAPSE_CHARS,
+                        expandLabel = stringResource(R.string.chat_observe_expand_full_text),
+                        collapseLabel = stringResource(R.string.chat_observe_collapse_text),
+                        stateKey = "content-${cycle.stableId}",
+                    )
                 }
 
                 cycle.tools.forEach { step ->
@@ -755,7 +724,7 @@ private fun ObserveToolStepRow(
                 ) {
                     if (hasArgs) {
                         val argsBadge: String = jsonRootBadge(step.argsJsonDoc)
-                        ObserveDisclosureChip(
+                        MaiDisclosureChip(
                             label = stringResource(R.string.chat_observe_tool_args_chip),
                             badge = argsBadge,
                             expanded = argsExpanded,
@@ -764,7 +733,7 @@ private fun ObserveToolStepRow(
                     }
                     if (resultJsonDoc != null) {
                         val resBadge: String = jsonRootBadge(resultJsonDoc)
-                        ObserveDisclosureChip(
+                        MaiDisclosureChip(
                             label = stringResource(R.string.chat_observe_tool_result_json_chip),
                             badge = resBadge,
                             expanded = resultJsonExpanded,
@@ -800,50 +769,6 @@ private fun ObserveToolStepRow(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun ObserveDisclosureChip(
-    label: String,
-    badge: String,
-    expanded: Boolean,
-    onClick: () -> Unit,
-) {
-    Row(
-        modifier =
-            Modifier
-                .clip(MaiShape.field)
-                .background(if (expanded) MaiColor.accent.copy(alpha = 0.14f) else MaiColor.surfaceSunken)
-                .border(
-                    width = 1.dp,
-                    color = if (expanded) MaiColor.accent else MaiColor.border.copy(alpha = 0.55f),
-                    shape = MaiShape.field,
-                ).clickable(role = Role.Button, onClick = onClick)
-                .padding(horizontal = 8.dp, vertical = 3.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        MaiText(
-            text = label,
-            role = MaiTextRole.Caption,
-            tone = if (expanded) MaiTextTone.AccentText else MaiTextTone.Secondary,
-            maxLines = 1,
-        )
-        if (badge.isNotBlank()) {
-            MaiText(
-                text = badge,
-                role = MaiTextRole.Caption,
-                tone = MaiTextTone.Secondary,
-                maxLines = 1,
-            )
-        }
-        MaiIcon(
-            ref = if (expanded) MaiIcons.Navigation.collapse else MaiIcons.Navigation.expand,
-            contentDescription = null,
-            tint = if (expanded) MaiColor.accentText else MaiColor.contentSecondary,
-            modifier = Modifier.size(12.dp),
-        )
     }
 }
 
@@ -968,20 +893,14 @@ private fun ObserveFlowTrimCard(item: ChatObserveTimelineItem.FlowTrimStep) {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TrimLearnerSection(
     learner: ChatObserveLearnerResult,
     stablePrefix: String,
 ) {
-    var showAllTerms by rememberSaveable("$stablePrefix-${learner.name}") { mutableStateOf(false) }
-    val visibleTerms: List<String> =
-        if (showAllTerms || learner.contents.size <= LEARNER_TERMS_COLLAPSE_THRESHOLD) {
-            learner.contents
-        } else {
-            learner.contents.take(LEARNER_TERMS_COLLAPSE_THRESHOLD)
-        }
     val hiddenCount: Int = (learner.contents.size - LEARNER_TERMS_COLLAPSE_THRESHOLD).coerceAtLeast(0)
+    val expandMoreText: String = stringResource(R.string.chat_observe_terms_expand_more, hiddenCount)
+    val collapseText: String = stringResource(R.string.chat_observe_terms_collapse)
 
     MaiRecessedCard(surfaceColor = MaiColor.surface) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -996,28 +915,16 @@ private fun TrimLearnerSection(
                 }
                 MaiTag(text = learnerStatusLabel(learner.status), tone = MaiTagTone.Neutral)
             }
-            if (visibleTerms.isNotEmpty()) {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    visibleTerms.forEach { line ->
-                        MaiTag(text = line, tone = MaiTagTone.Neutral)
-                    }
+            if (learner.contents.isNotEmpty()) {
+                MaiOverflowFlowRow(
+                    items = learner.contents,
+                    collapsedLimit = LEARNER_TERMS_COLLAPSE_THRESHOLD,
+                    expandLabel = { expandMoreText },
+                    collapseLabel = collapseText,
+                    stateKey = "$stablePrefix-${learner.name}",
+                ) { line ->
+                    MaiTag(text = line, tone = MaiTagTone.Neutral)
                 }
-            }
-            if (hiddenCount > 0) {
-                MaiText(
-                    text =
-                        if (showAllTerms) {
-                            stringResource(R.string.chat_observe_terms_collapse)
-                        } else {
-                            stringResource(R.string.chat_observe_terms_expand_more, hiddenCount)
-                        },
-                    role = MaiTextRole.Caption,
-                    tone = MaiTextTone.AccentText,
-                    modifier = Modifier.clickable(role = Role.Button) { showAllTerms = !showAllTerms },
-                )
             }
         }
     }
@@ -1217,4 +1124,4 @@ internal fun formatObserveClockTime(epochMillis: Long): String {
     return Instant.ofEpochMilli(epochMillis).atZone(ZoneId.systemDefault()).format(OBSERVE_TIME_FMT)
 }
 
-internal fun formatObserveDuration(ms: Double): String = if (ms < 1_000.0) "${ms.toInt()} ms" else "${"%.2f".format(ms / 1_000.0)} s"
+internal fun formatObserveDuration(ms: Double): String = MaiFormatters.formatDurationMs(ms)

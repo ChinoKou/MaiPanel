@@ -1290,7 +1290,6 @@ public class ChatViewModel
             observedStreamsRefreshJob?.cancel()
             observedStreamsRefreshJob = null
             stopActiveContextPolling()
-            super.onCleared()
         }
 
         private fun ensureObserveHistoryLoaded(sessionId: String) {

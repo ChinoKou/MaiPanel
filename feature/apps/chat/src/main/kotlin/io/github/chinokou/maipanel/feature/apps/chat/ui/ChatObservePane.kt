@@ -1,18 +1,6 @@
 package io.github.chinokou.maipanel.feature.apps.chat.ui
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -45,7 +33,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
@@ -59,6 +46,7 @@ import io.github.chinokou.maipanel.core.designsystem.component.MaiEmptyState
 import io.github.chinokou.maipanel.core.designsystem.component.MaiIconButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiScaffold
 import io.github.chinokou.maipanel.core.designsystem.component.MaiScrollToBottomButton
+import io.github.chinokou.maipanel.core.designsystem.component.MaiSplitStatusCapsule
 import io.github.chinokou.maipanel.core.designsystem.component.MaiStatus
 import io.github.chinokou.maipanel.core.designsystem.component.MaiStatusLed
 import io.github.chinokou.maipanel.core.designsystem.component.MaiText
@@ -72,6 +60,7 @@ import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
 import io.github.chinokou.maipanel.core.designsystem.token.MaiShape
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
+import io.github.chinokou.maipanel.core.ui.chrome.MaiUtilityDrawer
 import io.github.chinokou.maipanel.core.ui.list.rememberScrollToBottomMetrics
 import io.github.chinokou.maipanel.core.ui.platform.BackgroundGapCard
 import io.github.chinokou.maipanel.core.ui.template.MaiWidthClass
@@ -230,18 +219,6 @@ private fun ObserveStatusCapsule(
     onRefreshOrReconnect: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val transition = rememberInfiniteTransition(label = "observeSyncSpin")
-    val spinRotation: Float by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec =
-            infiniteRepeatable(
-                animation = tween(durationMillis = 850, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart,
-            ),
-        label = "observeSyncRotation",
-    )
-
     val ledColor: Color =
         when {
             stageDisplay.isError -> MaiColor.danger
@@ -250,23 +227,20 @@ private fun ObserveStatusCapsule(
             stageDisplay.isIdle -> MaiColor.success
             else -> MaiColor.contentSecondary
         }
-
-    val borderColor: Color =
+    val capsuleStatus: MaiStatus =
         when {
-            stageDisplay.isError -> MaiColor.danger.copy(alpha = 0.85f)
-            stageDisplay.isWarning -> MaiColor.warning.copy(alpha = 0.85f)
-            stageDisplay.isActive || isSyncing -> MaiColor.info.copy(alpha = 0.7f)
-            else -> MaiColor.border.copy(alpha = 0.45f)
+            stageDisplay.isError -> MaiStatus.Danger
+            stageDisplay.isWarning -> MaiStatus.Warning
+            stageDisplay.isActive -> MaiStatus.Info
+            else -> MaiStatus.Neutral
         }
-
-    val bgColor: Color =
+    val labelTone: MaiTextTone =
         when {
-            stageDisplay.isError -> MaiColor.danger.copy(alpha = 0.1f)
-            stageDisplay.isWarning -> MaiColor.warning.copy(alpha = 0.1f)
-            stageDisplay.isActive -> MaiColor.info.copy(alpha = 0.08f)
-            else -> MaiColor.surfaceSunken.copy(alpha = 0.5f)
+            stageDisplay.isError -> MaiTextTone.DangerText
+            stageDisplay.isWarning -> MaiTextTone.WarningText
+            stageDisplay.isActive -> MaiTextTone.InfoText
+            else -> MaiTextTone.Secondary
         }
-
     val rightIcon =
         if (isDisconnected) {
             MaiIcons.Status.warning
@@ -280,77 +254,24 @@ private fun ObserveStatusCapsule(
             else -> MaiColor.contentSecondary
         }
 
-    Row(
-        modifier =
-            modifier
-                .height(34.dp)
-                .clip(MaiShape.pill)
-                .background(bgColor, MaiShape.pill)
-                .border(1.dp, borderColor, MaiShape.pill)
-                .padding(start = 10.dp, end = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Row(
-            modifier =
-                Modifier
-                    .clip(MaiShape.pill)
-                    .clickable(role = Role.Button, onClick = onStatusClick)
-                    .padding(vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-        ) {
-            MaiStatusLed(
-                active = stageDisplay.isActive || stageDisplay.isIdle,
-                activeColor = ledColor,
-            )
-            MaiText(
-                text = stageDisplay.shortLabel,
-                role = MaiTextRole.Caption,
-                tone =
-                    when {
-                        stageDisplay.isError -> MaiTextTone.DangerText
-                        stageDisplay.isWarning -> MaiTextTone.WarningText
-                        stageDisplay.isActive -> MaiTextTone.InfoText
-                        else -> MaiTextTone.Secondary
-                    },
-                maxLines = 1,
-            )
-        }
-
-        Box(
-            modifier =
-                Modifier
-                    .width(1.dp)
-                    .height(14.dp)
-                    .background(borderColor.copy(alpha = borderColor.alpha * 0.85f)),
-        )
-
-        Box(
-            modifier =
-                Modifier
-                    .size(26.dp)
-                    .clip(MaiShape.pill)
-                    .clickable(
-                        role = Role.Button,
-                        onClick = onRefreshOrReconnect,
-                    ),
-            contentAlignment = Alignment.Center,
-        ) {
-            MaiIcon(
-                ref = rightIcon,
-                contentDescription =
-                    stringResource(
-                        if (isDisconnected) R.string.chat_action_retry else R.string.chat_observe_load_latest,
-                    ),
-                tint = rightIconTint,
-                modifier =
-                    Modifier
-                        .size(15.dp)
-                        .graphicsLayer { rotationZ = if (isSyncing) spinRotation else 0f },
-            )
-        }
-    }
+    MaiSplitStatusCapsule(
+        label = stageDisplay.shortLabel,
+        actionIcon = rightIcon,
+        actionContentDescription =
+            stringResource(
+                if (isDisconnected) R.string.chat_action_retry else R.string.chat_observe_load_latest,
+            ),
+        status = capsuleStatus,
+        showLeadingLed = true,
+        leadingLedActive = stageDisplay.isActive || stageDisplay.isIdle,
+        leadingLedColor = ledColor,
+        actionSpinning = isSyncing,
+        actionTint = rightIconTint,
+        labelTone = labelTone,
+        onLeadingClick = onStatusClick,
+        onActionClick = onRefreshOrReconnect,
+        modifier = modifier,
+    )
 }
 
 /**
@@ -359,6 +280,7 @@ private fun ObserveStatusCapsule(
  */
 @Composable
 private fun ObserveUtilityDrawerBar(
+    expanded: Boolean,
     sessionId: String,
     observe: ChatObservePanelState,
     stageDisplay: ObserveStageDisplayUi,
@@ -381,226 +303,212 @@ private fun ObserveUtilityDrawerBar(
     val activeCtx = observe.activeContext
     val latestSubagent = observe.subagents.firstOrNull()
 
-    Column(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .background(MaiColor.surface),
-    ) {
-        Column(
+    MaiUtilityDrawer(expanded = expanded) {
+        if (stageDisplay.fullDetail.isNotBlank() && !stageDisplay.isIdle) {
+            MaiText(
+                text = stageDisplay.fullDetail,
+                role = MaiTextRole.Caption,
+                tone = if (stageDisplay.isError) MaiTextTone.DangerText else MaiTextTone.InfoText,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+
+        MaiSurface(
+            kind = MaiSurfaceKind.Screen,
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = MaiSpacing.page, vertical = MaiSpacing.inline),
-            verticalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
+                    .clip(MaiShape.field)
+                    .clickable(role = Role.Button) {
+                        onCloseDrawer()
+                        callbacks.onOpenObserveAuxPanel(ChatObserveAuxPanel.Stats)
+                    },
+            contentPadding = PaddingValues(horizontal = MaiSpacing.field, vertical = 8.dp),
         ) {
-            if (stageDisplay.fullDetail.isNotBlank() && !stageDisplay.isIdle) {
-                MaiText(
-                    text = stageDisplay.fullDetail,
-                    role = MaiTextRole.Caption,
-                    tone = if (stageDisplay.isError) MaiTextTone.DangerText else MaiTextTone.InfoText,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-
-            MaiSurface(
-                kind = MaiSurfaceKind.Screen,
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(MaiShape.field)
-                        .clickable(role = Role.Button) {
-                            onCloseDrawer()
-                            callbacks.onOpenObserveAuxPanel(ChatObserveAuxPanel.Stats)
-                        },
-                contentPadding = PaddingValues(horizontal = MaiSpacing.field, vertical = 8.dp),
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Column(
+                Row(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        MaiIcon(
-                            ref = MaiIcons.Domain.statistics,
-                            contentDescription = null,
-                            tint = MaiColor.accentText,
-                            modifier = Modifier.size(14.dp),
-                        )
-                        MaiText(
-                            text = stringResource(R.string.chat_observe_toolbar_stats),
-                            role = MaiTextRole.Caption,
-                            tone = MaiTextTone.ScreenSecondary,
-                            modifier = Modifier.weight(1f),
-                        )
-                        MaiIcon(
-                            ref = MaiIcons.Action.openExternal,
-                            contentDescription = stringResource(R.string.chat_observe_toolbar_stats),
-                            tint = MaiColor.contentSecondary,
-                            modifier = Modifier.size(13.dp),
-                        )
-                    }
+                    MaiIcon(
+                        ref = MaiIcons.Domain.statistics,
+                        contentDescription = null,
+                        tint = MaiColor.accentText,
+                        modifier = Modifier.size(14.dp),
+                    )
+                    MaiText(
+                        text = stringResource(R.string.chat_observe_toolbar_stats),
+                        role = MaiTextRole.Caption,
+                        tone = MaiTextTone.ScreenSecondary,
+                        modifier = Modifier.weight(1f),
+                    )
+                    MaiIcon(
+                        ref = MaiIcons.Action.openExternal,
+                        contentDescription = stringResource(R.string.chat_observe_toolbar_stats),
+                        tint = MaiColor.contentSecondary,
+                        modifier = Modifier.size(13.dp),
+                    )
+                }
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        ObserveDrawerMetricCell(
-                            label = stringResource(R.string.chat_observe_stat_prompt_short),
-                            value = formatCompactCount(stats.totalPromptTokens),
-                            valueTone = MaiTextTone.ScreenContent,
-                            modifier = Modifier.weight(1f),
-                        )
-                        ObserveDrawerVerticalDivider()
-                        ObserveDrawerMetricCell(
-                            label = stringResource(R.string.chat_observe_stat_completion_short),
-                            value = formatCompactCount(stats.totalCompletionTokens),
-                            valueTone = MaiTextTone.ScreenContent,
-                            modifier = Modifier.weight(1f),
-                        )
-                        ObserveDrawerVerticalDivider()
-                        ObserveDrawerMetricCell(
-                            label = stringResource(R.string.chat_observe_stat_cache_short),
-                            value = cacheText,
-                            valueTone = cacheTone,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    ObserveDrawerMetricCell(
+                        label = stringResource(R.string.chat_observe_stat_prompt_short),
+                        value = formatCompactCount(stats.totalPromptTokens),
+                        valueTone = MaiTextTone.ScreenContent,
+                        modifier = Modifier.weight(1f),
+                    )
+                    ObserveDrawerVerticalDivider()
+                    ObserveDrawerMetricCell(
+                        label = stringResource(R.string.chat_observe_stat_completion_short),
+                        value = formatCompactCount(stats.totalCompletionTokens),
+                        valueTone = MaiTextTone.ScreenContent,
+                        modifier = Modifier.weight(1f),
+                    )
+                    ObserveDrawerVerticalDivider()
+                    ObserveDrawerMetricCell(
+                        label = stringResource(R.string.chat_observe_stat_cache_short),
+                        value = cacheText,
+                        valueTone = cacheTone,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
 
-                    MaiDivider(engraved = false)
+                MaiDivider(engraved = false)
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        ObserveDrawerMetricCell(
-                            label = stringResource(R.string.chat_observe_stat_messages),
-                            value = stats.messageCount.toString(),
-                            valueTone = MaiTextTone.ScreenContent,
-                            modifier = Modifier.weight(1f),
-                        )
-                        ObserveDrawerVerticalDivider()
-                        ObserveDrawerMetricCell(
-                            label = stringResource(R.string.chat_observe_stat_cycles),
-                            value = stats.cycleCount.toString(),
-                            valueTone = MaiTextTone.ScreenContent,
-                            modifier = Modifier.weight(1f),
-                        )
-                        ObserveDrawerVerticalDivider()
-                        ObserveDrawerMetricCell(
-                            label = stringResource(R.string.chat_observe_stat_tools),
-                            value = stats.toolCallCount.toString(),
-                            valueTone = MaiTextTone.ScreenContent,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    ObserveDrawerMetricCell(
+                        label = stringResource(R.string.chat_observe_stat_messages),
+                        value = stats.messageCount.toString(),
+                        valueTone = MaiTextTone.ScreenContent,
+                        modifier = Modifier.weight(1f),
+                    )
+                    ObserveDrawerVerticalDivider()
+                    ObserveDrawerMetricCell(
+                        label = stringResource(R.string.chat_observe_stat_cycles),
+                        value = stats.cycleCount.toString(),
+                        valueTone = MaiTextTone.ScreenContent,
+                        modifier = Modifier.weight(1f),
+                    )
+                    ObserveDrawerVerticalDivider()
+                    ObserveDrawerMetricCell(
+                        label = stringResource(R.string.chat_observe_stat_tools),
+                        value = stats.toolCallCount.toString(),
+                        valueTone = MaiTextTone.ScreenContent,
+                        modifier = Modifier.weight(1f),
+                    )
                 }
             }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                ObserveDrawerInfoTile(
-                    title = stringResource(R.string.chat_observe_toolbar_context),
-                    leading = {
-                        MaiStatusLed(
-                            active = activeCtx?.runtimeActive == true,
-                            activeColor = if (activeCtx?.runtimeActive == true) MaiColor.success else MaiColor.contentSecondary,
-                        )
-                    },
-                    primaryLine =
-                        if (activeCtx != null) {
-                            "记忆 ${activeCtx.memory.size} · 表达 ${activeCtx.expressions.size}"
-                        } else {
-                            stringResource(R.string.chat_observe_context_idle)
-                        },
-                    secondaryLine =
-                        if (activeCtx != null) {
-                            "黑话 ${activeCtx.jargons.size} · 工具 ${activeCtx.tools.size}"
-                        } else {
-                            "点击查看上下文详情"
-                        },
-                    onClick = {
-                        onCloseDrawer()
-                        callbacks.onOpenObserveAuxPanel(ChatObserveAuxPanel.ActiveContext)
-                    },
-                    modifier = Modifier.weight(1f),
-                )
-
-                ObserveDrawerInfoTile(
-                    title = stringResource(R.string.chat_observe_panel_subagents),
-                    leading = {
-                        MaiIcon(
-                            ref = MaiIcons.Domain.tools,
-                            contentDescription = null,
-                            tint = if (observe.runningSubagentCount > 0) MaiColor.info else MaiColor.contentSecondary,
-                            modifier = Modifier.size(13.dp),
-                        )
-                    },
-                    primaryLine =
-                        when {
-                            observe.runningSubagentCount > 0 -> "${observe.runningSubagentCount} 运行中 · 共 ${observe.subagents.size}"
-                            observe.subagents.isNotEmpty() -> "共 ${observe.subagents.size} 项任务"
-                            else -> "暂无任务"
-                        },
-                    secondaryLine =
-                        latestSubagent?.let { task ->
-                            task.description.ifBlank { task.taskId }
-                        } ?: "点击查看任务列表",
-                    onClick = {
-                        onCloseDrawer()
-                        callbacks.onOpenObserveAuxPanel(ChatObserveAuxPanel.Subagents)
-                    },
-                    modifier = Modifier.weight(1f),
-                )
-            }
-
-            Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
-            ) {
-                MaiButton(
-                    text = stringResource(R.string.chat_observe_toolbar_prev_reply),
-                    onClick = {
-                        onCloseDrawer()
-                        onJumpPrevReply()
-                    },
-                    style = MaiButtonStyle.Secondary,
-                    size = MaiButtonSize.Small,
-                    icon = MaiIcons.Action.reply,
-                )
-                MaiButton(
-                    text = stringResource(R.string.chat_observe_action_clear_screen),
-                    onClick = {
-                        onCloseDrawer()
-                        callbacks.onClearObserveScreen()
-                    },
-                    style = MaiButtonStyle.Secondary,
-                    size = MaiButtonSize.Small,
-                    icon = MaiIcons.Action.delete,
-                )
-                MaiButton(
-                    text = stringResource(R.string.chat_action_stream_settings),
-                    onClick = {
-                        onCloseDrawer()
-                        callbacks.onOpenStreamSettings(sessionId)
-                    },
-                    style = MaiButtonStyle.Secondary,
-                    size = MaiButtonSize.Small,
-                    icon = MaiIcons.Navigation.settings,
-                )
-            }
         }
-        MaiDivider(engraved = false)
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            ObserveDrawerInfoTile(
+                title = stringResource(R.string.chat_observe_toolbar_context),
+                leading = {
+                    MaiStatusLed(
+                        active = activeCtx?.runtimeActive == true,
+                        activeColor = if (activeCtx?.runtimeActive == true) MaiColor.success else MaiColor.contentSecondary,
+                    )
+                },
+                primaryLine =
+                    if (activeCtx != null) {
+                        "记忆 ${activeCtx.memory.size} · 表达 ${activeCtx.expressions.size}"
+                    } else {
+                        stringResource(R.string.chat_observe_context_idle)
+                    },
+                secondaryLine =
+                    if (activeCtx != null) {
+                        "黑话 ${activeCtx.jargons.size} · 工具 ${activeCtx.tools.size}"
+                    } else {
+                        "点击查看上下文详情"
+                    },
+                onClick = {
+                    onCloseDrawer()
+                    callbacks.onOpenObserveAuxPanel(ChatObserveAuxPanel.ActiveContext)
+                },
+                modifier = Modifier.weight(1f),
+            )
+
+            ObserveDrawerInfoTile(
+                title = stringResource(R.string.chat_observe_panel_subagents),
+                leading = {
+                    MaiIcon(
+                        ref = MaiIcons.Domain.tools,
+                        contentDescription = null,
+                        tint = if (observe.runningSubagentCount > 0) MaiColor.info else MaiColor.contentSecondary,
+                        modifier = Modifier.size(13.dp),
+                    )
+                },
+                primaryLine =
+                    when {
+                        observe.runningSubagentCount > 0 -> "${observe.runningSubagentCount} 运行中 · 共 ${observe.subagents.size}"
+                        observe.subagents.isNotEmpty() -> "共 ${observe.subagents.size} 项任务"
+                        else -> "暂无任务"
+                    },
+                secondaryLine =
+                    latestSubagent?.let { task ->
+                        task.description.ifBlank { task.taskId }
+                    } ?: "点击查看任务列表",
+                onClick = {
+                    onCloseDrawer()
+                    callbacks.onOpenObserveAuxPanel(ChatObserveAuxPanel.Subagents)
+                },
+                modifier = Modifier.weight(1f),
+            )
+        }
+
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
+        ) {
+            MaiButton(
+                text = stringResource(R.string.chat_observe_toolbar_prev_reply),
+                onClick = {
+                    onCloseDrawer()
+                    onJumpPrevReply()
+                },
+                style = MaiButtonStyle.Secondary,
+                size = MaiButtonSize.Small,
+                icon = MaiIcons.Action.reply,
+            )
+            MaiButton(
+                text = stringResource(R.string.chat_observe_action_clear_screen),
+                onClick = {
+                    onCloseDrawer()
+                    callbacks.onClearObserveScreen()
+                },
+                style = MaiButtonStyle.Secondary,
+                size = MaiButtonSize.Small,
+                icon = MaiIcons.Action.delete,
+            )
+            MaiButton(
+                text = stringResource(R.string.chat_action_stream_settings),
+                onClick = {
+                    onCloseDrawer()
+                    callbacks.onOpenStreamSettings(sessionId)
+                },
+                style = MaiButtonStyle.Secondary,
+                size = MaiButtonSize.Small,
+                icon = MaiIcons.Navigation.settings,
+            )
+        }
     }
 }
 
@@ -756,33 +664,28 @@ private fun ObserveTimelineColumn(
     }
 
     Column(modifier = modifier) {
-        AnimatedVisibility(
-            visible = moreDrawerExpanded,
-            enter = expandVertically() + fadeIn(),
-            exit = shrinkVertically() + fadeOut(),
-        ) {
-            ObserveUtilityDrawerBar(
-                sessionId = sessionId,
-                observe = observe,
-                stageDisplay = stageDisplay,
-                onCloseDrawer = onCloseMoreDrawer,
-                onJumpPrevReply = {
-                    val lastBotEntryIdx: Int =
-                        entries.indexOfLast { entry ->
-                            entry is ObserveTimelineEntry.MessageEntry && entry.item.isBot
-                        }
-                    if (lastBotEntryIdx >= 0) {
-                        autoScroll = false
-                        val item = (entries[lastBotEntryIdx] as ObserveTimelineEntry.MessageEntry).item
-                        if (item.messageId.isNotBlank()) {
-                            callbacks.onLocateObserveMessage(item.messageId)
-                        }
-                        scope.launch { listState.animateScrollToItem(lastBotEntryIdx + 1) }
+        ObserveUtilityDrawerBar(
+            expanded = moreDrawerExpanded,
+            sessionId = sessionId,
+            observe = observe,
+            stageDisplay = stageDisplay,
+            onCloseDrawer = onCloseMoreDrawer,
+            onJumpPrevReply = {
+                val lastBotEntryIdx: Int =
+                    entries.indexOfLast { entry ->
+                        entry is ObserveTimelineEntry.MessageEntry && entry.item.isBot
                     }
-                },
-                callbacks = callbacks,
-            )
-        }
+                if (lastBotEntryIdx >= 0) {
+                    autoScroll = false
+                    val item = (entries[lastBotEntryIdx] as ObserveTimelineEntry.MessageEntry).item
+                    if (item.messageId.isNotBlank()) {
+                        callbacks.onLocateObserveMessage(item.messageId)
+                    }
+                    scope.launch { listState.animateScrollToItem(lastBotEntryIdx + 1) }
+                }
+            },
+            callbacks = callbacks,
+        )
 
         if (feedback != null || observe.showObserveGapBanner) {
             Column(

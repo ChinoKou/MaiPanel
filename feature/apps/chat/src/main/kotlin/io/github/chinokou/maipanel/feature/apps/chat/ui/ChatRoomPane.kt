@@ -78,6 +78,7 @@ import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
 import io.github.chinokou.maipanel.core.ui.conversation.MaiMessageBubble
 import io.github.chinokou.maipanel.core.ui.conversation.MaiReplyQuoteBlock
+import io.github.chinokou.maipanel.core.ui.format.MaiFormatters
 import io.github.chinokou.maipanel.core.ui.list.rememberScrollToBottomMetrics
 import io.github.chinokou.maipanel.core.ui.media.MaiAvatarImage
 import io.github.chinokou.maipanel.core.ui.media.MaiMediaThumbnail
@@ -821,9 +822,4 @@ private fun ChatComposerBar(
     }
 }
 
-internal fun formatFileSize(bytes: Long): String =
-    when {
-        bytes < 1024L -> "${bytes}B"
-        bytes < 1024L * 1024L -> "${"%.1f".format(bytes / 1024.0)}KB"
-        else -> "${"%.1f".format(bytes / (1024.0 * 1024.0))}MB"
-    }
+internal fun formatFileSize(bytes: Long): String = MaiFormatters.formatByteSize(bytes)
