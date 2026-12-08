@@ -15,6 +15,8 @@ public object AppDefaultOrder {
             "chat",
             "logs",
             "reasoning",
+            "learning",
+            "memory",
         )
 
     private val rankById: Map<String, Int> =
