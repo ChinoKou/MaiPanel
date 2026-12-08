@@ -127,6 +127,66 @@ internal data class HomeBridgeRelayNodeUi(
     val version: String? = null,
 )
 
+/** 首页网络拓扑节点的角色分类。 */
+internal enum class HomeBridgeTopologyNodeRole {
+    Host,
+    Relay,
+    Client,
+}
+
+/** 首页网络拓扑直连边的分类。 */
+internal enum class HomeBridgeTopologyEdgeKind {
+    P2pDirect,
+    RelayLink,
+    ClientMesh,
+    ConnectorPending,
+}
+
+/** 首页网络拓扑边指标的采集来源。 */
+internal enum class HomeBridgeTopologyEdgeSource {
+    HostDirect,
+    ClientReport,
+    PeerCenterOnly,
+    Connector,
+}
+
+/** 首页弹窗网络拓扑图中的单个节点模型。 */
+internal data class HomeBridgeTopologyNodeUi(
+    val id: String,
+    val role: HomeBridgeTopologyNodeRole,
+    val label: String,
+    val ipv4: String = "",
+    val version: String = "",
+    val isLocalDevice: Boolean = false,
+    val isPublicServer: Boolean = false,
+    val isOnline: Boolean = true,
+)
+
+/** 首页弹窗网络拓扑图中的单条直连边模型。 */
+internal data class HomeBridgeTopologyEdgeUi(
+    val id: String,
+    val source: String,
+    val target: String,
+    val kind: HomeBridgeTopologyEdgeKind,
+    val isActivePath: Boolean,
+    val latencyMillis: Double? = null,
+    val forwardLatencyMillis: Double? = null,
+    val reverseLatencyMillis: Double? = null,
+    val lossRate: Float? = null,
+    val protocols: List<String> = emptyList(),
+    val rxBytes: Long? = null,
+    val txBytes: Long? = null,
+    val fecActive: Boolean = false,
+    val metricsSource: HomeBridgeTopologyEdgeSource = HomeBridgeTopologyEdgeSource.PeerCenterOnly,
+)
+
+/** 首页弹窗展示的完整或本地兜底网络拓扑快照。 */
+internal data class HomeBridgeTopologyUi(
+    val nodes: List<HomeBridgeTopologyNodeUi> = emptyList(),
+    val edges: List<HomeBridgeTopologyEdgeUi> = emptyList(),
+    val hostSynced: Boolean = false,
+)
+
 /** 首页顶栏胶囊与详情弹窗使用的 EasyTier 远程隧道完整遥测；直连实例为 null。 */
 internal data class HomeBridgeTunnelUi(
     val routeMode: HomeBridgeRouteMode,
@@ -146,5 +206,6 @@ internal data class HomeBridgeTunnelUi(
     val rxBytes: Long = 0L,
     val txBytes: Long = 0L,
     val relayNodes: List<HomeBridgeRelayNodeUi> = emptyList(),
+    val topology: HomeBridgeTopologyUi? = null,
     val errorMessage: String? = null,
 )

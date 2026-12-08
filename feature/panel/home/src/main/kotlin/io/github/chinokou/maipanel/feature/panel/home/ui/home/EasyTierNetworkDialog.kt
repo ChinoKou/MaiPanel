@@ -146,10 +146,15 @@ internal fun EasyTierNetworkDialog(
                 // 区块 1：核心链路指标（延迟、传输协议、丢包率与累计流量，每项仅展示一次）
                 LinkMetricsStripCard(tunnel = tunnel)
 
-                // 区块 2：隧道两端节点（本机节点与 MaiBot 实例）
+                // 区块 2：交互式网络拓扑图（置于「本机节点」上方）
+                tunnel.topology?.takeIf { topo -> topo.nodes.isNotEmpty() }?.let { topology ->
+                    EasyTierTopologyCard(topology = topology)
+                }
+
+                // 区块 3：隧道两端节点（本机节点与 MaiBot 实例）
                 EndpointsDetailCard(tunnel = tunnel)
 
-                // 区块 3：全部展开的中转节点列表
+                // 区块 4：全部展开的中转节点列表
                 if (tunnel.relayNodes.isNotEmpty()) {
                     RelayNodesCard(nodes = tunnel.relayNodes)
                 }

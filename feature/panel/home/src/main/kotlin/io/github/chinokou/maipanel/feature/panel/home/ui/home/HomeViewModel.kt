@@ -3,6 +3,9 @@ package io.github.chinokou.maipanel.feature.panel.home.ui.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.chinokou.maipanel.core.contract.bridge.BridgeTopologyEdgeDto
+import io.github.chinokou.maipanel.core.contract.bridge.BridgeTopologyGraphDto
+import io.github.chinokou.maipanel.core.contract.bridge.BridgeTopologyNodeDto
 import io.github.chinokou.maipanel.core.contract.compat.CoreSupport
 import io.github.chinokou.maipanel.core.data.panel.connection.BackendProfile
 import io.github.chinokou.maipanel.core.data.panel.connection.ProfileStore
@@ -88,6 +91,9 @@ internal class HomeViewModel
 
         private val mutableState: MutableStateFlow<HomeUiState> = MutableStateFlow(HomeUiState())
         private var pulseJob: Job? = null
+        private var currentBridgeDeviceId: String? = null
+        private var latestLocalBridgeTelemetry: BridgeTunnelTelemetry? = null
+        private var latestHostBridgeTopology: BridgeTopologyGraphDto? = null
 
         /** 页面状态。 */
         val state: StateFlow<HomeUiState> = mutableState.asStateFlow()
@@ -130,9 +136,16 @@ internal class HomeViewModel
                 }
             }
             viewModelScope.launch {
+                sessionController.bridgeTopology.collect { topology ->
+                    latestHostBridgeTopology = topology
+                    applyBridgeTopologyOverlay()
+                }
+            }
+            viewModelScope.launch {
                 combine(profileStore.profiles, profileStore.currentProfileId) { profiles, currentId ->
                     profiles.firstOrNull { profile -> profile.id == currentId }
                 }.collect { profile: BackendProfile? ->
+                    currentBridgeDeviceId = profile?.bridgeConfig?.deviceId
                     mutableState.update { state ->
                         state.copy(
                             instanceName = profile?.displayName.orEmpty(),
@@ -140,6 +153,8 @@ internal class HomeViewModel
                                 if (profile?.isBridge == true) {
                                     state.bridgeTunnel ?: HomeBridgeTunnelUi(routeMode = HomeBridgeRouteMode.Connecting)
                                 } else {
+                                    latestLocalBridgeTelemetry = null
+                                    latestHostBridgeTopology = null
                                     null
                                 },
                         )
@@ -165,9 +180,13 @@ internal class HomeViewModel
             realtimeCoordinator.reconnectNow()
         }
 
-        /** 手动立即重新采集 EasyTier 隧道遥测状态（供网络详情弹窗刷新按钮调用）。 */
+        /** 手动立即重新采集 EasyTier 隧道遥测并向宿主机拉取最新全网拓扑（供网络详情弹窗刷新按钮调用）。 */
         fun refreshBridgeTelemetry() {
             updateBridgeTunnelFromSession(sessionController.activeSession.value)
+            viewModelScope.launch {
+                sessionController.refreshBridgeTelemetryNow()
+                updateBridgeTunnelFromSession(sessionController.activeSession.value)
+            }
         }
 
         /** 手动重试读取运行状态（合并卡片运行态失败时调用）。 */
@@ -259,12 +278,39 @@ internal class HomeViewModel
         private fun updateBridgeTunnelFromSession(session: BackendSession?) {
             if (session == null || !session.isBridgeSession) {
                 if (session != null) {
+                    latestLocalBridgeTelemetry = null
+                    latestHostBridgeTopology = null
                     mutableState.update { state -> state.copy(bridgeTunnel = null) }
                 }
                 return
             }
             val telemetry: BridgeTunnelTelemetry = session.readBridgeTunnelTelemetry() ?: return
-            mutableState.update { state -> state.copy(bridgeTunnel = telemetry.toHomeBridgeTunnelUi()) }
+            latestLocalBridgeTelemetry = telemetry
+            val resolvedTopology: HomeBridgeTopologyUi? =
+                resolveTopologyUi(
+                    hostTopology = latestHostBridgeTopology,
+                    localTelemetry = telemetry,
+                    localDeviceId = currentBridgeDeviceId,
+                )
+            mutableState.update { state ->
+                state.copy(
+                    bridgeTunnel = telemetry.toHomeBridgeTunnelUi(topology = resolvedTopology),
+                )
+            }
+        }
+
+        private fun applyBridgeTopologyOverlay() {
+            val localTelemetry: BridgeTunnelTelemetry? = latestLocalBridgeTelemetry
+            val resolvedTopology: HomeBridgeTopologyUi? =
+                resolveTopologyUi(
+                    hostTopology = latestHostBridgeTopology,
+                    localTelemetry = localTelemetry,
+                    localDeviceId = currentBridgeDeviceId,
+                )
+            mutableState.update { state ->
+                val currentTunnel: HomeBridgeTunnelUi = state.bridgeTunnel ?: return@update state
+                state.copy(bridgeTunnel = currentTunnel.copy(topology = resolvedTopology))
+            }
         }
 
         private fun applyRuntime(runtime: ContentState<HomeRuntime>) {
@@ -325,7 +371,7 @@ private fun RealtimeConnectionStatus.toHomeRealtimeStatus(): HomeRealtimeStatus 
         RealtimeConnectionStatus.Unauthorized -> HomeRealtimeStatus.Unauthorized
     }
 
-private fun BridgeTunnelTelemetry.toHomeBridgeTunnelUi(): HomeBridgeTunnelUi =
+private fun BridgeTunnelTelemetry.toHomeBridgeTunnelUi(topology: HomeBridgeTopologyUi? = null): HomeBridgeTunnelUi =
     HomeBridgeTunnelUi(
         routeMode =
             when (routeMode) {
@@ -350,8 +396,187 @@ private fun BridgeTunnelTelemetry.toHomeBridgeTunnelUi(): HomeBridgeTunnelUi =
         rxBytes = rxBytes,
         txBytes = txBytes,
         relayNodes = relayNodes.map(BridgeRelayNodeTelemetry::toHomeRelayNodeUi),
+        topology = topology,
         errorMessage = errorMessage,
     )
+
+private fun resolveTopologyUi(
+    hostTopology: BridgeTopologyGraphDto?,
+    localTelemetry: BridgeTunnelTelemetry?,
+    localDeviceId: String?,
+): HomeBridgeTopologyUi? {
+    if (hostTopology != null && hostTopology.available && hostTopology.nodes.isNotEmpty()) {
+        val localPeerId: Long? = localTelemetry?.localPeerId
+        val localIpv4: String? = localTelemetry?.localVirtualIpv4?.takeIf(String::isNotBlank)
+        val mappedNodes: List<HomeBridgeTopologyNodeUi> =
+            hostTopology.nodes.map { node: BridgeTopologyNodeDto ->
+                val isSelf: Boolean =
+                    node.role == "client" &&
+                        (
+                            (localPeerId != null && node.peerId == localPeerId) ||
+                                (!localDeviceId.isNullOrBlank() && node.deviceId == localDeviceId) ||
+                                (localIpv4 != null && node.ipv4 == localIpv4)
+                        )
+                HomeBridgeTopologyNodeUi(
+                    id = node.id,
+                    role =
+                        when (node.role) {
+                            "host" -> HomeBridgeTopologyNodeRole.Host
+                            "client" -> HomeBridgeTopologyNodeRole.Client
+                            else -> HomeBridgeTopologyNodeRole.Relay
+                        },
+                    label = node.label.ifBlank { node.hostname.ifBlank { node.id } },
+                    ipv4 = node.ipv4,
+                    version = node.version,
+                    isLocalDevice = isSelf,
+                    isPublicServer = node.isPublicServer,
+                    isOnline = node.status == "online",
+                )
+            }
+        val mappedEdges: List<HomeBridgeTopologyEdgeUi> =
+            hostTopology.edges.map { edge: BridgeTopologyEdgeDto ->
+                HomeBridgeTopologyEdgeUi(
+                    id = edge.id,
+                    source = edge.source,
+                    target = edge.target,
+                    kind =
+                        when (edge.kind) {
+                            "p2p_direct" -> HomeBridgeTopologyEdgeKind.P2pDirect
+                            "client_mesh" -> HomeBridgeTopologyEdgeKind.ClientMesh
+                            "connector_pending" -> HomeBridgeTopologyEdgeKind.ConnectorPending
+                            else -> HomeBridgeTopologyEdgeKind.RelayLink
+                        },
+                    isActivePath = edge.isActivePath,
+                    latencyMillis = edge.latencyMs,
+                    forwardLatencyMillis = edge.forwardLatencyMs,
+                    reverseLatencyMillis = edge.reverseLatencyMs,
+                    lossRate = edge.lossRate?.toFloat(),
+                    protocols = edge.protocols,
+                    rxBytes = edge.rxBytes,
+                    txBytes = edge.txBytes,
+                    fecActive = edge.fecActive,
+                    metricsSource =
+                        when (edge.metricsSource) {
+                            "host_direct" -> HomeBridgeTopologyEdgeSource.HostDirect
+                            "client_report" -> HomeBridgeTopologyEdgeSource.ClientReport
+                            "connector" -> HomeBridgeTopologyEdgeSource.Connector
+                            else -> HomeBridgeTopologyEdgeSource.PeerCenterOnly
+                        },
+                )
+            }
+        return HomeBridgeTopologyUi(
+            nodes = mappedNodes,
+            edges = mappedEdges,
+            hostSynced = true,
+        )
+    }
+
+    if (localTelemetry == null || !localTelemetry.running || localTelemetry.routeMode == BridgeTunnelRouteMode.Error) {
+        return null
+    }
+    return buildLocalFallbackTopology(localTelemetry)
+}
+
+/** 宿主机尚未返回全网拓扑时，先由本机隧道遥测构建基础视图，待服务端回传后无缝切换为全网视角。 */
+private fun buildLocalFallbackTopology(telemetry: BridgeTunnelTelemetry): HomeBridgeTopologyUi? {
+    val localId: String = telemetry.localPeerId?.let { "peer:$it" } ?: "local:self"
+    val hostId: String = telemetry.remotePeerId?.let { "peer:$it" } ?: "remote:host"
+    val nodes = mutableListOf<HomeBridgeTopologyNodeUi>()
+    val edges = mutableListOf<HomeBridgeTopologyEdgeUi>()
+
+    nodes +=
+        HomeBridgeTopologyNodeUi(
+            id = localId,
+            role = HomeBridgeTopologyNodeRole.Client,
+            label = telemetry.localHostname?.takeIf(String::isNotBlank) ?: "本机",
+            ipv4 = telemetry.localVirtualIpv4.orEmpty(),
+            version = telemetry.localVersion.orEmpty(),
+            isLocalDevice = true,
+        )
+    if (telemetry.remoteHostname != null || telemetry.remoteVirtualIpv4 != null || telemetry.routeMode == BridgeTunnelRouteMode.P2p) {
+        nodes +=
+            HomeBridgeTopologyNodeUi(
+                id = hostId,
+                role = HomeBridgeTopologyNodeRole.Host,
+                label = telemetry.remoteHostname?.takeIf(String::isNotBlank) ?: "MaiBot",
+                ipv4 = telemetry.remoteVirtualIpv4.orEmpty(),
+                version = telemetry.remoteVersion.orEmpty(),
+            )
+    }
+
+    if (telemetry.routeMode == BridgeTunnelRouteMode.P2p && nodes.any { it.id == hostId }) {
+        val protos: List<String> =
+            telemetry.tunnelProtocol
+                .orEmpty()
+                .split(",")
+                .map(String::trim)
+                .filter(String::isNotEmpty)
+        edges +=
+            HomeBridgeTopologyEdgeUi(
+                id = "$localId--$hostId",
+                source = localId,
+                target = hostId,
+                kind = HomeBridgeTopologyEdgeKind.P2pDirect,
+                isActivePath = true,
+                latencyMillis = telemetry.latencyMs?.toDouble(),
+                lossRate = telemetry.lossRate,
+                protocols = protos,
+                rxBytes = telemetry.rxBytes,
+                txBytes = telemetry.txBytes,
+                metricsSource = HomeBridgeTopologyEdgeSource.ClientReport,
+            )
+    }
+
+    telemetry.relayNodes.forEachIndexed { index, relay ->
+        val relayId: String = relay.peerId?.let { "peer:$it" } ?: "relay:$index"
+        val displayLabel: String = relay.hostname.removePrefix("PublicServer_").ifBlank { relay.hostname }
+        nodes +=
+            HomeBridgeTopologyNodeUi(
+                id = relayId,
+                role = HomeBridgeTopologyNodeRole.Relay,
+                label = displayLabel,
+                ipv4 = relay.ipv4.orEmpty(),
+                version = relay.version.orEmpty(),
+                isPublicServer = relay.isPublicServer,
+            )
+        val protos: List<String> =
+            relay.tunnelProtocol
+                .orEmpty()
+                .split(",")
+                .map(String::trim)
+                .filter(String::isNotEmpty)
+        val isNextHop: Boolean =
+            telemetry.routeMode == BridgeTunnelRouteMode.Relay &&
+                (
+                    (telemetry.hostNextHopPeerId != null && relay.peerId == telemetry.hostNextHopPeerId) ||
+                        (telemetry.hostNextHopPeerId == null && index == 0)
+                )
+        edges +=
+            HomeBridgeTopologyEdgeUi(
+                id = "$localId--$relayId",
+                source = localId,
+                target = relayId,
+                kind = HomeBridgeTopologyEdgeKind.RelayLink,
+                isActivePath = isNextHop,
+                latencyMillis = relay.latencyMs?.toDouble(),
+                lossRate = relay.lossRate,
+                protocols = protos,
+                rxBytes = relay.rxBytes,
+                txBytes = relay.txBytes,
+                fecActive = relay.fecActive,
+                metricsSource = HomeBridgeTopologyEdgeSource.ClientReport,
+            )
+    }
+
+    if (nodes.size < 2) {
+        return null
+    }
+    return HomeBridgeTopologyUi(
+        nodes = nodes,
+        edges = edges,
+        hostSynced = false,
+    )
+}
 
 private fun BridgeNatType.toHomeNatType(): HomeBridgeNatType =
     when (this) {
