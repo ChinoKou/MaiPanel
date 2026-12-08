@@ -1,6 +1,7 @@
 package io.github.chinokou.maipanel.core.designsystem.component
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +16,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -22,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import io.github.chinokou.maipanel.core.designsystem.material.MaiSurface
 import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceKind
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
+import io.github.chinokou.maipanel.core.designsystem.token.MaiShape
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
 
@@ -32,12 +36,14 @@ import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
  * @param value 指标数值文本。
  * @param valueTone 数值颜色取向，默认使用下沉屏幕主文字色。
  * @param weight 横向列宽权重，默认均分 `1f`。
+ * @param onClick 可选点击回调；传入后该指标格可直接轻触跳转。
  */
 public data class MaiScreenMetric(
     public val label: String,
     public val value: String,
     public val valueTone: MaiTextTone = MaiTextTone.ScreenContent,
     public val weight: Float = 1f,
+    public val onClick: (() -> Unit)? = null,
 )
 
 /**
@@ -77,12 +83,22 @@ public fun MaiScreenMetricRow(
                     if (index > 0) {
                         ScreenVerticalDivider(height = METRIC_DIVIDER_HEIGHT)
                     }
+                    val cellModifier =
+                        Modifier
+                            .weight(metric.weight.coerceAtLeast(0.1f))
+                            .let { base ->
+                                val handler = metric.onClick
+                                if (handler != null) {
+                                    base
+                                        .clip(MaiShape.field)
+                                        .clickable(role = Role.Button, onClick = handler)
+                                } else {
+                                    base
+                                }
+                            }.padding(horizontal = MaiSpacing.inline / 2, vertical = 2.dp)
+                            .semantics(mergeDescendants = true) {}
                     Column(
-                        modifier =
-                            Modifier
-                                .weight(metric.weight.coerceAtLeast(0.1f))
-                                .padding(horizontal = MaiSpacing.inline / 2)
-                                .semantics(mergeDescendants = true) {},
+                        modifier = cellModifier,
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
                         MaiText(

@@ -1,10 +1,7 @@
 package io.github.chinokou.maipanel.core.designsystem.component
 
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.state.ToggleableState
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceDock
 import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceKind
@@ -175,18 +172,29 @@ class MaiDesignComponentsUnitTest {
     }
 
     @Test
-    fun `resolveSegmentedScreenPadding balances right and bottom bevel on textured theme`() {
-        val textured = resolveSegmentedScreenPadding(hasTexture = true, lineWidth = 2.dp)
-        assertEquals(0.dp, textured.calculateStartPadding(LayoutDirection.Ltr))
-        assertEquals(0.dp, textured.calculateTopPadding())
-        assertEquals(2.dp, textured.calculateEndPadding(LayoutDirection.Ltr))
-        assertEquals(2.dp, textured.calculateBottomPadding())
+    fun `resolveSegmentedSelectedIndex and divider visibility track active slot`() {
+        val options =
+            listOf(
+                MaiSegmentedOption(id = "a", label = "表达方式"),
+                MaiSegmentedOption(id = "b", label = "黑话"),
+                MaiSegmentedOption(id = "c", label = "表情包"),
+            )
+        assertEquals(0, resolveSegmentedSelectedIndex(options, "a"))
+        assertEquals(2, resolveSegmentedSelectedIndex(options, "c"))
+        assertEquals(-1, resolveSegmentedSelectedIndex(options, "missing"))
+        assertEquals(-1, resolveSegmentedSelectedIndex(options, null))
 
-        val flat = resolveSegmentedScreenPadding(hasTexture = false, lineWidth = 1.dp)
-        assertEquals(0.dp, flat.calculateStartPadding(LayoutDirection.Ltr))
-        assertEquals(0.dp, flat.calculateTopPadding())
-        assertEquals(0.dp, flat.calculateEndPadding(LayoutDirection.Ltr))
-        assertEquals(0.dp, flat.calculateBottomPadding())
+        // 选中第 0 项：0-1 之间隐藏，1-2 之间显示
+        assertEquals(false, resolveSegmentedDividerVisible(dividerIndex = 0, selectedIndex = 0))
+        assertEquals(true, resolveSegmentedDividerVisible(dividerIndex = 1, selectedIndex = 0))
+
+        // 选中第 1 项：两侧分隔线均隐藏
+        assertEquals(false, resolveSegmentedDividerVisible(dividerIndex = 0, selectedIndex = 1))
+        assertEquals(false, resolveSegmentedDividerVisible(dividerIndex = 1, selectedIndex = 1))
+
+        // 选中第 2 项：0-1 之间显示，1-2 之间隐藏
+        assertEquals(true, resolveSegmentedDividerVisible(dividerIndex = 0, selectedIndex = 2))
+        assertEquals(false, resolveSegmentedDividerVisible(dividerIndex = 1, selectedIndex = 2))
     }
 
     @Test

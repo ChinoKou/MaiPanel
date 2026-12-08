@@ -140,6 +140,9 @@ public object MaiIcons {
         /** 记忆与语料。 */
         public val memory: MaiIconRef = MaiIconRef("memory")
 
+        /** 学习（表达、黑话与表情包）。 */
+        public val learning: MaiIconRef = MaiIconRef("learning")
+
         /** 插件与扩展。 */
         public val plugins: MaiIconRef = MaiIconRef("plugins")
 
