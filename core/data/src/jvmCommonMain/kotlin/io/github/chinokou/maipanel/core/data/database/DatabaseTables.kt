@@ -18,6 +18,8 @@ public object DatabaseTables {
     public const val APP_CHAT_OBSERVE_EVENTS: String = "app_chat_observe_events"
     public const val APP_CHAT_CONFIG: String = "app_chat_config"
     public const val APP_REASONING_CONFIG: String = "app_reasoning_config"
+    public const val APP_LEARNING_CONFIG: String = "app_learning_config"
+    public const val APP_MEMORY_CONFIG: String = "app_memory_config"
 }
 
 /** 统一本机存储域标识常量（docs/ARCHITECTURE.md §8）。 */

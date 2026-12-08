@@ -15,8 +15,12 @@ import io.github.chinokou.maipanel.core.data.apps.chat.AppChatObserveEventEntity
 import io.github.chinokou.maipanel.core.data.apps.chat.AppChatObserveEventEntry
 import io.github.chinokou.maipanel.core.data.apps.chat.AppChatVirtualTab
 import io.github.chinokou.maipanel.core.data.apps.chat.AppChatVirtualTabEntity
+import io.github.chinokou.maipanel.core.data.apps.learning.AppLearningConfig
+import io.github.chinokou.maipanel.core.data.apps.learning.RoomAppLearningConfigStore
 import io.github.chinokou.maipanel.core.data.apps.logs.AppLogEntity
 import io.github.chinokou.maipanel.core.data.apps.logs.AppLogEntry
+import io.github.chinokou.maipanel.core.data.apps.memory.AppMemoryConfig
+import io.github.chinokou.maipanel.core.data.apps.memory.RoomAppMemoryConfigStore
 import io.github.chinokou.maipanel.core.data.panel.connection.BackendProfile
 import io.github.chinokou.maipanel.core.data.panel.connection.ProfileId
 import io.github.chinokou.maipanel.core.data.panel.connection.RoomProfileStore
@@ -31,15 +35,22 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -77,7 +88,7 @@ class MaiPanelDatabaseTest {
     }
 
     @Test
-    fun freshInitializationCreatesAllSixteenTablesAndForeignKeyCascadesWork(): Unit =
+    fun freshInitializationCreatesAllEighteenTablesAndForeignKeyCascadesWork(): Unit =
         runBlocking {
             val dir: Path = tempFolder.newFolder("fresh").toPath()
             TestMaiPanelDatabase.create(dir).use { db ->
@@ -104,6 +115,8 @@ class MaiPanelDatabaseTest {
                         DatabaseTables.APP_CHAT_OBSERVE_EVENTS,
                         DatabaseTables.APP_CHAT_CONFIG,
                         DatabaseTables.APP_REASONING_CONFIG,
+                        DatabaseTables.APP_LEARNING_CONFIG,
+                        DatabaseTables.APP_MEMORY_CONFIG,
                     )
                 assertTrue(expectedTables.all { table -> table in tables }, "缺少预期表：$tables")
 
@@ -222,6 +235,72 @@ class MaiPanelDatabaseTest {
                 assertEquals(1, db.room.notificationDao().countAll())
                 assertNull(db.room.panelSettingsDao().getCurrentProfileId())
                 assertTrue(readForeignKeyViolations(db).isEmpty())
+            }
+        }
+
+    @Test
+    fun migratesFromV1ToV2PreservingProfilesAndSeedingAppConfigs(): Unit =
+        runBlocking {
+            val dir: Path = tempFolder.newFolder("migrate-v1-v2").toPath()
+            val dbFile: Path = dir.resolve(MaiPanelDatabase.DEFAULT_FILE_NAME)
+            val schemaV1Path: Path =
+                Path.of(
+                    "schemas",
+                    "io.github.chinokou.maipanel.core.data.database.MaiPanelRoomDatabase",
+                    "1.json",
+                )
+            assertTrue(Files.exists(schemaV1Path), "缺少 v1 schema 文件：$schemaV1Path")
+            val schemaRoot = Json.parseToJsonElement(Files.readString(schemaV1Path)).jsonObject
+            val dbSpec = requireNotNull(schemaRoot["database"]).jsonObject
+
+            BundledSQLiteDriver().open(dbFile.toAbsolutePath().toString()).use { conn ->
+                val entities = requireNotNull(dbSpec["entities"]).jsonArray
+                for (entityElement in entities) {
+                    val entityObj = entityElement.jsonObject
+                    val tableName: String = requireNotNull(entityObj["tableName"]).jsonPrimitive.content
+                    val createSql: String =
+                        requireNotNull(entityObj["createSql"]).jsonPrimitive.content.replace("\${TABLE_NAME}", tableName)
+                    conn.execSQL(createSql)
+                    val indices = entityObj["indices"]?.jsonArray.orEmpty()
+                    for (indexElement in indices) {
+                        val indexSql: String =
+                            requireNotNull(indexElement.jsonObject["createSql"])
+                                .jsonPrimitive.content
+                                .replace("\${TABLE_NAME}", tableName)
+                        conn.execSQL(indexSql)
+                    }
+                }
+                val setupQueries = dbSpec["setupQueries"]?.jsonArray.orEmpty()
+                for (queryElement in setupQueries) {
+                    conn.execSQL(queryElement.jsonPrimitive.content)
+                }
+                conn.execSQL(
+                    """
+                    INSERT INTO ${DatabaseTables.PANEL_CONNECTION_PROFILES} (
+                        id, display_name, scheme, host, port, base_path, trust_policy,
+                        cleartext_acknowledged, auto_login, connection_type, bridge_peers_json,
+                        sort_order, created_at_ms, updated_at_ms
+                    ) VALUES (
+                        'legacy-p1', 'Legacy Bot', 'Http', '127.0.0.1', 8001, '', 'System',
+                        1, 0, 'Direct', '[]', 0, 1000, 1000
+                    )
+                    """.trimIndent(),
+                )
+                conn.execSQL("PRAGMA user_version = 1")
+            }
+
+            TestMaiPanelDatabase.create(dir).use { db ->
+                assertEquals(MaiPanelMigrations.CURRENT_VERSION, db.schemaVersion())
+                assertEquals("ok", readSingleText(db, "PRAGMA integrity_check"))
+                assertTrue(readForeignKeyViolations(db).isEmpty())
+
+                val profileStore = RoomProfileStore(db)
+                val migratedProfile = profileStore.profiles.first().singleOrNull { it.id == ProfileId("legacy-p1") }
+                assertNotNull(migratedProfile)
+                assertEquals("Legacy Bot", migratedProfile.displayName)
+
+                assertEquals(AppLearningConfig(), RoomAppLearningConfigStore(db).config.first())
+                assertEquals(AppMemoryConfig(), RoomAppMemoryConfigStore(db).config.first())
             }
         }
 

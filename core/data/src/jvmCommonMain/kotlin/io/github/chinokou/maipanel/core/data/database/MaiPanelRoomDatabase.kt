@@ -15,10 +15,14 @@ import io.github.chinokou.maipanel.core.data.apps.chat.AppChatObserveEventDao
 import io.github.chinokou.maipanel.core.data.apps.chat.AppChatObserveEventEntity
 import io.github.chinokou.maipanel.core.data.apps.chat.AppChatVirtualTabDao
 import io.github.chinokou.maipanel.core.data.apps.chat.AppChatVirtualTabEntity
+import io.github.chinokou.maipanel.core.data.apps.learning.AppLearningConfigDao
+import io.github.chinokou.maipanel.core.data.apps.learning.AppLearningConfigEntity
 import io.github.chinokou.maipanel.core.data.apps.logs.AppLogDao
 import io.github.chinokou.maipanel.core.data.apps.logs.AppLogEntity
 import io.github.chinokou.maipanel.core.data.apps.logs.AppLogsConfigDao
 import io.github.chinokou.maipanel.core.data.apps.logs.AppLogsConfigEntity
+import io.github.chinokou.maipanel.core.data.apps.memory.AppMemoryConfigDao
+import io.github.chinokou.maipanel.core.data.apps.memory.AppMemoryConfigEntity
 import io.github.chinokou.maipanel.core.data.apps.reasoning.AppReasoningConfigDao
 import io.github.chinokou.maipanel.core.data.apps.reasoning.AppReasoningConfigEntity
 import io.github.chinokou.maipanel.core.data.panel.connection.ProfileDao
@@ -87,6 +91,8 @@ internal class MaiPanelTypeConverters {
         AppChatObserveEventEntity::class,
         AppChatConfigEntity::class,
         AppReasoningConfigEntity::class,
+        AppLearningConfigEntity::class,
+        AppMemoryConfigEntity::class,
     ],
     version = MaiPanelMigrations.CURRENT_VERSION,
     exportSchema = true,
@@ -117,6 +123,10 @@ internal abstract class MaiPanelRoomDatabase : RoomDatabase() {
     abstract fun appChatConfigDao(): AppChatConfigDao
 
     abstract fun appReasoningConfigDao(): AppReasoningConfigDao
+
+    abstract fun appLearningConfigDao(): AppLearningConfigDao
+
+    abstract fun appMemoryConfigDao(): AppMemoryConfigDao
 }
 
 // Room 3 KSP 分别为 Android 与 JVM 目标生成对应的 actual 实现。

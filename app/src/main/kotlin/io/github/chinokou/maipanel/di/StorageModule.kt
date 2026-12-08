@@ -20,10 +20,14 @@ import io.github.chinokou.maipanel.core.data.apps.chat.ChatMediaEvictionListener
 import io.github.chinokou.maipanel.core.data.apps.chat.RoomAppChatConfigStore
 import io.github.chinokou.maipanel.core.data.apps.chat.RoomAppChatMessageStore
 import io.github.chinokou.maipanel.core.data.apps.chat.RoomAppChatObserveEventStore
+import io.github.chinokou.maipanel.core.data.apps.learning.AppLearningConfigStore
+import io.github.chinokou.maipanel.core.data.apps.learning.RoomAppLearningConfigStore
 import io.github.chinokou.maipanel.core.data.apps.logs.AppLogStore
 import io.github.chinokou.maipanel.core.data.apps.logs.AppLogsConfigStore
 import io.github.chinokou.maipanel.core.data.apps.logs.RoomAppLogStore
 import io.github.chinokou.maipanel.core.data.apps.logs.RoomAppLogsConfigStore
+import io.github.chinokou.maipanel.core.data.apps.memory.AppMemoryConfigStore
+import io.github.chinokou.maipanel.core.data.apps.memory.RoomAppMemoryConfigStore
 import io.github.chinokou.maipanel.core.data.apps.reasoning.AppReasoningConfigStore
 import io.github.chinokou.maipanel.core.data.apps.reasoning.RoomAppReasoningConfigStore
 import io.github.chinokou.maipanel.core.data.database.MaiPanelDatabase
@@ -130,6 +134,14 @@ internal object StorageModule {
     @Provides
     @Singleton
     fun appReasoningConfigStore(database: MaiPanelDatabase): AppReasoningConfigStore = RoomAppReasoningConfigStore(database = database)
+
+    @Provides
+    @Singleton
+    fun appLearningConfigStore(database: MaiPanelDatabase): AppLearningConfigStore = RoomAppLearningConfigStore(database = database)
+
+    @Provides
+    @Singleton
+    fun appMemoryConfigStore(database: MaiPanelDatabase): AppMemoryConfigStore = RoomAppMemoryConfigStore(database = database)
 
     @Provides
     @Singleton
