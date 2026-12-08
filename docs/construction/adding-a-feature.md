@@ -102,18 +102,24 @@ fun summaryCard(): HomeCard = HomeCard(
 
 ## 4. 施工顺序
 
-1. 确定应用唯一标识 `id`、所属分组与（如需持久化的）存储域 `domainId`；发出的 `RealtimeAlert` 填好 `channelId`、`sourceModuleId` 与 `profileId`。
+多个大型应用分轮独立施工，不在同一轮中并行铺开多套完整界面。单个应用按以下顺序推进：
+
+1. **前置业务核对与信息架构确认**：
+   - 确定应用唯一标识 `id`、所属分组与（如需持久化的）存储域 `domainId`；发出的 `RealtimeAlert` 填好 `channelId`、`sourceModuleId` 与 `profileId`。
+   - 对照 MaiBot Core 前端与后端路由，将本领域端点区分为「用户直接操作」「联动辅助」「纯只读查询」三类：仅作联动配合的接口不自动升格为独立用户入口，纯只读接口归入概览或详情区并如实命名。
+   - 核对 `core/testing/fixtures` 真实样本或测试实例响应，列出时间、维度、容量与状态枚举的可读格式化规则。
+   - 先确定完整的页面层级树（一级概览或目录 → 二级工作台或列表 → 三级详情或编辑 → 四级子列表）、每个页面的顶栏按钮清单（至多 2 至 3 枚）、默认折叠项与单张卡片的信息行数，再进入编码。
 2. 本区域用到的 contract 尚未施工时，在 `core:contract` 的领域包中写类型化声明（Api 方法带信封注解；WebSocket、NDJSON、传输与图片端点用 ARCHITECTURE §2 规定的声明）、DTO、多态与宽容 Parser 及端点路径助手，并在 `EndpointDispositions.kt` 把这些端点标为 `Typed`；feature 层只做领域映射与界面展示，不直接解析服务端原始协议格式。
 3. 如需在应用内部持久化记录或保存自有配置，在 `core:data` 增加表结构与 `DatabaseMigration` 升级步骤，在应用内接入 `PreferencesStore` 强类型模块配置与 `StorageDomainHandler`。
 4. 写 `domain/` 的 Repository：经 `core:session` 取得当前会话，调用 contract 声明，把 DTO 映射为领域模型，`ApiResult` 原样向上传递。
-5. 写 ViewModel 与 UiState：只依赖 Repository，以 `StateFlow<UiState>` 发布状态。
-6. 参照 `docs/construction/ui-design-guide.md` 与 ARCHITECTURE §11.2 组合 `MaiScaffold` 与轻量页面骨架，写 Route、Screen 与内部 `MaiPageHost` 二级页：按需复用 `core:designsystem`、`core:ui` 与 `core:form`；确认存在跨模块复用的界面能力再按需提炼进 ARCHITECTURE §11.5 指定的归属位置。
+5. 写 ViewModel 与 UiState：只依赖 Repository，以 `StateFlow<UiState>` 发布状态；包含多个独立子域的大型应用按子域划分状态控制器或协作者类，避免单个 ViewModel 过度膨胀。
+6. 参照 `docs/construction/ui-design-guide.md` 与 ARCHITECTURE §11.2 编写界面：动笔前先对照指南 §5.2 实际阅读对应标杆页面的源码实现，组合 `MaiScaffold`、轻量页面骨架与 `MaiPageHost` 二级页，复用 `core:designsystem`、`core:ui` 与 `core:form`，不绕开公共控件手写无动画私有变体；确认存在跨模块复用的界面能力再按需提炼进 ARCHITECTURE §11.5 指定的归属位置。
 7. 通过 Hilt 注册 `PanelApplication`、按需注册 `HomeCard`、`StorageDomainHandler`/`StorageDomainUiSpec`、`NotificationChannelUiSpec` 与 `GlobalSearchSource`。
 8. 写中英文字符串资源。
 9. 接入 `:tools:contract-extract` 契约工作流：在 `LiveScenarios` 补充该应用的核心业务场景，在 `Workflow.kt` 的 `capturedSamples` 登记需要采集的 `*-real.json` 真实样本，在 `tools/contract-extract/build.gradle.kts` 的 `replaySuites` 登记对应回放测试套件，并运行 `verifyCore` 与 `acceptContract` 采集入库真实样本。
-10. 写测试（第 7 节），运行质量门。
+10. 写测试（第 7 节），完成第 5 节全模块同类自检清单，再运行质量门。
 
-## 5. 页面清单
+## 5. 页面清单与全模块同类自检
 
 1. 页面组合 `MaiScaffold` 或 ARCHITECTURE §11.2 的轻量页面骨架，状态用 `core:ui` 的状态容器，覆盖加载、空、错误、内容与部分可用。
 2. compact、medium 与 expanded 宽度、字号放大下都可用；预览覆盖 ARCHITECTURE §11.10 的矩阵，预览不需要应用外壳。
@@ -121,6 +127,12 @@ fun summaryCard(): HomeCard = HomeCard(
 4. UiState 中不出现 contract DTO、`Secret` 与网络类型（ARCHITECTURE §9.2）。
 5. 界面元素只来自设计令牌、`Mai*` 组件、`core:ui` 与 `core:form`，不直接使用 Material3 与图标库（ARCHITECTURE R10）；文案来自字符串资源；不写具体 Core 版本号。
 6. 提供首页卡片时，卡片内容自带标题与状态处理，跨度按内容选择占整行或占半行；卡片不读取导航器，点击与跳转经回调交给首页。
+7. **交付前与缺陷修复后的全模块同类扫描**（收到某一类界面问题反馈时，先在整个模块内检索全部同类调用点一并修正，避免同一毛病跨子页反复出现）：
+   - 扫描全部 `MaiEditorSheet` 调用：筛选与只读查看类面板不传确认按钮，选项修改后立即生效；
+   - 扫描全部 `MaiCheckbox` 调用：列表卡片内多选行全部使用纯方框重载并传 `compactSize = true`，多选操作栏置于列表正上方；
+   - 扫描全部 `FlowRow` 与 `MaiFilterChip` 调用：排序、列数排版、导出范围与长列表选择均改用带动画的 `MaiInlineSelect` / `MaiFoldCard`，且不同筛选维度不混排成一行；
+   - 扫描全部 `MaiTopBar` 与 `MaiIconButton`：筛选或搜索激活态仅着色为 `MaiColor.accent`、不附加 `showBadgeDot` 红点，顶栏下不强插筛选摘要条，不重复放置同一说明或刷新入口；
+   - 核对全部列表卡片与详情正文：无未格式化的 RFC 时间戳或原始英文缩写单位，浏览列表不对高频默认态铺满徽标框，卡片内嵌入的 Markdown 正文启用 `MaiMarkdown(framed = true)`。
 
 ## 6. 承载面与主题风格
 

@@ -30,15 +30,17 @@ flowchart LR
    - 善用左滑动作（`MaiSwipeRevealCard`）、长按拖拽排序（`MaiReorderableColumn` / `MaiReorderableLazyColumn`）与二维自由滑行（`MaiLogViewer`）。
 3. **顶栏克制与视口净空，次级工具按需展开**：
    - 顶栏右侧保持克制，典型组合为「双段状态胶囊（`MaiSplitStatusCapsule`）+ 至多两枚图标按钮」，把屏幕主体留给核心内容。
-   - 搜索框、快捷批量按钮与临时开关收纳在顶栏下方的 `MaiUtilityDrawer` 中，仅在用户主动打开或存在生效筛选条件时展开。
-   - 多维筛选与排版设置放入 `MaiEditorSheet`，不长期挤占内容区。
-   - 进入高沉浸二级页面（如聊天对话、推理重放）时，通过 `ShellBottomBarEffect(hidden = true)` 隐藏外壳底栏，由页面直接管理 `navigationBars` 与 `ime` 安全区。
+   - 顶栏搜索与筛选图标激活时统一着色为 `MaiColor.accent`，不附加 `showBadgeDot` 红点，也不在顶栏下方强行追加筛选摘要条。
+   - 搜索框、快捷批量按钮与临时开关收纳在顶栏下方的 `MaiUtilityDrawer` 中，仅在用户主动打开时展开。
+   - 多维筛选与排版设置放入 `MaiEditorSheet` 且改后即生效，数量可能超过 6 项的动态维度（如聊天流、共享组列表）默认折叠，不长期挤占内容区。
+   - 进入高沉浸二级页面（如聊天对话、推理重放、全屏图谱）时，通过 `ShellBottomBarEffect(hidden = true)` 隐藏外壳底栏，由页面直接管理 `navigationBars` 与 `ime` 安全区。
 4. **面向移动弱网与切后台的状态容错**：
    - 配置编辑采用 ViewModel 内存草稿、`ConfigSaveCapsule` 显式提交、保存前服务端基线比对，以及 `NavigationLeaveEffect` 与 `AppBackgroundEffect` 双重离场守卫，防止弱网环境下误触自动保存或丢失编辑。
    - 实时流与日志借助 Room 3 持久化、被动暂停跟随（用户上滑浏览即停跟，右下角渐显回底按钮）与 `BackgroundGapCard` 断档补拉应对应用退入后台。
    - 瞬态反馈（连接失败提示、模型测试结论）采用限时自动清除机制，避免过期提示长期占据屏幕。
-5. **按移动端高频阅读习惯重组信息，展示与写入解耦**：
-   - 页面先呈现用户当前最关注的状态与高频操作，低频配置折叠或归入全量分区，避免把后端原始字段树原样铺满首屏。
+5. **按移动端高频阅读习惯重组信息，面向人类呈现数据**：
+   - 页面先呈现用户当前最关注的状态与高频操作，低频配置折叠或归入次级目录，避免把后端原始字段树或全部服务端接口直接铺满首屏。
+   - 所有时间、维度、容量与枚举必须先格式化为可读文案，严禁直接渲染 RFC 时间戳、`1024d` 等原始响应字符串或内部枚举英文键；浏览列表不对高频默认态铺满徽标框，仅突出异常态或需要辨认的目标状态。
    - 同一份配置项在不同视图中展示时，所有写入路径必须直指同一底层字段状态，不复制字段副本造成脏状态错位。
 6. **双主题同构与物理质感统一**：
    - `Original`（原版）提供现代 Material 3 视觉与动态色彩；`Millennium`（千禧）提供点阵机壳、网格下沉屏、深色示波屏、立体键帽厚度与紧凑按压动效。
@@ -125,7 +127,7 @@ flowchart LR
 | 可折叠卡片 | `MaiFoldCard`、`MaiExpandablePanel` | `core.designsystem.component` | `MaiFoldCard` 支持图标徽章、标题徽标、副标题、右侧操作槽与 `compact` 紧凑模式，适用于任务、提供商、组合配置块与设置组 |
 | 卡片内二级下沉区 | `MaiRecessedCard` | `core.designsystem.component` | 用于嵌套子项、预览块与卡片内紧凑操作区，避免卡片套卡片的双层厚度 |
 | 模块概览入口卡 | `MaiModuleCard` | `core.designsystem.component` | 适用于首页/总览页中带图标、摘要与跳转箭头的导航入口卡 |
-| 下沉屏幕多列指标条 | `MaiScreenMetricRow`、`MaiScreenMetric` | `core.designsystem.component` | 以 `Screen` 承载面排布 2–4 列计数/指标，支持按列配置 `weight` 与底部 `footer` 进度条 |
+| 下沉屏幕多列指标条 | `MaiScreenMetricRow`、`MaiScreenMetric` | `core.designsystem.component` | 以 `Screen` 承载面排布 2–4 列计数/指标，支持按列配置 `weight`、`onClick` 轻触跳转与底部 `footer` 进度条 |
 | 下沉屏幕双列规格网格 | `MaiScreenSpecGrid`、`MaiScreenSpecItem` | `core.designsystem.component` | 左侧标签与右侧等宽数值（`MaiTextRole.Number`），适用于设备、模型与推理详情规格表 |
 | 深色示波屏仪表块 | `MaiScopePanel`、`MaiScopeMetricRow` | `core.designsystem.component` | 用于实时运行统计、系统健康遥测与关键能力概览 |
 | 只读代码与原始文本块 | `MaiCodePreviewBox` | `core.designsystem.component` | 统一 `Screen` / `Scope` 材质、等宽排版、可选最大高度纵向滚动、横向滚动与文本选择复制 |
@@ -137,7 +139,7 @@ flowchart LR
 | 需求意图 | 推荐组件 | 所属包路径 | 关键说明 |
 |---|---|---|---|
 | 主次与危险按钮 | `MaiButton` | `core.designsystem.component` | 样式支持 `Primary`、`Secondary`、`Text`、`Danger`；尺寸支持 `Small(32dp)`、`Medium(36dp)`、`Large(46dp)` |
-| 顶栏与工具图标键 | `MaiIconButton`、`MaiRefreshIconButton` | `core.designsystem.component` | `MaiIconButton` 支持 `showBadgeDot`（如 `ReasoningScreen` 标记激活筛选条件）；`MaiRefreshIconButton` 统一加载态匀速旋转 |
+| 顶栏与工具图标键 | `MaiIconButton`、`MaiRefreshIconButton` | `core.designsystem.component` | 顶栏筛选与搜索激活态统一通过 `tint = MaiColor.accent` 表达，不加红点；`showBadgeDot` 仅用于未读通知等强提醒入口；`MaiRefreshIconButton` 统一加载态匀速旋转 |
 | 紧凑辅助图标键 | `MaiCompactActionButton`、`MaiInlineIconButton` | `core.designsystem.component` | `MaiCompactActionButton` 用于密集排布的列表行尾动作组；`MaiInlineIconButton` 仅用于无外层裁剪且不紧邻其他按钮的孤立紧凑图标 |
 | 列表回底/回顶浮钮 | `MaiScrollToBottomButton`、`MaiScrollToTopButton` | `core.designsystem.component` | 保持 44dp 紧凑视觉外观并内建 48dp 隐形热区，配合 `rememberScrollToBottomMetrics` 按距离渐显 |
 | 顶栏双段状态胶囊 | `MaiSplitStatusCapsule` | `core.designsystem.component` | 左段状态/计数（可选 `MaiStatusLed`，超长自动省略不挤出右图标），中间竖线分隔，右段图标（可选旋转），支持整体或左右分段全高点击 |
@@ -150,13 +152,13 @@ flowchart LR
 | 需求意图 | 推荐组件 | 所属包路径 | 关键说明 |
 |---|---|---|---|
 | 文本、数字与密钥输入 | `MaiTextField`、`MaiNumberField`、`MaiSecretField`、`MaiInlineSearchField` | `core.designsystem.component` | `MaiTextField` 与 `MaiNumberField` 同时提供受控与 `TextFieldState` 重载；`MaiInlineSearchField` 适用于工具抽屉内的紧凑单行搜索 |
-| 复选框（多选/半选） | `MaiCheckbox` | `core.designsystem.component` | 纯方框重载支持 `compactSize` 与 `indeterminate` 半选态（适合列表批量多选与分组全选）；带文字重载用于表单选项行 |
+| 复选框（多选/半选） | `MaiCheckbox` | `core.designsystem.component` | 纯方框重载支持 `compactSize` 与 `indeterminate` 半选态：列表卡片内多选行必须使用 `compactSize = true` 并居中排布于首行，避免带标题默认高度重载撑高卡片；带文字重载仅用于独立表单选项行 |
 | 开关与滑块 | `MaiSwitch`、`MaiSettingSwitch`、`MaiInlineSwitch`、`MaiSlider` | `core.designsystem.component` | 设置行优先使用 `MaiSettingSwitch`（标题 + 说明 + 长按扩展）；工具条紧凑开关用 `MaiInlineSwitch` |
-| 2–4 项互斥分段切换 | `MaiSegmentedBar` | `core.designsystem.component` | 下沉屏幕底槽配强调色滑块，支持 `compact = true` 嵌入卡片顶部切换图表或视图 |
-| 卡片式单选与行内展开选单 | `MaiChoiceCard`、`MaiChoiceGroup`、`MaiInlineSelect` | `core.designsystem.component` | 页面内常规枚举选择优先使用 `MaiInlineSelect` 或 `MaiChoiceGroup`，避免频繁弹出浮动下拉框 |
+| 2–4 项互斥分段切换 | `MaiSegmentedBar` | `core.designsystem.component` | 采用「凹槽滑轨 + 连续滑动键帽」造型，与下沉网格显示屏清晰区分；支持 `compact = true` 嵌入卡片顶部切换图表或视图 |
+| 卡片式单选与行内展开选单 | `MaiChoiceCard`、`MaiChoiceGroup`、`MaiInlineSelect` | `core.designsystem.component` | 排序方式、列数排版、导出范围与长列表选择优先使用带动画的 `MaiInlineSelect`、`MaiFoldCard` 或 `MaiChoiceGroup`，避免平铺大面积标签流或频繁弹出浮动下拉框 |
 | 工具栏溢出菜单 | `MaiDropdownMenu` | `core.designsystem.component` | 仅用于顶栏或工具栏右侧「更多」动作列表，不作为表单字段选择器使用 |
 | 一级主视角筛选条 | `MaiFilterBar`、`MaiFilterKeycap` | `core.designsystem.component` | 立体键帽视觉重量较高，适合页面一级分组或主视角切换 |
-| 次级轻量筛选胶囊 | `MaiFilterChip` | `core.designsystem.component` | 扁平胶囊样式，选中态采用强调底色与 `OnAccent` 文字，支持独立清除区，适合工具抽屉、多条件筛选与高密度标签行 |
+| 次级轻量筛选胶囊 | `MaiFilterChip` | `core.designsystem.component` | 扁平胶囊样式，选中态采用强调底色与 `OnAccent` 文字，支持独立清除区；仅用于同一维度内的轻量条件切换，禁止代替折叠选择器或将不同维度条件混排成一行 |
 
 ### 4.5 浮层、二级页与确认边界
 
@@ -165,8 +167,8 @@ flowchart LR
 | 载体 | 适用场景 | 典型样例 | 关键注意事项 |
 |---|---|---|---|
 | `MaiPageHost` 全屏二级页 | 字段较多的复杂表单、独立子工作台、需要清晰层级钻取的多步操作 | 提供商/模型分页编辑页、聊天流设置页、推理详情与重放工作台 | 应用内状态机驱动，配合 `BackHandler` 与 `NavigationLeaveEffect`，不向 `core:navigation` 新增独立路由文件；沉浸编辑页可调用 `ShellBottomBarEffect(hidden = true)` 隐藏外壳底栏 |
-| `MaiEditorSheet` 自适应面板 | 中等复杂度的筛选排版、单项参数调整、详情查看、辅助工具多页签面板 | 日志筛选与排版、任务分配详情、聊天观察统计/上下文/子代理面板、联网服务编辑 | 窄屏使用可拖拽底部抽屉，宽屏从右侧滑入；传入 `dirty = true` 时自动触发放弃修改确认；需要校验后由状态控制关闭时传 `dismissOnConfirm = false` |
-| `MaiDialog` / `MaiDialogContent` 居中弹窗 | 短小信息确认、快速新建向导、单次状态诊断展示、无需长滚动的轻量输入 | 新建连接弹窗、EasyTier 网络诊断弹窗、配置版本快照管理、模型测试详情 | 避免在居中弹窗里堆叠超过一屏的复杂表单；需滚动正文时在 `body` 内显式加 `verticalScroll` |
+| `MaiEditorSheet` 自适应面板 | 筛选排版面板、只读详情抽屉、单项参数调整、辅助工具多页签面板 | 日志筛选与排版、任务分配详情、聊天观察统计/上下文/子代理面板、联网服务编辑 | 窄屏可拖拽底部抽屉，宽屏右侧滑入。**筛选与只读查看类面板**不传 `confirmLabel` / `onConfirm`，选项修改后立即生效，右上角按需用 `headerActions` 放「重置」，下滑或点空白即关闭；**写入提交类表单面板**才展示确认操作，配合 `dirty = true` 离场守卫与 `dismissOnConfirm = false` 校验控流 |
+| `MaiDialog` / `MaiDialogContent` 居中弹窗 | 短小信息确认、快速新建向导、单次状态诊断展示、需要可见进度与取消控制的异步导出 | 新建连接弹窗、EasyTier 网络诊断弹窗、配置版本快照管理、模型测试详情、JSON 导出进度 | 避免在居中弹窗里堆叠超过一屏的复杂表单；需滚动正文时在 `body` 内显式加 `verticalScroll`；异步导出类弹窗在请求期间保留可见进度与取消操作，不在点击后立即消失 |
 | `MaiInfoDialog` | 纯只读字段说明、帮助文档、规则优先级说明 | 长按表单字段标题查看说明 | 统一标题、说明正文与单个关闭按钮 |
 | `MaiConfirmPanel` / `rememberRiskConfirmation` | 写操作风险确认（对应 `docs/ARCHITECTURE.md` §11.7 四级风险） | 删除实例、覆盖配置、清空数据、重启服务 | 风险等级由领域层声明，破坏性操作自动要求输入确认文字 |
 | `MaiFieldDiffDialog` | 提交前配置基线变更核对与冲突确认 | 麦麦设置基线变化确认、TOML 保存差异核对 | 基于 `MaiDialogContent` + `MaiFieldDiff` 统一展示基线、当前草稿与服务端新值，密码字段自动脱敏为「已修改」 |
@@ -176,13 +178,13 @@ flowchart LR
 | 能力领域 | 核心组件与入口 | 所属包路径 | 适用说明 |
 |---|---|---|---|
 | 状态容器与定位高亮 | `MaiStateContainer`、`MaiSubmitFeedback`、`rememberTimedHighlight` | `core.ui.state` | `ApiError` 到文案与恢复动作的映射统一由 `MaiStateContainer` 与 `MaiSubmitFeedback` 承担；`rememberTimedHighlight` 支持在定时消隐前先执行滚动定位 |
-| 列表分页、左滑与排序 | `MaiPaginationBar`、`rememberScrollToBottomMetrics`、`MaiSwipeRevealCard`、`MaiReorderableColumn`、`MaiReorderableLazyColumn` | `core.ui.list`、`core.ui.reorder` | `MaiSwipeRevealCard` 透传 `canTriggerAction` 防止微滑误触；拖拽排序必须提供右侧手柄与无障碍上移/下移动作 |
-| 编辑器与代码检索 | `MaiCodeEditor`、`MaiCodeSearchToolbar`、`MaiJsonView`、`MaiMarkdown`、`MaiSandboxedHtmlView` | `core.ui.editor`、`core.ui.json`、`core.ui.markdown`、`core.ui.webhost` | `MaiCodeSearchToolbar` 封装查找、替换、匹配计数与安全正则替换 |
+| 列表分页、左滑与排序 | `MaiPaginationBar`、`rememberScrollToBottomMetrics`、`MaiSwipeRevealCard`、`MaiReorderableColumn`、`MaiReorderableLazyColumn` | `core.ui.list`、`core.ui.reorder` | `MaiSwipeRevealCard` 透传 `canTriggerAction` 防止微滑误触，仅放删除等单一高频快捷动作，不重复塞入点击卡片即可进入的编辑操作；拖拽排序必须提供右侧手柄与无障碍上移/下移动作 |
+| 编辑器与代码检索 | `MaiCodeEditor`、`MaiCodeSearchToolbar`、`MaiJsonView`、`MaiMarkdown`、`MaiSandboxedHtmlView` | `core.ui.editor`、`core.ui.json`、`core.ui.markdown`、`core.ui.webhost` | `MaiCodeSearchToolbar` 封装查找、替换、匹配计数与安全正则替换；卡片内嵌入 Markdown 数据正文时使用 `MaiMarkdown(framed = true, title = ...)` 包裹在独立下沉文档容器中 |
 | 配置保存与滚动标题 | `ConfigSaveCapsule`、`ConfigSectionHubHeaderContent`、`rememberHubScrollProgress` | `core.ui.editor` | `ConfigSaveCapsule` 按「失败 > 提交中 > 未保存 > 已保存（2.2s 自动回归已同步）> 已同步」呈现状态，支持长按扩展（如配置版本管理） |
 | 日志排版与详情块 | `MaiLogViewer`、`MaiLogTypographySettingsCard`、`MaiLogDetailBlock` | `core.ui.log` | 供日志监控页共享字号、行距、折行配置（支持内凹滑块与左侧色带）与统一详情元数据 + 示波屏正文块 |
 | 时间线与嵌套过程卡 | `MaiTimelineRailBlock`、`MaiDisclosureChip`、`rememberBulkExpandState`、`MaiExpandableText`、`MaiOverflowFlowRow` | `core.ui.timeline` | 适用于聊天思考过程、工具调用追踪、推理上下文步骤与记忆时间线 |
-| 图表与时间筛选 | `MaiTimeSeriesChart`、`MaiRankedBarChart`、`MaiTimeRangeField` | `core.ui.chart`、`core.ui.time` | 图表底层封装在 `:core:ui` 内，业务层只传入领域数据，不直接依赖图表库 |
-| 媒体、对话与扫码 | `MaiMessageBubble`、`MaiReplyQuoteBlock`、`MaiMediaThumbnail`、`MaiAvatarImage`、`MaiImageLightboxDialog`、`MaiVoicePlayer`、`MaiQrScannerOverlay` | `core.ui.conversation`、`core.ui.media`、`core.ui.scanner` | 媒体统一经 `MediaSource`（会话路径或内联字节）加载；扫码经 `LocalQrScannerHost` 调起 |
+| 图表、关系图与时间筛选 | `MaiTimeSeriesChart`、`MaiRankedBarChart`、`MaiGraphCanvas`、`MaiGraphLayoutEngine`、`MaiTimeRangeField` | `core.ui.chart`、`core.ui.graph`、`core.ui.time` | 图表与关系图底层均封装在 `:core:ui` 内；`MaiGraphCanvas` 提供圆角文字胶囊节点、屏幕空间防重叠绘制、一跳高亮与贴底缩放居中控制栏 |
+| 媒体、对话与扫码 | `MaiMessageBubble`、`MaiReplyQuoteBlock`、`MaiMediaThumbnail`、`MaiAvatarImage`、`MaiImageLightboxDialog`、`MaiImageGalleryLightbox`、`MaiImageLoader`、`MediaPicker`、`MaiVoicePlayer`、`MaiQrScannerOverlay` | `core.ui.conversation`、`core.ui.media`、`core.ui.scanner` | 媒体统一经 `MediaSource` 加载；`MaiImageGalleryLightbox` 支持左右滑页、双指/双击缩放、下拉关闭、动图播放与无损保存到系统相册；长列表动图页经 `MaiImageLoader.configureVolatileBytesCache` / `clearVolatileBytesCache` 管理页面作用域原图缓存；大文件读写使用 `MediaPicker.pickFileToTempFile` 与 `saveFileToDocument` |
 | 后台缺口与格式化 | `BackgroundGapCard`、`BackgroundReadinessChecklist`、`rememberSensitiveClipboard`、`MaiFormatters` | `core.ui.platform`、`core.ui.secure`、`core.ui.format` | `MaiFormatters` 统一字节容量、紧凑大数、毫秒耗时、Token 速率、短模型名与缓存命中状态映射 |
 | 动态表单 | `MaiForm`、`FormFieldEditor`、`FormEditorContext`、`MaiExpandableField`、`MaiExpandableSelect`、`MaiStringListEditor`、`MaiFieldDiffDialog` | `core.form.ui` | 面向服务端 schema 驱动的配置页，支持按字段路径注册专用编辑器与自定义上下文 |
 | 导航注册与生命周期 | `panelApplication`、`AppDestination`、`AppLaunchKeys`、`ConsumeAppLaunchArgsEffect`、`MaiPageHost`、`NavigationLeaveEffect`、`AppBackgroundEffect`、`ShellBottomBarEffect` | `core.navigation`、`core.navigation.apps` | 应用在自身 DI 中注册 `panelApplication`，不在 `core:navigation` 新增单应用导航文件 |
@@ -209,31 +211,57 @@ flowchart LR
 
 ## 5. 成熟页面原型、未来业务适配与状态约定
 
-### 5.1 四种常用页面组合范式
+### 5.1 五种常用页面组合范式
 
 1. **配置与资产管理工作台**（参考 `feature:apps:bot-settings`、`feature:apps:model-manager`）：
    - 顶栏右侧放置 `ConfigSaveCapsule` + `MaiRefreshIconButton`；全量编辑驻留 ViewModel 内存草稿，经 `NavigationLeaveEffect` 与 `AppBackgroundEffect` 守护离开与切后台。
    - 一级页面先呈现核心概览（`MaiScopePanel` / `MaiScreenMetricRow` / `MaiModuleCard`）与高频折叠分组；重表单通过 `MaiPageHost` 切入全屏二级页，轻量参数查看或选择走 `MaiEditorSheet`。
 2. **实时流监控页**（参考 `feature:apps:logs`、`feature:panel:settings` 面板日志）：
    - 直接组合 `MaiLogMonitorScaffold`，顶栏放 `MaiSplitStatusCapsule`（连接/条数状态 + 重连）+ 筛选钮 + 更多工具钮。
-   - 搜索与清屏/回放工具放入 `MaiUtilityDrawer`，级别、模块与排版设置放入 `MaiEditorSheet`，后台断档在列表顶部以 `BackgroundGapCard` 提示并支持一键补拉。
+   - 搜索与清屏/回放工具放入 `MaiUtilityDrawer`，级别、模块与排版设置放入 `MaiEditorSheet`（修改后立即生效，无底部确认按钮），后台断档在列表顶部以 `BackgroundGapCard` 提示并支持一键补拉。
 3. **分级钻取检查器与互动流**（参考 `feature:apps:reasoning`、`feature:apps:chat`）：
-   - 在单入口内使用 `MaiPageHost` 维护多级页面状态机；列表页结合 `MaiUtilityDrawer`、`MaiInlineSearchField`、`MaiFilterChip`、带 `showBadgeDot` 的筛选图标键与底部 `MaiPaginationBar`。
+   - 在单入口内使用 `MaiPageHost` 维护多级页面状态机；列表页结合右上角搜索/筛选按钮、`MaiUtilityDrawer`、`MaiInlineSearchField`、`MaiEditorSheet` 与底部 `MaiPaginationBar`。
    - 嵌套推理或思考过程采用 `MaiTimelineRailBlock` + `MaiDisclosureChip` + `rememberBulkExpandState` 默认折叠，按需逐层展开。
 4. **即时生效设置与条目管理**（参考 `feature:panel:settings`、`feature:panel:home`）：
    - `MaiScaffold` 内按功能分组放置 `MaiCard`，内部选用 `MaiSegmentedBar`、`MaiChoiceGroup`、`MaiInlineSelect`、`MaiSettingSwitch` 与 `MaiListRow` + `MaiDivider`。
+5. **多工作台应用的概览目录页与多级钻取**（参考 `feature:apps:learning`、`feature:apps:memory`）：
+   - 当单一应用下包含多个独立子工作台（或子能力间关联紧密）时，一级页面以 `MaiSegmentedBar` 分域概览或统一概览目录页呈现：顶部放高频核心指标与入口，下方按「浏览 / 导入 / 维护」语义归组排布等高入口卡片，避免把全部功能列表与筛选条直接堆满首屏。
+   - 点击入口后经 `MaiPageHost` 进入三级列表/概览页（顶栏右上角统一放置搜索与筛选图标按钮，列表支持顶部多选与底部分页）与四级详情/编辑/成员页。
 
-### 5.2 未来扩展应用的移动端适配指引
+### 5.2 标杆源码对照与施工反面清单
+
+编写新页面前，按交互场景先实际阅读对应标杆页面的源码实现，沿用一致的视觉密度与交互手感：
+
+| 高频交互场景 | 标杆参照文件 | 关键复用要点 |
+|---|---|---|
+| 顶栏搜索抽屉、筛选弹窗与激活态着色 | `feature/apps/logs/.../ui/LogsScreen.kt`、`LogsSheets.kt` | 筛选生效仅将筛选图标着色为 `MaiColor.accent`，不加红点、不插摘要横条；筛选面板修改即生效，无底部确认栏 |
+| 列表顶部多选操作栏与行内紧凑复选框 | `feature/apps/model-manager/.../ui/ModelLibraryView.kt`、`TaskAssignmentView.kt` | 多选栏置于列表正上方（左侧三态全选与计数，右侧批量动作与退出）；列表行使用 `MaiCheckbox(compactSize = true)` |
+| 聊天流默认折叠筛选与高密度上下文卡片 | `feature/apps/reasoning/.../ui/records/ReasoningFilesPane.kt`、`ReasoningReplayScreen.kt` | 长列表维度默认折叠，卡片信息紧凑分层、避免冗余前缀字样撑大纵向高度 |
+| 新建向导入口与独立全屏表单页 | `feature/panel/connection/.../ui/login/LoginScreen.kt`、`feature/apps/model-manager/.../ui/ModelConfigScreen.kt` | 新建操作由顶栏或列表操作入口触发弹窗或全屏二级页，不做成与浏览列表并列的顶栏标签页 |
+| 异步检测与测试连接进行中反馈 | `feature/apps/model-manager/.../ui/ModelOverviewView.kt`、`ModelLibraryView.kt` | 测试与自检进行中提供明确的旋转或脉冲状态反馈，完成后短促展示结果 |
+
+以下模式在施工中明确禁止：
+
+1. **禁止给筛选与只读查看类 `MaiEditorSheet` 附加「应用 / 关闭」按钮**：纯本地筛选与展示选项改动后立即生效，下拉或点击空白区域即关闭；仅在存在写入提交动作时提供确认按钮。
+2. **禁止在筛选生效后插入顶部摘要横条或强加 `showBadgeDot` 红点**：激活状态统一经顶栏筛选/搜索图标强调色表达，列表顶部区域留给多选栏与核心内容。
+3. **禁止将批量多选操作栏放在页面底部顶替 `MaiPaginationBar`**：多选栏统一展开在列表正上方，底部翻页栏保持原位，方便跨页续选。
+4. **禁止在多选列表卡片中使用带标题默认高度的 `MaiCheckbox`**：统一使用纯方框重载并传入 `compactSize = true`，防止每个条目被撑出大片空白。
+5. **禁止用平铺 `FlowRow` + `MaiFilterChip` 代替折叠展开选择器**：排序、列数排版、导出范围与长列表枚举统一使用 `MaiInlineSelect` 或 `MaiFoldCard`；禁止把两个不同维度的条件混排在同一组标签行内。
+6. **禁止绕开已有公共组件手写无动画私有控件**：折叠面板、枚举选择、底栏抽屉、日志排版与分页条统一复用 `core` 层组件。
+7. **禁止满屏贴默认状态徽标或透出原始 API 格式**：浏览列表中不给绝大多数正常条目贴「AI 通过」「未精选」灰蓝大框；禁止直接渲染 RFC 时间戳、`1024d`、内部枚举英文键；外部 Markdown 数据正文必须使用 `MaiMarkdown(framed = true)` 与外层卡片区隔。
+8. **禁止重复入口与缺少反馈的耗时按钮**：同一说明/指南在流程内只保留唯一合理入口，不在页内重复放置与顶栏刷新等价的按钮，自检/测试/导出类耗时动作必须具备可见进行中状态。
+
+### 5.3 未来扩展应用的移动端适配指引
 
 后续接入插件市场、语料审核、记忆图谱、文件传输、远程电脑等新领域时，可按具体任务形态组合以下模式：
 
-1. **批量多选与上下文底栏**：列表进入多选模式后，行首展示 `MaiCheckbox(compactSize = true)`，分组头与全选使用 `MaiCheckbox(indeterminate = ...)`，底部切出带 `navigationBarsPadding()` 的上下文操作栏，避免顶部按钮拥挤。
+1. **批量多选与顶部操作栏**：列表进入多选模式后，在列表正上方平滑展开顶部多选操作栏（左侧 `MaiCheckbox(indeterminate = ...)` 全选与已选计数，右侧批量动作与退出），行首展示 `MaiCheckbox(compactSize = true)`，底部 `MaiPaginationBar` 保持在原位。
 2. **异步长任务与运行时未就绪态**：服务端返回“初始化中/运行中”状态时，在页面主区域展示带进度或状态的提示卡并随页面生命周期轮询或订阅实时域，不将其归类为网络错误。
 3. **两阶段破坏性操作**：涉及批量删除、配置覆盖或数据迁移时，先请求影响预览并展示清晰摘要（数量与后果），再经 `rememberRiskConfirmation` 确认执行；服务端支持回收站或恢复时顺带提供快捷恢复入口。
 4. **宽表在手机窄屏的降级呈现**：桌面端多列数据表在手机端转为“顶部主摘要行 + 下沉 `MaiScreenMetricRow` / `MaiScreenSpecGrid` 或折叠详情”卡片，不强行横向挤压多列文字。
 5. **专属视口独立设计**：图谱画布、卡片式审核流、远程桌面画面与沙箱扩展网页围绕自身核心交互单独设计视口与手势，仅复用 MaiPanel 令牌、顶栏与状态反馈组件，不强行套用通用列表壳层。
 
-### 5.3 状态流与壳层接入约定
+### 5.4 状态流与壳层接入约定
 
 1. **四层分离**：`XxxRoute` 负责获取 `hiltViewModel()`、收集 `StateFlow<UiState>` 并处理副作用；`XxxScreen` 保持无状态（仅接收 `UiState` 与回调），确保可直接独立预览。`UiState` 中不得出现 contract DTO、`Secret` 与网络类型。
 2. **一次性启动参数消费**：跨应用跳转或点击通知带入 `AppDestination(appId, args)` 时，在 `Route` 中调用 `ConsumeAppLaunchArgsEffect(appId = ...)` 处理参数并自动清理，避免配置变更或切回页面后重复触发。
