@@ -815,4 +815,205 @@ class BridgeSessionControllerTest {
                 }
             }
         }
+
+    @Test
+    fun readyBridgeSessionReportsClientTelemetryToGateway() =
+        runBlocking {
+            val held =
+                HeldCertificate
+                    .Builder()
+                    .commonName(BridgeConfig.DEFAULT_SNI_HOST)
+                    .addSubjectAlternativeName(BridgeConfig.DEFAULT_SNI_HOST)
+                    .build()
+            val certs = HandshakeCertificates.Builder().heldCertificate(held).build()
+            val certSha256Hex =
+                MessageDigest
+                    .getInstance("SHA-256")
+                    .digest(held.certificate.encoded)
+                    .joinToString(separator = "") { b -> "%02x".format(b.toInt() and 0xFF) }
+
+            val reportedLatch = CountDownLatch(1)
+
+            FakeMaiBotServer().use { server ->
+                server.useHttps(certs)
+                server.on("GET", "/api/webui/health") { FakeResponse(body = Fixtures.read("auth", "health-ok")) }
+                server.on("GET", "/_bridge/v1/profile") {
+                    FakeResponse(
+                        body =
+                            """
+                            {
+                              "bridge_version": "1",
+                              "server_name": "MaiBot-Home",
+                              "peers": ["tcp://relay.example.invalid:11010"]
+                            }
+                            """.trimIndent(),
+                    )
+                }
+                server.on("GET", "/api/webui/version-compatibility") {
+                    FakeResponse(body = """{"main_program_version":"${CoreCompatibility.MIN_SUPPORTED}"}""")
+                }
+                server.on("GET", "/api/webui/auth/check") {
+                    FakeResponse(body = Fixtures.read("auth", "auth-check-authenticated"))
+                }
+                server.on("GET", "/api/webui/setup/status") {
+                    FakeResponse(body = Fixtures.read("auth", "setup-status-done"))
+                }
+                server.on("POST", "/_bridge/v1/telemetry") {
+                    reportedLatch.countDown()
+                    FakeResponse(
+                        body =
+                            """
+                            {
+                              "ok": true,
+                              "ttl_seconds": 45,
+                              "topology": {
+                                "available": true,
+                                "host_node_id": "peer:1001",
+                                "nodes": [
+                                  {"id": "peer:1001", "role": "host", "peer_id": 1001, "label": "HostPC", "ipv4": "10.168.126.1"},
+                                  {"id": "peer:2001", "role": "relay", "peer_id": 2001, "label": "sh-relay", "is_public_server": true},
+                                  {"id": "peer:3002", "role": "client", "peer_id": 3002, "label": "V2329A", "device_id": "dev-telemetry", "ipv4": "10.168.126.3"}
+                                ],
+                                "edges": [
+                                  {"id": "peer:1001--peer:2001", "source": "peer:1001", "target": "peer:2001", "kind": "relay_link", "is_active_path": true, "latency_ms": 15.0, "protocols": ["tcp"], "metrics_source": "host_direct"},
+                                  {"id": "peer:2001--peer:3002", "source": "peer:2001", "target": "peer:3002", "kind": "relay_link", "is_active_path": true, "latency_ms": 23.0, "protocols": ["wss"], "metrics_source": "client_report"}
+                                ],
+                                "routes": [],
+                                "client_report_count": 1,
+                                "collected_at": 1700000000.0
+                              }
+                            }
+                            """.trimIndent(),
+                    )
+                }
+                server.start()
+
+                val engine = FakeBridgeTunnelEngine()
+                engine.networkInfosJson =
+                    """
+                    {
+                      "map": {
+                        "mpb-sess-test": {
+                          "running": true,
+                          "my_node_info": {
+                            "peer_id": 3002,
+                            "hostname": "dev-telemetry",
+                            "virtual_ipv4": { "address": { "addr": 178814467 } },
+                            "stun_info": { "udp_nat_type": 6, "tcp_nat_type": 6 }
+                          },
+                          "peer_route_pairs": [
+                            {
+                              "route": {
+                                "peer_id": 1001,
+                                "ipv4_addr": { "address": { "addr": 178814465 } },
+                                "next_hop_peer_id": 2001,
+                                "cost": 2,
+                                "path_latency": 38,
+                                "hostname": "maipanel-bridge-host"
+                              }
+                            },
+                            {
+                              "route": {
+                                "peer_id": 2001,
+                                "cost": 1,
+                                "hostname": "PublicServer_sh-relay",
+                                "feature_flag": { "is_public_server": true }
+                              },
+                              "peer": {
+                                "peer_id": 2001,
+                                "conns": [
+                                  {
+                                    "tunnel": { "tunnel_type": "wss" },
+                                    "stats": { "rx_bytes": 2400, "tx_bytes": 3600, "latency_us": 23000 },
+                                    "loss_rate": 0.015,
+                                    "is_closed": false
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                    """.trimIndent()
+
+                val keyStore = SoftwareBridgeKeyStore()
+                keyStore.ensureKeyPair("alias-tel-1")
+                val logger = RecordingLogger()
+                val clock = FakeClock(Instant.now())
+                val authEvents = AuthEvents()
+                val credentialCache = SessionCredentialCache()
+                val profileStore = InMemoryProfileStore()
+                val tunnelManager =
+                    BridgeTunnelManager(
+                        engine = engine,
+                        logger = logger,
+                        portAllocator = { server.url("/").port },
+                        probeLocalPortReady = false,
+                    )
+                val factory =
+                    BackendSessionFactory(
+                        logger = logger,
+                        clock = clock,
+                        authEvents = authEvents,
+                        userAgent = "MaiPanel/test",
+                        secretProvider = credentialCache,
+                        issuedSecretSink = credentialCache,
+                        bridgeTunnelManager = tunnelManager,
+                        bridgeKeyStore = keyStore,
+                    )
+                val controller =
+                    SessionController(
+                        profileStore = profileStore,
+                        credentialCache = credentialCache,
+                        sessionFactory = factory,
+                        authEvents = authEvents,
+                        localNetworkGate = FakeLocalNetworkGate(access = LocalNetworkAccess.Allowed),
+                        dispatchers = io.github.chinokou.maipanel.core.common.coroutines.DefaultAppDispatchers,
+                        logger = logger,
+                        clock = clock,
+                        bridgeKeyStore = keyStore,
+                        bridgeTelemetryIntervalMillis = 100L,
+                    )
+                try {
+                    val config =
+                        BridgeConfig(
+                            networkName = "mpb-tel",
+                            networkSecret = Secret.of("secret-tel"),
+                            peers = listOf("tcp://relay.example.invalid:11010"),
+                            remoteOverlayHost = BridgeConfig.DEFAULT_OVERLAY_HOST,
+                            remotePort = BridgeConfig.DEFAULT_REMOTE_PORT,
+                            sniHost = BridgeConfig.DEFAULT_SNI_HOST,
+                            pinnedCertSha256 = certSha256Hex,
+                            deviceId = "dev-telemetry",
+                            keystoreAlias = "alias-tel-1",
+                        )
+                    controller.saveBridgeProfile(
+                        profileId = null,
+                        displayName = "遥测上报实例",
+                        bridgeConfig = config,
+                        connectionToken = Secret.of("mpbs1.ready-token"),
+                        connectImmediately = true,
+                    )
+                    assertTrue(controller.state.value is SessionState.Ready)
+                    assertTrue("应触发向网关上报客户端遥测", reportedLatch.await(5, TimeUnit.SECONDS))
+                    val telemetryRequest = server.requests().first { it.url.encodedPath == "/_bridge/v1/telemetry" }
+                    val reportedBody = telemetryRequest.body?.utf8().orEmpty()
+                    assertEquals("dev-telemetry", telemetryRequest.headers["X-MaiPanel-Device-Id"])
+                    assertNotNull(telemetryRequest.headers["X-MaiPanel-Signature"])
+                    assertTrue(reportedBody.contains(""""local_peer_id":3002"""))
+                    assertTrue(reportedBody.contains(""""host_next_hop_peer_id":2001"""))
+                    assertTrue(reportedBody.contains(""""remote_peer_id":2001"""))
+                    assertTrue(reportedBody.contains(""""wss""""))
+                    val receivedTopology =
+                        controller.bridgeTopology.first { topology -> topology != null }
+                    assertNotNull(receivedTopology)
+                    assertEquals("peer:1001", receivedTopology?.hostNodeId)
+                    assertEquals(3, receivedTopology?.nodes?.size)
+                    assertEquals(2, receivedTopology?.edges?.size)
+                } finally {
+                    controller.close()
+                }
+            }
+        }
 }

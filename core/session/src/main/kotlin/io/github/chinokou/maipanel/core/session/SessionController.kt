@@ -24,7 +24,10 @@ import io.github.chinokou.maipanel.core.contract.auth.coreVersion
 import io.github.chinokou.maipanel.core.contract.auth.isCustomTokenRequired
 import io.github.chinokou.maipanel.core.contract.auth.isMaiBotWebUi
 import io.github.chinokou.maipanel.core.contract.auth.isSetupRequired
+import io.github.chinokou.maipanel.core.contract.bridge.BridgeClientTelemetryReportDto
+import io.github.chinokou.maipanel.core.contract.bridge.BridgeClientTelemetryResponseDto
 import io.github.chinokou.maipanel.core.contract.bridge.BridgeRuntimeProfileDto
+import io.github.chinokou.maipanel.core.contract.bridge.BridgeTopologyGraphDto
 import io.github.chinokou.maipanel.core.contract.compat.CoreCompatibility
 import io.github.chinokou.maipanel.core.contract.compat.CoreSupport
 import io.github.chinokou.maipanel.core.contract.compat.CoreVersion
@@ -59,6 +62,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -149,6 +153,7 @@ public class SessionController(
     private val logger: Logger,
     private val clock: Clock,
     private val bridgeKeyStore: BridgeKeyStore? = null,
+    private val bridgeTelemetryIntervalMillis: Long = BRIDGE_TELEMETRY_REPORT_INTERVAL_MS,
 ) : AutoCloseable {
     private val mutex: Mutex = Mutex()
 
@@ -168,6 +173,10 @@ public class SessionController(
     internal val readyTarget: StateFlow<ReadyTarget?> = mutableReadyTarget.asStateFlow()
 
     private val mutableReadyProfileId: MutableStateFlow<ProfileId?> = MutableStateFlow(null)
+
+    /** 宿主机经 `POST /_bridge/v1/telemetry` 回传的全网 EasyTier 拓扑图；非桥接会话或未取得时为 `null`。 */
+    private val mutableBridgeTopology: MutableStateFlow<BridgeTopologyGraphDto?> = MutableStateFlow(null)
+    public val bridgeTopology: StateFlow<BridgeTopologyGraphDto?> = mutableBridgeTopology.asStateFlow()
 
     /** 当前已就绪会话所属的实例 id；仅在 [SessionState.Ready] 时非空，切换实例写入新当前项时不提前变化。 */
     public val readyProfileId: StateFlow<ProfileId?> = mutableReadyProfileId.asStateFlow()
@@ -205,6 +214,54 @@ public class SessionController(
         // 订阅在构造期间建立（UNDISPATCHED）：构造之后立刻发生的鉴权事件不会因为调度延迟而丢失。
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
             authEvents.events.collect { event -> handleAuthEvent(event) }
+        }
+        if (bridgeTelemetryIntervalMillis > 0L) {
+            scope.launch(dispatchers.io) {
+                mutableReadyTarget.collectLatest { target ->
+                    if (target != null && target.profile.isBridge) {
+                        runBridgeTelemetryReportLoop(target.session)
+                    } else {
+                        mutableBridgeTopology.value = null
+                    }
+                }
+            }
+        }
+    }
+
+    /** 立即向宿主机上报一次客户端遥测并更新全网拓扑快照（供界面主动刷新调用）。 */
+    public suspend fun refreshBridgeTelemetryNow() {
+        val target: ReadyTarget = mutableReadyTarget.value ?: return
+        if (!target.profile.isBridge || closed) {
+            return
+        }
+        withContext(dispatchers.io) {
+            reportBridgeTelemetryOnce(target.session)
+        }
+    }
+
+    private suspend fun runBridgeTelemetryReportLoop(session: BackendSession) {
+        while (!closed) {
+            reportBridgeTelemetryOnce(session)
+            delay(bridgeTelemetryIntervalMillis)
+        }
+    }
+
+    private suspend fun reportBridgeTelemetryOnce(session: BackendSession) {
+        val report: BridgeClientTelemetryReportDto =
+            session.readBridgeTunnelTelemetry()?.toClientReportDto() ?: return
+        when (val result: ApiResult<BridgeClientTelemetryResponseDto>? = session.reportBridgeTelemetry(report)) {
+            is ApiResult.Success -> {
+                val topology: BridgeTopologyGraphDto? = result.value.topology?.takeIf { it.available }
+                if (topology != null && mutableActiveSession.value === session) {
+                    mutableBridgeTopology.value = topology
+                }
+            }
+
+            is ApiResult.Failure -> {
+                logger.debug("远程隧道遥测上报跳过：${result.error}")
+            }
+
+            null -> {}
         }
     }
 
@@ -1288,6 +1345,7 @@ public class SessionController(
     @Synchronized
     private fun closeSession() {
         mutableReadyTarget.value = null
+        mutableBridgeTopology.value = null
         val session: BackendSession? = mutableActiveSession.value
         if (session != null) {
             mutableActiveSession.compareAndSet(session, null)
@@ -1307,3 +1365,4 @@ private val REGENERATE_TOKEN_SUMMARY: RequestSummary = RequestSummary(method = "
 private val RESET_SETUP_SUMMARY: RequestSummary = RequestSummary(method = "POST", pathTemplate = "/api/webui/setup/reset")
 private const val BRIDGE_HEALTH_RETRY_COUNT: Int = 3
 private const val BRIDGE_HEALTH_RETRY_DELAY_MS: Long = 1_200L
+private const val BRIDGE_TELEMETRY_REPORT_INTERVAL_MS: Long = 5_000L
