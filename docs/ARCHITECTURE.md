@@ -122,7 +122,7 @@ Gradle 模块与目录一一对应：模块路径 `:a:b` 对应目录 `a/b/`，�
 | `:core:common` | `core/common/` | JVM | `ApiResult` 家族、`Logger` 接口、脱敏凭证包装 `Secret`（`security` 包）、协程调度器与 `Clock` 抽象、通用值类型、图标的稳定标识 `MaiIconRef`、单调时钟与应用版本值类型；界面使用的平台能力接口（`platform` 包：应用语言、后台保活控制器、实时告警通知器、纯文本文件导出器），由 `:app` 的 `platform/*` 或 `core:ui` 实现；`LinkOpener` 的接口也在这里定义，实现放在 `core:ui` |
 | `:core:contract` | `core/contract/` | JVM | 按服务端领域分包的 DTO、Parser 与类型化声明（Api 接口可带 Retrofit 注解；`RealtimeEndpoint`、`StreamEndpoint`、`TransferEndpoint`、`ImageEndpoint`）、WebSocket 帧与事件类型、请求参数的客户端预设（如模型提供商模板）；`generated/Endpoints.kt`、`EndpointDispositions.kt`、`compat/CoreCompatibility.kt` |
 | `:core:network` | `core/network/` | JVM | 连接值类型（`ServerEndpoint`、`TrustPolicy`）、`BackendSession` 与其工厂、请求管线、实时通道 `RealtimeChannel`、NDJSON 流读取 `StreamReader`、文件传输通道 `TransferChannel`、错误建模、`AuthEvents` |
-| `:core:data` | `core/data/` | KMP（Android + JVM） | 基于 AndroidX Room 3 与 `BundledSQLiteDriver` 的单文件 SQLite 持久化层 `MaiPanelDatabase`（WAL 读写连接池与 Schema 迁移链）、`panel/` 与 `apps/` 领域仓储（`ProfileStore`、`PreferencesStore`、`NotificationInboxStore`、`PanelLogStore`、`PanelLogsConfigStore`、`AppLogStore`、`AppLogsConfigStore`、`AppChatMessageStore`、`AppChatConfigStore`、`AppChatObserveEventStore`、`AppReasoningConfigStore`）与 `storage/` 域管理（`StorageDomainHandler`、`StorageDomainRegistry`）（§8） |
+| `:core:data` | `core/data/` | KMP（Android + JVM） | 基于 AndroidX Room 3 与 `BundledSQLiteDriver` 的单文件 SQLite 持久化层 `MaiPanelDatabase`（WAL 读写连接池与 Schema 迁移链）、`panel/` 与 `apps/` 领域仓储（`ProfileStore`、`PreferencesStore`、`NotificationInboxStore`、`PanelLogStore`、`PanelLogsConfigStore`、`AppLogStore`、`AppLogsConfigStore`、`AppChatMessageStore`、`AppChatConfigStore`、`AppChatObserveEventStore`、`AppReasoningConfigStore`、`AppLearningConfigStore`、`AppMemoryConfigStore`）与 `storage/` 域管理（`StorageDomainHandler`、`StorageDomainRegistry`）（§8） |
 | `:core:session` | `core/session/` | JVM | 当前实例、握手、登录与登出、实例切换、会话状态机；`RealtimeCoordinator` 与 `SessionBackgroundCollector` 统一实时连接与后台采集生命周期；向 feature 提供当前 BackendSession |
 | `:core:liveinstance` | `core/liveinstance/` | JVM | 本机 MaiBot 实例的统一访问接口 `LiveMaiBot`（端点、凭证、会话、Api 实现），实例目录校验、清理与凭证读写，`startLiveInstance` 与 `stopLiveInstance` 任务（§13 第 3 条） |
 | `:core:designsystem` | `core/designsystem/` | Android | 主题装配与设计令牌（颜色、间距、深度、纹理、排版、动效、反馈）、五种承载面与按压反馈、图标集与字体、基础组件（`Mai*`） |
@@ -409,12 +409,12 @@ flowchart LR
 | 实时（`/api/webui/ws`） | `realtime` | WebSocket | 通道：`core:network`；各实时域见 §7.2 |
 | 本地聊天与聊天流（`/api/chat/**`，适配器策略除外） | `chat` | HTTP、WebSocket `chat` 域 | `feature:apps:chat` |
 | 适配器策略（`/api/chat/adapters/**`） | `chat` | HTTP | `feature:apps:plugins`（适配器管理） |
-| 表情包与头像（`/api/webui/emoji/**`、`/api/webui/avatar/**`、`/api/webui/user-emojis/**`） | `emoji` | HTTP、multipart、图片 | 表情包库归 `feature:apps:resources`，用户表情与 WebUI 用户头像归 `feature:apps:chat`，头像图片加载归 `app/platform/image` |
+| 表情包与头像（`/api/webui/emoji/**`、`/api/webui/avatar/**`、`/api/webui/user-emojis/**`） | `emoji` | HTTP、multipart、图片 | 表情包库归 `feature:apps:learning`，用户表情与 WebUI 用户头像归 `feature:apps:chat`，头像图片加载归 `app/platform/image` |
 | 远程电脑（`/api/webui/computer/**`） | `computer` | HTTP、画面轮询、任务轮询 | `feature:apps:agent` |
 | Agent（`/api/webui/agent/**`） | `agent` | HTTP、事件轮询 | `feature:apps:agent` |
 | 配置（`/api/webui/config/**`、`/api/webui/mcp/**`） | `config` | HTTP | 主配置归 `feature:apps:bot-settings`，模型配置归 `feature:apps:model-manager`，MaiSaka Prompt 预览归 `feature:apps:reasoning` |
 | 模型（`/api/webui/models/**`） | `models` | HTTP | `feature:apps:model-manager` |
-| 语料（`/api/webui/` 下的 `expression/**`、`jargon/**`、`person/**`、`learning/**`） | `corpus` | HTTP、multipart | `feature:apps:resources` |
+| 语料（`/api/webui/` 下的 `expression/**`、`jargon/**`、`person/**`、`learning/**`） | `corpus` | HTTP、multipart | 表达方式、黑话与文本学习归 `feature:apps:learning`，人物基础档案（`person/**`）归 `feature:apps:memory` |
 | 数据迁移（`/api/webui/data-transfer/**`） | `datatransfer` | HTTP、multipart、下载、任务轮询 | `feature:apps:transfer` |
 | 桌宠皮肤（`/api/webui/desktop-pet/**`） | `desktoppet` | HTTP、原始字节上传 | `feature:apps:resources` |
 | 文件（`/api/webui/files/**`、`/api/files/transfers/{token}`） | `files` | HTTP、原始字节、传输令牌 | `feature:apps:transfer`，聊天附件归 `feature:apps:chat` |
@@ -490,6 +490,8 @@ flowchart LR
 | `app_chat_config` | `AppChatConfigStore` | 设备全局 | 单行强类型配置表（`singleton_id = 1`），保存聊天默认昵称、通知隐藏预览开关、头像加载开关、用户头像版本号、聊天与实时观察后台缺口提示隐藏状态，以及观察规划卡片默认展开、观察历史分页大小与隐藏观察徽章集合 |
 | `app_chat_observe_events` | `AppChatObserveEventStore` | 按实例隔离 | 麦麦聊天流实时观察与分页历史事件；同一 `(session_id, run_id, cycle_id)` 的 `planner.progress` / `planner.finalized` 按 `dedup_key` 原地覆盖更新且防止旧进度回滚；绑定 `profile_id` 外键 `ON DELETE CASCADE` |
 | `app_reasoning_config` | `AppReasoningConfigStore` | 设备全局 | 单行强类型配置表（`singleton_id = 1`），保存推理记录导出昵称匿名化开关 |
+| `app_learning_config` | `AppLearningConfigStore` | 设备全局 | 单行强类型配置表（`singleton_id = 1`），保存学习应用上次所在分域以及表达、黑话与表情包的排序、筛选与分页偏好 |
+| `app_memory_config` | `AppMemoryConfigStore` | 设备全局 | 单行强类型配置表（`singleton_id = 1`），保存长期记忆应用上次所在视角、记录检索条数与非活跃开关、时间线范围与分页大小、图谱节点上限与视图模式、搜图阈值及调优 TOML 展示偏好 |
 
 1. 界面语言由系统的按应用语言设置保存，不进入 `PreferencesStore`。
 2. `StorageDomainRegistry` 统一管理已注册的结构化存储域（`panel_logs`、`panel_notifications`、`app_logs`、`app_chat`、`app_chat_observe` 及后续按需新增的存储域），共享 `MaiPanelDatabase` 提供整库占用字节数统计、分页检索、按序号删除、保留策略裁剪、纯文本导出、单域清空与全库 `VACUUM`。
@@ -502,7 +504,7 @@ flowchart LR
    - Room 仅按 `MaiPanelMigrations.ALL_MIGRATIONS` 中的连续顺序迁移链升级，禁止启用任何破坏性重建（`fallbackToDestructiveMigration`）。
    - 版本号高于当前代码或缺少迁移路径时立即抛出异常终止打开，不做静默降级或自动重建。
    - 底层 SQLite 文件损坏直接透传异常，不提供自动删库自愈。
-3. **迁移防线**：`MaiPanelMigrations.validateChain` 在打开数据库时校验迁移链连续无断层；`:core:data:pureJvmTest` 验证全部十六张表初始化、外键级联、WAL 并发读写与取消归还、崩溃短超时保护、降级版本拒绝以及 `VACUUM`。
+3. **迁移防线**：`MaiPanelMigrations.validateChain` 在打开数据库时校验迁移链连续无断层；`:core:data:pureJvmTest` 验证全部十八张表初始化、连续顺序迁移链、外键级联、WAL 并发读写与取消归还、崩溃短超时保护、降级版本拒绝以及 `VACUUM`。
 
 ## 9. 安全边界
 
@@ -541,9 +543,9 @@ flowchart LR
 
 各 feature 通过 Hilt 提供 `PanelApplication`。`panelApplication` 将带有稳定标识、标题、图标、关键词、默认排序、`defaultNavPinned` 标记以及可选关联存储域标识（`storageDomainId`）的 `ModuleDescriptor` 与页面内容一起注册，并统一绑定 `AppDestination(id)` 入口，无需在 `core:navigation` 新增应用 `.kt` 文件；应用内部多子页通过 `MaiPageHost` 承接。应用外壳据此安装统一分发器并向首页、目录、导航和搜索提供同一集合，并根据当前入口是否属于顶层目的地决定向应用根页面传入可空 `onBack` 回调（顶层根页面传入空值，未挂载打开时传入 `goBack`）；当目标应用因模块裁剪或 KSP 丢失未注册时，宿主呈现兜底不可用页而不崩溃。应用标识与入口均须唯一。首页由 `HomeModule` 描述。
 
-应用注册、分组与默认顺序归 `core.navigation.apps`。`AppDestination(appId, args)` 支持在跨应用跳转或点击通知时携带初始定位参数，宿主在组合树中通过 `LocalAppLaunchArgs` 向下透传，应用页通过 `ConsumeAppLaunchArgsEffect` 消费并经 `MaiNavigator.clearLaunchArgs` 清理一次性启动参数。系统状态栏通知、应用内顶部横幅与首页通知中心共用 `LocalNotificationTargetHandler` 与 `ApplicationNotificationTarget`（含应用标识、来源实例标识、可选 `args` 与可选 `systemRoute`）：来源为当前实例且会话处于 `Ready` 时经 `resolveNotification` 立即直达目标应用并透传参数；来源实例已删除时弹窗提示；来源为其他实例或当前会话未就绪时弹出包含「取消」与「切换并打开」两个操作的确认框，确认后先通过活跃页面离场守卫，登记待跳转目标并经 `SessionController.selectProfile` 切往来源实例，自动登录进入 `Ready` 后自动直达目标页面，需要手动登录则在连接页顶部展示待跳转提示条并在登录成功后自动直达。`feature:panel:settings` 统一汇总所有已注册存储域与面板日志，并负责全部保留策略、按条删除、导出、清空与空间整理（`VACUUM`）；`feature:apps:chat` 注册 `app_chat` 与 `app_chat_observe` 两个存储域与两个独立后台订阅开关，`feature:apps:logs` 注册 `app_logs` 存储域，均可直达统一存储页中的对应 `domainId`；`feature:apps:reasoning` 不注册本机存储域、后台采集器与通知渠道。
+应用注册、分组与默认顺序归 `core.navigation.apps`。`AppDestination(appId, args)` 支持在跨应用跳转或点击通知时携带初始定位参数，宿主在组合树中通过 `LocalAppLaunchArgs` 向下透传，应用页通过 `ConsumeAppLaunchArgsEffect` 消费并经 `MaiNavigator.clearLaunchArgs` 清理一次性启动参数。系统状态栏通知、应用内顶部横幅与首页通知中心共用 `LocalNotificationTargetHandler` 与 `ApplicationNotificationTarget`（含应用标识、来源实例标识、可选 `args` 与可选 `systemRoute`）：来源为当前实例且会话处于 `Ready` 时经 `resolveNotification` 立即直达目标应用并透传参数；来源实例已删除时弹窗提示；来源为其他实例或当前会话未就绪时弹出包含「取消」与「切换并打开」两个操作的确认框，确认后先通过活跃页面离场守卫，登记待跳转目标并经 `SessionController.selectProfile` 切往来源实例，自动登录进入 `Ready` 后自动直达目标页面，需要手动登录则在连接页顶部展示待跳转提示条并在登录成功后自动直达。`feature:panel:settings` 统一汇总所有已注册存储域与面板日志，并负责全部保留策略、按条删除、导出、清空与空间整理（`VACUUM`）；`feature:apps:chat` 注册 `app_chat` 与 `app_chat_observe` 两个存储域与两个独立后台订阅开关，`feature:apps:logs` 注册 `app_logs` 存储域，均可直达统一存储页中的对应 `domainId`；`feature:apps:memory` 注册 `app_memory_tasks` 通知渠道用于导入与检索调优任务的终态提醒，不注册本机存储域与后台持续订阅；`feature:apps:reasoning` 与 `feature:apps:learning` 不注册本机存储域、后台采集器与通知渠道。
 
-导航快捷入口按稳定应用标识保存，首页固定，其他入口最多四项。未自定义时按模块声明顺序（`ModuleDescriptor.defaultOrder` 与 `core:navigation` 的 `AppDefaultOrder`）自动挂载 `defaultNavPinned = true` 的可固定应用（当前默认顺序为 `maibot-settings`、`model-config`、`chat`、`logs`、`reasoning`，其中 `chat` 与 `logs` 默认固定在导航栏，依次位于第 2 位与第 3 位，其余项默认不固定），自定义后按保存顺序读取有效标识并去重。手机底栏在顶层根页面常驻，展示首页与固定应用并高亮当前顶层；宽屏侧栏在内容区左侧常驻，依次列出首页、固定应用与“全部应用”入口，普通二级页面在右侧内容区切换、侧栏保持原位。首页全局搜索汇总已装配 `ModuleDescriptor`、各模块登记的 `GlobalSearchSource` 与已保存实例档案 `BackendProfile`。
+导航快捷入口按稳定应用标识保存，首页固定，其他入口最多四项。未自定义时按模块声明顺序（`ModuleDescriptor.defaultOrder` 与 `core:navigation` 的 `AppDefaultOrder`）自动挂载 `defaultNavPinned = true` 的可固定应用（当前默认顺序为 `maibot-settings`、`model-config`、`chat`、`logs`、`reasoning`、`learning`、`memory`，其中 `chat` 与 `logs` 默认固定在导航栏，依次位于第 2 位与第 3 位，其余项默认不固定），自定义后按保存顺序读取有效标识并去重。手机底栏在顶层根页面常驻，展示首页与固定应用并高亮当前顶层；宽屏侧栏在内容区左侧常驻，依次列出首页、固定应用与“全部应用”入口，普通二级页面在右侧内容区切换、侧栏保持原位。首页全局搜索汇总已装配 `ModuleDescriptor`、各模块登记的 `GlobalSearchSource` 与已保存实例档案 `BackendProfile`。
 
 首页小组件以 Hilt multibinding 提供：每张小组件有稳定标识、标题、可选的图标、默认顺序、默认添加状态与一个准备函数，准备函数接收首页可交互状态与该卡片是否在视口内，返回是否可见、标题行动作槽、状态槽与正文槽（`HomeCard`、`HomeCardScope`、`HomeCardPresentation`）。外框、标题行与内边距由 `core:ui` 的 `HomeCardHost` 统一创建，提供方只给内容槽；单列时小组件占内容区整行，双列时按保存顺序流入两列，宽度由宿主统一。首页在惰性网格之外逐张执行准备函数（`rememberPreparedHomeCards`），只有可见的项目成为网格项，条件不满足时没有空外框与额外行距。注册表固定为更新提示、统计总览（内置总览与 Prompt 缓存切换）、模型用量（内置分布与明细切换）、用量趋势（内置请求折线图、Token 柱状图与费用柱状图切换，共用 24 小时、7 天与 30 天时间范围）、服务端存储与公告，共六项；默认添加前五项（更新提示无可用更新时自动隐去），公告可在"编辑小组件"面板按需加入。顺序与添加状态在"编辑小组件"面板调整，写入立即生效，面板不出现应用条目。应用的管理入口是"全部应用"页，由首页"更多"格与 wide 宽度侧导航的末行打开；两类入口互不复用。顶部实例总览卡已承载实例身份、运行态与链路遥测，实例主体打开实例切换；兼容说明不注册为独立小组件。
 
@@ -558,15 +560,16 @@ flowchart LR
 | 配置 | `feature:apps:bot-settings` | Bot 配置、共享组与源文件编辑 |
 | 配置 | `feature:apps:model-manager` | 模型提供商与模型、任务模型分配、模型配置版本与联网服务 |
 | 扩展 | `feature:apps:plugins` | 已安装插件、插件市场、安装更新卸载与进度、插件配置、运行时组件与命令、适配器管理、市场来源、扩展页面 |
-| 数据 | `feature:apps:resources` | 人物、表达方式与审核、黑话、文本学习、表情包库、桌宠皮肤 |
-| 数据 | `feature:apps:memory` | 记录检索与事实账本、记忆图谱、来源管理、Episode、人物画像、反馈纠错、模糊修正、运行时配置与状态、关系维护、删除与回收、记忆导入、记忆包、图片记忆、检索调优 |
+| 数据 | `feature:apps:learning` | 表达方式管理、滑动快速审核与 AI 审核日志、表达聚类与向量库、旧库迁移、黑话管理与导入导出、长文自动学习、表情包库与缩略图缓存 |
+| 数据 | `feature:apps:memory` | 记录检索、聚合查询与结构化事实账本、人物画像与基础人物档案、记忆流时间线、图片记忆、交互式知识图谱、记忆导入与记忆包、内容修正、状态维护与 V5 生命周期、情景记忆、自动反馈纠错、检索调优、两阶段抹除与运行态诊断 |
+| 数据 | `feature:apps:resources` | 桌宠皮肤（按需创建） |
 | 数据 | `feature:apps:transfer` | 文件管理、文件传输、数据导出与导入 |
 | 交互 | `feature:apps:chat` | 互动聊天室（默认内联实时思考与工具反馈）、外部聊天流实时观察（统计、活跃上下文与子代理）、聊天流管理（发言频率、私聊回复暂停、学习开关、会话提示词、适配器策略）、用户表情 |
 | 交互 | `feature:apps:agent` | Agent 对话、远程电脑桌面 |
 
-“全部应用”提供全部、首页排序与导航排序三个页签，共享同一份草稿与右上角保存状态胶囊。全部应用页默认顺序、未自定义首页抽屉顺序与默认导航栏候选顺序统一由 `AppDefaultOrder` 给出（当前顺序为麦麦设置、模型管理、麦麦聊天、实时日志、推理过程），其中 `defaultNavPinned = true` 的条目（麦麦聊天与实时日志）构成默认底栏固定集合，未列入该表的后续新应用按分组与本地化标题接续。在全部页点击条目卡片打开对应应用，卡片开关直接调整首页显示与导航栏固定，调整与排序均在点击右上角保存后生效，切换页签不触发保存提示，离开应用目录前对未保存改动走统一离场确认。
+“全部应用”提供全部、首页排序与导航排序三个页签，共享同一份草稿与右上角保存状态胶囊。全部应用页默认顺序、未自定义首页抽屉顺序与默认导航栏候选顺序统一由 `AppDefaultOrder` 给出（当前顺序为麦麦设置、模型管理、麦麦聊天、实时日志、推理过程、学习、长期记忆），其中 `defaultNavPinned = true` 的条目（麦麦聊天与实时日志）构成默认底栏固定集合，未列入该表的后续新应用按分组与本地化标题接续。在全部页点击条目卡片打开对应应用，卡片开关直接调整首页显示与导航栏固定，调整与排序均在点击右上角保存后生效，切换页签不触发保存提示，离开应用目录前对未保存改动走统一离场确认。
 
-面板固定底座位于 `feature/panel/`：`feature:panel:home` 提供首页、服务端存储与统计卡片、应用目录、小组件管理与双页签通知中心（本机通知收件箱与官方公告/更新提示）；`feature:panel:settings` 提供外观、语言、实时连接与后台保活、通知、本机存储、关于、开源许可及关于页下的开发者工具（面板日志、诊断测试与异常触发二级页）；`feature:panel:connection` 提供连接、登录、配置向导与服务器维护。麦麦设置、模型管理、麦麦聊天、实时日志与推理过程位于 `feature/apps/`，各自注册 `PanelApplication`，应用标识分别为 `maibot-settings`、`model-config`、`chat`、`logs` 与 `reasoning`。
+面板固定底座位于 `feature/panel/`：`feature:panel:home` 提供首页、服务端存储与统计卡片、应用目录、小组件管理与双页签通知中心（本机通知收件箱与官方公告/更新提示）；`feature:panel:settings` 提供外观、语言、实时连接与后台保活、通知、本机存储、关于、开源许可及关于页下的开发者工具（面板日志、诊断测试与异常触发二级页）；`feature:panel:connection` 提供连接、登录、配置向导与服务器维护。麦麦设置、模型管理、麦麦聊天、实时日志、推理过程、学习与长期记忆位于 `feature/apps/`，各自注册 `PanelApplication`，应用标识分别为 `maibot-settings`、`model-config`、`chat`、`logs`、`reasoning`、`learning` 与 `memory`。
 
 应用菜单由外壳的左侧抽屉提供，主界面包含面板设置、实例管理（实例列表）、存储空间与关于 MaiPanel 四项，并在底部提供退出登录；未登录状态下隐藏实例管理条目，保留面板设置、存储空间与关于 MaiPanel。面板日志与崩溃与异常触发收敛于关于页中的「开发者工具」入口。抽屉从内容区左侧推入，宽度取 `min(280dp, 窗口宽度的 3/4)`，外部遮罩区域始终保留并可点击关闭；菜单打开时系统返回只关闭菜单。抽屉不响应滑动手势，只能经根页面顶部行的菜单按钮打开；首页顶部行最左是菜单按钮，连接流程根页面的顶栏同样提供菜单入口与通知中心入口。面板设置页以统一平铺列表呈现外观、语言、实时连接与后台保活、通知设置四项配置入口，不设分区标题，也不重复存储空间、实例管理与关于入口。compact 宽度的普通二级页面占满内容区域，只提供返回，不显示底栏与抽屉；wide 宽度侧导航常驻，二级页面在右侧内容区切换。顶层根页面显示主导航。未经验证提示条在兼容结论为未经验证时出现在内容区上方并消费状态栏间距，结论恢复后消失。
 
@@ -657,7 +660,7 @@ flowchart LR
 | 日志监控与查看器 | `core:ui` 的 `log` 包（`MaiLogMonitorScaffold`、`MaiLogViewer`、`MaiLogTypographySettingsCard`、`MaiLogDetailBlock`、`LogContrastColor`、`LogDisplayModel`） | `logs`、`settings`、`plugins` |
 | 文本导出、后台就绪引导、缺口提示与后台订阅声明 | `core:ui` 的 `export` 包（`rememberTextDocumentExporter`、`LocalTextDocumentExporter`）与 `platform` 包（`BackgroundReadinessChecklist`、`BackgroundGapCard`、`BackgroundSubscriptionUiSpec`、`LocalBackgroundKeepAliveController`） | `chat`、`logs`、`reasoning`、`settings` |
 | 图表与时间范围选择 | `core:ui` 的 `chart` 包（`MaiTimeSeriesChart`、`MaiRankedBarChart`）与 `time` 包（`MaiTimeRangeField`）；Vico 是唯一图表库，只在 `core:ui` 内部使用，feature 不接触第三方图表类型；坐标轴文字取 `MaiColor` 的次要文字色，轴线、刻度与辅助线取分隔色，不依赖图表库默认配色；纵轴刻度小于一千保留最多两位小数，小于十万按整数显示，更大的取值用 K、M、B 缩写；请求趋势用折线，Token 趋势与按日统计用柱状，Token 的输入与输出在同一根柱上堆叠 | `home`、`logs`、`statistics`、`memory`、`plugins` |
-| 关系图 | `core:ui` 的 `graph` 包 | `memory` |
+| 关系图 | `core:ui` 的 `graph` 包（`MaiGraphCanvas`、`MaiGraphLayoutEngine`、`MaiGraphData`） | `memory` |
 | 文本、代码编辑器与 JSON 视图 | `core:ui` 的 `editor` 包（`MaiCodeEditor`、`MaiCodeSearchToolbar`、`ConfigSaveCapsule`、`ConfigSectionHubHeaderContent`）与 `json` 包（`MaiJsonView`） | `bot-settings`、`model-manager`、`reasoning`、`plugins`、`memory` |
 | 时间线与过程折叠 | `core:ui` 的 `timeline` 包（`MaiTimelineRailBlock`、`MaiDisclosureChip`、`rememberBulkExpandState`、`MaiExpandableText`、`MaiOverflowFlowRow`） | `chat`、`reasoning`、`memory`、`agent`、`system` |
 | 通用格式化 | `core:ui` 的 `format` 包（`MaiFormatters`） | `home`、`chat`、`reasoning`、`model-manager` |
