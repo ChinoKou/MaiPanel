@@ -87,7 +87,10 @@
     <string name="mai_voice_pause">暂停语音</string>
     <string name="mai_voice_failed">语音无法播放</string>
     <string name="mai_lightbox_close">关闭预览</string>
-    <string name="mai_lightbox_save">保存到本机</string>
+    <string name="mai_lightbox_save">保存到相册</string>
+    <string name="mai_lightbox_saving">保存中…</string>
+    <string name="mai_lightbox_saved">已保存到系统相册（Pictures/MaiPanel）</string>
+    <string name="mai_lightbox_save_failed">图片保存失败</string>
     <string name="mai_lightbox_reset">复位缩放</string>
     <string name="mai_scroll_to_top">回到顶部</string>
     <string name="mai_json_expand_raw_lines">展开全部（共 %1$d 行）</string>

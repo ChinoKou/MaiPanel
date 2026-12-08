@@ -88,7 +88,10 @@
     <string name="mai_voice_pause">Pause voice</string>
     <string name="mai_voice_failed">Unable to play voice</string>
     <string name="mai_lightbox_close">Close preview</string>
-    <string name="mai_lightbox_save">Save to device</string>
+    <string name="mai_lightbox_save">Save to gallery</string>
+    <string name="mai_lightbox_saving">Saving…</string>
+    <string name="mai_lightbox_saved">Saved to gallery (Pictures/MaiPanel)</string>
+    <string name="mai_lightbox_save_failed">Failed to save image</string>
     <string name="mai_lightbox_reset">Reset zoom</string>
     <string name="mai_scroll_to_top">Back to top</string>
     <string name="mai_json_expand_raw_lines">Expand all (%1$d lines)</string>

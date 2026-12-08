@@ -18,7 +18,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
 import java.io.IOException
+import java.util.UUID
 
 /** 从系统文件或相册选择器读取到的单条本地媒体项，与 Android `Uri` 解耦。 */
 public data class PickedMediaItem(
@@ -45,6 +49,14 @@ public data class PickedMediaItem(
     }
 }
 
+/** 面向大文件上传的临时文件引用，由调用方在使用完成后删除 [file]。 */
+public data class PickedTempFile(
+    public val fileName: String,
+    public val mimeType: String,
+    public val file: File,
+    public val sizeBytes: Long,
+)
+
 /** 二进制文档导出结果。 */
 public enum class BinaryExportResult {
     Exported,
@@ -69,6 +81,9 @@ public interface MediaPicker {
         maxBytesPerItem: Long = DEFAULT_MAX_FILE_BYTES,
     ): List<PickedMediaItem>
 
+    /** 选择单个大文件并流式拷贝至应用私有缓存临时文件，避免一次性读入内存。 */
+    public suspend fun pickFileToTempFile(maxBytes: Long = DEFAULT_MAX_TEMP_FILE_BYTES): PickedTempFile? = null
+
     /** 打开系统文档保存器写出二进制字节流。 */
     public suspend fun saveBinaryDocument(
         suggestedFileName: String,
@@ -76,9 +91,17 @@ public interface MediaPicker {
         bytes: ByteArray,
     ): BinaryExportResult
 
+    /** 打开系统文档保存器，将本机文件 [sourceFile] 流式拷贝至用户选定位置。 */
+    public suspend fun saveFileToDocument(
+        suggestedFileName: String,
+        mimeType: String,
+        sourceFile: File,
+    ): BinaryExportResult = BinaryExportResult.Failed
+
     public companion object {
         public const val DEFAULT_MAX_MEDIA_BYTES: Long = 10L * 1024L * 1024L
         public const val DEFAULT_MAX_FILE_BYTES: Long = 25L * 1024L * 1024L
+        public const val DEFAULT_MAX_TEMP_FILE_BYTES: Long = 512L * 1024L * 1024L
     }
 }
 
@@ -100,6 +123,12 @@ public object PreviewMediaPicker : MediaPicker {
         suggestedFileName: String,
         mimeType: String,
         bytes: ByteArray,
+    ): BinaryExportResult = BinaryExportResult.Exported
+
+    override suspend fun saveFileToDocument(
+        suggestedFileName: String,
+        mimeType: String,
+        sourceFile: File,
     ): BinaryExportResult = BinaryExportResult.Exported
 }
 
@@ -159,6 +188,14 @@ public fun rememberMediaPicker(): MediaPicker {
                     launch = openLauncher::launch,
                 )
 
+            override suspend fun pickFileToTempFile(maxBytes: Long): PickedTempFile? =
+                openCoordinator.pickToTempFile(
+                    context = context,
+                    request = OpenDocumentsRequest(mimeType = "*/*", allowMultiple = false),
+                    maxBytes = maxBytes,
+                    launch = openLauncher::launch,
+                )
+
             override suspend fun saveBinaryDocument(
                 suggestedFileName: String,
                 mimeType: String,
@@ -168,6 +205,18 @@ public fun rememberMediaPicker(): MediaPicker {
                     context = context,
                     request = SaveBinaryRequest(fileName = suggestedFileName, mimeType = mimeType.ifBlank { "application/octet-stream" }),
                     bytes = bytes,
+                    launch = saveLauncher::launch,
+                )
+
+            override suspend fun saveFileToDocument(
+                suggestedFileName: String,
+                mimeType: String,
+                sourceFile: File,
+            ): BinaryExportResult =
+                saveCoordinator.saveFile(
+                    context = context,
+                    request = SaveBinaryRequest(fileName = suggestedFileName, mimeType = mimeType.ifBlank { "application/octet-stream" }),
+                    sourceFile = sourceFile,
                     launch = saveLauncher::launch,
                 )
         }
@@ -261,6 +310,88 @@ private class OpenDocumentsCoordinator {
             }
         }
 
+    suspend fun pickToTempFile(
+        context: Context,
+        request: OpenDocumentsRequest,
+        maxBytes: Long,
+        launch: (OpenDocumentsRequest) -> Unit,
+    ): PickedTempFile? =
+        mutex.withLock {
+            val deferred = CompletableDeferred<List<Uri>>()
+            pending = deferred
+            try {
+                launch(request)
+                val uri: Uri = deferred.await().firstOrNull() ?: return@withLock null
+                withContext(Dispatchers.IO) {
+                    copyUriToTempFile(context = context, uri = uri, maxBytes = maxBytes)
+                }
+            } finally {
+                if (pending === deferred) pending = null
+            }
+        }
+
+    private fun copyUriToTempFile(
+        context: Context,
+        uri: Uri,
+        maxBytes: Long,
+    ): PickedTempFile? {
+        return try {
+            val resolver = context.contentResolver
+            val mimeType: String = resolver.getType(uri) ?: "application/octet-stream"
+            var displayName = "upload.bin"
+            var reportedSize = -1L
+            val cursor: Cursor? = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)
+            cursor?.use { c ->
+                if (c.moveToFirst()) {
+                    val nameIdx: Int = c.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    if (nameIdx >= 0 && !c.isNull(nameIdx)) {
+                        displayName = c.getString(nameIdx)
+                    }
+                    val sizeIdx: Int = c.getColumnIndex(OpenableColumns.SIZE)
+                    if (sizeIdx >= 0 && !c.isNull(sizeIdx)) {
+                        reportedSize = c.getLong(sizeIdx)
+                    }
+                }
+            }
+            if (reportedSize > maxBytes) return null
+            val cacheDir = File(context.cacheDir, "picked_transfers").apply { mkdirs() }
+            val tempFile = File(cacheDir, "picked-${UUID.randomUUID()}.tmp")
+            var written = 0L
+            val copied =
+                resolver.openInputStream(uri)?.use { input ->
+                    FileOutputStream(tempFile).use { output ->
+                        val buffer = ByteArray(STREAM_BUFFER_BYTES)
+                        while (true) {
+                            val read: Int = input.read(buffer)
+                            if (read == -1) break
+                            written += read
+                            if (written > maxBytes) {
+                                tempFile.delete()
+                                return@copyUriToTempFile null
+                            }
+                            output.write(buffer, 0, read)
+                        }
+                        output.flush()
+                    }
+                    true
+                } ?: false
+            if (!copied) {
+                tempFile.delete()
+                return null
+            }
+            PickedTempFile(
+                fileName = displayName,
+                mimeType = mimeType,
+                file = tempFile,
+                sizeBytes = written,
+            )
+        } catch (_: IOException) {
+            null
+        } catch (_: SecurityException) {
+            null
+        }
+    }
+
     private fun readPickedItem(
         context: Context,
         uri: Uri,
@@ -343,4 +474,44 @@ private class SaveBinaryCoordinator {
                 if (pending === deferred) pending = null
             }
         }
+
+    suspend fun saveFile(
+        context: Context,
+        request: SaveBinaryRequest,
+        sourceFile: File,
+        launch: (SaveBinaryRequest) -> Unit,
+    ): BinaryExportResult =
+        mutex.withLock {
+            val deferred = CompletableDeferred<Uri?>()
+            pending = deferred
+            try {
+                launch(request)
+                val target: Uri = deferred.await() ?: return@withLock BinaryExportResult.Cancelled
+                val ok: Boolean =
+                    withContext(Dispatchers.IO) {
+                        try {
+                            context.contentResolver.openOutputStream(target)?.use { out ->
+                                FileInputStream(sourceFile).use { input ->
+                                    val buffer = ByteArray(STREAM_BUFFER_BYTES)
+                                    while (true) {
+                                        val read: Int = input.read(buffer)
+                                        if (read == -1) break
+                                        out.write(buffer, 0, read)
+                                    }
+                                    out.flush()
+                                }
+                            } != null
+                        } catch (_: IOException) {
+                            false
+                        } catch (_: SecurityException) {
+                            false
+                        }
+                    }
+                if (ok) BinaryExportResult.Exported else BinaryExportResult.Failed
+            } finally {
+                if (pending === deferred) pending = null
+            }
+        }
 }
+
+private const val STREAM_BUFFER_BYTES: Int = 64 * 1024

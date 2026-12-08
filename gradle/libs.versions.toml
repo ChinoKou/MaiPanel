@@ -86,6 +86,7 @@ androidx-sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled", version.r
 classgraph = { module = "io.github.classgraph:classgraph", version.ref = "classgraph" }
 codehighlight-parser = { module = "io.github.huarangmeng:codehighlight-parser", version.ref = "codehighlight" }
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
+coil-gif = { module = "io.coil-kt.coil3:coil-gif", version.ref = "coil" }
 dom4j = { module = "org.dom4j:dom4j", version.ref = "dom4j" }
 hilt-android = { module = "com.google.dagger:hilt-android", version.ref = "hilt" }
 hilt-compiler = { module = "com.google.dagger:hilt-compiler", version.ref = "hilt" }
