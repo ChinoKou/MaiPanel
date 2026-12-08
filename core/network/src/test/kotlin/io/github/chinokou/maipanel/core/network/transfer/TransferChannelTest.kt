@@ -89,6 +89,50 @@ class TransferChannelTest {
     }
 
     @Test
+    fun multipartUploadFilesSendsMultiplePartsWithTotalProgress() {
+        server.on("POST", MULTI_UPLOADS_PATH) { FakeResponse(body = """{"success":true,"file_ref":"batch-1"}""") }
+
+        val events: List<TransferEvent<TransferResponseDto>> =
+            runBlocking {
+                session.transfers
+                    .uploadFiles(
+                        endpoint = MULTI_FILE_UPLOAD,
+                        parameters = emptyMap(),
+                        files =
+                            listOf(
+                                TransferFile(
+                                    name = "first.png",
+                                    contentType = "image/png",
+                                    source = TransferSources.ofBytes("part-1".toByteArray()),
+                                ),
+                                TransferFile(
+                                    name = "second.png",
+                                    contentType = "image/png",
+                                    source = TransferSources.ofBytes("part-22".toByteArray()),
+                                ),
+                            ),
+                        fields = listOf("emotion" to "开心"),
+                        decode = { text -> decodeResponse(text) },
+                    ).toList()
+            }
+
+        val completed = events.filterIsInstance<TransferEvent.Completed<TransferResponseDto>>().single()
+        assertEquals("batch-1", assertIs<ApiResult.Success<TransferResponseDto>>(completed.result).value.file_ref)
+        val progresses = events.filterIsInstance<TransferEvent.Progress>()
+        assertTrue(progresses.isNotEmpty())
+        assertEquals(13L, progresses.last().totalBytes)
+        assertEquals(13L, progresses.last().bytesTransferred)
+
+        val request: RecordedRequest = server.requests().first { recorded -> recorded.method == "POST" }
+        val body: String = requireNotNull(request.body).utf8()
+        assertTrue(body.contains("""name="files"; filename="first.png""""), "缺少首个文件 part：$body")
+        assertTrue(body.contains("""name="files"; filename="second.png""""), "缺少第二个文件 part：$body")
+        assertTrue(body.contains("part-1"))
+        assertTrue(body.contains("part-22"))
+        assertTrue(body.contains("""name="emotion""""))
+    }
+
+    @Test
     fun rawUploadSendsBytes() {
         server.on("POST", UPLOADS_PATH) { FakeResponse(body = """{"file_ref":"ref-2"}""") }
 
@@ -333,6 +377,7 @@ class TransferChannelTest {
 
     private companion object {
         private const val CHAT_UPLOADS_PATH: String = "/api/webui/files/chat-uploads"
+        private const val MULTI_UPLOADS_PATH: String = "/api/webui/emoji/batch/upload"
         private const val UPLOADS_PATH: String = "/api/webui/files/uploads"
         private const val TOKEN_PATH: String = "/api/files/transfers/token-1"
         private const val EXPORT_PATH: String = "/api/webui/data-transfer/export/job-1/download"
@@ -345,6 +390,14 @@ class TransferChannelTest {
                 override val method: EndpointMethod = EndpointMethod.POST
                 override val pathTemplate: String = CHAT_UPLOADS_PATH
                 override val shape: TransferShape = TransferShape.MultipartUpload(fileFieldName = "file")
+            }
+
+        private val MULTI_FILE_UPLOAD: TransferEndpoint =
+            object : TransferEndpoint {
+                override val method: EndpointMethod = EndpointMethod.POST
+                override val pathTemplate: String = MULTI_UPLOADS_PATH
+                override val shape: TransferShape = TransferShape.MultipartUpload(fileFieldName = "files")
+                override val responseEnvelope: EnvelopeKind = EnvelopeKind.Success
             }
 
         private val RAW_UPLOAD: TransferEndpoint =

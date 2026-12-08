@@ -69,29 +69,85 @@ internal class OkHttpTransferChannel(
         decode: (String) -> Payload,
     ): Flow<TransferEvent<Payload>> {
         requireUploadShape(endpoint)
+        return when (endpoint.shape) {
+            is TransferShape.MultipartUpload -> {
+                uploadFiles(
+                    endpoint = endpoint,
+                    parameters = parameters,
+                    files = listOf(file),
+                    query = query,
+                    fields = fields,
+                    decode = decode,
+                )
+            }
+
+            else -> {
+                executeUpload(
+                    endpoint = endpoint,
+                    parameters = parameters,
+                    query = query,
+                    decode = decode,
+                    buildBody = { reportProgress ->
+                        val fileLength: Long = file.source.contentLength()
+                        streamingRequestBody(file = file) { transferred ->
+                            reportProgress(transferred, fileLength)
+                        }
+                    },
+                )
+            }
+        }
+    }
+
+    override fun <Payload : Any> uploadFiles(
+        endpoint: TransferEndpoint,
+        parameters: Map<String, String>,
+        files: List<TransferFile>,
+        query: List<Pair<String, String>>,
+        fields: List<Pair<String, String>>,
+        decode: (String) -> Payload,
+    ): Flow<TransferEvent<Payload>> {
+        val shape: TransferShape.MultipartUpload =
+            endpoint.shape as? TransferShape.MultipartUpload
+                ?: throw IllegalArgumentException("端点不是 multipart 上传形态：${endpoint.method.name} ${endpoint.pathTemplate}")
+        require(files.isNotEmpty()) { "multipart 上传至少需要一个文件：${endpoint.pathTemplate}" }
+        return executeUpload(
+            endpoint = endpoint,
+            parameters = parameters,
+            query = query,
+            decode = decode,
+            buildBody = { reportProgress ->
+                val lengths: List<Long> = files.map { item -> item.source.contentLength() }
+                val totalLength: Long = if (lengths.any { it < 0L }) -1L else lengths.sum()
+                val progressByFile = LongArray(files.size)
+                val builder: MultipartBody.Builder = MultipartBody.Builder().setType(MultipartBody.FORM)
+                fields.forEach { (name, value) -> builder.addFormDataPart(name, value) }
+                files.forEachIndexed { index, item ->
+                    builder.addFormDataPart(
+                        shape.fileFieldName,
+                        item.name,
+                        streamingRequestBody(file = item) { transferred ->
+                            progressByFile[index] = transferred
+                            reportProgress(progressByFile.sum(), totalLength)
+                        },
+                    )
+                }
+                builder.build()
+            },
+        )
+    }
+
+    private fun <Payload : Any> executeUpload(
+        endpoint: TransferEndpoint,
+        parameters: Map<String, String>,
+        query: List<Pair<String, String>>,
+        decode: (String) -> Payload,
+        buildBody: (reportProgress: (Long, Long) -> Unit) -> RequestBody,
+    ): Flow<TransferEvent<Payload>> {
         val summary: RequestSummary = summaryOf(endpoint)
         return channelFlow {
-            val fileLength: Long = file.source.contentLength()
             val body: RequestBody =
-                when (val shape = endpoint.shape) {
-                    is TransferShape.MultipartUpload -> {
-                        val builder: MultipartBody.Builder = MultipartBody.Builder().setType(MultipartBody.FORM)
-                        fields.forEach { (name, value) -> builder.addFormDataPart(name, value) }
-                        builder.addFormDataPart(
-                            shape.fileFieldName,
-                            file.name,
-                            streamingRequestBody(file = file) { transferred ->
-                                trySend(TransferEvent.Progress(bytesTransferred = transferred, totalBytes = fileLength))
-                            },
-                        )
-                        builder.build()
-                    }
-
-                    else -> {
-                        streamingRequestBody(file = file) { transferred ->
-                            trySend(TransferEvent.Progress(bytesTransferred = transferred, totalBytes = fileLength))
-                        }
-                    }
+                buildBody { transferred, totalBytes ->
+                    trySend(TransferEvent.Progress(bytesTransferred = transferred, totalBytes = totalBytes))
                 }
             val request: Request =
                 requestBuilder(endpoint = endpoint, parameters = parameters, query = query)

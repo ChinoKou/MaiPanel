@@ -150,6 +150,20 @@ public interface TransferChannel {
     ): Flow<TransferEvent<Payload>>
 
     /**
+     * 执行多文件 multipart 上传（docs/ARCHITECTURE.md §6.6 第 2 条）。
+     *
+     * 仅适用于 `TransferShape.MultipartUpload`，[files] 非空，服务端以同一个 `fileFieldName` 接收多份文件。
+     */
+    public fun <Payload : Any> uploadFiles(
+        endpoint: TransferEndpoint,
+        parameters: Map<String, String>,
+        files: List<TransferFile>,
+        query: List<Pair<String, String>> = emptyList(),
+        fields: List<Pair<String, String>> = emptyList(),
+        decode: (String) -> Payload,
+    ): Flow<TransferEvent<Payload>>
+
+    /**
      * 执行下载，写入 [sink]。
      *
      * 支持 Range 的端点从 [sink] 已有长度续传；[resume] 给出的 ETag 与服务端不一致时从头下载。
