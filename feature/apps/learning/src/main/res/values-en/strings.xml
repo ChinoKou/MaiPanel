@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="learning_area_title">Mai Learning</string>
+    <string name="learning_area_short_title">Mai Learning</string>
+    <string-array name="learning_area_keywords">
+        <item>mai learning</item>
+        <item>learning</item>
+        <item>expression</item>
+        <item>jargon</item>
+        <item>slang</item>
+        <item>emoji</item>
+        <item>review</item>
+        <item>text learning</item>
+        <item>cluster</item>
+    </string-array>
+
+    <string name="learning_tab_expression">Expressions</string>
+    <string name="learning_tab_jargon">Jargon</string>
+    <string name="learning_tab_emoji">Emojis</string>
+
+    <string name="learning_overview_domains_title">Learning domains</string>
+    <string name="learning_overview_tools_title">Quick tools</string>
+    <string name="learning_overview_expression_title">Expressions</string>
+    <string name="learning_overview_expression_desc">Chat phrasing styles, curation review &amp; vector index</string>
+    <string name="learning_overview_jargon_title">Jargon</string>
+    <string name="learning_overview_jargon_desc">Group slang detection, meanings &amp; shared scopes</string>
+    <string name="learning_overview_emoji_title">Emojis</string>
+    <string name="learning_overview_emoji_desc">Collection review, emotion tags &amp; animated gallery</string>
+    <string name="learning_emoji_layout_compact">4-col album</string>
+    <string name="learning_emoji_layout_standard">3-col grid</string>
+    <string name="learning_emoji_layout_list">Detail list</string>
+    <string name="learning_emoji_save_gallery">Save to gallery</string>
+
+    <string name="learning_action_add">Add</string>
+    <string name="learning_action_more">More</string>
+    <string name="learning_action_search">Search</string>
+    <string name="learning_action_search_filter">Search &amp; Filter</string>
+    <string name="learning_action_refresh">Refresh</string>
+    <string name="learning_action_back">Back</string>
+    <string name="learning_action_save">Save</string>
+    <string name="learning_action_cancel">Cancel</string>
+    <string name="learning_action_edit">Edit</string>
+    <string name="learning_action_delete">Delete</string>
+    <string name="learning_action_export">Export JSON</string>
+    <string name="learning_action_import">Import JSON</string>
+    <string name="learning_action_select_all">Select page</string>
+    <string name="learning_action_clear_selection">Clear</string>
+    <string name="learning_action_manual_add">Manual entry</string>
+    <string name="learning_action_text_learning">Learn from text</string>
+    <string name="learning_action_change_scope">Switch scope</string>
+
+    <string name="learning_scope_all">All scopes</string>
+    <string name="learning_scope_global">Global</string>
+    <string name="learning_scope_by_chat">By chat</string>
+    <string name="learning_scope_by_group">By shared group</string>
+    <string name="learning_scope_sheet_title">Select scope</string>
+    <string name="learning_scope_learning_on">Learning on</string>
+    <string name="learning_scope_learning_off">Learning off</string>
+    <string name="learning_scope_learning_mixed">Learning mixed</string>
+    <string name="learning_scope_use_on">Usage on</string>
+    <string name="learning_scope_use_off">Usage off</string>
+    <string name="learning_scope_use_mixed">Usage mixed</string>
+
+    <string name="learning_exp_metric_total">Total</string>
+    <string name="learning_exp_metric_recent7">7d new</string>
+    <string name="learning_exp_metric_unchecked">Uncurated</string>
+    <string name="learning_exp_filter_sheet_title">Filter &amp; scope</string>
+    <string name="learning_exp_workbench_browse_title">Browse expressions</string>
+    <string name="learning_exp_quick_review">Quick review</string>
+    <string name="learning_exp_review_logs">AI review logs</string>
+    <string name="learning_exp_clusters">Clusters &amp; vectors</string>
+    <string name="learning_exp_clusters_short">Clusters</string>
+    <string name="learning_exp_cluster_detail">Cluster detail</string>
+    <string name="learning_exp_legacy_import">Legacy SQLite import</string>
+    <string name="learning_exp_clear_chat">Clear chat expressions</string>
+    <string name="learning_exp_search_hint">Search situation or style…</string>
+    <string name="learning_exp_include_legacy">Include legacy chat records</string>
+    <string name="learning_exp_filter_all">All</string>
+    <string name="learning_exp_filter_checked">Curated</string>
+    <string name="learning_exp_filter_unchecked">Uncurated</string>
+    <string name="learning_exp_batch_approve">Curate selected</string>
+    <string name="learning_exp_batch_reject">Reject selected</string>
+    <string name="learning_exp_editor_new">New expression</string>
+    <string name="learning_exp_editor_edit">Edit expression</string>
+    <string name="learning_exp_situation_label">Situation</string>
+    <string name="learning_exp_style_label">Style</string>
+    <string name="learning_exp_review_approve">Curate</string>
+    <string name="learning_exp_review_reject">Reject &amp; delete</string>
+    <string name="learning_exp_review_skip">Skip</string>
+    <string name="learning_exp_review_mode_unchecked">Uncurated (Random)</string>
+    <string name="learning_exp_review_mode_passed">Curated (Latest)</string>
+    <string name="learning_exp_review_empty">No expressions to review in this mode</string>
+    <string name="learning_exp_logs_rescue">Approve manually</string>
+    <string name="learning_exp_logs_rescued">Approved</string>
+    <string name="learning_exp_logs_filter_title">Filter review records</string>
+    <string name="learning_exp_vectors_title">Vector spaces</string>
+    <string name="learning_exp_legacy_path_hint">Server legacy DB path (e.g. data/MaiBot.db)</string>
+    <string name="learning_exp_legacy_pick_file">Upload .db from device</string>
+    <string name="learning_exp_legacy_preview">Preview</string>
+    <string name="learning_exp_legacy_execute">Import mapped</string>
+
+    <string name="learning_jargon_workbench_browse_title">Browse jargon</string>
+    <string name="learning_jargon_cat_all">All</string>
+    <string name="learning_jargon_cat_confirmed">Confirmed</string>
+    <string name="learning_jargon_cat_not">Not jargon</string>
+    <string name="learning_jargon_cat_manual">Manual</string>
+    <string name="learning_jargon_cat_global">Global</string>
+    <string name="learning_jargon_cat_complete">Inferred</string>
+    <string name="learning_jargon_cat_pending">Pending</string>
+    <string name="learning_jargon_search_hint">Search term or meaning…</string>
+    <string name="learning_jargon_mark_yes">Mark jargon</string>
+    <string name="learning_jargon_mark_no">Mark non-jargon</string>
+    <string name="learning_jargon_editor_new">New jargon</string>
+    <string name="learning_jargon_editor_edit">Edit jargon</string>
+    <string name="learning_jargon_content_label">Term</string>
+    <string name="learning_jargon_meaning_label">Meaning</string>
+    <string name="learning_jargon_import_title">Import jargon JSON</string>
+    <string name="learning_jargon_conflict_skip">Skip conflicts</string>
+    <string name="learning_jargon_conflict_overwrite">Overwrite conflicts</string>
+
+    <string name="learning_text_title_expression">Learn expressions from text</string>
+    <string name="learning_text_title_jargon">Learn jargon from text</string>
+    <string name="learning_text_input_hint">Paste chat logs or articles (up to 200,000 chars)…</string>
+    <string name="learning_text_start">Start learning</string>
+    <string name="learning_text_pause">Pause</string>
+    <string name="learning_text_resume">Resume</string>
+    <string name="learning_text_change_text">Replace text</string>
+    <string name="learning_text_retry_all_failed">Retry all failed</string>
+    <string name="learning_text_retry_chunk">Retry chunk</string>
+    <string name="learning_text_import_selected">Import selected (%1$d)</string>
+    <string name="learning_text_imported_badge">Imported</string>
+
+    <string name="learning_emoji_workbench_browse_title">Browse emojis</string>
+    <string name="learning_emoji_status_adopted">Adopted</string>
+    <string name="learning_emoji_status_known">Known</string>
+    <string name="learning_emoji_status_unknown">Unknown</string>
+    <string name="learning_emoji_status_discarded">Discarded</string>
+    <string name="learning_emoji_status_all">All</string>
+    <string name="learning_emoji_search_hint">Search description, emotion or hash…</string>
+    <string name="learning_emoji_upload">Upload emojis</string>
+    <string name="learning_emoji_cache_title">Thumbnail cache</string>
+    <string name="learning_emoji_detail_title">Emoji details</string>
+    <string name="learning_emoji_register">Register</string>
+    <string name="learning_emoji_ban">Ban</string>
+    <string name="learning_emoji_filter_title">Sort &amp; filter</string>
+    <string name="learning_emoji_pick_images">Pick images (max 20)</string>
+    <string name="learning_emoji_cache_cleanup">Cleanup orphans</string>
+    <string name="learning_emoji_cache_preheat">Preheat top used</string>
+    <string name="learning_emoji_cache_clear">Clear all cache</string>
+
+    <string name="learning_leave_guard_title">Leave current page?</string>
+    <string name="learning_leave_guard_message">Unsaved edits or an active text-learning session will be lost if you leave.</string>
+    <string name="learning_leave_guard_confirm">Leave anyway</string>
+    <string name="learning_leave_guard_stay">Stay</string>
+</resources>

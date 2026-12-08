@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="learning_area_title">麦麦学习</string>
+    <string name="learning_area_short_title">麦麦学习</string>
+    <string-array name="learning_area_keywords">
+        <item>麦麦学习</item>
+        <item>学习</item>
+        <item>表达方式</item>
+        <item>黑话</item>
+        <item>俚语</item>
+        <item>表情包</item>
+        <item>审核</item>
+        <item>长文学习</item>
+        <item>聚类</item>
+    </string-array>
+
+    <string name="learning_tab_expression">表达方式</string>
+    <string name="learning_tab_jargon">黑话</string>
+    <string name="learning_tab_emoji">表情包</string>
+
+    <string name="learning_overview_domains_title">学习领域</string>
+    <string name="learning_overview_tools_title">快捷工具</string>
+    <string name="learning_overview_expression_title">表达方式</string>
+    <string name="learning_overview_expression_desc">聊天语境风格、精选审核与向量索引</string>
+    <string name="learning_overview_jargon_title">黑话词库</string>
+    <string name="learning_overview_jargon_desc">群聊俚语识别、释义维护与全局共享</string>
+    <string name="learning_overview_emoji_title">表情包库</string>
+    <string name="learning_overview_emoji_desc">收集审核、情绪标注与动图原图相册</string>
+    <string name="learning_emoji_layout_compact">4列相册</string>
+    <string name="learning_emoji_layout_standard">3列网格</string>
+    <string name="learning_emoji_layout_list">详情列表</string>
+    <string name="learning_emoji_save_gallery">存到相册</string>
+
+    <string name="learning_action_add">新增</string>
+    <string name="learning_action_more">更多操作</string>
+    <string name="learning_action_search">搜索</string>
+    <string name="learning_action_search_filter">搜索与筛选</string>
+    <string name="learning_action_refresh">刷新</string>
+    <string name="learning_action_back">返回</string>
+    <string name="learning_action_save">保存</string>
+    <string name="learning_action_cancel">取消</string>
+    <string name="learning_action_edit">编辑</string>
+    <string name="learning_action_delete">删除</string>
+    <string name="learning_action_export">导出 JSON</string>
+    <string name="learning_action_import">导入 JSON</string>
+    <string name="learning_action_select_all">全选本页</string>
+    <string name="learning_action_clear_selection">取消选择</string>
+    <string name="learning_action_manual_add">手动新增</string>
+    <string name="learning_action_text_learning">长文自动学习</string>
+    <string name="learning_action_change_scope">切换范围</string>
+
+    <string name="learning_scope_all">全部范围</string>
+    <string name="learning_scope_global">全局</string>
+    <string name="learning_scope_by_chat">按聊天</string>
+    <string name="learning_scope_by_group">按共享组</string>
+    <string name="learning_scope_sheet_title">选择浏览范围</string>
+    <string name="learning_scope_learning_on">学习开</string>
+    <string name="learning_scope_learning_off">学习关</string>
+    <string name="learning_scope_learning_mixed">学习混合</string>
+    <string name="learning_scope_use_on">使用开</string>
+    <string name="learning_scope_use_off">使用关</string>
+    <string name="learning_scope_use_mixed">使用混合</string>
+
+    <string name="learning_exp_metric_total">总数</string>
+    <string name="learning_exp_metric_recent7">近 7 天</string>
+    <string name="learning_exp_metric_unchecked">未精选</string>
+    <string name="learning_exp_filter_sheet_title">表达筛选与范围</string>
+    <string name="learning_exp_workbench_browse_title">查看表达方式</string>
+    <string name="learning_exp_quick_review">卡片快速审核</string>
+    <string name="learning_exp_review_logs">AI 审核记录</string>
+    <string name="learning_exp_clusters">表达聚类与向量库</string>
+    <string name="learning_exp_clusters_short">表达聚类</string>
+    <string name="learning_exp_cluster_detail">聚类详情</string>
+    <string name="learning_exp_legacy_import">旧版数据库导入</string>
+    <string name="learning_exp_clear_chat">清空当前聊天表达</string>
+    <string name="learning_exp_search_hint">搜索情境或风格…</string>
+    <string name="learning_exp_include_legacy">包含旧格式聊天数据</string>
+    <string name="learning_exp_filter_all">全部</string>
+    <string name="learning_exp_filter_checked">仅精选</string>
+    <string name="learning_exp_filter_unchecked">未精选</string>
+    <string name="learning_exp_batch_approve">批量精选</string>
+    <string name="learning_exp_batch_reject">批量拒绝</string>
+    <string name="learning_exp_editor_new">新建表达方式</string>
+    <string name="learning_exp_editor_edit">编辑表达方式</string>
+    <string name="learning_exp_situation_label">使用情境（situation）</string>
+    <string name="learning_exp_style_label">表达风格（style）</string>
+    <string name="learning_exp_review_approve">精选通过</string>
+    <string name="learning_exp_review_reject">拒绝删除</string>
+    <string name="learning_exp_review_skip">跳过</string>
+    <string name="learning_exp_review_mode_unchecked">未精选（随机）</string>
+    <string name="learning_exp_review_mode_passed">已精选（最新）</string>
+    <string name="learning_exp_review_empty">当前模式下没有可审核表达</string>
+    <string name="learning_exp_logs_rescue">改为人工通过</string>
+    <string name="learning_exp_logs_rescued">已人工通过</string>
+    <string name="learning_exp_logs_filter_title">筛选审核记录</string>
+    <string name="learning_exp_vectors_title">向量库管理</string>
+    <string name="learning_exp_legacy_path_hint">服务端旧版数据库路径（如 data/MaiBot.db）</string>
+    <string name="learning_exp_legacy_pick_file">从手机上传 .db 文件</string>
+    <string name="learning_exp_legacy_preview">解析预览</string>
+    <string name="learning_exp_legacy_execute">执行迁移导入</string>
+
+    <string name="learning_jargon_workbench_browse_title">查看黑话词库</string>
+    <string name="learning_jargon_cat_all">全部</string>
+    <string name="learning_jargon_cat_confirmed">已确认黑话</string>
+    <string name="learning_jargon_cat_not">无黑话</string>
+    <string name="learning_jargon_cat_manual">手动黑话</string>
+    <string name="learning_jargon_cat_global">全局黑话</string>
+    <string name="learning_jargon_cat_complete">推断完成</string>
+    <string name="learning_jargon_cat_pending">待判定</string>
+    <string name="learning_jargon_search_hint">搜索黑话词条或释义…</string>
+    <string name="learning_jargon_mark_yes">标为黑话</string>
+    <string name="learning_jargon_mark_no">标为无黑话</string>
+    <string name="learning_jargon_editor_new">新建黑话</string>
+    <string name="learning_jargon_editor_edit">编辑黑话</string>
+    <string name="learning_jargon_content_label">黑话词条</string>
+    <string name="learning_jargon_meaning_label">词条释义</string>
+    <string name="learning_jargon_import_title">导入黑话 JSON</string>
+    <string name="learning_jargon_conflict_skip">跳过冲突</string>
+    <string name="learning_jargon_conflict_overwrite">覆盖冲突</string>
+
+    <string name="learning_text_title_expression">长文学习表达方式</string>
+    <string name="learning_text_title_jargon">长文学习黑话</string>
+    <string name="learning_text_input_hint">粘贴聊天记录、文章或语料正文（上限 200,000 字）…</string>
+    <string name="learning_text_start">开始学习</string>
+    <string name="learning_text_pause">暂停学习</string>
+    <string name="learning_text_resume">继续学习</string>
+    <string name="learning_text_change_text">更换文段</string>
+    <string name="learning_text_retry_all_failed">重试全部失败段</string>
+    <string name="learning_text_retry_chunk">重试本段</string>
+    <string name="learning_text_import_selected">导入所选（%1$d）</string>
+    <string name="learning_text_imported_badge">已导入</string>
+
+    <string name="learning_emoji_workbench_browse_title">查看表情包</string>
+    <string name="learning_emoji_status_adopted">据为己用</string>
+    <string name="learning_emoji_status_known">认识</string>
+    <string name="learning_emoji_status_unknown">不认识</string>
+    <string name="learning_emoji_status_discarded">丢弃</string>
+    <string name="learning_emoji_status_all">全部</string>
+    <string name="learning_emoji_search_hint">搜索描述、情绪或哈希…</string>
+    <string name="learning_emoji_upload">上传表情包</string>
+    <string name="learning_emoji_cache_title">缩略图缓存维护</string>
+    <string name="learning_emoji_detail_title">表情包详情</string>
+    <string name="learning_emoji_register">注册</string>
+    <string name="learning_emoji_ban">封禁</string>
+    <string name="learning_emoji_filter_title">排序与筛选</string>
+    <string name="learning_emoji_pick_images">选择本地图片（最多 20 张）</string>
+    <string name="learning_emoji_cache_cleanup">清理孤立缓存</string>
+    <string name="learning_emoji_cache_preheat">按使用频次预热</string>
+    <string name="learning_emoji_cache_clear">清空全部缓存</string>
+
+    <string name="learning_leave_guard_title">确认离开当前页面？</string>
+    <string name="learning_leave_guard_message">当前存在未保存修改或进行中的学习任务，离开后未提交内容会丢失。</string>
+    <string name="learning_leave_guard_confirm">仍然离开</string>
+    <string name="learning_leave_guard_stay">留在此页</string>
+</resources>
