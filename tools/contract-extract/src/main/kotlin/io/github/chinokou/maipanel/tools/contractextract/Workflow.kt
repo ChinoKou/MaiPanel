@@ -80,6 +80,31 @@ internal val capturedSamples: List<CapturedSampleSpec> =
         CapturedSampleSpec("chat", "session-deleted-real", "DELETE /api/chat/sessions/{session_id}"),
         // avatarEmoji
         CapturedSampleSpec("avatarEmoji", "user-emojis-real", "GET /api/webui/user-emojis"),
+        CapturedSampleSpec("avatarEmoji", "emoji-list-real", "GET /api/webui/emoji/list"),
+        CapturedSampleSpec("avatarEmoji", "emoji-stats-real", "GET /api/webui/emoji/stats/summary"),
+        CapturedSampleSpec("avatarEmoji", "emoji-thumbnail-cache-stats-real", "GET /api/webui/emoji/thumbnail-cache/stats"),
+        // corpus
+        CapturedSampleSpec("corpus", "expression-list-real", "GET /api/webui/expression/list"),
+        CapturedSampleSpec("corpus", "expression-stats-real", "GET /api/webui/expression/stats/summary"),
+        CapturedSampleSpec("corpus", "expression-review-stats-real", "GET /api/webui/expression/review/stats"),
+        CapturedSampleSpec("corpus", "expression-clusters-real", "GET /api/webui/expression/clusters"),
+        CapturedSampleSpec("corpus", "expression-vector-spaces-real", "GET /api/webui/expression/runtime/vectors/spaces"),
+        CapturedSampleSpec("corpus", "jargon-list-real", "GET /api/webui/jargon/list"),
+        CapturedSampleSpec("corpus", "jargon-stats-real", "GET /api/webui/jargon/stats/summary"),
+        CapturedSampleSpec("corpus", "learning-prepare-real", "POST /api/webui/learning/text/prepare"),
+        CapturedSampleSpec("corpus", "person-list-real", "GET /api/webui/person/list"),
+        // memory
+        CapturedSampleSpec("memory", "runtime-config-real", "GET /api/webui/memory/runtime/config"),
+        CapturedSampleSpec("memory", "config-schema-real", "GET /api/webui/memory/config/schema"),
+        CapturedSampleSpec("memory", "vector-spaces-real", "GET /api/webui/memory/runtime/vectors/spaces"),
+        CapturedSampleSpec("memory", "sources-real", "GET /api/webui/memory/sources"),
+        CapturedSampleSpec("memory", "graph-real", "GET /api/webui/memory/graph"),
+        CapturedSampleSpec("memory", "profiles-list-real", "GET /api/webui/memory/profiles"),
+        CapturedSampleSpec("memory", "episodes-status-real", "GET /api/webui/memory/episodes/status"),
+        CapturedSampleSpec("memory", "import-settings-real", "GET /api/webui/memory/import/settings"),
+        CapturedSampleSpec("memory", "bundles-list-real", "GET /api/webui/memory/bundles"),
+        CapturedSampleSpec("memory", "images-status-real", "GET /api/webui/memory/images/status"),
+        CapturedSampleSpec("memory", "tuning-profile-real", "GET /api/webui/memory/retrieval_tuning/profile"),
         // files
         CapturedSampleSpec("files", "file-text-real", "GET /api/webui/files/{file_ref}/text"),
         // reasoning
@@ -325,7 +350,17 @@ private class Verification(
                     // 10. 有真实流量后的首页仪表盘统计
                     test("首页底座 · 真实流量后统计仪表盘") { scenarios.statisticsAfterTraffic() }
 
-                    // 11. 删除测试聊天流收尾
+                    // 11. 学习与表情包库活体场景
+                    test("学习应用 · 表达方式、黑话、长文学习、表情库与人物档案") {
+                        scenarios.learningAndEmojiLifecycle()
+                    }
+
+                    // 12. 长期记忆活体场景
+                    test("长期记忆 · 运行态、检索、图谱、画像、导入与调优") {
+                        scenarios.memoryConsoleLifecycle()
+                    }
+
+                    // 13. 删除测试聊天流收尾
                     test("麦麦聊天 · 删除测试会话收尾") {
                         val sessionId = activeChatSessionId ?: throw CaseFailure("缺少待清理的 session_id")
                         scenarios.cleanupChatSession(sessionId)

@@ -1,0 +1,31 @@
+{
+    "fixtureSource": {
+        "commit": "c6429547af711555e3d4d1b8d04b413572cb616c",
+        "version": "1.3.19",
+        "capturedBy": "GET /api/webui/emoji/stats/summary"
+    },
+    "success": true,
+    "data": {
+        "total": 1,
+        "recent_count": 1,
+        "collecting_enabled": true,
+        "registered": 1,
+        "banned": 0,
+        "unregistered": 0,
+        "known": 0,
+        "unknown": 0,
+        "adopted": 1,
+        "discarded": 0,
+        "formats": {
+            "png": 1
+        },
+        "top_used": [
+            {
+                "id": 1,
+                "emoji_hash": "id-33",
+                "description": "契约测试表情",
+                "usage_count": 0
+            }
+        ]
+    }
+}

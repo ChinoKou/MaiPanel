@@ -1,0 +1,19 @@
+{
+    "fixtureSource": {
+        "commit": "c6429547af711555e3d4d1b8d04b413572cb616c",
+        "version": "1.3.19",
+        "capturedBy": "GET /api/webui/jargon/stats/summary"
+    },
+    "success": true,
+    "data": {
+        "total": 1,
+        "confirmed_jargon": 1,
+        "confirmed_not_jargon": 0,
+        "pending": 0,
+        "manual_jargon": 1,
+        "global_count": 1,
+        "complete_count": 0,
+        "chat_count": 0,
+        "top_chats": {}
+    }
+}

@@ -1,0 +1,30 @@
+{
+    "fixtureSource": {
+        "commit": "c6429547af711555e3d4d1b8d04b413572cb616c",
+        "version": "1.3.19",
+        "capturedBy": "GET /api/webui/jargon/list"
+    },
+    "success": true,
+    "total": 1,
+    "page": 1,
+    "page_size": 20,
+    "data": [
+        {
+            "id": 1,
+            "content": "契约黑话词",
+            "meaning": "用于自动化契约验证",
+            "session_id": "",
+            "session_ids": [],
+            "chat_name": null,
+            "chat_names": [],
+            "count": 0,
+            "is_jargon": true,
+            "is_legacy_empty_meaning": false,
+            "is_complete": false,
+            "is_global": true,
+            "created_by": "MANUAL",
+            "created_timestamp": "2025-11-08 12:00:00",
+            "updated_timestamp": "2025-11-08 12:00:00"
+        }
+    ]
+}

@@ -1,0 +1,12 @@
+{
+    "fixtureSource": {
+        "commit": "c6429547af711555e3d4d1b8d04b413572cb616c",
+        "version": "1.3.19",
+        "capturedBy": "GET /api/webui/expression/review/stats"
+    },
+    "total": 1,
+    "unchecked": 0,
+    "passed": 1,
+    "ai_checked": 0,
+    "user_checked": 1
+}

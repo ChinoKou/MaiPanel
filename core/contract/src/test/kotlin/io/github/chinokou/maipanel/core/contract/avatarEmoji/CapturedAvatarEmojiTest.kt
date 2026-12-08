@@ -36,4 +36,26 @@ class CapturedAvatarEmojiTest {
             ImageEndpoints.Avatar.queryParameters(platform = "internal", userId = "owner", version = 1L),
         )
     }
+
+    @Test
+    fun emojiLibraryRealFixturesDecode() {
+        val list =
+            ContractJson.decodeFromString<EmojiListResponseDto>(
+                Fixtures.read("avatarEmoji", "emoji-list-real"),
+            )
+        assertTrue(list.success)
+        assertTrue(list.page >= 1)
+
+        val stats =
+            ContractJson.decodeFromString<EmojiStatsSummaryResponseDto>(
+                Fixtures.read("avatarEmoji", "emoji-stats-real"),
+            )
+        assertTrue(stats.success)
+
+        val cache =
+            ContractJson.decodeFromString<ThumbnailCacheStatsResponseDto>(
+                Fixtures.read("avatarEmoji", "emoji-thumbnail-cache-stats-real"),
+            )
+        assertTrue(cache.success)
+    }
 }

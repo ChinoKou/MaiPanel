@@ -28,7 +28,7 @@
             "label": "日志文件",
             "path": "<已脱敏>\\logs",
             "exists": true,
-            "file_count": 5,
+            "file_count": 4,
             "total_size": 1024,
             "db_records": 0
         }

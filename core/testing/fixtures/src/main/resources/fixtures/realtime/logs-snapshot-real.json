@@ -9,34 +9,18 @@
             "id": "id-1",
             "timestamp": "11-08 12:00:00",
             "level": "DEBUG",
-            "module": "startup_diagnostics",
-            "message": "诊断阶段结束: stage=llm.client_create:openai pid=1000 thread=asyncio_0 耗时=0.050s outcome=completed"
-        },
-        {
-            "id": "id-2",
-            "timestamp": "11-08 12:00:00",
-            "level": "DEBUG",
-            "module": "llm_models",
-            "message": "选择请求模型: maipanel-mock-chat (策略: sequential)",
-            "moduleColor": "#008080",
-            "moduleBold": false
-        },
-        {
-            "id": "id-3",
-            "timestamp": "11-08 12:00:00",
-            "level": "DEBUG",
             "module": "llm_request_snapshot",
             "message": "存储操作开始: operation=snapshot.mark_request_succeeded thread=asyncio_0 details={}"
         },
         {
-            "id": "id-4",
+            "id": "id-2",
             "timestamp": "11-08 12:00:00",
             "level": "DEBUG",
             "module": "llm_request_snapshot",
             "message": "存储操作结束: operation=snapshot.mark_request_succeeded thread=asyncio_0 耗时=0.050s outcome=completed details={}"
         },
         {
-            "id": "id-5",
+            "id": "id-3",
             "timestamp": "11-08 12:00:00",
             "level": "DEBUG",
             "module": "llm_models",
@@ -45,11 +29,29 @@
             "moduleBold": false
         },
         {
-            "id": "id-6",
+            "id": "id-4",
             "timestamp": "11-08 12:00:00",
             "level": "DEBUG",
             "module": "消息压缩工具",
             "message": "Token使用情况 - 模型: maipanel-mock-chat, 用户: system, 类型: webui_model_test, 提示词: 120, 完成: 32, 总计: 152"
+        },
+        {
+            "id": "id-5",
+            "timestamp": "11-08 12:00:00",
+            "level": "DEBUG",
+            "module": "remote",
+            "message": "Response status: 200",
+            "moduleColor": "#6c6c6c",
+            "moduleBold": false
+        },
+        {
+            "id": "id-6",
+            "timestamp": "11-08 12:00:00",
+            "level": "DEBUG",
+            "module": "remote",
+            "message": "心跳发送成功，状态码: 200",
+            "moduleColor": "#6c6c6c",
+            "moduleBold": false
         },
         {
             "id": "id-7",

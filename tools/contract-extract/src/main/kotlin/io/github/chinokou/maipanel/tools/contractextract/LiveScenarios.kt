@@ -11,6 +11,8 @@ import io.github.chinokou.maipanel.core.contract.auth.VerifyResponseDto
 import io.github.chinokou.maipanel.core.contract.auth.WEBUI_VERSION_QUERY
 import io.github.chinokou.maipanel.core.contract.auth.coreVersion
 import io.github.chinokou.maipanel.core.contract.avatarEmoji.AvatarEmojiApi
+import io.github.chinokou.maipanel.core.contract.avatarEmoji.EmojiMutationResponseDto
+import io.github.chinokou.maipanel.core.contract.avatarEmoji.EmojiUpdateRequestDto
 import io.github.chinokou.maipanel.core.contract.avatarEmoji.ImageEndpoints
 import io.github.chinokou.maipanel.core.contract.avatarEmoji.TransferEndpoints
 import io.github.chinokou.maipanel.core.contract.avatarEmoji.UserEmojiCreateResponseDto
@@ -27,11 +29,29 @@ import io.github.chinokou.maipanel.core.contract.config.ConfigApi
 import io.github.chinokou.maipanel.core.contract.config.ModelConfigDocument
 import io.github.chinokou.maipanel.core.contract.config.ModelConfigVersionCreateDto
 import io.github.chinokou.maipanel.core.contract.config.ModelConfigVersionRenameDto
+import io.github.chinokou.maipanel.core.contract.corpus.CorpusApi
+import io.github.chinokou.maipanel.core.contract.corpus.ExpressionCreateRequestDto
+import io.github.chinokou.maipanel.core.contract.corpus.ExpressionExportRequestDto
+import io.github.chinokou.maipanel.core.contract.corpus.ExpressionReviewStatusRequestDto
+import io.github.chinokou.maipanel.core.contract.corpus.ExpressionUpdateRequestDto
+import io.github.chinokou.maipanel.core.contract.corpus.JargonCreateRequestDto
+import io.github.chinokou.maipanel.core.contract.corpus.JargonExportRequestDto
+import io.github.chinokou.maipanel.core.contract.corpus.JargonUpdateRequestDto
+import io.github.chinokou.maipanel.core.contract.corpus.PrepareTextRequestDto
+import io.github.chinokou.maipanel.core.contract.corpus.PrepareTextResponseDto
 import io.github.chinokou.maipanel.core.contract.files.FileAssetDto
 import io.github.chinokou.maipanel.core.contract.files.FilesApi
 import io.github.chinokou.maipanel.core.contract.files.FilesChatUploadEndpoint
 import io.github.chinokou.maipanel.core.contract.files.FilesTransferDownloadEndpoint
 import io.github.chinokou.maipanel.core.contract.files.extractTransferToken
+import io.github.chinokou.maipanel.core.contract.memory.MemoryGraphApi
+import io.github.chinokou.maipanel.core.contract.memory.MemoryImageApi
+import io.github.chinokou.maipanel.core.contract.memory.MemoryImportApi
+import io.github.chinokou.maipanel.core.contract.memory.MemoryMaintenanceApi
+import io.github.chinokou.maipanel.core.contract.memory.MemoryPersonsApi
+import io.github.chinokou.maipanel.core.contract.memory.MemoryRecordsApi
+import io.github.chinokou.maipanel.core.contract.memory.MemoryRuntimeApi
+import io.github.chinokou.maipanel.core.contract.memory.MemoryTuningApi
 import io.github.chinokou.maipanel.core.contract.models.ModelTestDto
 import io.github.chinokou.maipanel.core.contract.models.ModelsApi
 import io.github.chinokou.maipanel.core.contract.models.TestModelRequestDto
@@ -94,6 +114,7 @@ import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
+import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import java.net.URI
 import java.net.URLEncoder
@@ -104,6 +125,7 @@ import java.nio.charset.StandardCharsets
 import java.time.Duration
 import java.util.Base64
 import java.util.concurrent.CopyOnWriteArrayList
+import javax.imageio.ImageIO
 
 internal class CaseFailure(
     message: String,
@@ -120,8 +142,8 @@ internal fun <T> ApiResult<T>.value(operation: String): T =
             val request = error.request
             val detail =
                 when (val failure = error) {
-                    is ApiError.Http -> "HTTP ${failure.status}"
-                    is ApiError.Contract -> "响应无法解析"
+                    is ApiError.Http -> "HTTP ${failure.status} ${failure.message.orEmpty()}".trim()
+                    is ApiError.Contract -> "响应无法解析：${failure.reason}"
                     else -> failure.javaClass.simpleName
                 }
             throw CaseFailure("$operation · ${request.method} ${request.pathTemplate} · $detail", error is ApiError.Network)
@@ -147,6 +169,15 @@ internal class LiveScenarios(
     private val statistics = bot.api(StatisticsApi::class)
     private val chat = bot.api(ChatApi::class)
     private val avatarEmoji = bot.api(AvatarEmojiApi::class)
+    private val corpus = bot.api(CorpusApi::class)
+    private val memoryRecords = bot.api(MemoryRecordsApi::class)
+    private val memoryPersons = bot.api(MemoryPersonsApi::class)
+    private val memoryGraph = bot.api(MemoryGraphApi::class)
+    private val memoryImage = bot.api(MemoryImageApi::class)
+    private val memoryImport = bot.api(MemoryImportApi::class)
+    private val memoryMaintenance = bot.api(MemoryMaintenanceApi::class)
+    private val memoryTuning = bot.api(MemoryTuningApi::class)
+    private val memoryRuntime = bot.api(MemoryRuntimeApi::class)
     private val files = bot.api(FilesApi::class)
     private val reasoning = bot.api(ReasoningApi::class)
     private val rawClient: HttpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15)).build()
@@ -1001,6 +1032,269 @@ internal class LiveScenarios(
     }
 
     // -------------------------------------------------------------------------
+    // 11. 学习与表情包库（表达方式、黑话、长文学习、表情包与人物档案）
+    // -------------------------------------------------------------------------
+
+    suspend fun learningAndEmojiLifecycle() {
+        // 11.1 表达方式读写与采样
+        corpus.expressionChats(includeLegacy = false).value("CorpusApi.expressionChats")
+        corpus.expressionChatTargets(includeLegacy = false).value("CorpusApi.expressionChatTargets")
+        corpus.expressionGroups(includeLegacy = false).value("CorpusApi.expressionGroups")
+        corpus.expressionVectorBuildProgress().value("CorpusApi.expressionVectorBuildProgress")
+
+        val createdExpr =
+            corpus
+                .createExpression(
+                    ExpressionCreateRequestDto(
+                        situation = "契约验证情景",
+                        style = "契约验证表达风格",
+                        chatId = null,
+                        isGlobal = true,
+                    ),
+                ).value("CorpusApi.createExpression")
+        val exprId = createdExpr.data?.id ?: throw CaseFailure("CorpusApi.createExpression · 未返回表达 ID")
+        try {
+            corpus
+                .expressionList(
+                    page = 1,
+                    pageSize = 20,
+                    search = null,
+                    chatId = null,
+                    chatIds = null,
+                    reviewFilter = null,
+                    sortBy = null,
+                    includeLegacy = null,
+                ).value("CorpusApi.expressionList")
+            captureGetSample("corpus", "expression-list-real", "/api/webui/expression/list?page=1&page_size=20")
+
+            corpus.expressionDetail(exprId).value("CorpusApi.expressionDetail")
+            corpus.expressionStats(includeLegacy = false).value("CorpusApi.expressionStats")
+            captureGetSample("corpus", "expression-stats-real", "/api/webui/expression/stats/summary")
+
+            corpus.expressionReviewStats().value("CorpusApi.expressionReviewStats")
+            captureGetSample("corpus", "expression-review-stats-real", "/api/webui/expression/review/stats")
+
+            corpus.expressionClusters().value("CorpusApi.expressionClusters")
+            captureGetSample("corpus", "expression-clusters-real", "/api/webui/expression/clusters")
+
+            corpus.expressionVectorSpaces().value("CorpusApi.expressionVectorSpaces")
+            captureGetSample("corpus", "expression-vector-spaces-real", "/api/webui/expression/runtime/vectors/spaces")
+
+            corpus
+                .updateExpression(
+                    exprId,
+                    ExpressionUpdateRequestDto(situation = "契约验证情景更新", style = "契约验证风格更新"),
+                ).value("CorpusApi.updateExpression")
+            corpus
+                .updateExpressionReviewStatus(exprId, ExpressionReviewStatusRequestDto(approved = true))
+                .value("CorpusApi.updateExpressionReviewStatus")
+            corpus
+                .expressionReviewList(
+                    page = 1,
+                    pageSize = 10,
+                    filterType = "all",
+                    order = "latest",
+                    search = null,
+                    chatId = null,
+                    excludeIds = null,
+                ).value("CorpusApi.expressionReviewList")
+            corpus.expressionReviewLogs(limit = 10, passed = null, chatId = null).value("CorpusApi.expressionReviewLogs")
+            corpus
+                .exportExpressions(ExpressionExportRequestDto(ids = listOf(exprId)))
+                .value("CorpusApi.exportExpressions")
+        } finally {
+            corpus.deleteExpression(exprId).value("CorpusApi.deleteExpression")
+        }
+
+        // 11.2 黑话读写与采样
+        corpus.jargonChats(includeEmpty = true).value("CorpusApi.jargonChats")
+        corpus.jargonGroups().value("CorpusApi.jargonGroups")
+        val createdJargon =
+            corpus
+                .createJargon(
+                    JargonCreateRequestDto(
+                        content = "契约黑话词",
+                        meaning = "用于自动化契约验证",
+                        isGlobal = true,
+                    ),
+                ).value("CorpusApi.createJargon")
+        val jargonId = createdJargon.data?.id ?: throw CaseFailure("CorpusApi.createJargon · 未返回黑话 ID")
+        try {
+            corpus
+                .jargonList(
+                    page = 1,
+                    pageSize = 20,
+                    search = null,
+                    sessionId = null,
+                    sessionIds = null,
+                    jargonStatus = null,
+                    isJargon = null,
+                    isComplete = null,
+                    isGlobal = null,
+                    sortBy = null,
+                ).value("CorpusApi.jargonList")
+            captureGetSample("corpus", "jargon-list-real", "/api/webui/jargon/list?page=1&page_size=20")
+
+            corpus.jargonStats().value("CorpusApi.jargonStats")
+            captureGetSample("corpus", "jargon-stats-real", "/api/webui/jargon/stats/summary")
+
+            corpus.jargonDetail(jargonId).value("CorpusApi.jargonDetail")
+            corpus
+                .updateJargon(jargonId, JargonUpdateRequestDto(meaning = "更新后的契约验证释义"))
+                .value("CorpusApi.updateJargon")
+            corpus.batchSetJargon(ids = listOf(jargonId), isJargon = true).value("CorpusApi.batchSetJargon")
+            corpus.exportJargons(JargonExportRequestDto(ids = listOf(jargonId))).value("CorpusApi.exportJargons")
+        } finally {
+            corpus.deleteJargon(jargonId).value("CorpusApi.deleteJargon")
+        }
+
+        // 11.3 长文学习分段采样
+        val prepareReqBody =
+            ContractJson.encodeToString(
+                PrepareTextRequestDto(
+                    text = "这是第一段测试长文语料，用来验证后端分段能力。\n\n这是第二段测试长文语料，包含若干句子与标点。",
+                ),
+            )
+        val prepareRaw = rawPostJson("/api/webui/learning/text/prepare", prepareReqBody)
+        val prepared =
+            ContractJson.decodeFromString<PrepareTextResponseDto>(
+                Json.encodeToString(JsonObject.serializer(), prepareRaw),
+            )
+        expect(prepared.chunks.isNotEmpty(), "CorpusApi.prepareTextLearning · 返回空分段")
+        recorder.record("corpus", "learning-prepare-real", prepareRaw)
+
+        // 11.4 表情包库上传、查询、缓存统计与清理
+        val pngBytes = buildValidSamplePng()
+        val uploadEvent =
+            bot
+                .session()
+                .transfers
+                .upload(
+                    endpoint = TransferEndpoints.EmojiUpload,
+                    parameters = emptyMap(),
+                    file = TransferFile(name = "contract-emoji.png", contentType = "image/png", source = TransferSources.ofBytes(pngBytes)),
+                    fields = listOf("description" to "契约测试表情", "is_registered" to "true"),
+                    decode = { raw -> ContractJson.decodeFromString<EmojiMutationResponseDto>(raw) },
+                ).last()
+        val uploadedEmoji =
+            (
+                (uploadEvent as? TransferEvent.Completed<EmojiMutationResponseDto>)?.result
+                    ?: throw CaseFailure("TransferEndpoints.EmojiUpload · 上传流未完成")
+            ).value("TransferEndpoints.EmojiUpload")
+        val emojiId = uploadedEmoji.data?.id ?: throw CaseFailure("TransferEndpoints.EmojiUpload · 未返回表情 ID")
+        try {
+            avatarEmoji
+                .emojiList(
+                    page = 1,
+                    pageSize = 20,
+                    search = null,
+                    isRegistered = null,
+                    isBanned = null,
+                    status = null,
+                    format = null,
+                    sortBy = null,
+                    sortOrder = null,
+                ).value("AvatarEmojiApi.emojiList")
+            captureGetSample("avatarEmoji", "emoji-list-real", "/api/webui/emoji/list?page=1&page_size=20")
+
+            avatarEmoji.emojiStatsSummary().value("AvatarEmojiApi.emojiStatsSummary")
+            captureGetSample("avatarEmoji", "emoji-stats-real", "/api/webui/emoji/stats/summary")
+
+            avatarEmoji.thumbnailCacheStats().value("AvatarEmojiApi.thumbnailCacheStats")
+            captureGetSample("avatarEmoji", "emoji-thumbnail-cache-stats-real", "/api/webui/emoji/thumbnail-cache/stats")
+
+            avatarEmoji.emojiDetail(emojiId).value("AvatarEmojiApi.emojiDetail")
+            avatarEmoji
+                .updateEmoji(emojiId, EmojiUpdateRequestDto(description = "契约更新后的描述"))
+                .value("AvatarEmojiApi.updateEmoji")
+            avatarEmoji.banEmoji(emojiId).value("AvatarEmojiApi.banEmoji")
+            avatarEmoji.cleanupThumbnailCache().value("AvatarEmojiApi.cleanupThumbnailCache")
+        } finally {
+            avatarEmoji.deleteEmoji(emojiId).value("AvatarEmojiApi.deleteEmoji")
+        }
+
+        // 11.5 人物基础档案查询与采样
+        corpus.personStats().value("CorpusApi.personStats")
+        corpus
+            .personList(page = 1, pageSize = 20, search = null, isKnown = null, platform = null, userId = null)
+            .value("CorpusApi.personList")
+        captureGetSample("corpus", "person-list-real", "/api/webui/person/list?page=1&page_size=20")
+    }
+
+    // -------------------------------------------------------------------------
+    // 12. 长期记忆控制台活体场景与样本采集
+    // -------------------------------------------------------------------------
+
+    suspend fun memoryConsoleLifecycle() {
+        // 运行时配置与插件 Schema（内核启用或禁用均返回 200）
+        val runtime = memoryRuntime.runtimeConfig().value("MemoryRuntimeApi.runtimeConfig")
+        captureGetSample("memory", "runtime-config-real", "/api/webui/memory/runtime/config")
+
+        memoryRuntime.memoryConfigSchema().value("MemoryRuntimeApi.memoryConfigSchema")
+        captureGetSample("memory", "config-schema-real", "/api/webui/memory/config/schema")
+        memoryRuntime.memoryConfig().value("MemoryRuntimeApi.memoryConfig")
+        memoryRuntime.memoryConfigRaw().value("MemoryRuntimeApi.memoryConfigRaw")
+        memoryRuntime.autoSave().value("MemoryRuntimeApi.autoSave")
+        memoryRuntime.vectorSpaces().value("MemoryRuntimeApi.vectorSpaces")
+        captureGetSample("memory", "vector-spaces-real", "/api/webui/memory/runtime/vectors/spaces")
+
+        // 其余返回 HTTP 200 JSON（含禁用态非错误响应）的长期记忆端点采样
+        captureGetSample("memory", "sources-real", "/api/webui/memory/sources")
+        captureGetSample("memory", "graph-real", "/api/webui/memory/graph?limit=60")
+        captureGetSample("memory", "profiles-list-real", "/api/webui/memory/profiles?limit=20")
+        captureGetSample("memory", "episodes-status-real", "/api/webui/memory/episodes/status")
+        captureGetSample("memory", "import-settings-real", "/api/webui/memory/import/settings")
+        captureGetSample("memory", "bundles-list-real", "/api/webui/memory/bundles?limit=20")
+        captureGetSample("memory", "images-status-real", "/api/webui/memory/images/status")
+        captureGetSample("memory", "tuning-profile-real", "/api/webui/memory/retrieval_tuning/profile")
+
+        // 只读检查其余记忆列表/设置端点（内核关闭时允许返回 ApiError.Business 或 503）
+        val searchRes = memoryRecords.searchRecords(query = "", types = null, limit = 10, includeInactive = false)
+        if (!runtime.memoryEnabled && searchRes is ApiResult.Failure && searchRes.error is ApiError.Http) {
+            expect((searchRes.error as ApiError.Http).status == 503, "MemoryRecordsApi.searchRecords 未启用态期望 HTTP 503")
+        } else {
+            allowMemoryDisabled { searchRes }
+        }
+        allowMemoryDisabled { memoryRecords.sources() }
+        allowMemoryDisabled { memoryGraph.graph(limit = 60) }
+        allowMemoryDisabled { memoryGraph.episodeStatus(limit = 20) }
+        allowMemoryDisabled { memoryGraph.episodes(query = null, source = null, limit = 20) }
+        allowMemoryDisabled { memoryGraph.episodeBackfill() }
+        allowMemoryDisabled { memoryPersons.profiles(limit = 20) }
+        allowMemoryDisabled { memoryPersons.correctionPlans(limit = 20, status = null, scope = null) }
+        allowMemoryDisabled { memoryPersons.feedbackCorrections(limit = 20, status = null, rollbackStatus = null, query = null) }
+        allowMemoryDisabled { memoryMaintenance.recycleBin(limit = 20) }
+        allowMemoryDisabled { memoryMaintenance.v5RecycleBin(limit = 20) }
+        allowMemoryDisabled { memoryMaintenance.deleteOperations(limit = 20, mode = null) }
+        allowMemoryDisabled { memoryImport.settings() }
+        allowMemoryDisabled { memoryImport.pathAliases() }
+        allowMemoryDisabled { memoryImport.chatTargets() }
+        allowMemoryDisabled { memoryImport.guide() }
+        allowMemoryDisabled { memoryImport.tasks(limit = 20) }
+        allowMemoryDisabled { memoryImport.bundles(limit = 20) }
+        allowMemoryDisabled { memoryImage.imageStatus() }
+        allowMemoryDisabled { memoryImage.images(limit = 20, offset = 0, chatId = null) }
+        allowMemoryDisabled { memoryImage.imageChats() }
+        allowMemoryDisabled { memoryImage.imageJobs(limit = 20, offset = 0, status = null) }
+        allowMemoryDisabled { memoryImage.imageWritebackJobs(limit = 20, offset = 0, status = null) }
+        allowMemoryDisabled { memoryTuning.settings() }
+        allowMemoryDisabled { memoryTuning.profile() }
+        allowMemoryDisabled { memoryTuning.tasks(limit = 20) }
+    }
+
+    private suspend fun <T> allowMemoryDisabled(call: suspend () -> ApiResult<T>) {
+        when (val res = call()) {
+            is ApiResult.Success -> {}
+
+            is ApiResult.Failure -> {
+                if (res.error !is ApiError.Business) {
+                    res.value("MemoryApi")
+                }
+            }
+        }
+    }
+
+    // -------------------------------------------------------------------------
     // 公共采样与 HTTP 辅助
     // -------------------------------------------------------------------------
 
@@ -1192,6 +1486,14 @@ internal class LiveScenarios(
         override fun close() = Unit
 
         fun toByteArray(): ByteArray = out.toByteArray()
+    }
+
+    private fun buildValidSamplePng(): ByteArray {
+        val image = BufferedImage(4, 4, BufferedImage.TYPE_INT_ARGB)
+        image.setRGB(0, 0, 0xFF336699.toInt())
+        val out = ByteArrayOutputStream()
+        ImageIO.write(image, "png", out)
+        return out.toByteArray()
     }
 
     private companion object {

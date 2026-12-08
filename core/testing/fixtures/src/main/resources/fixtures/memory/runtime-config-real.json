@@ -1,0 +1,26 @@
+{
+    "fixtureSource": {
+        "commit": "c6429547af711555e3d4d1b8d04b413572cb616c",
+        "version": "1.3.19",
+        "capturedBy": "GET /api/webui/memory/runtime/config"
+    },
+    "success": true,
+    "enabled": false,
+    "memory_enabled": false,
+    "disabled": true,
+    "reason": "a_memorix_disabled",
+    "message": "A_Memorix 未启用，请在长期记忆配置中开启后再使用。",
+    "runtime_ready": false,
+    "retrieval_ready": false,
+    "degraded": false,
+    "retrieval_mode": "disabled",
+    "available_channels": [],
+    "unavailable_channels": [],
+    "vector_health": {
+        "state": "disabled"
+    },
+    "embedding_degraded": false,
+    "embedding_dimension": 0,
+    "auto_save": false,
+    "data_dir": ""
+}

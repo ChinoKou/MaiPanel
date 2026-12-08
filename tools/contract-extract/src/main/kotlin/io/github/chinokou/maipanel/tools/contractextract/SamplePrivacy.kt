@@ -66,6 +66,18 @@ private val secondTimestampKeys =
         "last_updated",
         "accessed_at",
         "checked_at",
+        "create_date",
+        "last_active_time",
+        "create_time",
+        "register_time",
+        "record_time",
+        "last_used_time",
+        "last_used_at",
+        "embedding_last_check",
+        "exported_at",
+        "last_maintenance_at",
+        "last_know",
+        "know_since",
     )
 
 private val millisTimestampKeys =
@@ -104,6 +116,9 @@ private val opaqueIdKeys =
         "origin",
         "file_ref",
         "emoji_id",
+        "emoji_hash",
+        "content_hash",
+        "space_id",
     )
 
 private val sizeKeys =
@@ -320,7 +335,7 @@ internal class SampleNormalizer {
         value: String,
     ): Boolean {
         if (normalizedIdRegex.matches(value)) return false
-        if (domain in setOf("realtime", "chat", "avatarEmoji", "config", "reasoning")) {
+        if (domain in setOf("realtime", "chat", "avatarEmoji", "config", "reasoning", "corpus", "memory")) {
             return uuidRegex.matches(value) ||
                 hex32Regex.matches(value) ||
                 prefixedDynamicIdRegex.matches(value) ||
@@ -397,7 +412,7 @@ internal class SampleNormalizer {
                     }
                 }
             }
-            if (field in sizeKeys && domain in setOf("system", "reasoning", "config", "statistics")) {
+            if (field in sizeKeys && domain in setOf("system", "reasoning", "config", "statistics", "avatarEmoji", "memory", "corpus")) {
                 val longVal = primitive.longOrNull
                 if (longVal != null && longVal > 0L) {
                     return JsonPrimitive(1024L)

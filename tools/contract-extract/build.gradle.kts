@@ -36,6 +36,8 @@ val replaySuites: List<Pair<String, String>> =
         ":core:contract" to "core.contract.realtime.CapturedRealtimeTest",
         ":core:contract" to "core.contract.chat.CapturedChatTest",
         ":core:contract" to "core.contract.avatarEmoji.CapturedAvatarEmojiTest",
+        ":core:contract" to "core.contract.corpus.CapturedCorpusTest",
+        ":core:contract" to "core.contract.memory.CapturedMemoryTest",
         ":core:contract" to "core.contract.files.CapturedFilesTest",
         ":core:contract" to "core.contract.reasoning.CapturedReasoningTest",
         ":core:network" to "core.network.realtime.RealtimeDomainDecodersTest",
@@ -53,6 +55,13 @@ val replaySuites: List<Pair<String, String>> =
         ":feature:apps:chat" to "feature.apps.chat.domain.ChatCollectorTest",
         ":feature:apps:chat" to "feature.apps.chat.domain.ChatObserveCollectorTest",
         ":feature:apps:chat" to "feature.apps.chat.ui.ChatRepositoryAndViewModelTest",
+        ":feature:apps:learning" to "feature.apps.learning.domain.ExpressionRepositoryTest",
+        ":feature:apps:learning" to "feature.apps.learning.domain.JargonRepositoryTest",
+        ":feature:apps:learning" to "feature.apps.learning.domain.EmojiRepositoryTest",
+        ":feature:apps:memory" to "feature.apps.memory.domain.MemoryRecordsRepositoryTest",
+        ":feature:apps:memory" to "feature.apps.memory.domain.MemoryProfilesRepositoryTest",
+        ":feature:apps:memory" to "feature.apps.memory.domain.MemoryExploreRepositoryTest",
+        ":feature:apps:memory" to "feature.apps.memory.domain.MemoryRuntimeRepositoryTest",
     )
 
 val replayClasspath =

@@ -1,0 +1,10 @@
+{
+    "fixtureSource": {
+        "commit": "c6429547af711555e3d4d1b8d04b413572cb616c",
+        "version": "1.3.19",
+        "capturedBy": "POST /api/webui/learning/text/prepare"
+    },
+    "chunks": [
+        "这是第一段测试长文语料，用来验证后端分段能力。\n\n这是第二段测试长文语料，包含若干句子与标点。"
+    ]
+}
