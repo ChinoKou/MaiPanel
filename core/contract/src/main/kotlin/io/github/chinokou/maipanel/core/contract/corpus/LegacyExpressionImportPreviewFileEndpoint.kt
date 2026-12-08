@@ -1,5 +1,6 @@
 package io.github.chinokou.maipanel.core.contract.corpus
 
+import io.github.chinokou.maipanel.core.contract.EnvelopeKind
 import io.github.chinokou.maipanel.core.contract.TransferEndpoint
 import io.github.chinokou.maipanel.core.contract.TransferShape
 import io.github.chinokou.maipanel.core.contract.generated.EndpointMethod
@@ -22,4 +23,6 @@ public object LegacyExpressionImportPreviewFileEndpoint : TransferEndpoint {
 
     /** multipart 上传，文件字段名与快照一致。 */
     override val shape: TransferShape = TransferShape.MultipartUpload(fileFieldName = "file")
+
+    override val responseEnvelope: EnvelopeKind = EnvelopeKind.Success
 }

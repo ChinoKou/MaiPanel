@@ -71,6 +71,13 @@ public object ImageEndpoints {
 
         /** 默认请求返回缩略图，内容类型是 `image/webp`。 */
         override val contentType: String = "image/webp"
+
+        /** 用实际 `emojiId` 填充表情包缩略图路径。 */
+        public fun resolvePath(emojiId: Long): String = pathTemplate.replace("{emoji_id}", emojiId.toString())
+
+        /** 构造缩略图或原图查询参数。 */
+        public fun queryParameters(original: Boolean = false): List<Pair<String, String>> =
+            if (original) listOf("original" to "true") else emptyList()
     }
 
     /**

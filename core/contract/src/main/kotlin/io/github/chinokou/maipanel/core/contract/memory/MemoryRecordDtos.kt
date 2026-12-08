@@ -1,5 +1,7 @@
 package io.github.chinokou.maipanel.core.contract.memory
 
+import io.github.chinokou.maipanel.core.contract.LenientNullableStringSerializer
+import io.github.chinokou.maipanel.core.contract.LenientStringSerializer
 import io.github.chinokou.maipanel.core.contract.envelope.SuccessEnvelope
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -238,7 +240,9 @@ public data class MemoryRecordRelatedCountsDto(
 @Serializable
 public data class MemoryRecordFactEvidenceDto(
     @SerialName("evidence_type") public val evidenceType: String = "",
-    @SerialName("evidence_id") public val evidenceId: String = "",
+    @Serializable(with = LenientStringSerializer::class)
+    @SerialName("evidence_id")
+    public val evidenceId: String = "",
     @SerialName("stance") public val stance: String = "",
     @SerialName("weight") public val weight: Double = 0.0,
     @SerialName("observed_at") public val observedAt: Double? = null,
@@ -248,13 +252,21 @@ public data class MemoryRecordFactEvidenceDto(
 /** 事实记录的一次状态迁移（契约快照 §1 的 fact_transitions 元素）。 */
 @Serializable
 public data class MemoryRecordFactTransitionDto(
-    @SerialName("transition_id") public val transitionId: String = "",
-    @SerialName("old_claim_id") public val oldClaimId: String? = null,
-    @SerialName("new_claim_id") public val newClaimId: String? = null,
+    @Serializable(with = LenientStringSerializer::class)
+    @SerialName("transition_id")
+    public val transitionId: String = "",
+    @Serializable(with = LenientNullableStringSerializer::class)
+    @SerialName("old_claim_id")
+    public val oldClaimId: String? = null,
+    @Serializable(with = LenientNullableStringSerializer::class)
+    @SerialName("new_claim_id")
+    public val newClaimId: String? = null,
     @SerialName("transition_type") public val transitionType: String = "",
     @SerialName("reason") public val reason: String = "",
     @SerialName("evidence_type") public val evidenceType: String? = null,
-    @SerialName("evidence_id") public val evidenceId: String? = null,
+    @Serializable(with = LenientNullableStringSerializer::class)
+    @SerialName("evidence_id")
+    public val evidenceId: String? = null,
     @SerialName("created_at") public val createdAt: Double? = null,
 )
 
@@ -959,6 +971,7 @@ public data class MemoryCorrectionPlanDto(
     @SerialName("confidence") public val confidence: Double = 0.0,
     @SerialName("plan") public val plan: MemoryCorrectionPlanBodyDto? = null,
     @SerialName("preview") public val preview: MemoryCorrectionPreviewDto? = null,
+    @SerialName("execution") public val execution: MemoryCorrectionExecutionDto? = null,
     @SerialName("requires_confirmation") public val requiresConfirmation: Boolean = true,
     @SerialName("requested_by") public val requestedBy: String = "",
     @SerialName("reason") public val reason: String = "",

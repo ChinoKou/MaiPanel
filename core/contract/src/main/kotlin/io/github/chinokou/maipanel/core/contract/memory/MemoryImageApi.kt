@@ -190,4 +190,7 @@ public object MemoryImageContentEndpoint : ImageEndpoint {
     override val pathTemplate: String = "/api/webui/memory/images/{asset_id}/content"
 
     override val contentType: String = "image/*"
+
+    /** 用实际 `assetId` 填充图片资产内容路径。 */
+    public fun resolvePath(assetId: String): String = pathTemplate.replace("{asset_id}", assetId)
 }

@@ -58,6 +58,36 @@ public object LenientStringSerializer : KSerializer<String> {
 }
 
 /**
+ * 可空宽容字符串序列化器：服务端在可空编号等字段写出数字、布尔值或 null 时安全转换，
+ * 避免整型编号触发字符串解码失败（docs/ARCHITECTURE.md R6）。
+ */
+public object LenientNullableStringSerializer : KSerializer<String?> {
+    public override val descriptor: SerialDescriptor =
+        PrimitiveSerialDescriptor("io.github.chinokou.maipanel.core.contract.LenientNullableString", PrimitiveKind.STRING)
+
+    @OptIn(ExperimentalSerializationApi::class)
+    public override fun serialize(
+        encoder: Encoder,
+        value: String?,
+    ) {
+        if (value == null) {
+            encoder.encodeNull()
+        } else {
+            encoder.encodeString(value)
+        }
+    }
+
+    public override fun deserialize(decoder: Decoder): String? {
+        val jsonDecoder: JsonDecoder = decoder as? JsonDecoder ?: return decoder.decodeString()
+        return when (val element: JsonElement = jsonDecoder.decodeJsonElement()) {
+            is JsonNull -> null
+            is JsonPrimitive -> element.content
+            else -> element.toString()
+        }
+    }
+}
+
+/**
  * 用于展示与编辑器缩进排版的美化 JSON 配置（两空格缩进）。
  */
 @OptIn(ExperimentalSerializationApi::class) // prettyPrintIndent 在当前 serialization 版本仍带可选特性标注。

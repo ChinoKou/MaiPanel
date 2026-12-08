@@ -269,6 +269,16 @@ class CorpusDtoTest {
         assertTrue(saved.embeddingFingerprint.isEmpty())
         assertNull(saved.lastUsedAt)
         assertNull(saved.lastUsedLocalDateTime())
+        assertNull(saved.lastUsedInstant())
+
+        val epochResponse: ExpressionVectorSpacesResponseDto =
+            ContractJson.decodeFromString(
+                ExpressionVectorSpacesResponseDto.serializer(),
+                """{"success":true,"state":"ready","items":[{"space_id":"s1","state":"active","last_used_at":1764769200.5}]}""",
+            )
+        val epochSpace: ExpressionVectorSpaceDto = epochResponse.items.single()
+        assertEquals(1764769200_500L, epochSpace.lastUsedInstant()?.toEpochMilli())
+        assertNull(epochSpace.lastUsedLocalDateTime())
     }
 
     @Test

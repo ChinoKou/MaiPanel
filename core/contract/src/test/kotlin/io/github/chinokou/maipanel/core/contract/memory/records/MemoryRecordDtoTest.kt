@@ -180,6 +180,32 @@ class MemoryRecordDtoTest {
     }
 
     @Test
+    fun recordDetailDecodesNumericTransitionAndEvidenceIds() {
+        val raw =
+            """
+            {
+              "success": true,
+              "record": {"type": "fact", "id": "claim-num-1", "title": "示例事实"},
+              "fact_evidence": [
+                {"evidence_type": "paragraph", "evidence_id": 42, "stance": "support", "weight": 0.9}
+              ],
+              "fact_transitions": [
+                {"transition_id": 1, "old_claim_id": null, "new_claim_id": 1001, "transition_type": "created", "evidence_id": 42}
+              ]
+            }
+            """.trimIndent()
+
+        val detail: MemoryRecordDetailResponseDto = ContractJson.decodeFromString(raw)
+
+        assertEquals("42", detail.factEvidence.single().evidenceId)
+        val transition = detail.factTransitions.single()
+        assertEquals("1", transition.transitionId)
+        assertNull(transition.oldClaimId)
+        assertEquals("1001", transition.newClaimId)
+        assertEquals("42", transition.evidenceId)
+    }
+
+    @Test
     fun aggregateDecodesHits() {
         val aggregate: MemoryAggregateResponseDto = decode("aggregate")
 

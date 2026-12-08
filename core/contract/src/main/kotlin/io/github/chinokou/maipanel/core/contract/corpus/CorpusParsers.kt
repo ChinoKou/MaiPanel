@@ -4,6 +4,8 @@ import io.github.chinokou.maipanel.core.contract.memory.parseEpochSeconds
 import io.github.chinokou.maipanel.core.contract.parseServerLocalDateTime
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.doubleOrNull
 import java.time.Instant
 import java.time.LocalDateTime
 
@@ -59,8 +61,23 @@ public fun ExpressionExportResponseDto.exportedLocalDateTime(): LocalDateTime? =
 /** 黑话导出时间（ISO-8601 文本）。 */
 public fun JargonExportResponseDto.exportedLocalDateTime(): LocalDateTime? = parseServerLocalDateTime(exportedAt)
 
-/** 向量分组的最近使用时间（ISO-8601 文本）；从未使用过时为 null。 */
-public fun ExpressionVectorSpaceDto.lastUsedLocalDateTime(): LocalDateTime? = lastUsedAt?.let(::parseServerLocalDateTime)
+/** 向量分组的最近使用时刻（epoch 秒）；文本或空值时返回 null。 */
+public fun ExpressionVectorSpaceDto.lastUsedInstant(): Instant? {
+    val raw = lastUsedAt ?: return null
+    val epochSeconds: Double? = raw.doubleOrNull ?: raw.contentOrNull?.toDoubleOrNull()
+    return if (epochSeconds != null && epochSeconds > 0.0) {
+        parseEpochSeconds(epochSeconds)
+    } else {
+        null
+    }
+}
+
+/** 向量分组的最近使用时间（ISO-8601 文本）；数字时间戳或从未使用过时为 null。 */
+public fun ExpressionVectorSpaceDto.lastUsedLocalDateTime(): LocalDateTime? {
+    val raw = lastUsedAt ?: return null
+    if (!raw.isString) return null
+    return raw.contentOrNull?.let(::parseServerLocalDateTime)
+}
 
 /** 表达聚类索引的生成时间（ISO-8601 文本）；索引不存在时为 null。 */
 public fun ExpressionClusterListResponseDto.generatedLocalDateTime(): LocalDateTime? = generatedAt?.let(::parseServerLocalDateTime)

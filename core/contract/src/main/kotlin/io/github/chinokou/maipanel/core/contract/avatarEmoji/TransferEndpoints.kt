@@ -1,5 +1,6 @@
 package io.github.chinokou.maipanel.core.contract.avatarEmoji
 
+import io.github.chinokou.maipanel.core.contract.EnvelopeKind
 import io.github.chinokou.maipanel.core.contract.TransferEndpoint
 import io.github.chinokou.maipanel.core.contract.TransferShape
 import io.github.chinokou.maipanel.core.contract.generated.EndpointMethod
@@ -48,6 +49,8 @@ public object TransferEndpoints {
 
         /** multipart 上传，文件字段名 `file`。 */
         override val shape: TransferShape = TransferShape.MultipartUpload(fileFieldName = "file")
+
+        override val responseEnvelope: EnvelopeKind = EnvelopeKind.Success
     }
 
     /**
@@ -66,6 +69,8 @@ public object TransferEndpoints {
 
         /** multipart 上传，文件字段名 `files`。 */
         override val shape: TransferShape = TransferShape.MultipartUpload(fileFieldName = "files")
+
+        override val responseEnvelope: EnvelopeKind = EnvelopeKind.Success
     }
 
     /**

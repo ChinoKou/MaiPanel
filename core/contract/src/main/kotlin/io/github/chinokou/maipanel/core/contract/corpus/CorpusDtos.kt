@@ -4,6 +4,7 @@ import io.github.chinokou.maipanel.core.contract.envelope.SuccessEnvelope
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 /*
  * 语料域的 DTO（docs/ARCHITECTURE.md §2 第 6 条；契约快照）。
@@ -434,7 +435,9 @@ public data class ExpressionVectorSpaceCountsDto(
  * 一个表达向量分组（`GET /api/webui/expression/runtime/vectors/spaces` 的 `items` 元素）。
  *
  * [spaceId] 是 embedding profile marker，删除端点用它；[embeddingFingerprint] 是模型身份对象，
- * 常见键 version、hash、model、provider、dimension 等，旧索引可能只有 model 与 dimension，因此按对象保留。
+ * 常见键 version、hash、model、model_identifier、provider、base_url、dimension 等，旧索引可能只有
+ * model 与 dimension，因此按对象保留。[lastUsedAt] 在服务端为 `time.time()` 产出的 epoch 秒浮点，
+ * 也可能为 null 或时间文本，保留为 [JsonPrimitive] 交由 Parser 归一。
  */
 @Serializable
 public data class ExpressionVectorSpaceDto(
@@ -445,7 +448,7 @@ public data class ExpressionVectorSpaceDto(
     @SerialName("vector_count") public val vectorCount: Long = 0,
     @SerialName("counts") public val counts: ExpressionVectorSpaceCountsDto = ExpressionVectorSpaceCountsDto(),
     @SerialName("size_bytes") public val sizeBytes: Long = 0,
-    @SerialName("last_used_at") public val lastUsedAt: String? = null,
+    @SerialName("last_used_at") public val lastUsedAt: JsonPrimitive? = null,
 )
 
 /** 表达向量索引的分组清单与补建状态（`GET /api/webui/expression/runtime/vectors/spaces`；未声明 response_model）。 */
