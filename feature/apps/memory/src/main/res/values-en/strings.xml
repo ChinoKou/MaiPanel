@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="memory_area_title">Long-Term Memory</string>
+    <string name="memory_area_short_title">Long-Term Memory</string>
+    <string-array name="memory_area_keywords">
+        <item>memory</item>
+        <item>knowledge</item>
+        <item>graph</item>
+        <item>profile</item>
+        <item>fact</item>
+        <item>episode</item>
+        <item>timeline</item>
+        <item>image</item>
+        <item>tuning</item>
+        <item>bundle</item>
+        <item>person</item>
+    </string-array>
+
+    <string name="memory_notif_tasks_title">Memory background tasks</string>
+    <string name="memory_notif_tasks_desc">Notify when memory import or retrieval tuning tasks finish or fail</string>
+
+    <string name="memory_tab_search">Search</string>
+    <string name="memory_tab_explore">Explore</string>
+    <string name="memory_tab_transfer">Import</string>
+    <string name="memory_tab_governance">Inspect</string>
+
+    <string name="memory_sub_records">Records</string>
+    <string name="memory_sub_profiles">Profiles</string>
+    <string name="memory_sub_timeline">Timeline</string>
+    <string name="memory_sub_images">Images</string>
+    <string name="memory_sub_graph">Graph</string>
+    <string name="memory_sub_import_queue">Tasks</string>
+    <string name="memory_sub_bundles">Bundles</string>
+
+    <string name="memory_action_refresh">Refresh</string>
+    <string name="memory_action_save">Save</string>
+    <string name="memory_action_cancel">Cancel</string>
+    <string name="memory_action_delete">Delete</string>
+    <string name="memory_action_new_fact">New fact</string>
+    <string name="memory_action_person_directory">Person directory</string>
+    <string name="memory_action_runtime">Runtime &amp; config</string>
+    <string name="memory_action_new_import">New import</string>
+    <string name="memory_action_import_guide">Import guide</string>
+
+    <string name="memory_gov_correction">Corrections</string>
+    <string name="memory_gov_maintenance">Lifecycle &amp; V5</string>
+    <string name="memory_gov_episodes">Episodes</string>
+    <string name="memory_gov_feedback">Feedback log</string>
+    <string name="memory_gov_tuning">Retrieval tuning</string>
+    <string name="memory_gov_delete">Delete &amp; restore</string>
+
+    <string name="memory_leave_guard_title">Leave current page?</string>
+    <string name="memory_leave_guard_message">Unsaved edits will be discarded if you leave.</string>
+    <string name="memory_leave_guard_confirm">Leave anyway</string>
+    <string name="memory_leave_guard_stay">Stay</string>
+</resources>

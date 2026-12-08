@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="memory_area_title">长期记忆</string>
+    <string name="memory_area_short_title">长期记忆</string>
+    <string-array name="memory_area_keywords">
+        <item>长期记忆</item>
+        <item>记忆</item>
+        <item>知识库</item>
+        <item>图谱</item>
+        <item>画像</item>
+        <item>事实</item>
+        <item>情景</item>
+        <item>时间线</item>
+        <item>图片记忆</item>
+        <item>调优</item>
+        <item>记忆包</item>
+        <item>人物</item>
+    </string-array>
+
+    <string name="memory_notif_tasks_title">记忆后台任务</string>
+    <string name="memory_notif_tasks_desc">长期记忆导入任务与检索调优任务完成或失败时发送提醒</string>
+
+    <string name="memory_tab_search">检索</string>
+    <string name="memory_tab_explore">流与图</string>
+    <string name="memory_tab_transfer">导入</string>
+    <string name="memory_tab_governance">检修</string>
+
+    <string name="memory_sub_records">记忆记录</string>
+    <string name="memory_sub_profiles">人物画像</string>
+    <string name="memory_sub_timeline">记忆流</string>
+    <string name="memory_sub_images">图片记忆</string>
+    <string name="memory_sub_graph">图谱</string>
+    <string name="memory_sub_import_queue">任务队列</string>
+    <string name="memory_sub_bundles">记忆包</string>
+
+    <string name="memory_action_refresh">刷新</string>
+    <string name="memory_action_save">保存</string>
+    <string name="memory_action_cancel">取消</string>
+    <string name="memory_action_delete">删除</string>
+    <string name="memory_action_new_fact">新增事实</string>
+    <string name="memory_action_person_directory">人物档案</string>
+    <string name="memory_action_runtime">运行状态与配置</string>
+    <string name="memory_action_new_import">新建导入</string>
+    <string name="memory_action_import_guide">导入指南</string>
+
+    <string name="memory_gov_correction">内容修正工作台</string>
+    <string name="memory_gov_maintenance">状态维护与 V5</string>
+    <string name="memory_gov_episodes">情景记忆</string>
+    <string name="memory_gov_feedback">自动反馈纠错</string>
+    <string name="memory_gov_tuning">检索调优</string>
+    <string name="memory_gov_delete">记忆抹除与回溯</string>
+
+    <string name="memory_leave_guard_title">确认离开当前页面？</string>
+    <string name="memory_leave_guard_message">当前页面存在未保存修改或进行中的操作，离开后草稿不会保留。</string>
+    <string name="memory_leave_guard_confirm">仍然离开</string>
+    <string name="memory_leave_guard_stay">留在此页</string>
+</resources>
