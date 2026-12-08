@@ -2,6 +2,8 @@ package io.github.chinokou.maipanel.core.network.session
 
 import io.github.chinokou.maipanel.core.common.result.ApiResult
 import io.github.chinokou.maipanel.core.contract.RealtimeEndpoint
+import io.github.chinokou.maipanel.core.contract.bridge.BridgeClientTelemetryReportDto
+import io.github.chinokou.maipanel.core.contract.bridge.BridgeClientTelemetryResponseDto
 import io.github.chinokou.maipanel.core.contract.bridge.BridgeRuntimeProfileDto
 import io.github.chinokou.maipanel.core.network.bridge.BridgeTunnelHandle
 import io.github.chinokou.maipanel.core.network.bridge.BridgeTunnelTelemetry
@@ -70,6 +72,13 @@ public interface BackendSession : AutoCloseable {
      * 直连会话返回 `null`；远程隧道桥会话返回网关当前节点列表与 EasyTier 传输 Flag。
      */
     public suspend fun fetchBridgeRuntimeProfile(): ApiResult<BridgeRuntimeProfileDto>? = null
+
+    /**
+     * 向宿主机远程隧道桥网关上报本机直连隧道遥测（`POST /_bridge/v1/telemetry`）。
+     *
+     * 直连会话返回 `null`；远程隧道桥会话经 ECDSA 验签上报后返回网关响应（含融合后的全网拓扑）。
+     */
+    public suspend fun reportBridgeTelemetry(report: BridgeClientTelemetryReportDto): ApiResult<BridgeClientTelemetryResponseDto>? = null
 
     /** 当前会话是否经由 EasyTier 远程隧道桥建立。 */
     public val isBridgeSession: Boolean

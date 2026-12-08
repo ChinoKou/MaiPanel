@@ -828,6 +828,22 @@ class BridgeProtocolTest {
         assertEquals(44L, relay.latencyMs)
         assertEquals(512L, relay.rxBytes)
         assertEquals(768L, relay.txBytes)
+        assertEquals(300L, relay.peerId)
+        assertEquals(100L, telemetry.localPeerId)
+        assertEquals(200L, telemetry.remotePeerId)
+        assertEquals(2, telemetry.directLinks.size)
+
+        val report = telemetry.toClientReportDto()
+        assertNotNull(report)
+        assertEquals(100L, report?.localPeerId)
+        assertEquals("p2p", report?.routeMode)
+        assertEquals(2, report?.directLinks?.size)
+        val reportedRelay = report?.directLinks?.firstOrNull { it.remotePeerId == 300L }
+        assertNotNull(reportedRelay)
+        assertEquals(listOf("tcp"), reportedRelay?.tunnelProtos)
+        assertEquals(44.0, reportedRelay?.latencyMs)
+        assertEquals(512L, reportedRelay?.rxBytes)
+        assertEquals(768L, reportedRelay?.txBytes)
     }
 
     @Test

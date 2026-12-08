@@ -11,6 +11,8 @@ import io.github.chinokou.maipanel.core.contract.ContractJson
 import io.github.chinokou.maipanel.core.contract.RealtimeEndpoint
 import io.github.chinokou.maipanel.core.contract.auth.AuthApi
 import io.github.chinokou.maipanel.core.contract.auth.WsTokenDto
+import io.github.chinokou.maipanel.core.contract.bridge.BridgeClientTelemetryReportDto
+import io.github.chinokou.maipanel.core.contract.bridge.BridgeClientTelemetryResponseDto
 import io.github.chinokou.maipanel.core.contract.bridge.BridgeRuntimeProfileDto
 import io.github.chinokou.maipanel.core.network.auth.AuthEvents
 import io.github.chinokou.maipanel.core.network.bridge.BridgeTunnelHandle
@@ -33,8 +35,10 @@ import okhttp3.Call
 import okhttp3.ConnectionPool
 import okhttp3.Dispatcher
 import okhttp3.HttpUrl
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import retrofit2.Retrofit
 import java.io.IOException
@@ -43,6 +47,7 @@ import kotlin.reflect.KClass
 
 /** 关闭会话时等待已取消调用交付回调的上限。 */
 private const val CLOSE_TIMEOUT_MILLIS: Long = 200
+private val JSON_UTF8_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
 
 /**
  * 会话的实现（docs/ARCHITECTURE.md §6.1、§6.5、§6.6）。
@@ -141,6 +146,62 @@ internal class BackendSessionImpl(
                             )
                         } catch (_: SerializationException) {
                             ApiResult.Failure(ApiError.Contract(summary, "远程桥运行配置格式不合法"))
+                        }
+                    }
+                }
+            } catch (error: IOException) {
+                ApiResult.Failure(ApiError.Network(summary, mapNetworkFailure(error)))
+            }
+        }
+    }
+
+    override suspend fun reportBridgeTelemetry(report: BridgeClientTelemetryReportDto): ApiResult<BridgeClientTelemetryResponseDto>? {
+        if (closed || !isBridgeSession) {
+            return null
+        }
+        val summary = RequestSummary(method = "POST", pathTemplate = "/_bridge/v1/telemetry")
+        val url: HttpUrl =
+            HttpUrl
+                .Builder()
+                .scheme(if (endpoint.scheme == Scheme.Https) "https" else "http")
+                .host(endpoint.host)
+                .port(endpoint.port)
+                .addPathSegment("_bridge")
+                .addPathSegment("v1")
+                .addPathSegment("telemetry")
+                .build()
+        val bodyText: String = ContractJson.encodeToString(BridgeClientTelemetryReportDto.serializer(), report)
+        val request: Request =
+            Request
+                .Builder()
+                .url(url)
+                .post(bodyText.toRequestBody(JSON_UTF8_MEDIA_TYPE))
+                .build()
+        return withContext(dispatchers.io) {
+            try {
+                client.newCall(request).execute().use { response: Response ->
+                    val text: String = response.body.string()
+                    if (!response.isSuccessful) {
+                        ApiResult.Failure(
+                            httpErrorFor(
+                                code = response.code,
+                                errorBodyText = text,
+                                headers = response.headers,
+                                now = clock.now(),
+                                summary = summary,
+                            ),
+                        )
+                    } else if (text.isBlank()) {
+                        ApiResult.Success(BridgeClientTelemetryResponseDto())
+                    } else {
+                        try {
+                            ApiResult.Success(
+                                ContractJson.decodeFromString(BridgeClientTelemetryResponseDto.serializer(), text),
+                            )
+                        } catch (error: SerializationException) {
+                            ApiResult.Failure(
+                                ApiError.Contract(summary, "遥测响应格式无法解析：${error.message.orEmpty()}"),
+                            )
                         }
                     }
                 }

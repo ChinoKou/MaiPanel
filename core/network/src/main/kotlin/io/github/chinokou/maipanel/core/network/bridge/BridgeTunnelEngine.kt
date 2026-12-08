@@ -5,6 +5,8 @@ import io.github.chinokou.maipanel.core.common.coroutines.DefaultAppDispatchers
 import io.github.chinokou.maipanel.core.common.logging.Logger
 import io.github.chinokou.maipanel.core.common.security.Secret
 import io.github.chinokou.maipanel.core.contract.ContractJson
+import io.github.chinokou.maipanel.core.contract.bridge.BridgeClientTelemetryLinkDto
+import io.github.chinokou.maipanel.core.contract.bridge.BridgeClientTelemetryReportDto
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -79,7 +81,7 @@ public enum class BridgeNatType {
     SymmetricEasyDec,
 }
 
-/** EasyTier 拓扑中单个已连接中转节点的运行遥测。 */
+/** EasyTier 拓扑中单个已连接中转或直连节点的运行遥测。 */
 public data class BridgeRelayNodeTelemetry(
     public val hostname: String,
     public val ipv4: String? = null,
@@ -90,6 +92,9 @@ public data class BridgeRelayNodeTelemetry(
     public val txBytes: Long = 0L,
     public val cost: Int = 1,
     public val version: String? = null,
+    public val peerId: Long? = null,
+    public val isPublicServer: Boolean = true,
+    public val fecActive: Boolean = false,
 )
 
 /** EasyTier 隧道运行期实时遥测快照。 */
@@ -113,7 +118,62 @@ public data class BridgeTunnelTelemetry(
     public val rxBytes: Long = 0L,
     public val txBytes: Long = 0L,
     public val relayNodes: List<BridgeRelayNodeTelemetry> = emptyList(),
-)
+    public val localPeerId: Long? = null,
+    public val remotePeerId: Long? = null,
+    public val hostNextHopPeerId: Long? = null,
+    public val directLinks: List<BridgeRelayNodeTelemetry> = emptyList(),
+) {
+    /** 将本机隧道遥测转换为上报给宿主机网关的轻量 DTO；隧道未运行或尚未取得节点信息时返回 `null`。 */
+    public fun toClientReportDto(): BridgeClientTelemetryReportDto? {
+        if (!running || routeMode == BridgeTunnelRouteMode.Error) {
+            return null
+        }
+        val effectiveLinks: List<BridgeRelayNodeTelemetry> = directLinks.ifEmpty { relayNodes }
+        if (localPeerId == null && effectiveLinks.isEmpty()) {
+            return null
+        }
+        val modeLabel: String =
+            when (routeMode) {
+                BridgeTunnelRouteMode.P2p -> "p2p"
+                BridgeTunnelRouteMode.Relay -> "relay"
+                BridgeTunnelRouteMode.Connecting, BridgeTunnelRouteMode.Error -> "connecting"
+            }
+        return BridgeClientTelemetryReportDto(
+            localPeerId = localPeerId?.takeIf { it > 0L },
+            localVirtualIpv4 = localVirtualIpv4.orEmpty(),
+            localUdpNatType = localUdpNatType.name,
+            localTcpNatType = localTcpNatType.name,
+            routeMode = modeLabel,
+            hostNextHopPeerId = hostNextHopPeerId?.takeIf { it > 0L },
+            directLinks =
+                effectiveLinks.take(MAX_REPORTED_LINKS).map { link ->
+                    val protos: List<String> =
+                        link.tunnelProtocol
+                            .orEmpty()
+                            .split(",")
+                            .map(String::trim)
+                            .filter(String::isNotEmpty)
+                            .distinct()
+                    BridgeClientTelemetryLinkDto(
+                        remotePeerId = link.peerId?.takeIf { it > 0L },
+                        remoteHostname = link.hostname,
+                        remoteIpv4 = link.ipv4.orEmpty(),
+                        isPublicServer = link.isPublicServer,
+                        tunnelProtos = protos,
+                        latencyMs = link.latencyMs?.toDouble(),
+                        lossRate = link.lossRate?.toDouble()?.coerceIn(0.0, 1.0),
+                        rxBytes = link.rxBytes.coerceAtLeast(0L),
+                        txBytes = link.txBytes.coerceAtLeast(0L),
+                        fecActive = link.fecActive,
+                    )
+                },
+        )
+    }
+
+    private companion object {
+        private const val MAX_REPORTED_LINKS: Int = 32
+    }
+}
 
 /** 已启动隧道的生命周期句柄。 */
 public interface BridgeTunnelHandle : AutoCloseable {
@@ -167,6 +227,7 @@ public object BridgeTunnelTelemetryParser {
                 ?.version
                 ?.trim()
                 ?.takeIf(String::isNotEmpty)
+        val localPeerId: Long? = info.myNodeInfo?.peerId?.takeIf { it > 0L }
         val localUdpNat: BridgeNatType = parseNatType(info.myNodeInfo?.stunInfo?.udpNatType)
         val localTcpNat: BridgeNatType = parseNatType(info.myNodeInfo?.stunInfo?.tcpNatType)
         val relayNodes: List<BridgeRelayNodeTelemetry> =
@@ -174,7 +235,14 @@ public object BridgeTunnelTelemetryParser {
                 pairs = info.peerRoutePairs,
                 routes = info.routes,
                 peers = info.peers,
-                localPeerId = info.myNodeInfo?.peerId,
+                localPeerId = localPeerId,
+            )
+        val directLinks: List<BridgeRelayNodeTelemetry> =
+            collectDirectLinks(
+                pairs = info.peerRoutePairs,
+                routes = info.routes,
+                peers = info.peers,
+                localPeerId = localPeerId,
             )
 
         val errMsg: String? = info.errorMsg?.trim()?.takeIf(String::isNotEmpty)
@@ -189,6 +257,8 @@ public object BridgeTunnelTelemetryParser {
                 localUdpNatType = localUdpNat,
                 localTcpNatType = localTcpNat,
                 relayNodes = relayNodes,
+                localPeerId = localPeerId,
+                directLinks = directLinks,
             )
         }
 
@@ -198,7 +268,7 @@ public object BridgeTunnelTelemetryParser {
                 routes = info.routes,
                 peers = info.peers,
                 remoteOverlayHost = remoteOverlayHost,
-                localPeerId = info.myNodeInfo?.peerId,
+                localPeerId = localPeerId,
             )
         val route: EasyTierRouteDto =
             targetPair?.route
@@ -211,6 +281,8 @@ public object BridgeTunnelTelemetryParser {
                     localUdpNatType = localUdpNat,
                     localTcpNatType = localTcpNat,
                     relayNodes = relayNodes,
+                    localPeerId = localPeerId,
+                    directLinks = directLinks,
                 )
 
         val activeConns: List<EasyTierPeerConnInfoDto> =
@@ -268,6 +340,92 @@ public object BridgeTunnelTelemetryParser {
             rxBytes = totalRxBytes,
             txBytes = totalTxBytes,
             relayNodes = relayNodes,
+            localPeerId = localPeerId,
+            remotePeerId = route.peerId.takeIf { it > 0L },
+            hostNextHopPeerId = (route.nextHopPeerIdLatencyFirst ?: route.nextHopPeerId).takeIf { it > 0L },
+            directLinks = directLinks,
+        )
+    }
+
+    private fun collectDirectLinks(
+        pairs: List<EasyTierPeerRoutePairDto>,
+        routes: List<EasyTierRouteDto>,
+        peers: List<EasyTierPeerInfoDto>,
+        localPeerId: Long?,
+    ): List<BridgeRelayNodeTelemetry> {
+        val candidates: List<EasyTierPeerRoutePairDto> =
+            if (pairs.isNotEmpty()) {
+                pairs
+            } else {
+                val peerById: Map<Long, EasyTierPeerInfoDto> = peers.associateBy { it.peerId }
+                routes.map { route -> EasyTierPeerRoutePairDto(route = route, peer = peerById[route.peerId]) }
+            }
+        return candidates.mapNotNull { pair ->
+            val route: EasyTierRouteDto = pair.route ?: return@mapNotNull null
+            if (localPeerId != null && route.peerId == localPeerId) {
+                return@mapNotNull null
+            }
+            val activeConns: List<EasyTierPeerConnInfoDto> =
+                pair.peer
+                    ?.conns
+                    ?.filter { conn -> !conn.isClosed }
+                    .orEmpty()
+            if (activeConns.isEmpty()) {
+                return@mapNotNull null
+            }
+            val isPublicServer: Boolean =
+                route.featureFlag?.isPublicServer == true ||
+                    route.hostname.startsWith("PublicServer_", ignoreCase = true)
+            buildNodeLinkTelemetry(route = route, activeConns = activeConns, isPublicServer = isPublicServer)
+        }
+    }
+
+    private fun buildNodeLinkTelemetry(
+        route: EasyTierRouteDto,
+        activeConns: List<EasyTierPeerConnInfoDto>,
+        isPublicServer: Boolean,
+    ): BridgeRelayNodeTelemetry {
+        val bestConn: EasyTierPeerConnInfoDto? =
+            activeConns.minByOrNull { conn ->
+                val latUs: Long = conn.stats?.latencyUs ?: Long.MAX_VALUE
+                if (latUs > 0L) latUs else Long.MAX_VALUE
+            }
+        val connLatencyMs: Long? =
+            bestConn
+                ?.stats
+                ?.latencyUs
+                ?.takeIf { it > 0L }
+                ?.let { us -> (us / 1000.0).roundToLong().coerceAtLeast(1L) }
+        val routeLatencyMs: Long? =
+            (route.pathLatencyLatencyFirst ?: route.pathLatency)
+                .takeIf { it > 0 }
+                ?.toLong()
+        return BridgeRelayNodeTelemetry(
+            hostname = route.hostname.trim().ifEmpty { "Peer #${route.peerId}" },
+            ipv4 =
+                route.ipv4Addr
+                    ?.address
+                    ?.addr
+                    ?.let(::formatIpv4),
+            tunnelProtocol =
+                activeConns
+                    .mapNotNull { conn ->
+                        conn.tunnel
+                            ?.tunnelType
+                            ?.trim()
+                            ?.takeIf(String::isNotEmpty)
+                    }.distinct()
+                    .joinToString(", ")
+                    .takeIf(String::isNotEmpty),
+            latencyMs = connLatencyMs ?: routeLatencyMs,
+            lossRate = bestConn?.lossRate,
+            rxBytes = activeConns.sumOf { conn -> conn.stats?.rxBytes ?: 0L },
+            txBytes = activeConns.sumOf { conn -> conn.stats?.txBytes ?: 0L },
+            cost = (route.costLatencyFirst ?: route.cost).coerceAtLeast(1),
+            version = route.version.trim().takeIf(String::isNotEmpty),
+            peerId = route.peerId.takeIf { it > 0L },
+            isPublicServer = isPublicServer,
+            fecActive = activeConns.any { conn -> conn.fec?.active == true },
         )
     }
 
@@ -300,45 +458,7 @@ public object BridgeTunnelTelemetryParser {
                     ?.conns
                     ?.filter { conn -> !conn.isClosed }
                     .orEmpty()
-            val bestConn: EasyTierPeerConnInfoDto? =
-                activeConns.minByOrNull { conn ->
-                    val latUs: Long = conn.stats?.latencyUs ?: Long.MAX_VALUE
-                    if (latUs > 0L) latUs else Long.MAX_VALUE
-                }
-            val connLatencyMs: Long? =
-                bestConn
-                    ?.stats
-                    ?.latencyUs
-                    ?.takeIf { it > 0L }
-                    ?.let { us -> (us / 1000.0).roundToLong().coerceAtLeast(1L) }
-            val routeLatencyMs: Long? =
-                (route.pathLatencyLatencyFirst ?: route.pathLatency)
-                    .takeIf { it > 0 }
-                    ?.toLong()
-            BridgeRelayNodeTelemetry(
-                hostname = route.hostname.trim().ifEmpty { "Peer #${route.peerId}" },
-                ipv4 =
-                    route.ipv4Addr
-                        ?.address
-                        ?.addr
-                        ?.let(::formatIpv4),
-                tunnelProtocol =
-                    activeConns
-                        .mapNotNull { conn ->
-                            conn.tunnel
-                                ?.tunnelType
-                                ?.trim()
-                                ?.takeIf(String::isNotEmpty)
-                        }.distinct()
-                        .joinToString(", ")
-                        .takeIf(String::isNotEmpty),
-                latencyMs = connLatencyMs ?: routeLatencyMs,
-                lossRate = bestConn?.lossRate,
-                rxBytes = activeConns.sumOf { conn -> conn.stats?.rxBytes ?: 0L },
-                txBytes = activeConns.sumOf { conn -> conn.stats?.txBytes ?: 0L },
-                cost = (route.costLatencyFirst ?: route.cost).coerceAtLeast(1),
-                version = route.version.trim().takeIf(String::isNotEmpty),
-            )
+            buildNodeLinkTelemetry(route = route, activeConns = activeConns, isPublicServer = true)
         }
     }
 
@@ -472,8 +592,10 @@ private data class EasyTierPeerRoutePairDto(
 private data class EasyTierRouteDto(
     @SerialName("peer_id") val peerId: Long = 0L,
     @SerialName("ipv4_addr") val ipv4Addr: EasyTierIpv4InetDto? = null,
+    @SerialName("next_hop_peer_id") val nextHopPeerId: Long = 0L,
     @SerialName("cost") val cost: Int = 1,
     @SerialName("path_latency") val pathLatency: Int = 0,
+    @SerialName("next_hop_peer_id_latency_first") val nextHopPeerIdLatencyFirst: Long? = null,
     @SerialName("cost_latency_first") val costLatencyFirst: Int? = null,
     @SerialName("path_latency_latency_first") val pathLatencyLatencyFirst: Int? = null,
     @SerialName("hostname") val hostname: String = "",
@@ -499,6 +621,12 @@ private data class EasyTierPeerConnInfoDto(
     @SerialName("stats") val stats: EasyTierPeerConnStatsDto? = null,
     @SerialName("loss_rate") val lossRate: Float? = null,
     @SerialName("is_closed") val isClosed: Boolean = false,
+    @SerialName("fec") val fec: EasyTierPeerConnFecDto? = null,
+)
+
+@Serializable
+private data class EasyTierPeerConnFecDto(
+    @SerialName("active") val active: Boolean = false,
 )
 
 @Serializable
