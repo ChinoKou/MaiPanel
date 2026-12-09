@@ -42,6 +42,8 @@ import io.github.chinokou.maipanel.core.data.panel.logs.PanelLogsConfigStore
 import io.github.chinokou.maipanel.core.data.panel.logs.RoomPanelLogsConfigStore
 import io.github.chinokou.maipanel.core.data.panel.settings.PreferencesStore
 import io.github.chinokou.maipanel.core.data.panel.settings.RoomPreferencesStore
+import io.github.chinokou.maipanel.core.data.panel.settings.RoomUpdateMirrorStore
+import io.github.chinokou.maipanel.core.data.panel.settings.UpdateMirrorStore
 import io.github.chinokou.maipanel.core.data.storage.StorageDomainHandler
 import io.github.chinokou.maipanel.core.data.storage.StorageDomainRegistry
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
@@ -77,6 +79,10 @@ internal object StorageModule {
     @Provides
     @Singleton
     fun preferencesStore(database: MaiPanelDatabase): PreferencesStore = RoomPreferencesStore(database = database)
+
+    @Provides
+    @Singleton
+    fun updateMirrorStore(database: MaiPanelDatabase): UpdateMirrorStore = RoomUpdateMirrorStore(database = database)
 
     @Provides
     @Singleton

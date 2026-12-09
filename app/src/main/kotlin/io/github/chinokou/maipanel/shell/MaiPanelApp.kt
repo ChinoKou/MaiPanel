@@ -218,6 +218,8 @@ private fun LoadedShell(
     val activeSession by shellViewModel.activeSession.collectAsStateWithLifecycle()
     val maintenanceState by shellViewModel.connectionMaintenance.state.collectAsStateWithLifecycle()
     val notificationSwitchPrompt by shellViewModel.notificationSwitchPrompt.collectAsStateWithLifecycle()
+    val unverifiedCorePrompt by shellViewModel.unverifiedCorePrompt.collectAsStateWithLifecycle()
+    val appUpdateSnapshot by shellViewModel.appUpdateCoordinator.snapshot.collectAsStateWithLifecycle()
     val pendingPostSwitchTarget by shellViewModel.pendingPostSwitchTarget.collectAsStateWithLifecycle()
     val pendingSwitchProfileName by shellViewModel.pendingSwitchTargetProfileName.collectAsStateWithLifecycle()
     val immediateAppNavigation by shellViewModel.immediateAppNavigation.collectAsStateWithLifecycle()
@@ -596,6 +598,30 @@ private fun LoadedShell(
                                             shellViewModel.confirmSwitchToNotificationTarget(target)
                                         }
                                     },
+                                )
+                            }
+
+                            unverifiedCorePrompt?.let { prompt ->
+                                UnverifiedCoreCheckDialog(
+                                    prompt = prompt,
+                                    onDismiss = shellViewModel::dismissUnverifiedCorePrompt,
+                                    onRetryCheck = shellViewModel::retryUnverifiedCoreCheck,
+                                    onStartUpdate = shellViewModel::startUpdateFromUnverifiedPrompt,
+                                )
+                            }
+
+                            val updateCandidate = appUpdateSnapshot.activeCandidate
+                            if (appUpdateSnapshot.showUpdateDialog && updateCandidate != null) {
+                                AppUpdateDialog(
+                                    candidate = updateCandidate,
+                                    downloadState = appUpdateSnapshot.downloadState,
+                                    onDismiss = shellViewModel.appUpdateCoordinator::dismissDialog,
+                                    onIgnore = { shellViewModel.appUpdateCoordinator.ignoreVersion(updateCandidate.versionName) },
+                                    onStartDownload = { shellViewModel.appUpdateCoordinator.startDownloadAndInstall(updateCandidate) },
+                                    onOpenInstallPermission = {
+                                        shellViewModel.appUpdateCoordinator.openInstallPermissionSettings()
+                                    },
+                                    onRetryInstall = shellViewModel.appUpdateCoordinator::retryInstallAfterPermission,
                                 )
                             }
                         }

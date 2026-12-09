@@ -9,6 +9,12 @@ import io.github.chinokou.maipanel.core.common.platform.ApplicationNotificationT
 import io.github.chinokou.maipanel.core.common.platform.InAppAlertBannerEvent
 import io.github.chinokou.maipanel.core.common.platform.InAppAlertBus
 import io.github.chinokou.maipanel.core.common.platform.SystemNotificationRoutes
+import io.github.chinokou.maipanel.core.common.update.AppUpdateCandidate
+import io.github.chinokou.maipanel.core.common.update.AppUpdateChannel
+import io.github.chinokou.maipanel.core.common.update.AppUpdateCheckResult
+import io.github.chinokou.maipanel.core.common.update.AppUpdateCoordinator
+import io.github.chinokou.maipanel.core.common.update.AppUpdateUiSnapshot
+import io.github.chinokou.maipanel.core.contract.compat.CoreSupport
 import io.github.chinokou.maipanel.core.data.panel.connection.BackendProfile
 import io.github.chinokou.maipanel.core.data.panel.connection.ProfileId
 import io.github.chinokou.maipanel.core.data.panel.connection.ProfileStore
@@ -88,6 +94,7 @@ internal class ShellViewModel
         searchSources: Set<@JvmSuppressWildcards GlobalSearchSource>,
         val inAppAlertBus: InAppAlertBus,
         private val notificationInboxStore: NotificationInboxStore,
+        val appUpdateCoordinator: AppUpdateCoordinator,
     ) : ViewModel() {
         internal constructor(
             sessionController: SessionController,
@@ -98,6 +105,7 @@ internal class ShellViewModel
             logger: Logger,
             dispatchers: AppDispatchers,
             connectionMaintenance: ConnectionMaintenanceController,
+            appUpdateCoordinator: AppUpdateCoordinator = NoopAppUpdateCoordinator,
         ) : this(
             sessionController = sessionController,
             profileStore = profileStore,
@@ -113,6 +121,7 @@ internal class ShellViewModel
                     override val events: Flow<InAppAlertBannerEvent> = emptyFlow()
                 },
             notificationInboxStore = NoopNotificationInboxStore,
+            appUpdateCoordinator = appUpdateCoordinator,
         )
 
         /** 各 feature 与宿主分发的条目注册。 */
@@ -206,6 +215,14 @@ internal class ShellViewModel
         /** 跨实例通知确认框状态；非空时由外壳在顶层展示确认弹窗。 */
         val notificationSwitchPrompt: StateFlow<CrossProfileNotificationPrompt?> = mutableNotificationSwitchPrompt.asStateFlow()
 
+        private val mutableUnverifiedCorePrompt: MutableStateFlow<UnverifiedCoreUpdatePrompt?> = MutableStateFlow(null)
+
+        /** 当连接至高于已验证上限的 Core 时弹出的提示与自动查新弹窗状态。 */
+        val unverifiedCorePrompt: StateFlow<UnverifiedCoreUpdatePrompt?> = mutableUnverifiedCorePrompt.asStateFlow()
+
+        private var lastPromptedUnverifiedKey: String? = null
+        private var unverifiedCheckJob: Job? = null
+
         private val mutablePendingPostSwitchTarget: MutableStateFlow<ApplicationNotificationTarget?> = MutableStateFlow(null)
 
         /** 确认切换实例后待在目标实例 `Ready` 时自动打开的通知目的地。 */
@@ -245,6 +262,20 @@ internal class ShellViewModel
 
         init {
             readPreferences()
+            appUpdateCoordinator.checkSilentlyIfDue()
+            viewModelScope.launch {
+                combine(sessionState, sessionController.readyProfileId) { state, readyId -> state to readyId }
+                    .collect { (state, readyId) ->
+                        if (state is SessionState.Ready && state.compatibility == CoreSupport.Unverified && state.serverVersion != null) {
+                            val versionText: String = state.serverVersion.toString()
+                            val dedupKey = "${readyId?.value.orEmpty()}@$versionText"
+                            if (dedupKey != lastPromptedUnverifiedKey) {
+                                lastPromptedUnverifiedKey = dedupKey
+                                triggerUnverifiedCoreUpdateCheck(versionText)
+                            }
+                        }
+                    }
+            }
             viewModelScope.launch {
                 val profiles: List<BackendProfile> = profileStore.profiles.first()
                 val autoProfile: BackendProfile? =
@@ -342,6 +373,45 @@ internal class ShellViewModel
         /** 关闭跨实例通知提示弹窗。 */
         fun dismissNotificationPrompt() {
             mutableNotificationSwitchPrompt.value = null
+        }
+
+        /** 关闭“版本未经验证”弹窗并取消进行中的查新请求。 */
+        fun dismissUnverifiedCorePrompt() {
+            unverifiedCheckJob?.cancel()
+            mutableUnverifiedCorePrompt.value = null
+        }
+
+        /** 在“版本未经验证”弹窗内重新拉起新版 MaiPanel 检查。 */
+        fun retryUnverifiedCoreCheck() {
+            val current: UnverifiedCoreUpdatePrompt = mutableUnverifiedCorePrompt.value ?: return
+            triggerUnverifiedCoreUpdateCheck(current.serverCoreVersion)
+        }
+
+        /** 从“版本未经验证”弹窗直接进入新版本下载安装流程。 */
+        fun startUpdateFromUnverifiedPrompt(candidate: AppUpdateCandidate) {
+            unverifiedCheckJob?.cancel()
+            mutableUnverifiedCorePrompt.value = null
+            appUpdateCoordinator.startDownloadAndInstall(candidate)
+        }
+
+        private fun triggerUnverifiedCoreUpdateCheck(serverCoreVersion: String) {
+            unverifiedCheckJob?.cancel()
+            mutableUnverifiedCorePrompt.value =
+                UnverifiedCoreUpdatePrompt(
+                    serverCoreVersion = serverCoreVersion,
+                    checking = true,
+                    checkResult = null,
+                )
+            unverifiedCheckJob =
+                viewModelScope.launch {
+                    val result: AppUpdateCheckResult = appUpdateCoordinator.checkForServerCore(serverCoreVersion)
+                    mutableUnverifiedCorePrompt.value =
+                        UnverifiedCoreUpdatePrompt(
+                            serverCoreVersion = serverCoreVersion,
+                            checking = false,
+                            checkResult = result,
+                        )
+                }
         }
 
         /** 确认切换至通知来源实例并尝试自动登录，就绪后自动前往目标应用页。 */
@@ -453,4 +523,33 @@ private object NoopNotificationInboxStore : NotificationInboxStore {
     override suspend fun clearRead() {}
 
     override suspend fun clearAll() {}
+}
+
+private object NoopAppUpdateCoordinator : AppUpdateCoordinator {
+    override val snapshot: StateFlow<AppUpdateUiSnapshot> = MutableStateFlow(AppUpdateUiSnapshot())
+
+    override fun checkManually() {}
+
+    override fun checkSilentlyIfDue() {}
+
+    override suspend fun checkForServerCore(serverCoreVersion: String): AppUpdateCheckResult =
+        AppUpdateCheckResult.UpToDate(
+            channel = AppUpdateChannel.Stable,
+            latestVersionName = "",
+            sourceMirrorName = "",
+        )
+
+    override fun presentCandidate(candidate: AppUpdateCandidate) {}
+
+    override fun startDownloadAndInstall(candidate: AppUpdateCandidate) {}
+
+    override fun retryInstallAfterPermission() {}
+
+    override fun openInstallPermissionSettings(): Boolean = false
+
+    override fun ignoreVersion(versionName: String) {}
+
+    override fun dismissDialog() {}
+
+    override fun clearLastResult() {}
 }
