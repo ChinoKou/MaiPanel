@@ -123,4 +123,39 @@ public fun Project.localPropertyValue(key: String): Provider<String> {
         }
 }
 
+/**
+ * 按 Gradle 属性、环境变量与 `local.properties` 的先后顺序解析外部配置，均缺失或为空白时无值。
+ *
+ * 全部来源均通过 Gradle Provider 读取，避免在配置阶段执行同步文件 IO 并保持配置缓存兼容。
+ */
+public fun Project.externalSetting(
+    propertyKey: String,
+    envKey: String,
+): Provider<String> {
+    fun Provider<String>.nonBlankOrNull(): Provider<String> =
+        flatMap { raw: String ->
+            val trimmed: String = raw.trim()
+            providers.provider { trimmed.takeIf(String::isNotEmpty) }
+        }
+
+    return providers
+        .gradleProperty(propertyKey)
+        .nonBlankOrNull()
+        .orElse(providers.environmentVariable(envKey).nonBlankOrNull())
+        .orElse(localPropertyValue(propertyKey).nonBlankOrNull())
+}
+
+/** 读取布尔型 Gradle 属性，仅取值忽略大小写等于 `true` 时为真。 */
+public fun Project.booleanGradleProperty(propertyKey: String): Provider<Boolean> =
+    providers
+        .gradleProperty(propertyKey)
+        .map { value: String -> value.trim().equals("true", ignoreCase = true) }
+        .orElse(false)
+
+/** 将外部路径字符串按绝对路径或仓库根相对路径解析为标准文件位置。 */
+public fun Project.resolvePathFromRoot(rawPath: String): java.io.File {
+    val candidate = java.io.File(rawPath)
+    return if (candidate.isAbsolute) candidate else rootProject.file(rawPath)
+}
+
 private const val LOCAL_PROPERTIES_FILE: String = "local.properties"
