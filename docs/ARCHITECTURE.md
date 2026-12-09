@@ -58,17 +58,18 @@ Api 方法以注解给出方法与路径；其余四种声明都是实现 `Endpo
 
 ## 3. 服务端版本兼容
 
-产品支持范围由 `core/contract` 的 `compat/CoreCompatibility.kt` 指定。
+产品支持规则由 `core/contract` 的 `compat/CoreCompatibility.kt` 指定。
 
 | 常量 | 含义 | 使用方 |
 |---|---|---|
-| `MIN_SUPPORTED` | 支持的最低 Core 版本（含） | 会话握手 |
-| `MAX_SUPPORTED` | 已验证的最高 Core 版本（含） | 会话握手 |
+| `MIN_SUPPORTED` | 支持的最低 Core 版本（含） | 会话握手、发布清单导出 |
+| `MAX_SUPPORTED` | 已验证的最高 Core 版本（含） | 会话握手、发布清单导出 |
+| `EXCLUDED_VERSIONS` | 区间内确认存在已知破坏性不兼容的中间 Core 版本集合 | 会话握手、发布清单导出 |
 
-1. 兼容判定只用下限与上限两个边界。版本按 PEP 440 规则排序（含 dev、pre、post 段），比较器 `CoreVersion` 与常量放在同一文件。
-2. 握手读取服务端主程序版本：低于下限，会话进入 `Incompatible`，界面给出服务端版本与支持范围，不进入功能页面；高于上限，会话照常就绪，全局显示"版本未经验证"提示；处于范围内为正常状态。
+1. 兼容判定由最低边界、已验证上限与显式排除集合共同构成（`CoreCompatibilityRule`）。版本按 PEP 440 规则排序（含 dev、pre、post 段），比较器 `CoreVersion`、规则模型与常量放在同一文件。
+2. 握手读取服务端主程序版本：低于下限或命中 `EXCLUDED_VERSIONS` 时，会话进入 `Incompatible`，界面给出服务端版本、支持范围并建议升级 Core，不进入功能页面；高于上限时，会话照常就绪（`Ready` 携带 `serverVersion`），全局显示“版本未经验证”提示条，外壳同时弹出提示框并自动检查是否有覆盖该 Core 版本的新版 MaiPanel；处于范围内且不在排除集合中为正常状态。
 3. `verifyCore` 从任务参数取得目标标签。候选版本可以在两个发布边界之外。
-4. 中间发行版本确认不兼容且后续版本恢复时，发布下限提升至恢复兼容的发行版本或更高版本。维护者根据逐版证据更新两个边界。
+4. 中间发行版本确认不兼容且后续版本恢复时，将其加入 `EXCLUDED_VERSIONS` 即可，无需抬高 `MIN_SUPPORTED` 影响更早版本的正常用户。维护者根据逐版证据更新上下限与排除列表。
 
 ## 4. 仓库目录
 
@@ -119,10 +120,10 @@ Gradle 模块与目录一一对应：模块路径 `:a:b` 对应目录 `a/b/`，�
 | 模块 | 目录 | 类型 | 职责 |
 |---|---|---|---|
 | `:app` | `app/` | Android 应用 | 应用外壳、平台适配实现（`platform/*`）、依赖注入装配、多 ABI 分包与外部原生库注入、开源许可清单生成（§11.5）；唯一依赖全部 feature 的模块 |
-| `:core:common` | `core/common/` | JVM | `ApiResult` 家族、`Logger` 接口、脱敏凭证包装 `Secret`（`security` 包）、协程调度器与 `Clock` 抽象、通用值类型、图标的稳定标识 `MaiIconRef`、单调时钟与应用版本值类型；界面使用的平台能力接口（`platform` 包：应用语言、后台保活控制器、实时告警通知器、纯文本文件导出器），由 `:app` 的 `platform/*` 或 `core:ui` 实现；`LinkOpener` 的接口也在这里定义，实现放在 `core:ui` |
-| `:core:contract` | `core/contract/` | JVM | 按服务端领域分包的 DTO、Parser 与类型化声明（Api 接口可带 Retrofit 注解；`RealtimeEndpoint`、`StreamEndpoint`、`TransferEndpoint`、`ImageEndpoint`）、WebSocket 帧与事件类型、请求参数的客户端预设（如模型提供商模板）；`generated/Endpoints.kt`、`EndpointDispositions.kt`、`compat/CoreCompatibility.kt` |
-| `:core:network` | `core/network/` | JVM | 连接值类型（`ServerEndpoint`、`TrustPolicy`）、`BackendSession` 与其工厂、请求管线、实时通道 `RealtimeChannel`、NDJSON 流读取 `StreamReader`、文件传输通道 `TransferChannel`、错误建模、`AuthEvents` |
-| `:core:data` | `core/data/` | KMP（Android + JVM） | 基于 AndroidX Room 3 与 `BundledSQLiteDriver` 的单文件 SQLite 持久化层 `MaiPanelDatabase`（WAL 读写连接池与 Schema 迁移链）、`panel/` 与 `apps/` 领域仓储（`ProfileStore`、`PreferencesStore`、`NotificationInboxStore`、`PanelLogStore`、`PanelLogsConfigStore`、`AppLogStore`、`AppLogsConfigStore`、`AppChatMessageStore`、`AppChatConfigStore`、`AppChatObserveEventStore`、`AppReasoningConfigStore`、`AppLearningConfigStore`、`AppMemoryConfigStore`）与 `storage/` 域管理（`StorageDomainHandler`、`StorageDomainRegistry`）（§8） |
+| `:core:common` | `core/common/` | JVM | `ApiResult` 家族、`Logger` 接口、脱敏凭证包装 `Secret`（`security` 包）、协程调度器与 `Clock` 抽象、通用值类型、图标的稳定标识 `MaiIconRef`、单调时钟与应用版本值类型；应用更新领域模型与接口（`update` 包：`AppUpdateChannel`、`UpdateMirror`、`AppUpdateChecker`、`AppUpdateInstaller`、`AppUpdateCoordinator`）；界面使用的平台能力接口（`platform` 包：应用语言、后台保活控制器、实时告警通知器、纯文本文件导出器），由 `:app` 的 `platform/*` 或 `core:ui` 实现；`LinkOpener` 的接口也在这里定义，实现放在 `core:ui` |
+| `:core:contract` | `core/contract/` | JVM | 按服务端领域分包的 DTO、Parser 与类型化声明（Api 接口可带 Retrofit 注解；`RealtimeEndpoint`、`StreamEndpoint`、`TransferEndpoint`、`ImageEndpoint`）、WebSocket 帧与事件类型、请求参数的客户端预设（如模型提供商模板）；`generated/Endpoints.kt`、`EndpointDispositions.kt`、`compat/CoreCompatibility.kt`、`update/ReleaseManifest.kt` 与发布清单生成器 `ReleaseManifestGenerator` |
+| `:core:network` | `core/network/` | JVM | 连接值类型（`ServerEndpoint`、`TrustPolicy`）、`BackendSession` 与其工厂、请求管线、实时通道 `RealtimeChannel`、NDJSON 流读取 `StreamReader`、文件传输通道 `TransferChannel`、错误建模、`AuthEvents`；独立于实例会话的 GitHub Release 检查与镜像竞速下载客户端（`update/GitHubReleaseUpdateClient`） |
+| `:core:data` | `core/data/` | KMP（Android + JVM） | 基于 AndroidX Room 3 与 `BundledSQLiteDriver` 的单文件 SQLite 持久化层 `MaiPanelDatabase`（WAL 读写连接池与 Schema 迁移链）、`panel/` 与 `apps/` 领域仓储（`ProfileStore`、`PreferencesStore`、`UpdateMirrorStore`、`NotificationInboxStore`、`PanelLogStore`、`PanelLogsConfigStore`、`AppLogStore`、`AppLogsConfigStore`、`AppChatMessageStore`、`AppChatConfigStore`、`AppChatObserveEventStore`、`AppReasoningConfigStore`、`AppLearningConfigStore`、`AppMemoryConfigStore`）与 `storage/` 域管理（`StorageDomainHandler`、`StorageDomainRegistry`）（§8） |
 | `:core:session` | `core/session/` | JVM | 当前实例、握手、登录与登出、实例切换、会话状态机；`RealtimeCoordinator` 与 `SessionBackgroundCollector` 统一实时连接与后台采集生命周期；向 feature 提供当前 BackendSession |
 | `:core:liveinstance` | `core/liveinstance/` | JVM | 本机 MaiBot 实例的统一访问接口 `LiveMaiBot`（端点、凭证、会话、Api 实现），实例目录校验、清理与凭证读写，`startLiveInstance` 与 `stopLiveInstance` 任务（§13 第 3 条） |
 | `:core:designsystem` | `core/designsystem/` | Android | 主题装配与设计令牌（颜色、间距、深度、纹理、排版、动效、反馈）、五种承载面与按压反馈、图标集与字体、基础组件（`Mai*`） |
@@ -475,11 +476,12 @@ flowchart LR
 | 表名 | 所属仓储 | 作用域 | 说明 |
 |---|---|---|---|
 | `panel_connection_profiles` | `ProfileStore` | 设备全局 | 实例档案、`ServerEndpoint`、证书指纹与可选 `access_token` |
-| `panel_settings_general` | `PreferencesStore` | 设备全局 | 单行表（`singleton_id = 1`），保存当前实例外键（`ON DELETE SET NULL`）、主题模式、主题风格、动态色彩、后台保活与应用内通知横幅开关 |
+| `panel_settings_general` | `PreferencesStore` | 设备全局 | 单行表（`singleton_id = 1`），保存当前实例外键（`ON DELETE SET NULL`）、主题模式、主题风格、动态色彩、后台保活、应用内通知横幅开关以及自动更新偏好（自动检查开关、订阅通道、忽略版本号与上次检查时间戳） |
 | `panel_home_layout` | `PreferencesStore` | 设备全局 | 单行表（`singleton_id = 1`），保存首页应用顺序、隐藏应用、小组件顺序、隐藏小组件、底栏挂载清单与自定义标记 |
 | `panel_settings_storage_policies` | `PreferencesStore` | 设备全局 | 按 `domain_id` 存储各存储域开关、保留天数与最大条数（初始为空表，读侧按调用方默认值回退） |
 | `panel_settings_notification_channels` | `PreferencesStore` | 设备全局 | 按 `channel_id` 存储通知渠道开关（初始为空表，读侧按调用方 `defaultEnabled` 回退） |
 | `panel_settings_background_subscriptions` | `PreferencesStore` | 设备全局 | 按 `subscription_id` 存储各应用模块的后台持续事件订阅开关（初始为空表，读侧按调用方 `defaultEnabled` 回退） |
+| `panel_settings_update_mirrors` | `UpdateMirrorStore` | 设备全局 | 存储 GitHub Release 更新检查与下载源（建库与迁移时预置官方直连与内建 HTTPS 镜像目录，支持自定义增删改、启停、排序与重置默认） |
 | `panel_home_notifications` | `NotificationInboxStore` | 设备全局 / 实例可选 | 统一本地通知收件箱（含 `target_args_json` 启动参数快照）；绑定 `profile_id` 的行随实例外键 `ON DELETE CASCADE` 自动清理 |
 | `panel_logs_entries` | `PanelLogStore` | 设备全局 | 脱敏面板运行日志与未捕获异常（`is_crash = 1`），常规日志经有界异步队列批量落盘 |
 | `panel_logs_config` | `PanelLogsConfigStore` | 设备全局 | 单行强类型配置表（`singleton_id = 1`），保存面板日志最低等级、折行方式、字号与行距 |
@@ -504,7 +506,7 @@ flowchart LR
    - Room 仅按 `MaiPanelMigrations.ALL_MIGRATIONS` 中的连续顺序迁移链升级，禁止启用任何破坏性重建（`fallbackToDestructiveMigration`）。
    - 版本号高于当前代码或缺少迁移路径时立即抛出异常终止打开，不做静默降级或自动重建。
    - 底层 SQLite 文件损坏直接透传异常，不提供自动删库自愈。
-3. **迁移防线**：`MaiPanelMigrations.validateChain` 在打开数据库时校验迁移链连续无断层；`:core:data:pureJvmTest` 验证全部十八张表初始化、连续顺序迁移链、外键级联、WAL 并发读写与取消归还、崩溃短超时保护、降级版本拒绝以及 `VACUUM`。
+3. **迁移防线**：`MaiPanelMigrations.validateChain` 在打开数据库时校验迁移链连续无断层；`:core:data:pureJvmTest` 验证全部十九张表初始化、连续顺序迁移链、外键级联、WAL 并发读写与取消归还、崩溃短超时保护、降级版本拒绝以及 `VACUUM`。
 
 ## 9. 安全边界
 
@@ -747,6 +749,7 @@ flowchart LR
 | `platform/image` | 按会话构建的 Coil ImageLoader：执行 `ImageEndpoint`，把会话路径形式的 `MediaSource` 解析为当前会话端点上的地址，网络请求使用当前会话的 HTTP 客户端；处理服务端"无头像"与"缩略图生成中"响应；磁盘缓存按实例档案分目录 |
 | `platform/logging` | `Logger` 实现，脱敏写入 Logcat 并投递至 `PanelLogStore` |
 | `platform/locale` | 按应用语言的读写：清单的 `localeConfig` 与 `AppCompatDelegate.setApplicationLocales` |
+| `platform/update` | 应用内更新安装桥接（`AndroidAppUpdateInstaller`，`FileProvider` 仅暴露 `cacheDir/updates` 与 `REQUEST_INSTALL_PACKAGES` 权限检查）与应用级更新协调器（`DefaultAppUpdateCoordinator`） |
 
 1. `core:network` 经 `@PlatformAdapterApi` 准入的入口向 `app/platform/image` 提供当前会话的 HTTP 调用工厂；该入口不属于业务 API，准入只出现在 `app/platform`，由架构测试检查。
 2. 语言切换用 `AppCompatDelegate.setApplicationLocales`；清单声明 `android:localeConfig`，Android 12 及以下由 AndroidX 自动保存语言设置。
@@ -770,7 +773,7 @@ flowchart LR
 2. 测试替身只来自 `core:testing`；fixtures 按服务端领域分目录放在 `core/testing/fixtures/src/main/resources/fixtures/<领域>/`，各模块的测试经 `core:testing` 重新导出的 `Fixtures` 读取。
 3. `verifyCore` 为每个选定标签建立专用实例，验证实际注册的端点、非 OpenAPI 协议事实与类型化声明，并通过 `LiveMaiBot`、`RealtimeChannel`、`TransferChannel` 与本机回环假 OpenAI 服务执行全部已施工面板底座与独立应用的业务用例。样本回放直接复用 `prepareCoreReplay` 登记的全模块 JVM 测试类；`SampleRegistryGuardTest` 与 `ReplayCoverageGuardTest` 在 `:tools:contract-extract:pureJvmTest` 中保护样本清单双向一致且所有消费服务端契约的业务模块均已接入回放。每个版本都有独立报告，环境故障和功能断言失败分别记录。
 4. 开源许可清单由 `:app` 的 AboutLibraries 插件从各变体的传递依赖与 `app/config/aboutlibraries/` 下的补充配置共同生成，保留上游真实的版权与许可声明（包含字体、图标集、EasyTier 原生库与注明来自 MaiBot 项目团队的麦麦形象）；`:app` 的单元测试读取构建期导出的 `aboutlibraries.json`，核对清单格式、关键库条目与自定义条目完整且被引用的许可文本非空。
-5. 发布构建面向 GitHub Releases 直接分发，仅保留 `debug` 与 `release` 变体，在 `release` 开启全量 R8、资源优化、`dex`/`jniLibs` 压缩以及多 ABI 分包与通用包产出；发布检查核对四类架构分包与通用 APK 均包含对应架构的 `libeasytier_android_jni.so` 与合理的分包体积预算。
+5. 发布构建面向 GitHub Releases 直接分发，仅保留 `debug` 与 `release` 变体。`release` 与 `debug` 均开启全量 R8、资源优化、`dex`/`jniLibs` 压缩以及多 ABI 分包与通用包产出，其中 `debug` 附加 `proguard-debug.pro`（关闭混淆并保留源码行号以保持调用链可读）。正式发版（`.github/workflows/release.yml`）由 `workflow_dispatch` 手动按已推送 Git tag 检出触发、默认从源码全新编译 EasyTier JNI 并创建 Draft Release；每日预发布（`.github/workflows/nightly.yml`）定时检测 `main` 变更并复用 EasyTier 缓存更新固定滚动 `nightly` Pre-release；两条发布流均自动导出携带 `CoreCompatibility` 规则与各 ABI SHA-256 的 `release-manifest.json` 并附带构建溯源证明。
 6. 发布质量检查要求契约覆盖测试报告的 `Pending` 端点数为零。
 
 ## 14. 按需创建
