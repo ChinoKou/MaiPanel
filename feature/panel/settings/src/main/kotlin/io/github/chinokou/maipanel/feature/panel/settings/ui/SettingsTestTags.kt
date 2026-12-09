@@ -18,6 +18,12 @@ internal object SettingsTestTags {
     /** 设置页的通知设置入口。 */
     const val NOTIFICATIONS_ROW: String = "settings-notifications"
 
+    /** 设置页的自动更新设置入口。 */
+    const val UPDATE_ROW: String = "settings-update"
+
+    /** 关于页的检查更新入口。 */
+    const val ABOUT_CHECK_UPDATE_ROW: String = "settings-about-check-update"
+
     /** 设置页的本机存储管理入口。 */
     const val STORAGE_ROW: String = "settings-storage"
 

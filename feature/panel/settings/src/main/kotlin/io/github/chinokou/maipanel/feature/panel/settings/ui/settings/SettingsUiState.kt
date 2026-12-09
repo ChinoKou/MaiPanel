@@ -2,6 +2,7 @@ package io.github.chinokou.maipanel.feature.panel.settings.ui.settings
 
 import androidx.annotation.StringRes
 import io.github.chinokou.maipanel.core.common.icon.MaiIconRef
+import io.github.chinokou.maipanel.core.common.update.AppUpdateChannel
 import io.github.chinokou.maipanel.core.data.panel.settings.ThemeMode
 import io.github.chinokou.maipanel.core.data.panel.settings.ThemeStyle
 
@@ -41,6 +42,8 @@ internal data class SettingsUiState(
     val backgroundSubscriptions: List<BackgroundSubscriptionSettingUi> = emptyList(),
     val inAppNotificationBannerEnabled: Boolean = true,
     val notificationChannels: List<NotificationChannelSettingUi> = emptyList(),
+    val autoCheckUpdatesEnabled: Boolean = true,
+    val updateChannel: AppUpdateChannel = AppUpdateChannel.Stable,
     val storageDomainCount: Int = 0,
     val storageTotalBytes: Long = 0L,
 ) {

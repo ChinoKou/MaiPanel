@@ -38,6 +38,7 @@ import io.github.chinokou.maipanel.core.navigation.settings.AppearanceSettings
 import io.github.chinokou.maipanel.core.navigation.settings.LanguageSettings
 import io.github.chinokou.maipanel.core.navigation.settings.NotificationSettings
 import io.github.chinokou.maipanel.core.navigation.settings.RealtimeSettings
+import io.github.chinokou.maipanel.core.navigation.settings.UpdateSettings
 import io.github.chinokou.maipanel.feature.panel.settings.R
 import io.github.chinokou.maipanel.feature.panel.settings.ui.SettingsTestTags
 
@@ -188,6 +189,29 @@ internal fun SettingsScreen(
                         },
                         tag = SettingsTestTags.NOTIFICATIONS_ROW,
                         onClick = { callbacks.onNavigate(NotificationSettings) },
+                    )
+                    MaiDivider(horizontalInset = MaiSpacing.page)
+                    SettingsEntryRow(
+                        title = stringResource(R.string.settings_update_title),
+                        subtitle =
+                            stringResource(
+                                if (state.autoCheckUpdatesEnabled) {
+                                    R.string.settings_update_entry_subtitle_on
+                                } else {
+                                    R.string.settings_update_entry_subtitle_off
+                                },
+                                stringResource(
+                                    if (state.updateChannel == io.github.chinokou.maipanel.core.common.update.AppUpdateChannel.Nightly) {
+                                        R.string.settings_update_channel_nightly
+                                    } else {
+                                        R.string.settings_update_channel_stable
+                                    },
+                                ),
+                            ),
+                        icon = MaiIcons.Action.download,
+                        badgeTone = MaiIconBadgeTone.Domain(MaiDomain.Monitor),
+                        tag = SettingsTestTags.UPDATE_ROW,
+                        onClick = { callbacks.onNavigate(UpdateSettings) },
                     )
                 }
             }

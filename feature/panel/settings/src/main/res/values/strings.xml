@@ -119,10 +119,8 @@
     <string name="settings_language_zh_cn_desc">中文界面文案与本地时间显示</string>
     <string name="settings_language_en_us_desc">English interface copy and international formatting</string>
 
-    <string name="settings_about_hero_desc">MaiBot 原生移动控制台 · 运行状态、配置与日志面板</string>
-    <string name="settings_about_build_tag">版本信息</string>
-    <string name="settings_about_resources_title">文档与开源协议</string>
-    <string name="settings_about_diagnostics_title">诊断与开发</string>
+    <string name="settings_about_app_name">MaiPanel</string>
+    <string name="settings_about_hero_desc">MaiBot 原生移动控制台</string>
 
     <string name="dev_tools_title">开发者工具</string>
     <string name="dev_tools_entry_subtitle">面板日志、诊断测试与异常触发</string>
@@ -260,4 +258,46 @@
         <item>developer</item>
         <item>crash</item>
     </string-array>
+    <string-array name="settings_search_kw_updates">
+        <item>更新</item>
+        <item>自动更新</item>
+        <item>镜像</item>
+        <item>nightly</item>
+        <item>update</item>
+        <item>mirror</item>
+    </string-array>
+    <string name="settings_about_check_update_label">检查更新</string>
+    <string name="settings_about_check_update_retry">重试</string>
+    <string name="settings_about_check_update_checking">正在检查更新…</string>
+    <string name="settings_about_check_update_up_to_date">当前已是最新版本</string>
+    <string name="settings_update_title">自动更新</string>
+    <string name="settings_update_entry_subtitle_on">已开启自动检查 · %1$s</string>
+    <string name="settings_update_entry_subtitle_off">已关闭自动检查 · %1$s</string>
+    <string name="settings_update_policy_desc">冷启动按间隔静默检测新版本与兼容范围</string>
+    <string name="settings_update_auto_check_label">启动时自动检查更新</string>
+    <string name="settings_update_channel_label">更新通道</string>
+    <string name="settings_update_channel_stable">正式版</string>
+    <string name="settings_update_channel_nightly">Nightly</string>
+    <string name="settings_update_channel_stable_hint">仅接收经过完整验证的正式发布版本。</string>
+    <string name="settings_update_channel_nightly_hint">接收每日主分支最新构建的预发布版本，可能包含试验性改动。</string>
+    <string name="settings_update_mirrors_title">GitHub 镜像源</string>
+    <string name="settings_update_mirrors_summary">共 %1$d 个源 · 按优先顺序短超时竞速</string>
+    <string name="settings_update_mirror_add">添加镜像源</string>
+    <string name="settings_update_mirror_probe_all">全部测速</string>
+    <string name="settings_update_mirror_probe_short">测速</string>
+    <string name="settings_update_mirror_probing_short">测速中</string>
+    <string name="settings_update_mirror_probe_single">测试该镜像源</string>
+    <string name="settings_update_mirror_reset_defaults">恢复默认镜像源</string>
+    <string name="settings_update_mirror_reset_confirm">将清空自定义镜像源并恢复默认列表与顺序，确定继续？</string>
+    <string name="settings_update_mirror_reset_confirm_action">恢复默认</string>
+    <string name="settings_update_mirror_probe_unreachable">不可达</string>
+    <string name="settings_update_mirror_delete">删除镜像源</string>
+    <string name="settings_update_mirror_delete_short">删除</string>
+    <string name="settings_update_mirror_add_title">新增自定义镜像源</string>
+    <string name="settings_update_mirror_edit_title">编辑镜像源</string>
+    <string name="settings_update_mirror_name_label">名称</string>
+    <string name="settings_update_mirror_name_placeholder">例如：自建加速代理</string>
+    <string name="settings_update_mirror_url_label">HTTPS 镜像前缀</string>
+    <string name="settings_update_mirror_cancel">取消</string>
+    <string name="settings_update_mirror_save">保存</string>
 </resources>

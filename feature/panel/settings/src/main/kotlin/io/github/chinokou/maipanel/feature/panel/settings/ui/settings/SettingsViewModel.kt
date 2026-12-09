@@ -172,6 +172,8 @@ internal class SettingsViewModel
                         )
                     },
                 inAppNotificationBannerEnabled = preferences.inAppNotificationBannerEnabled,
+                autoCheckUpdatesEnabled = preferences.autoCheckUpdatesEnabled,
+                updateChannel = preferences.updateChannel,
                 notificationChannels =
                     sortedChannelSpecs.map { spec ->
                         NotificationChannelSettingUi(
@@ -199,4 +201,10 @@ internal class SettingsViewModel
 
 internal fun versionText(version: AppVersion): String = "${version.name}（${version.code}）"
 
-internal fun coreRangeText(): String = "${CoreCompatibility.MIN_SUPPORTED} - ${CoreCompatibility.MAX_SUPPORTED}"
+internal fun coreRangeText(): String {
+    val minText: String = CoreCompatibility.MIN_SUPPORTED.toString()
+    val maxText: String = CoreCompatibility.MAX_SUPPORTED.toString()
+    val base: String = if (minText == maxText) minText else "$minText – $maxText"
+    val excluded: List<String> = CoreCompatibility.RULE.sortedExcludedTexts()
+    return if (excluded.isEmpty()) base else "$base（! ${excluded.joinToString(", ")}）"
+}

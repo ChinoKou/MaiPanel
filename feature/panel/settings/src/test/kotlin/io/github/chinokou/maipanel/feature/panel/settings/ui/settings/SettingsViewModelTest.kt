@@ -123,10 +123,7 @@ class SettingsViewModelTest {
             val viewModel: SettingsViewModel = newViewModel(version = fixedAppVersion(name = "x", code = 3L))
 
             assertEquals("x（3）", viewModel.state.value.versionText)
-            assertEquals(
-                CoreCompatibility.MIN_SUPPORTED.toString() + " - " + CoreCompatibility.MAX_SUPPORTED.toString(),
-                viewModel.state.value.coreRangeText,
-            )
+            assertEquals(coreRangeText(), viewModel.state.value.coreRangeText)
         }
 
     @Test

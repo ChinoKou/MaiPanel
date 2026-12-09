@@ -19,6 +19,7 @@ import io.github.chinokou.maipanel.core.navigation.settings.NotificationSettings
 import io.github.chinokou.maipanel.core.navigation.settings.PanelLogs
 import io.github.chinokou.maipanel.core.navigation.settings.RealtimeSettings
 import io.github.chinokou.maipanel.core.navigation.settings.Settings
+import io.github.chinokou.maipanel.core.navigation.settings.UpdateSettings
 import io.github.chinokou.maipanel.feature.panel.settings.ui.about.AboutRoute
 import io.github.chinokou.maipanel.feature.panel.settings.ui.developer.CrashLabRoute
 import io.github.chinokou.maipanel.feature.panel.settings.ui.developer.DeveloperToolsRoute
@@ -31,6 +32,7 @@ import io.github.chinokou.maipanel.feature.panel.settings.ui.settings.Notificati
 import io.github.chinokou.maipanel.feature.panel.settings.ui.settings.RealtimeSettingsRoute
 import io.github.chinokou.maipanel.feature.panel.settings.ui.settings.SettingsRoute
 import io.github.chinokou.maipanel.feature.panel.settings.ui.settings.StorageRoute
+import io.github.chinokou.maipanel.feature.panel.settings.ui.settings.UpdateSettingsRoute
 
 /**
  * 设置、通知、存储与面板日志的导航条目注册（docs/ARCHITECTURE.md §10.3 第 2 条）。
@@ -58,6 +60,10 @@ internal fun EntryProviderScope<NavKey>.settingsEntries() {
     destination<NotificationSettings>(metadata = EntryMetadata.None) {
         val navigator: MaiNavigator = LocalMaiNavigator.current
         NotificationSettingsRoute(onBack = navigator::goBack)
+    }
+    destination<UpdateSettings>(metadata = EntryMetadata.None) {
+        val navigator: MaiNavigator = LocalMaiNavigator.current
+        UpdateSettingsRoute(onBack = navigator::goBack)
     }
     destination<LocalStorage>(metadata = EntryMetadata.None) { key ->
         val navigator: MaiNavigator = LocalMaiNavigator.current

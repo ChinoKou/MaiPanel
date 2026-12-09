@@ -118,10 +118,8 @@
     <string name="settings_language_zh_cn_desc">Simplified Chinese copy with regional formatting</string>
     <string name="settings_language_en_us_desc">English interface copy and international formatting</string>
 
-    <string name="settings_about_hero_desc">Native Android console for MaiBot operations and logs</string>
-    <string name="settings_about_build_tag">Build metadata</string>
-    <string name="settings_about_resources_title">Documentation and open source</string>
-    <string name="settings_about_diagnostics_title">Diagnostics and developer</string>
+    <string name="settings_about_app_name">MaiPanel</string>
+    <string name="settings_about_hero_desc">Native Android console for MaiBot</string>
 
     <string name="dev_tools_title">Developer tools</string>
     <string name="dev_tools_entry_subtitle">Panel logs, diagnostics and crash triggers</string>
@@ -259,4 +257,45 @@
         <item>diagnostics</item>
         <item>fault</item>
     </string-array>
+    <string-array name="settings_search_kw_updates">
+        <item>update</item>
+        <item>auto update</item>
+        <item>mirror</item>
+        <item>nightly</item>
+        <item>release</item>
+    </string-array>
+    <string name="settings_about_check_update_label">Check for updates</string>
+    <string name="settings_about_check_update_retry">Retry</string>
+    <string name="settings_about_check_update_checking">Checking for updates…</string>
+    <string name="settings_about_check_update_up_to_date">You are on the latest version</string>
+    <string name="settings_update_title">App updates</string>
+    <string name="settings_update_entry_subtitle_on">Auto-check on · %1$s</string>
+    <string name="settings_update_entry_subtitle_off">Auto-check off · %1$s</string>
+    <string name="settings_update_policy_desc">Silently check for new releases and Core compatibility on startup</string>
+    <string name="settings_update_auto_check_label">Check automatically on startup</string>
+    <string name="settings_update_channel_label">Release channel</string>
+    <string name="settings_update_channel_stable">Stable</string>
+    <string name="settings_update_channel_nightly">Nightly</string>
+    <string name="settings_update_channel_stable_hint">Receive verified official releases only.</string>
+    <string name="settings_update_channel_nightly_hint">Receive daily pre-release builds from main with experimental changes.</string>
+    <string name="settings_update_mirrors_title">GitHub mirrors</string>
+    <string name="settings_update_mirrors_summary">%1$d sources · raced in priority order</string>
+    <string name="settings_update_mirror_add">Add mirror</string>
+    <string name="settings_update_mirror_probe_all">Probe all</string>
+    <string name="settings_update_mirror_probe_short">Probe</string>
+    <string name="settings_update_mirror_probing_short">Probing</string>
+    <string name="settings_update_mirror_probe_single">Probe mirror</string>
+    <string name="settings_update_mirror_reset_defaults">Reset to default mirrors</string>
+    <string name="settings_update_mirror_reset_confirm">Remove custom mirrors and restore the default list and order?</string>
+    <string name="settings_update_mirror_reset_confirm_action">Reset</string>
+    <string name="settings_update_mirror_probe_unreachable">Unreachable</string>
+    <string name="settings_update_mirror_delete">Delete mirror</string>
+    <string name="settings_update_mirror_delete_short">Delete</string>
+    <string name="settings_update_mirror_add_title">Add custom mirror</string>
+    <string name="settings_update_mirror_edit_title">Edit mirror</string>
+    <string name="settings_update_mirror_name_label">Name</string>
+    <string name="settings_update_mirror_name_placeholder">e.g. Personal GitHub Proxy</string>
+    <string name="settings_update_mirror_url_label">HTTPS mirror prefix</string>
+    <string name="settings_update_mirror_cancel">Cancel</string>
+    <string name="settings_update_mirror_save">Save</string>
 </resources>

@@ -27,6 +27,10 @@ public data object RealtimeSettings : Destination
 @Serializable
 public data object NotificationSettings : Destination
 
+/** 自动更新设置页：自动检查更新开关、订阅通道与 GitHub 镜像源管理。 */
+@Serializable
+public data object UpdateSettings : Destination
+
 /** 本机存储管理页：汇总单库体积及各注册存储域；指定 [domainId] 时直达对应域详情与记录浏览器。 */
 @Serializable
 public data class LocalStorage(

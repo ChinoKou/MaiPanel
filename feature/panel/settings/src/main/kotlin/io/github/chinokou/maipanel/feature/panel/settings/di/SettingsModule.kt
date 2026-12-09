@@ -17,6 +17,7 @@ import io.github.chinokou.maipanel.core.navigation.settings.NotificationSettings
 import io.github.chinokou.maipanel.core.navigation.settings.PanelLogs
 import io.github.chinokou.maipanel.core.navigation.settings.RealtimeSettings
 import io.github.chinokou.maipanel.core.navigation.settings.Settings
+import io.github.chinokou.maipanel.core.navigation.settings.UpdateSettings
 import io.github.chinokou.maipanel.feature.panel.settings.R
 import io.github.chinokou.maipanel.feature.panel.settings.navigation.settingsEntries
 
@@ -147,6 +148,19 @@ internal object SettingsModule {
             icon = MaiIcons.Domain.expert,
             keywordsRes = R.array.settings_search_kw_dev_tools,
             destination = DeveloperTools,
+            groupLabelRes = R.string.settings_title,
+        )
+
+    @Provides
+    @IntoSet
+    fun searchUpdates(): GlobalSearchSource =
+        GlobalSearchSource(
+            id = "settings:updates",
+            titleRes = R.string.settings_update_title,
+            subtitleRes = R.string.settings_update_policy_desc,
+            icon = MaiIcons.Action.download,
+            keywordsRes = R.array.settings_search_kw_updates,
+            destination = UpdateSettings,
             groupLabelRes = R.string.settings_title,
         )
 }
