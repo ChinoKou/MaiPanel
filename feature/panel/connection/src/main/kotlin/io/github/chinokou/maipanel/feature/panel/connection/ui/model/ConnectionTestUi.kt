@@ -20,6 +20,9 @@ internal enum class CoreSupportUi {
 
     /** 低于支持下限。 */
     BelowMinimum,
+
+    /** 命中已知不兼容的中间排除版本。 */
+    Excluded,
 }
 
 /** 一次连接测试的界面结论；UiState 不引用网络类型（docs/ARCHITECTURE.md §11.1 第 4 条）。 */
@@ -90,6 +93,7 @@ internal fun CoreSupport.toUi(): CoreSupportUi =
         CoreSupport.Supported -> CoreSupportUi.Supported
         CoreSupport.Unverified -> CoreSupportUi.Unverified
         CoreSupport.BelowMinimum -> CoreSupportUi.BelowMinimum
+        CoreSupport.Excluded -> CoreSupportUi.Excluded
     }
 
 /** 网络失败类别的界面取值。 */

@@ -1737,6 +1737,7 @@ private fun SessionState.toNotice(): ConnectionNoticeUi? =
                 serverVersion = serverVersion.toString(),
                 minSupported = minSupported.toString(),
                 maxSupported = maxSupported.toString(),
+                excluded = excluded,
             )
         }
 

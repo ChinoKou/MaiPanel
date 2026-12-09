@@ -381,7 +381,7 @@ private fun resolveConnectionHighlight(state: ProfileEditorUiState): MaiHighligh
                     when (result.compatibility) {
                         CoreSupportUi.Supported -> MaiHighlightState.Success
                         CoreSupportUi.Unverified -> MaiHighlightState.Modified
-                        CoreSupportUi.BelowMinimum -> MaiHighlightState.Error
+                        CoreSupportUi.BelowMinimum, CoreSupportUi.Excluded -> MaiHighlightState.Error
                     }
                 }
 
@@ -729,6 +729,15 @@ private fun TestResultLine(result: ConnectionTestUi) {
                     CoreSupportUi.BelowMinimum -> {
                         ResultVisual(
                             text = stringResource(R.string.connection_editor_test_reachable_below_min, result.versionText),
+                            icon = MaiIcons.Status.error,
+                            iconTint = MaiColor.danger,
+                            textTone = MaiTextTone.DangerText,
+                        )
+                    }
+
+                    CoreSupportUi.Excluded -> {
+                        ResultVisual(
+                            text = stringResource(R.string.connection_editor_test_reachable_excluded, result.versionText),
                             icon = MaiIcons.Status.error,
                             iconTint = MaiColor.danger,
                             textTone = MaiTextTone.DangerText,

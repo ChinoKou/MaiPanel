@@ -290,7 +290,7 @@ class ProfileEditorViewModelTest {
                             .displayName,
                     )
                     assertEquals(
-                        SessionState.Ready(compatibility = CoreSupport.Supported),
+                        SessionState.Ready(compatibility = CoreSupport.Supported, serverVersion = CoreCompatibility.MIN_SUPPORTED),
                         environment.controller.state.value,
                         "编辑当前实例后应重新握手",
                     )

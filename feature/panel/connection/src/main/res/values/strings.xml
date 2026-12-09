@@ -29,7 +29,8 @@
     <string name="connection_gate_not_maibot_title">目标不是 MaiBot WebUI</string>
     <string name="connection_gate_not_maibot_body">该地址返回的服务身份与 MaiBot WebUI 不符。确认地址与端口。</string>
     <string name="connection_gate_incompatible_title">服务端版本不受支持</string>
-    <string name="connection_gate_incompatible_body">服务端版本 %1$s 低于支持的最低版本 %2$s。客户端已验证到 %3$s。</string>
+    <string name="connection_gate_incompatible_body">服务端版本 %1$s 低于支持的最低版本 %2$s（已验证至 %3$s），请升级 MaiBot Core 后重试。</string>
+    <string name="connection_gate_incompatible_excluded_body">服务端版本 %1$s 存在已知不兼容问题（当前支持 %2$s – %3$s 区间内的兼容版本），请升级 MaiBot Core 后重试。</string>
 
     <string name="connection_login_headline">连接到 MaiBot</string>
     <string name="connection_login_name_placeholder">家里的 MaiBot</string>
@@ -102,7 +103,8 @@
     <string name="connection_editor_local_write_failed">本机数据写入失败，请重试。页面上的输入已保留。</string>
     <string name="connection_editor_test_reachable">连接成功：服务端版本 %1$s</string>
     <string name="connection_editor_test_reachable_unverified">连接成功：服务端版本 %1$s（未经验证）</string>
-    <string name="connection_editor_test_reachable_below_min">服务端版本 %1$s 低于支持范围</string>
+    <string name="connection_editor_test_reachable_below_min">服务端版本 %1$s 低于支持范围，建议升级 MaiBot Core</string>
+    <string name="connection_editor_test_reachable_excluded">服务端版本 %1$s 为已知不兼容版本，建议升级 MaiBot Core</string>
     <string name="connection_editor_test_not_maibot">目标不是 MaiBot WebUI</string>
     <string name="connection_editor_test_local_network">需要本地网络授权，请在连接页授权后重试</string>
     <string name="connection_editor_certificate_title">服务端证书</string>

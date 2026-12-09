@@ -1424,7 +1424,11 @@ private fun InstanceCardErrorFeedback(
                 CompactLoginFeedbackStrip(
                     text =
                         stringResource(
-                            R.string.connection_gate_incompatible_body,
+                            if (notice.excluded) {
+                                R.string.connection_gate_incompatible_excluded_body
+                            } else {
+                                R.string.connection_gate_incompatible_body
+                            },
                             notice.serverVersion,
                             notice.minSupported,
                             notice.maxSupported,

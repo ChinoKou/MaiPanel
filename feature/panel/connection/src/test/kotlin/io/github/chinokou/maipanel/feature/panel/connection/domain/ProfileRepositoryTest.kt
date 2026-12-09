@@ -1,6 +1,7 @@
 package io.github.chinokou.maipanel.feature.panel.connection.domain
 
 import io.github.chinokou.maipanel.core.common.security.Secret
+import io.github.chinokou.maipanel.core.contract.compat.CoreCompatibility
 import io.github.chinokou.maipanel.core.contract.compat.CoreSupport
 import io.github.chinokou.maipanel.core.data.panel.connection.BackendProfile
 import io.github.chinokou.maipanel.core.network.endpoint.TrustPolicy
@@ -82,7 +83,7 @@ class ProfileRepositoryTest {
                 assertEquals(Secret.of(TOKEN), environment.profileStore.currentProfile()?.accessToken, "档案库应持久化新令牌")
                 assertEquals(Secret.of(TOKEN), environment.credentialCache.currentSecret(), "新令牌应进入内存缓存")
                 assertEquals(
-                    SessionState.Ready(compatibility = CoreSupport.Supported),
+                    SessionState.Ready(compatibility = CoreSupport.Supported, serverVersion = CoreCompatibility.MIN_SUPPORTED),
                     environment.controller.state.value,
                     "保存并连接应握手就绪",
                 )
@@ -178,7 +179,7 @@ class ProfileRepositoryTest {
 
                 assertEquals(current.id, environment.profileStore.currentProfileId.first(), "编辑其他实例不切换当前实例")
                 assertEquals(
-                    SessionState.Ready(compatibility = CoreSupport.Supported),
+                    SessionState.Ready(compatibility = CoreSupport.Supported, serverVersion = CoreCompatibility.MIN_SUPPORTED),
                     environment.controller.state.value,
                     "编辑其他实例不改变会话状态",
                 )
@@ -264,7 +265,10 @@ class ProfileRepositoryTest {
 
                 repository.delete(other.id)
 
-                assertEquals(SessionState.Ready(compatibility = CoreSupport.Supported), environment.controller.state.value)
+                assertEquals(
+                    SessionState.Ready(compatibility = CoreSupport.Supported, serverVersion = CoreCompatibility.MIN_SUPPORTED),
+                    environment.controller.state.value,
+                )
                 assertEquals(listOf(current), environment.profileStore.profiles.first())
             } finally {
                 environment.close()

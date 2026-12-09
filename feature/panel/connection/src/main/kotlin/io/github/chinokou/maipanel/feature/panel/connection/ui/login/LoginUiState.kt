@@ -65,11 +65,12 @@ internal sealed interface ConnectionNoticeUi {
     /** 目标不是 MaiBot WebUI。 */
     data object NotMaiBot : ConnectionNoticeUi
 
-    /** 服务端版本低于支持下限。 */
+    /** 服务端版本低于支持下限或命中排除版本。 */
     data class Incompatible(
         val serverVersion: String,
         val minSupported: String,
         val maxSupported: String,
+        val excluded: Boolean = false,
     ) : ConnectionNoticeUi
 
     /** 目标属于本地网络且未授权。 */

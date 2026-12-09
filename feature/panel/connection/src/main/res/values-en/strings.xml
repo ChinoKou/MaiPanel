@@ -29,7 +29,8 @@
     <string name="connection_gate_not_maibot_title">Not a MaiBot WebUI</string>
     <string name="connection_gate_not_maibot_body">The service at this address is not a MaiBot WebUI. Check the address and port.</string>
     <string name="connection_gate_incompatible_title">Unsupported server version</string>
-    <string name="connection_gate_incompatible_body">The server version %1$s is below the minimum supported version %2$s. This client has been verified up to %3$s.</string>
+    <string name="connection_gate_incompatible_body">Server version %1$s is below the minimum supported version %2$s (verified up to %3$s). Please upgrade MaiBot Core and try again.</string>
+    <string name="connection_gate_incompatible_excluded_body">Server version %1$s is a known incompatible release (supported range %2$s – %3$s excluding incompatible versions). Please upgrade MaiBot Core and try again.</string>
 
     <string name="connection_login_headline">Connect to MaiBot</string>
     <string name="connection_login_name_placeholder">Home MaiBot</string>
@@ -102,7 +103,8 @@
     <string name="connection_editor_local_write_failed">Failed to write local data. Try again; the input is kept.</string>
     <string name="connection_editor_test_reachable">Connected: server version %1$s</string>
     <string name="connection_editor_test_reachable_unverified">Connected: server version %1$s (not verified)</string>
-    <string name="connection_editor_test_reachable_below_min">Server version %1$s is below the supported range</string>
+    <string name="connection_editor_test_reachable_below_min">Server version %1$s is below the supported range; upgrade MaiBot Core</string>
+    <string name="connection_editor_test_reachable_excluded">Server version %1$s is a known incompatible release; upgrade MaiBot Core</string>
     <string name="connection_editor_test_not_maibot">The target is not a MaiBot WebUI</string>
     <string name="connection_editor_test_local_network">Local network permission is required. Grant it on the connection page and try again.</string>
     <string name="connection_editor_certificate_title">Server certificate</string>

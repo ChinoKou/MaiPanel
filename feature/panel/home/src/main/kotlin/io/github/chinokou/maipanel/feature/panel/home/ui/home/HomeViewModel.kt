@@ -358,7 +358,7 @@ private fun CoreSupport?.toHomeCompatibility(): HomeCompatibility =
     when (this) {
         CoreSupport.Supported -> HomeCompatibility.Supported
         CoreSupport.Unverified -> HomeCompatibility.Unverified
-        CoreSupport.BelowMinimum, null -> HomeCompatibility.Unknown
+        CoreSupport.BelowMinimum, CoreSupport.Excluded, null -> HomeCompatibility.Unknown
     }
 
 private fun RealtimeConnectionStatus.toHomeRealtimeStatus(): HomeRealtimeStatus =
