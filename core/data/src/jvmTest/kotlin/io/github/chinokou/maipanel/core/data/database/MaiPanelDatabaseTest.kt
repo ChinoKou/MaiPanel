@@ -26,6 +26,9 @@ import io.github.chinokou.maipanel.core.data.panel.connection.ProfileId
 import io.github.chinokou.maipanel.core.data.panel.connection.RoomProfileStore
 import io.github.chinokou.maipanel.core.data.panel.home.NotificationEntity
 import io.github.chinokou.maipanel.core.data.panel.logs.PanelLogEntry
+import io.github.chinokou.maipanel.core.data.panel.settings.DefaultUpdateMirrors
+import io.github.chinokou.maipanel.core.data.panel.settings.RoomPreferencesStore
+import io.github.chinokou.maipanel.core.data.panel.settings.RoomUpdateMirrorStore
 import io.github.chinokou.maipanel.core.network.endpoint.Scheme
 import io.github.chinokou.maipanel.core.network.endpoint.ServerEndpoint
 import io.github.chinokou.maipanel.core.network.endpoint.TrustPolicy
@@ -105,6 +108,7 @@ class MaiPanelDatabaseTest {
                         DatabaseTables.PANEL_SETTINGS_STORAGE_POLICIES,
                         DatabaseTables.PANEL_SETTINGS_NOTIFICATION_CHANNELS,
                         DatabaseTables.PANEL_SETTINGS_BACKGROUND_SUBSCRIPTIONS,
+                        DatabaseTables.PANEL_SETTINGS_UPDATE_MIRRORS,
                         DatabaseTables.PANEL_HOME_NOTIFICATIONS,
                         DatabaseTables.PANEL_LOGS_ENTRIES,
                         DatabaseTables.PANEL_LOGS_CONFIG,
@@ -301,6 +305,8 @@ class MaiPanelDatabaseTest {
 
                 assertEquals(AppLearningConfig(), RoomAppLearningConfigStore(db).config.first())
                 assertEquals(AppMemoryConfig(), RoomAppMemoryConfigStore(db).config.first())
+                assertEquals(DefaultUpdateMirrors.BUILT_IN, RoomUpdateMirrorStore(db).list())
+                assertTrue(RoomPreferencesStore(db).preferences.first().autoCheckUpdatesEnabled)
             }
         }
 

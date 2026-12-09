@@ -39,6 +39,8 @@ import io.github.chinokou.maipanel.core.data.panel.settings.PanelHomeLayoutEntit
 import io.github.chinokou.maipanel.core.data.panel.settings.PanelSettingsDao
 import io.github.chinokou.maipanel.core.data.panel.settings.PanelSettingsEntity
 import io.github.chinokou.maipanel.core.data.panel.settings.StoragePolicyEntity
+import io.github.chinokou.maipanel.core.data.panel.settings.UpdateMirrorDao
+import io.github.chinokou.maipanel.core.data.panel.settings.UpdateMirrorEntity
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
@@ -81,6 +83,7 @@ internal class MaiPanelTypeConverters {
         StoragePolicyEntity::class,
         NotificationChannelEntity::class,
         BackgroundSubscriptionEntity::class,
+        UpdateMirrorEntity::class,
         NotificationEntity::class,
         PanelLogEntity::class,
         PanelLogsConfigEntity::class,
@@ -103,6 +106,8 @@ internal abstract class MaiPanelRoomDatabase : RoomDatabase() {
     abstract fun profileDao(): ProfileDao
 
     abstract fun panelSettingsDao(): PanelSettingsDao
+
+    abstract fun updateMirrorDao(): UpdateMirrorDao
 
     abstract fun notificationDao(): NotificationDao
 

@@ -1,6 +1,7 @@
 package io.github.chinokou.maipanel.core.data.panel.settings
 
 import androidx.room3.withWriteTransaction
+import io.github.chinokou.maipanel.core.common.update.AppUpdateChannel
 import io.github.chinokou.maipanel.core.data.database.MaiPanelDatabase
 import io.github.chinokou.maipanel.core.data.storage.DomainStoragePolicy
 import kotlinx.coroutines.flow.Flow
@@ -62,6 +63,10 @@ public class RoomPreferencesStore(
                     dynamicColor = next.dynamicColor,
                     realtimeBackgroundKeepAlive = next.realtimeBackgroundKeepAlive,
                     inAppNotificationBannerEnabled = next.inAppNotificationBannerEnabled,
+                    autoCheckUpdatesEnabled = next.autoCheckUpdatesEnabled,
+                    updateChannel = next.updateChannel.name,
+                    ignoredUpdateVersion = next.ignoredUpdateVersion,
+                    lastUpdateCheckEpochMillis = next.lastUpdateCheckEpochMillis,
                 )
             }
             if (homeLayoutChanged(current, next)) {
@@ -203,6 +208,10 @@ public class RoomPreferencesStore(
             navModulesCustomized = layout.navModulesCustomized,
             realtimeBackgroundKeepAlive = general.realtimeBackgroundKeepAlive,
             inAppNotificationBannerEnabled = general.inAppNotificationBannerEnabled,
+            autoCheckUpdatesEnabled = general.autoCheckUpdatesEnabled,
+            updateChannel = AppUpdateChannel.entries.firstOrNull { ch -> ch.name == general.updateChannel } ?: AppUpdateChannel.Stable,
+            ignoredUpdateVersion = general.ignoredUpdateVersion,
+            lastUpdateCheckEpochMillis = general.lastUpdateCheckEpochMillis,
             domainPolicies = policies.associate { row -> row.domainId to row.toDomain() },
             notificationChannelsEnabled = channels.associate { row -> row.channelId to row.enabled },
             backgroundSubscriptionsEnabled = subscriptions.associate { row -> row.subscriptionId to row.enabled },
@@ -216,7 +225,11 @@ public class RoomPreferencesStore(
             current.themeStyle != next.themeStyle ||
             current.dynamicColor != next.dynamicColor ||
             current.realtimeBackgroundKeepAlive != next.realtimeBackgroundKeepAlive ||
-            current.inAppNotificationBannerEnabled != next.inAppNotificationBannerEnabled
+            current.inAppNotificationBannerEnabled != next.inAppNotificationBannerEnabled ||
+            current.autoCheckUpdatesEnabled != next.autoCheckUpdatesEnabled ||
+            current.updateChannel != next.updateChannel ||
+            current.ignoredUpdateVersion != next.ignoredUpdateVersion ||
+            current.lastUpdateCheckEpochMillis != next.lastUpdateCheckEpochMillis
 
     private fun homeLayoutChanged(
         current: AppPreferences,

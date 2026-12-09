@@ -49,6 +49,14 @@ internal data class PanelSettingsEntity(
     val realtimeBackgroundKeepAlive: Boolean = false,
     @ColumnInfo(name = "in_app_notification_banner_enabled", defaultValue = "1")
     val inAppNotificationBannerEnabled: Boolean = true,
+    @ColumnInfo(name = "auto_check_updates_enabled", defaultValue = "1")
+    val autoCheckUpdatesEnabled: Boolean = true,
+    @ColumnInfo(name = "update_channel", defaultValue = "'Stable'")
+    val updateChannel: String = "Stable",
+    @ColumnInfo(name = "ignored_update_version")
+    val ignoredUpdateVersion: String? = null,
+    @ColumnInfo(name = "last_update_check_epoch_ms", defaultValue = "0")
+    val lastUpdateCheckEpochMillis: Long = 0L,
     @ColumnInfo(name = "client_device_id")
     val clientDeviceId: String? = null,
 ) {
@@ -146,7 +154,11 @@ internal interface PanelSettingsDao {
             theme_style = :themeStyle,
             dynamic_color = :dynamicColor,
             realtime_background_keep_alive = :realtimeBackgroundKeepAlive,
-            in_app_notification_banner_enabled = :inAppNotificationBannerEnabled
+            in_app_notification_banner_enabled = :inAppNotificationBannerEnabled,
+            auto_check_updates_enabled = :autoCheckUpdatesEnabled,
+            update_channel = :updateChannel,
+            ignored_update_version = :ignoredUpdateVersion,
+            last_update_check_epoch_ms = :lastUpdateCheckEpochMillis
         WHERE singleton_id = 1
         """,
     )
@@ -156,6 +168,10 @@ internal interface PanelSettingsDao {
         dynamicColor: Boolean,
         realtimeBackgroundKeepAlive: Boolean,
         inAppNotificationBannerEnabled: Boolean,
+        autoCheckUpdatesEnabled: Boolean,
+        updateChannel: String,
+        ignoredUpdateVersion: String?,
+        lastUpdateCheckEpochMillis: Long,
     )
 
     @Query("UPDATE ${DatabaseTables.PANEL_SETTINGS_GENERAL} SET current_profile_id = :profileId WHERE singleton_id = 1")

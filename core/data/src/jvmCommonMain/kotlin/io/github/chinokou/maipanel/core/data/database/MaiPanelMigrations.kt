@@ -3,6 +3,7 @@ package io.github.chinokou.maipanel.core.data.database
 import androidx.room3.migration.Migration
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.execSQL
+import io.github.chinokou.maipanel.core.data.panel.settings.DefaultUpdateMirrors
 
 /**
  * `maipanel.db` 的 Room 3 Schema 版本基线与顺序迁移注册入口（docs/ARCHITECTURE.md §8）。
@@ -10,7 +11,7 @@ import androidx.sqlite.execSQL
  * 后续结构演进通过递增 [CURRENT_VERSION] 并在 [ALL_MIGRATIONS] 中顺序追加 [Migration] 推进，不启用破坏性重建。
  */
 internal object MaiPanelMigrations {
-    const val CURRENT_VERSION: Int = 2
+    const val CURRENT_VERSION: Int = 3
 
     private val MIGRATION_1_2: Migration =
         object : Migration(1, 2) {
@@ -59,7 +60,43 @@ internal object MaiPanelMigrations {
             }
         }
 
-    val ALL_MIGRATIONS: List<Migration> = listOf(MIGRATION_1_2)
+    private val MIGRATION_2_3: Migration =
+        object : Migration(2, 3) {
+            override suspend fun migrate(connection: SQLiteConnection) {
+                connection.execSQL(
+                    "ALTER TABLE `${DatabaseTables.PANEL_SETTINGS_GENERAL}` " +
+                        "ADD COLUMN `auto_check_updates_enabled` INTEGER NOT NULL DEFAULT 1",
+                )
+                connection.execSQL(
+                    "ALTER TABLE `${DatabaseTables.PANEL_SETTINGS_GENERAL}` " +
+                        "ADD COLUMN `update_channel` TEXT NOT NULL DEFAULT 'Stable'",
+                )
+                connection.execSQL(
+                    "ALTER TABLE `${DatabaseTables.PANEL_SETTINGS_GENERAL}` " +
+                        "ADD COLUMN `ignored_update_version` TEXT",
+                )
+                connection.execSQL(
+                    "ALTER TABLE `${DatabaseTables.PANEL_SETTINGS_GENERAL}` " +
+                        "ADD COLUMN `last_update_check_epoch_ms` INTEGER NOT NULL DEFAULT 0",
+                )
+                connection.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `${DatabaseTables.PANEL_SETTINGS_UPDATE_MIRRORS}` (
+                        `id` TEXT NOT NULL,
+                        `name` TEXT NOT NULL,
+                        `url_prefix` TEXT NOT NULL,
+                        `enabled` INTEGER NOT NULL DEFAULT 1,
+                        `sort_order` INTEGER NOT NULL DEFAULT 0,
+                        `built_in` INTEGER NOT NULL DEFAULT 0,
+                        PRIMARY KEY(`id`)
+                    )
+                    """.trimIndent(),
+                )
+                DefaultUpdateMirrors.seedInto(connection)
+            }
+        }
+
+    val ALL_MIGRATIONS: List<Migration> = listOf(MIGRATION_1_2, MIGRATION_2_3)
 
     /** 校验顺序迁移链覆盖 `1 -> currentVersion` 且无断层、无跳步。 */
     fun validateChain(

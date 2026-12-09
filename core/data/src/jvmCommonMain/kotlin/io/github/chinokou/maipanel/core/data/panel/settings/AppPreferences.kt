@@ -1,5 +1,6 @@
 package io.github.chinokou.maipanel.core.data.panel.settings
 
+import io.github.chinokou.maipanel.core.common.update.AppUpdateChannel
 import io.github.chinokou.maipanel.core.data.storage.DomainStoragePolicy
 
 /** 界面主题模式（docs/ARCHITECTURE.md §8）。 */
@@ -46,6 +47,10 @@ public data class AppPreferences(
     public val navModulesCustomized: Boolean = false,
     public val realtimeBackgroundKeepAlive: Boolean = false,
     public val inAppNotificationBannerEnabled: Boolean = true,
+    public val autoCheckUpdatesEnabled: Boolean = true,
+    public val updateChannel: AppUpdateChannel = AppUpdateChannel.Stable,
+    public val ignoredUpdateVersion: String? = null,
+    public val lastUpdateCheckEpochMillis: Long = 0L,
     public val domainPolicies: Map<String, DomainStoragePolicy> = emptyMap(),
     public val notificationChannelsEnabled: Map<String, Boolean> = emptyMap(),
     public val backgroundSubscriptionsEnabled: Map<String, Boolean> = emptyMap(),

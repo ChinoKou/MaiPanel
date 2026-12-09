@@ -8,6 +8,7 @@ public object DatabaseTables {
     public const val PANEL_SETTINGS_STORAGE_POLICIES: String = "panel_settings_storage_policies"
     public const val PANEL_SETTINGS_NOTIFICATION_CHANNELS: String = "panel_settings_notification_channels"
     public const val PANEL_SETTINGS_BACKGROUND_SUBSCRIPTIONS: String = "panel_settings_background_subscriptions"
+    public const val PANEL_SETTINGS_UPDATE_MIRRORS: String = "panel_settings_update_mirrors"
     public const val PANEL_HOME_NOTIFICATIONS: String = "panel_home_notifications"
     public const val PANEL_LOGS_ENTRIES: String = "panel_logs_entries"
     public const val PANEL_LOGS_CONFIG: String = "panel_logs_config"

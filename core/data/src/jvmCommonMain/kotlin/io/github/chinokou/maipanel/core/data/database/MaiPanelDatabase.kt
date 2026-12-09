@@ -13,6 +13,7 @@ import io.github.chinokou.maipanel.core.common.coroutines.AppDispatchers
 import io.github.chinokou.maipanel.core.common.coroutines.DefaultAppDispatchers
 import io.github.chinokou.maipanel.core.data.panel.logs.PanelLogEntity
 import io.github.chinokou.maipanel.core.data.panel.logs.PanelLogEntry
+import io.github.chinokou.maipanel.core.data.panel.settings.DefaultUpdateMirrors
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -279,6 +280,7 @@ public class MaiPanelDatabase private constructor(
                 connection.execSQL(
                     "INSERT OR IGNORE INTO ${DatabaseTables.APP_MEMORY_CONFIG} (singleton_id) VALUES (1)",
                 )
+                DefaultUpdateMirrors.seedInto(connection)
             }
 
             override suspend fun onOpen(connection: SQLiteConnection) {

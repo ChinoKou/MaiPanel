@@ -1,0 +1,1732 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 3,
+    "identityHash": "fa7a0d4848b6d89f4dd42193df55abe9",
+    "entities": [
+      {
+        "tableName": "panel_connection_profiles",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `display_name` TEXT NOT NULL, `scheme` TEXT NOT NULL, `host` TEXT NOT NULL, `port` INTEGER NOT NULL, `base_path` TEXT NOT NULL DEFAULT '', `trust_policy` TEXT NOT NULL, `pinned_cert_sha256` BLOB, `cleartext_acknowledged` INTEGER NOT NULL DEFAULT 0, `auto_login` INTEGER NOT NULL DEFAULT 0, `access_token` TEXT, `connection_type` TEXT NOT NULL DEFAULT 'Direct', `bridge_network_name` TEXT, `bridge_network_secret` TEXT, `bridge_peers_json` TEXT NOT NULL DEFAULT '[]', `bridge_remote_host` TEXT, `bridge_remote_port` INTEGER, `bridge_sni_host` TEXT, `bridge_pinned_cert_sha256` TEXT, `bridge_device_id` TEXT, `bridge_keystore_alias` TEXT, `bridge_tunnel_flags_json` TEXT, `sort_order` INTEGER NOT NULL DEFAULT 0, `created_at_ms` INTEGER NOT NULL, `updated_at_ms` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "displayName",
+            "columnName": "display_name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "scheme",
+            "columnName": "scheme",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "host",
+            "columnName": "host",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "port",
+            "columnName": "port",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "basePath",
+            "columnName": "base_path",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
+          },
+          {
+            "fieldPath": "trustPolicy",
+            "columnName": "trust_policy",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pinnedCertSha256",
+            "columnName": "pinned_cert_sha256",
+            "affinity": "BLOB"
+          },
+          {
+            "fieldPath": "cleartextAcknowledged",
+            "columnName": "cleartext_acknowledged",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "autoLogin",
+            "columnName": "auto_login",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "accessToken",
+            "columnName": "access_token",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "connectionType",
+            "columnName": "connection_type",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'Direct'"
+          },
+          {
+            "fieldPath": "bridgeNetworkName",
+            "columnName": "bridge_network_name",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "bridgeNetworkSecret",
+            "columnName": "bridge_network_secret",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "bridgePeers",
+            "columnName": "bridge_peers_json",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'[]'"
+          },
+          {
+            "fieldPath": "bridgeRemoteHost",
+            "columnName": "bridge_remote_host",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "bridgeRemotePort",
+            "columnName": "bridge_remote_port",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "bridgeSniHost",
+            "columnName": "bridge_sni_host",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "bridgePinnedCertSha256",
+            "columnName": "bridge_pinned_cert_sha256",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "bridgeDeviceId",
+            "columnName": "bridge_device_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "bridgeKeystoreAlias",
+            "columnName": "bridge_keystore_alias",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "bridgeTunnelFlagsJson",
+            "columnName": "bridge_tunnel_flags_json",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "sortOrder",
+            "columnName": "sort_order",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "createdAtMillis",
+            "columnName": "created_at_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAtMillis",
+            "columnName": "updated_at_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "idx_panel_connection_profiles_sort",
+            "unique": false,
+            "columnNames": [
+              "sort_order",
+              "created_at_ms"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_panel_connection_profiles_sort` ON `${TABLE_NAME}` (`sort_order`, `created_at_ms`)"
+          }
+        ]
+      },
+      {
+        "tableName": "panel_settings_general",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`singleton_id` INTEGER NOT NULL, `current_profile_id` TEXT, `theme_mode` TEXT NOT NULL DEFAULT 'System', `theme_style` TEXT NOT NULL DEFAULT 'Millennium', `dynamic_color` INTEGER NOT NULL DEFAULT 1, `realtime_background_keep_alive` INTEGER NOT NULL DEFAULT 0, `in_app_notification_banner_enabled` INTEGER NOT NULL DEFAULT 1, `auto_check_updates_enabled` INTEGER NOT NULL DEFAULT 1, `update_channel` TEXT NOT NULL DEFAULT 'Stable', `ignored_update_version` TEXT, `last_update_check_epoch_ms` INTEGER NOT NULL DEFAULT 0, `client_device_id` TEXT, PRIMARY KEY(`singleton_id`), FOREIGN KEY(`current_profile_id`) REFERENCES `panel_connection_profiles`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+        "fields": [
+          {
+            "fieldPath": "singletonId",
+            "columnName": "singleton_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "currentProfileId",
+            "columnName": "current_profile_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "themeMode",
+            "columnName": "theme_mode",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'System'"
+          },
+          {
+            "fieldPath": "themeStyle",
+            "columnName": "theme_style",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'Millennium'"
+          },
+          {
+            "fieldPath": "dynamicColor",
+            "columnName": "dynamic_color",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "1"
+          },
+          {
+            "fieldPath": "realtimeBackgroundKeepAlive",
+            "columnName": "realtime_background_keep_alive",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "inAppNotificationBannerEnabled",
+            "columnName": "in_app_notification_banner_enabled",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "1"
+          },
+          {
+            "fieldPath": "autoCheckUpdatesEnabled",
+            "columnName": "auto_check_updates_enabled",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "1"
+          },
+          {
+            "fieldPath": "updateChannel",
+            "columnName": "update_channel",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'Stable'"
+          },
+          {
+            "fieldPath": "ignoredUpdateVersion",
+            "columnName": "ignored_update_version",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "lastUpdateCheckEpochMillis",
+            "columnName": "last_update_check_epoch_ms",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "clientDeviceId",
+            "columnName": "client_device_id",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "singleton_id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "idx_panel_settings_general_current_profile",
+            "unique": false,
+            "columnNames": [
+              "current_profile_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_panel_settings_general_current_profile` ON `${TABLE_NAME}` (`current_profile_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "panel_connection_profiles",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "current_profile_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "panel_home_layout",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`singleton_id` INTEGER NOT NULL, `nav_modules_customized` INTEGER NOT NULL DEFAULT 0, `home_module_ids_json` TEXT NOT NULL DEFAULT '[]', `hidden_module_ids_json` TEXT NOT NULL DEFAULT '[]', `home_card_ids_json` TEXT NOT NULL DEFAULT '[]', `hidden_card_ids_json` TEXT NOT NULL DEFAULT '[]', `nav_module_ids_json` TEXT NOT NULL DEFAULT '[]', PRIMARY KEY(`singleton_id`))",
+        "fields": [
+          {
+            "fieldPath": "singletonId",
+            "columnName": "singleton_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "navModulesCustomized",
+            "columnName": "nav_modules_customized",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "homeModuleIds",
+            "columnName": "home_module_ids_json",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'[]'"
+          },
+          {
+            "fieldPath": "hiddenModuleIds",
+            "columnName": "hidden_module_ids_json",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'[]'"
+          },
+          {
+            "fieldPath": "homeCardIds",
+            "columnName": "home_card_ids_json",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'[]'"
+          },
+          {
+            "fieldPath": "hiddenCardIds",
+            "columnName": "hidden_card_ids_json",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'[]'"
+          },
+          {
+            "fieldPath": "navModuleIds",
+            "columnName": "nav_module_ids_json",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'[]'"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "singleton_id"
+          ]
+        }
+      },
+      {
+        "tableName": "panel_settings_storage_policies",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`domain_id` TEXT NOT NULL, `enabled` INTEGER NOT NULL DEFAULT 1, `retention_days` INTEGER NOT NULL DEFAULT 7, `max_count` INTEGER NOT NULL DEFAULT 5000, PRIMARY KEY(`domain_id`))",
+        "fields": [
+          {
+            "fieldPath": "domainId",
+            "columnName": "domain_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "enabled",
+            "columnName": "enabled",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "1"
+          },
+          {
+            "fieldPath": "retentionDays",
+            "columnName": "retention_days",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "7"
+          },
+          {
+            "fieldPath": "maxCount",
+            "columnName": "max_count",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "5000"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "domain_id"
+          ]
+        }
+      },
+      {
+        "tableName": "panel_settings_notification_channels",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`channel_id` TEXT NOT NULL, `enabled` INTEGER NOT NULL DEFAULT 1, PRIMARY KEY(`channel_id`))",
+        "fields": [
+          {
+            "fieldPath": "channelId",
+            "columnName": "channel_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "enabled",
+            "columnName": "enabled",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "1"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "channel_id"
+          ]
+        }
+      },
+      {
+        "tableName": "panel_settings_background_subscriptions",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`subscription_id` TEXT NOT NULL, `enabled` INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(`subscription_id`))",
+        "fields": [
+          {
+            "fieldPath": "subscriptionId",
+            "columnName": "subscription_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "enabled",
+            "columnName": "enabled",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "subscription_id"
+          ]
+        }
+      },
+      {
+        "tableName": "panel_settings_update_mirrors",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `url_prefix` TEXT NOT NULL, `enabled` INTEGER NOT NULL DEFAULT 1, `sort_order` INTEGER NOT NULL DEFAULT 0, `built_in` INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "urlPrefix",
+            "columnName": "url_prefix",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "enabled",
+            "columnName": "enabled",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "1"
+          },
+          {
+            "fieldPath": "sortOrder",
+            "columnName": "sort_order",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "builtIn",
+            "columnName": "built_in",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "panel_home_notifications",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `channel_id` TEXT NOT NULL, `source_module_id` TEXT NOT NULL DEFAULT '', `profile_id` TEXT, `title` TEXT NOT NULL, `body` TEXT NOT NULL, `details` TEXT NOT NULL DEFAULT '', `severity` TEXT NOT NULL DEFAULT 'DEFAULT', `timestamp_ms` INTEGER NOT NULL, `is_read` INTEGER NOT NULL DEFAULT 0, `target_app_id` TEXT, `target_profile_id` TEXT, `target_route_key` TEXT, `target_args_json` TEXT NOT NULL DEFAULT '{}', PRIMARY KEY(`id`), FOREIGN KEY(`profile_id`) REFERENCES `panel_connection_profiles`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "channelId",
+            "columnName": "channel_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sourceModuleId",
+            "columnName": "source_module_id",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
+          },
+          {
+            "fieldPath": "profileId",
+            "columnName": "profile_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "title",
+            "columnName": "title",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "body",
+            "columnName": "body",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "details",
+            "columnName": "details",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
+          },
+          {
+            "fieldPath": "severity",
+            "columnName": "severity",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'DEFAULT'"
+          },
+          {
+            "fieldPath": "timestampMillis",
+            "columnName": "timestamp_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isRead",
+            "columnName": "is_read",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "targetAppId",
+            "columnName": "target_app_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "targetProfileId",
+            "columnName": "target_profile_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "targetRouteKey",
+            "columnName": "target_route_key",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "targetArgsJson",
+            "columnName": "target_args_json",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'{}'"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "idx_panel_home_notifications_time",
+            "unique": false,
+            "columnNames": [
+              "timestamp_ms"
+            ],
+            "orders": [
+              "DESC"
+            ],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_panel_home_notifications_time` ON `${TABLE_NAME}` (`timestamp_ms` DESC)"
+          },
+          {
+            "name": "idx_panel_home_notifications_unread",
+            "unique": false,
+            "columnNames": [
+              "is_read",
+              "timestamp_ms"
+            ],
+            "orders": [
+              "ASC",
+              "DESC"
+            ],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_panel_home_notifications_unread` ON `${TABLE_NAME}` (`is_read` ASC, `timestamp_ms` DESC)"
+          },
+          {
+            "name": "idx_panel_home_notifications_profile",
+            "unique": false,
+            "columnNames": [
+              "profile_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_panel_home_notifications_profile` ON `${TABLE_NAME}` (`profile_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "panel_connection_profiles",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "profile_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "panel_logs_entries",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`seq` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `entry_id` TEXT NOT NULL, `level` TEXT NOT NULL, `timestamp_ms` INTEGER NOT NULL, `message` TEXT NOT NULL, `app_version` TEXT NOT NULL DEFAULT '', `stack_trace` TEXT NOT NULL DEFAULT '', `is_crash` INTEGER NOT NULL DEFAULT 0)",
+        "fields": [
+          {
+            "fieldPath": "seq",
+            "columnName": "seq",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "entryId",
+            "columnName": "entry_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "level",
+            "columnName": "level",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "timestampMillis",
+            "columnName": "timestamp_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "message",
+            "columnName": "message",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "appVersion",
+            "columnName": "app_version",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
+          },
+          {
+            "fieldPath": "stackTrace",
+            "columnName": "stack_trace",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
+          },
+          {
+            "fieldPath": "isCrash",
+            "columnName": "is_crash",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "seq"
+          ]
+        },
+        "indices": [
+          {
+            "name": "idx_panel_logs_entries_time",
+            "unique": false,
+            "columnNames": [
+              "timestamp_ms",
+              "seq"
+            ],
+            "orders": [
+              "DESC",
+              "DESC"
+            ],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_panel_logs_entries_time` ON `${TABLE_NAME}` (`timestamp_ms` DESC, `seq` DESC)"
+          },
+          {
+            "name": "idx_panel_logs_entries_level",
+            "unique": false,
+            "columnNames": [
+              "level",
+              "seq"
+            ],
+            "orders": [
+              "ASC",
+              "DESC"
+            ],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_panel_logs_entries_level` ON `${TABLE_NAME}` (`level` ASC, `seq` DESC)"
+          },
+          {
+            "name": "idx_panel_logs_entries_crash",
+            "unique": false,
+            "columnNames": [
+              "is_crash",
+              "seq"
+            ],
+            "orders": [
+              "ASC",
+              "DESC"
+            ],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_panel_logs_entries_crash` ON `${TABLE_NAME}` (`is_crash` ASC, `seq` DESC)"
+          }
+        ]
+      },
+      {
+        "tableName": "panel_logs_config",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`singleton_id` INTEGER NOT NULL, `min_level` TEXT NOT NULL DEFAULT 'Debug', `wrap_mode` TEXT NOT NULL DEFAULT 'Wrap', `font_size_sp` INTEGER NOT NULL DEFAULT 12, `line_spacing_dp` INTEGER NOT NULL DEFAULT 6, PRIMARY KEY(`singleton_id`))",
+        "fields": [
+          {
+            "fieldPath": "singletonId",
+            "columnName": "singleton_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "minLevel",
+            "columnName": "min_level",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'Debug'"
+          },
+          {
+            "fieldPath": "wrapMode",
+            "columnName": "wrap_mode",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'Wrap'"
+          },
+          {
+            "fieldPath": "fontSizeSp",
+            "columnName": "font_size_sp",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "12"
+          },
+          {
+            "fieldPath": "lineSpacingDp",
+            "columnName": "line_spacing_dp",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "6"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "singleton_id"
+          ]
+        }
+      },
+      {
+        "tableName": "app_logs_entries",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`seq` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `profile_id` TEXT NOT NULL, `server_log_id` TEXT NOT NULL DEFAULT '', `event_time_ms` INTEGER NOT NULL, `recorded_at_ms` INTEGER NOT NULL, `raw_timestamp` TEXT NOT NULL DEFAULT '', `level` TEXT NOT NULL, `module` TEXT NOT NULL DEFAULT '', `message` TEXT NOT NULL, `module_color` TEXT, `module_bg_color` TEXT, `module_bold` INTEGER, `module_display_name` TEXT, `from_snapshot` INTEGER NOT NULL DEFAULT 0, `dedup_key` TEXT NOT NULL, FOREIGN KEY(`profile_id`) REFERENCES `panel_connection_profiles`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "seq",
+            "columnName": "seq",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "profileId",
+            "columnName": "profile_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "serverLogId",
+            "columnName": "server_log_id",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
+          },
+          {
+            "fieldPath": "eventTimeMillis",
+            "columnName": "event_time_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "recordedAtMillis",
+            "columnName": "recorded_at_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "rawTimestamp",
+            "columnName": "raw_timestamp",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
+          },
+          {
+            "fieldPath": "level",
+            "columnName": "level",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "module",
+            "columnName": "module",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
+          },
+          {
+            "fieldPath": "message",
+            "columnName": "message",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "moduleColor",
+            "columnName": "module_color",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "moduleBackgroundColor",
+            "columnName": "module_bg_color",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "moduleBold",
+            "columnName": "module_bold",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "moduleDisplayName",
+            "columnName": "module_display_name",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "fromSnapshot",
+            "columnName": "from_snapshot",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "dedupKey",
+            "columnName": "dedup_key",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "seq"
+          ]
+        },
+        "indices": [
+          {
+            "name": "idx_app_logs_entries_profile_time",
+            "unique": false,
+            "columnNames": [
+              "profile_id",
+              "event_time_ms",
+              "seq"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_app_logs_entries_profile_time` ON `${TABLE_NAME}` (`profile_id`, `event_time_ms`, `seq`)"
+          },
+          {
+            "name": "idx_app_logs_entries_profile_dedup",
+            "unique": false,
+            "columnNames": [
+              "profile_id",
+              "event_time_ms",
+              "dedup_key"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_app_logs_entries_profile_dedup` ON `${TABLE_NAME}` (`profile_id`, `event_time_ms`, `dedup_key`)"
+          },
+          {
+            "name": "idx_app_logs_entries_profile_level",
+            "unique": false,
+            "columnNames": [
+              "profile_id",
+              "level",
+              "seq"
+            ],
+            "orders": [
+              "ASC",
+              "ASC",
+              "DESC"
+            ],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_app_logs_entries_profile_level` ON `${TABLE_NAME}` (`profile_id` ASC, `level` ASC, `seq` DESC)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "panel_connection_profiles",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "profile_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "app_logs_config",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`singleton_id` INTEGER NOT NULL, `min_level` TEXT NOT NULL DEFAULT 'INFO', `hidden_modules_json` TEXT NOT NULL DEFAULT '[]', `time_range_kind` TEXT NOT NULL DEFAULT 'ALL', `time_range_granularity` TEXT, `time_range_amount` INTEGER, `font_size_sp` INTEGER NOT NULL DEFAULT 13, `line_spacing_dp` INTEGER NOT NULL DEFAULT 4, `wrap_mode` TEXT NOT NULL DEFAULT 'Wrap', `background_gap_hint_dismissed` INTEGER NOT NULL DEFAULT 0, `replay_count` INTEGER NOT NULL DEFAULT 200, PRIMARY KEY(`singleton_id`))",
+        "fields": [
+          {
+            "fieldPath": "singletonId",
+            "columnName": "singleton_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "minLevel",
+            "columnName": "min_level",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'INFO'"
+          },
+          {
+            "fieldPath": "hiddenModules",
+            "columnName": "hidden_modules_json",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'[]'"
+          },
+          {
+            "fieldPath": "timeRangeKind",
+            "columnName": "time_range_kind",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'ALL'"
+          },
+          {
+            "fieldPath": "timeRangeGranularity",
+            "columnName": "time_range_granularity",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "timeRangeAmount",
+            "columnName": "time_range_amount",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "fontSizeSp",
+            "columnName": "font_size_sp",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "13"
+          },
+          {
+            "fieldPath": "lineSpacingDp",
+            "columnName": "line_spacing_dp",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "4"
+          },
+          {
+            "fieldPath": "wrapMode",
+            "columnName": "wrap_mode",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'Wrap'"
+          },
+          {
+            "fieldPath": "backgroundGapHintDismissed",
+            "columnName": "background_gap_hint_dismissed",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "replayCount",
+            "columnName": "replay_count",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "200"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "singleton_id"
+          ]
+        }
+      },
+      {
+        "tableName": "app_chat_messages",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`seq` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `profile_id` TEXT NOT NULL, `tab_id` TEXT NOT NULL, `server_message_id` TEXT NOT NULL DEFAULT '', `role` TEXT NOT NULL, `sender_name` TEXT NOT NULL DEFAULT '', `sender_id` TEXT NOT NULL DEFAULT '', `content` TEXT NOT NULL DEFAULT '', `message_type` TEXT NOT NULL DEFAULT 'text', `segments_json` TEXT, `event_time_ms` INTEGER NOT NULL, `recorded_at_ms` INTEGER NOT NULL, `from_history` INTEGER NOT NULL DEFAULT 0, `dedup_key` TEXT NOT NULL, FOREIGN KEY(`profile_id`) REFERENCES `panel_connection_profiles`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "seq",
+            "columnName": "seq",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "profileId",
+            "columnName": "profile_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tabId",
+            "columnName": "tab_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "serverMessageId",
+            "columnName": "server_message_id",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
+          },
+          {
+            "fieldPath": "role",
+            "columnName": "role",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "senderName",
+            "columnName": "sender_name",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
+          },
+          {
+            "fieldPath": "senderId",
+            "columnName": "sender_id",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
+          },
+          {
+            "fieldPath": "content",
+            "columnName": "content",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
+          },
+          {
+            "fieldPath": "messageType",
+            "columnName": "message_type",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'text'"
+          },
+          {
+            "fieldPath": "segmentsJson",
+            "columnName": "segments_json",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "eventTimeMillis",
+            "columnName": "event_time_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "recordedAtMillis",
+            "columnName": "recorded_at_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fromHistory",
+            "columnName": "from_history",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "dedupKey",
+            "columnName": "dedup_key",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "seq"
+          ]
+        },
+        "indices": [
+          {
+            "name": "idx_app_chat_messages_profile_tab_time",
+            "unique": false,
+            "columnNames": [
+              "profile_id",
+              "tab_id",
+              "event_time_ms",
+              "seq"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_app_chat_messages_profile_tab_time` ON `${TABLE_NAME}` (`profile_id`, `tab_id`, `event_time_ms`, `seq`)"
+          },
+          {
+            "name": "idx_app_chat_messages_profile_tab_dedup",
+            "unique": false,
+            "columnNames": [
+              "profile_id",
+              "tab_id",
+              "dedup_key"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_app_chat_messages_profile_tab_dedup` ON `${TABLE_NAME}` (`profile_id`, `tab_id`, `dedup_key`)"
+          },
+          {
+            "name": "idx_app_chat_messages_profile_role",
+            "unique": false,
+            "columnNames": [
+              "profile_id",
+              "role",
+              "seq"
+            ],
+            "orders": [
+              "ASC",
+              "ASC",
+              "DESC"
+            ],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_app_chat_messages_profile_role` ON `${TABLE_NAME}` (`profile_id` ASC, `role` ASC, `seq` DESC)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "panel_connection_profiles",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "profile_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "app_chat_virtual_tabs",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `profile_id` TEXT NOT NULL, `label` TEXT NOT NULL, `platform` TEXT NOT NULL, `person_id` TEXT NOT NULL, `user_id` TEXT NOT NULL, `user_name` TEXT NOT NULL, `group_id` TEXT, `group_name` TEXT NOT NULL DEFAULT '', `created_at_ms` INTEGER NOT NULL DEFAULT 0, `sort_order` INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(`id`), FOREIGN KEY(`profile_id`) REFERENCES `panel_connection_profiles`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "profileId",
+            "columnName": "profile_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "label",
+            "columnName": "label",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "platform",
+            "columnName": "platform",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "personId",
+            "columnName": "person_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "userId",
+            "columnName": "user_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "userName",
+            "columnName": "user_name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "groupId",
+            "columnName": "group_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "groupName",
+            "columnName": "group_name",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
+          },
+          {
+            "fieldPath": "createdAtMillis",
+            "columnName": "created_at_ms",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "sortOrder",
+            "columnName": "sort_order",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "idx_app_chat_virtual_tabs_profile_order",
+            "unique": false,
+            "columnNames": [
+              "profile_id",
+              "sort_order"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_app_chat_virtual_tabs_profile_order` ON `${TABLE_NAME}` (`profile_id`, `sort_order`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "panel_connection_profiles",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "profile_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "app_chat_observe_events",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`seq` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `profile_id` TEXT NOT NULL, `session_id` TEXT NOT NULL, `session_name` TEXT NOT NULL DEFAULT '', `server_event_id` INTEGER NOT NULL DEFAULT 0, `event_type` TEXT NOT NULL, `run_id` TEXT NOT NULL DEFAULT '', `cycle_id` INTEGER, `badge` TEXT NOT NULL, `summary` TEXT NOT NULL DEFAULT '', `payload_json` TEXT NOT NULL DEFAULT '{}', `event_time_ms` INTEGER NOT NULL, `recorded_at_ms` INTEGER NOT NULL, `dedup_key` TEXT NOT NULL, FOREIGN KEY(`profile_id`) REFERENCES `panel_connection_profiles`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "seq",
+            "columnName": "seq",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "profileId",
+            "columnName": "profile_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sessionId",
+            "columnName": "session_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sessionName",
+            "columnName": "session_name",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
+          },
+          {
+            "fieldPath": "serverEventId",
+            "columnName": "server_event_id",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "eventType",
+            "columnName": "event_type",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "runId",
+            "columnName": "run_id",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
+          },
+          {
+            "fieldPath": "cycleId",
+            "columnName": "cycle_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "badge",
+            "columnName": "badge",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "summary",
+            "columnName": "summary",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
+          },
+          {
+            "fieldPath": "payloadJson",
+            "columnName": "payload_json",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'{}'"
+          },
+          {
+            "fieldPath": "eventTimeMillis",
+            "columnName": "event_time_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "recordedAtMillis",
+            "columnName": "recorded_at_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "dedupKey",
+            "columnName": "dedup_key",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "seq"
+          ]
+        },
+        "indices": [
+          {
+            "name": "idx_app_chat_observe_events_profile_session_ev",
+            "unique": false,
+            "columnNames": [
+              "profile_id",
+              "session_id",
+              "server_event_id",
+              "seq"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_app_chat_observe_events_profile_session_ev` ON `${TABLE_NAME}` (`profile_id`, `session_id`, `server_event_id`, `seq`)"
+          },
+          {
+            "name": "idx_app_chat_observe_events_profile_time",
+            "unique": false,
+            "columnNames": [
+              "profile_id",
+              "event_time_ms",
+              "seq"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_app_chat_observe_events_profile_time` ON `${TABLE_NAME}` (`profile_id`, `event_time_ms`, `seq`)"
+          },
+          {
+            "name": "idx_app_chat_observe_events_profile_badge",
+            "unique": false,
+            "columnNames": [
+              "profile_id",
+              "badge",
+              "seq"
+            ],
+            "orders": [
+              "ASC",
+              "ASC",
+              "DESC"
+            ],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_app_chat_observe_events_profile_badge` ON `${TABLE_NAME}` (`profile_id` ASC, `badge` ASC, `seq` DESC)"
+          },
+          {
+            "name": "idx_app_chat_observe_events_profile_dedup",
+            "unique": false,
+            "columnNames": [
+              "profile_id",
+              "dedup_key"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_app_chat_observe_events_profile_dedup` ON `${TABLE_NAME}` (`profile_id`, `dedup_key`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "panel_connection_profiles",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "profile_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "app_chat_config",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`singleton_id` INTEGER NOT NULL, `user_name` TEXT NOT NULL DEFAULT '', `user_avatar_version` INTEGER NOT NULL DEFAULT 0, `auto_load_history_limit` INTEGER NOT NULL DEFAULT 50, `avatar_fetch_enabled` INTEGER NOT NULL DEFAULT 1, `hide_notification_preview` INTEGER NOT NULL DEFAULT 0, `background_gap_hint_dismissed` INTEGER NOT NULL DEFAULT 0, `auto_expand_planner` INTEGER NOT NULL DEFAULT 0, `observe_history_page_size` INTEGER NOT NULL DEFAULT 100, `hidden_observe_badges_json` TEXT NOT NULL DEFAULT '[]', `observe_background_gap_hint_dismissed` INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(`singleton_id`))",
+        "fields": [
+          {
+            "fieldPath": "singletonId",
+            "columnName": "singleton_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "userName",
+            "columnName": "user_name",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
+          },
+          {
+            "fieldPath": "userAvatarVersion",
+            "columnName": "user_avatar_version",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "autoLoadHistoryLimit",
+            "columnName": "auto_load_history_limit",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "50"
+          },
+          {
+            "fieldPath": "avatarFetchEnabled",
+            "columnName": "avatar_fetch_enabled",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "1"
+          },
+          {
+            "fieldPath": "hideNotificationPreview",
+            "columnName": "hide_notification_preview",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "backgroundGapHintDismissed",
+            "columnName": "background_gap_hint_dismissed",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "autoExpandPlanner",
+            "columnName": "auto_expand_planner",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "observeHistoryPageSize",
+            "columnName": "observe_history_page_size",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "100"
+          },
+          {
+            "fieldPath": "hiddenObserveBadges",
+            "columnName": "hidden_observe_badges_json",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'[]'"
+          },
+          {
+            "fieldPath": "observeBackgroundGapHintDismissed",
+            "columnName": "observe_background_gap_hint_dismissed",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "singleton_id"
+          ]
+        }
+      },
+      {
+        "tableName": "app_reasoning_config",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`singleton_id` INTEGER NOT NULL, `erase_nickname_on_export` INTEGER NOT NULL DEFAULT 1, PRIMARY KEY(`singleton_id`))",
+        "fields": [
+          {
+            "fieldPath": "singletonId",
+            "columnName": "singleton_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "eraseNicknameOnExport",
+            "columnName": "erase_nickname_on_export",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "1"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "singleton_id"
+          ]
+        }
+      },
+      {
+        "tableName": "app_learning_config",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`singleton_id` INTEGER NOT NULL, `last_section` TEXT NOT NULL DEFAULT 'expression', `expression_sort_by` TEXT NOT NULL DEFAULT 'time', `expression_page_size` INTEGER NOT NULL DEFAULT 20, `expression_include_legacy` INTEGER NOT NULL DEFAULT 1, `jargon_sort_by` TEXT NOT NULL DEFAULT 'time', `jargon_page_size` INTEGER NOT NULL DEFAULT 20, `emoji_status_filter` TEXT NOT NULL DEFAULT 'adopted', `emoji_sort_by` TEXT NOT NULL DEFAULT 'register_time', `emoji_sort_order` TEXT NOT NULL DEFAULT 'desc', `emoji_page_size` INTEGER NOT NULL DEFAULT 24, PRIMARY KEY(`singleton_id`))",
+        "fields": [
+          {
+            "fieldPath": "singletonId",
+            "columnName": "singleton_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastSection",
+            "columnName": "last_section",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'expression'"
+          },
+          {
+            "fieldPath": "expressionSortBy",
+            "columnName": "expression_sort_by",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'time'"
+          },
+          {
+            "fieldPath": "expressionPageSize",
+            "columnName": "expression_page_size",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "20"
+          },
+          {
+            "fieldPath": "expressionIncludeLegacy",
+            "columnName": "expression_include_legacy",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "1"
+          },
+          {
+            "fieldPath": "jargonSortBy",
+            "columnName": "jargon_sort_by",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'time'"
+          },
+          {
+            "fieldPath": "jargonPageSize",
+            "columnName": "jargon_page_size",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "20"
+          },
+          {
+            "fieldPath": "emojiStatusFilter",
+            "columnName": "emoji_status_filter",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'adopted'"
+          },
+          {
+            "fieldPath": "emojiSortBy",
+            "columnName": "emoji_sort_by",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'register_time'"
+          },
+          {
+            "fieldPath": "emojiSortOrder",
+            "columnName": "emoji_sort_order",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'desc'"
+          },
+          {
+            "fieldPath": "emojiPageSize",
+            "columnName": "emoji_page_size",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "24"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "singleton_id"
+          ]
+        }
+      },
+      {
+        "tableName": "app_memory_config",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`singleton_id` INTEGER NOT NULL, `last_section` TEXT NOT NULL DEFAULT 'search', `record_include_inactive` INTEGER NOT NULL DEFAULT 0, `record_search_limit` INTEGER NOT NULL DEFAULT 80, `timeline_quick_range` TEXT NOT NULL DEFAULT '7d', `timeline_page_size` INTEGER NOT NULL DEFAULT 30, `graph_node_limit` INTEGER NOT NULL DEFAULT 120, `graph_view_mode` TEXT NOT NULL DEFAULT 'entity', `image_search_threshold` REAL NOT NULL DEFAULT 0.72, `show_tuning_raw_toml` INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(`singleton_id`))",
+        "fields": [
+          {
+            "fieldPath": "singletonId",
+            "columnName": "singleton_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastSection",
+            "columnName": "last_section",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'search'"
+          },
+          {
+            "fieldPath": "recordIncludeInactive",
+            "columnName": "record_include_inactive",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "recordSearchLimit",
+            "columnName": "record_search_limit",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "80"
+          },
+          {
+            "fieldPath": "timelineQuickRange",
+            "columnName": "timeline_quick_range",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'7d'"
+          },
+          {
+            "fieldPath": "timelinePageSize",
+            "columnName": "timeline_page_size",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "30"
+          },
+          {
+            "fieldPath": "graphNodeLimit",
+            "columnName": "graph_node_limit",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "120"
+          },
+          {
+            "fieldPath": "graphViewMode",
+            "columnName": "graph_view_mode",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'entity'"
+          },
+          {
+            "fieldPath": "imageSearchThreshold",
+            "columnName": "image_search_threshold",
+            "affinity": "REAL",
+            "notNull": true,
+            "defaultValue": "0.72"
+          },
+          {
+            "fieldPath": "showTuningRawToml",
+            "columnName": "show_tuning_raw_toml",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "singleton_id"
+          ]
+        }
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'fa7a0d4848b6d89f4dd42193df55abe9')"
+    ]
+  }
+}
