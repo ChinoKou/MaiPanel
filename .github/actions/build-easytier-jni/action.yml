@@ -1,0 +1,96 @@
+name: Build EasyTier Android JNI
+description: "按目标 ABI 恢复缓存或从源码编译 libeasytier_android_jni.so 并校验 ELF 16KB 页边界与 JNI 符号"
+
+inputs:
+  abi:
+    description: "目标 Android ABI"
+    required: true
+  easytier_version:
+    description: "EasyTier 上游 tag"
+    required: true
+  android_ndk_version:
+    description: "Android NDK 版本号"
+    required: true
+  rebuild_easytier:
+    description: "为 true 时跳过二进制缓存，直接从上游源码全新编译"
+    required: false
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - name: Restore cached EasyTier JNI artifact
+      id: jni_cache
+      if: inputs.rebuild_easytier != 'true'
+      uses: actions/cache@v6
+      with:
+        path: easytier-jni-out/${{ inputs.abi }}/libeasytier_android_jni.so
+        key: easytier-jni-${{ inputs.easytier_version }}-ndk-${{ inputs.android_ndk_version }}-${{ hashFiles('scripts/build-easytier-jni.sh') }}-${{ inputs.abi }}-v3
+
+    - name: Install build dependencies
+      if: inputs.rebuild_easytier == 'true' || steps.jni_cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: sudo apt-get update && sudo apt-get install -y libclang-dev clang
+
+    - name: Setup Android NDK
+      if: inputs.rebuild_easytier == 'true' || steps.jni_cache.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        ANDROID_NDK_VERSION: ${{ inputs.android_ndk_version }}
+      run: |
+        if [ ! -d "${ANDROID_SDK_ROOT}/ndk/${ANDROID_NDK_VERSION}" ]; then
+          (yes || true) | "${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager" "ndk;${ANDROID_NDK_VERSION}"
+        fi
+
+    - name: Checkout EasyTier source
+      if: inputs.rebuild_easytier == 'true' || steps.jni_cache.outputs.cache-hit != 'true'
+      uses: actions/checkout@v7
+      with:
+        repository: EasyTier/EasyTier
+        ref: ${{ inputs.easytier_version }}
+        path: easytier-src
+
+    - name: Restore Cargo dependency cache
+      if: inputs.rebuild_easytier == 'true' || steps.jni_cache.outputs.cache-hit != 'true'
+      uses: actions/cache@v6
+      with:
+        path: |
+          ~/.cargo/registry/index
+          ~/.cargo/registry/cache
+          ~/.cargo/git/db
+        key: easytier-cargo-${{ inputs.easytier_version }}-${{ hashFiles('easytier-src/Cargo.lock') }}
+        restore-keys: |
+          easytier-cargo-${{ inputs.easytier_version }}-
+
+    - name: Install cargo-ndk and protoc
+      if: inputs.rebuild_easytier == 'true' || steps.jni_cache.outputs.cache-hit != 'true'
+      uses: taiki-e/install-action@v2
+      with:
+        tool: cargo-ndk, protoc@3.35.1
+
+    - name: Build and verify libeasytier_android_jni.so
+      if: inputs.rebuild_easytier == 'true' || steps.jni_cache.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        ABI: ${{ inputs.abi }}
+        ANDROID_NDK_VERSION: ${{ inputs.android_ndk_version }}
+      run: >-
+        bash ./scripts/build-easytier-jni.sh
+        --abi "${ABI}"
+        --easytier-repo easytier-src
+        --output-dir easytier-jni-out
+        --ndk-dir "${ANDROID_SDK_ROOT}/ndk/${ANDROID_NDK_VERSION}"
+        --install-rust-target
+        --require-elf-tools
+
+    - name: Verify cached libeasytier_android_jni.so
+      if: inputs.rebuild_easytier != 'true' && steps.jni_cache.outputs.cache-hit == 'true'
+      shell: bash
+      env:
+        ABI: ${{ inputs.abi }}
+      run: >-
+        bash ./scripts/build-easytier-jni.sh
+        --abi "${ABI}"
+        --output-dir easytier-jni-out
+        --verify-only
+        --require-elf-tools

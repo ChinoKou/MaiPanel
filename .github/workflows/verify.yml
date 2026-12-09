@@ -1,0 +1,58 @@
+name: Verify
+
+on:
+  push:
+    branches:
+      - "**"
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: verify-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  format:
+    name: Format Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Android build environment
+        uses: ./.github/actions/setup-android
+
+      - name: Check code formatting
+        run: ./gradlew spotlessCheck
+
+  test:
+    name: Unit Tests & Build Config
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Android build environment
+        uses: ./.github/actions/setup-android
+
+      - name: Run pure JVM unit tests and verify release configuration
+        run: ./gradlew pureJvmTest :app:verifyReleaseConfig
+
+  android:
+    name: Android Lint & Debug Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Android build environment
+        uses: ./.github/actions/setup-android
+
+      - name: Run Android lint and assemble debug APK
+        run: ./gradlew lintDebug :app:assembleDebug

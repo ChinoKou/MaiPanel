@@ -1,0 +1,124 @@
+name: Build Android Release Distribution
+description: "配置 Android 构建环境、解码发布签名密钥、打包多 ABI APK 与 release-manifest.json 并渲染 RELEASE_NOTES.md"
+
+inputs:
+  channel:
+    description: "发布通道"
+    required: true
+  version_name:
+    description: "应用版本号"
+    required: true
+  tag_name:
+    description: "目标发布 tag"
+    required: true
+  commit_sha:
+    description: "目标构建 commit SHA"
+    required: true
+  jni_libs_dir:
+    description: "已就绪的 EasyTier JNI 目录路径"
+    required: true
+  nightly_seq:
+    description: "Nightly 序号，正式版留空"
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Setup Android build environment
+      uses: ./.github/actions/setup-android
+
+    - name: Decode release signing keystore
+      id: keystore
+      shell: bash
+      run: |
+        if [ -n "${MAIPANEL_RELEASE_KEYSTORE_BASE64}" ]; then
+          printf '%s' "${MAIPANEL_RELEASE_KEYSTORE_BASE64}" | tr -d '[:space:]' | base64 --decode > "${GITHUB_WORKSPACE}/.release.keystore"
+          chmod 600 "${GITHUB_WORKSPACE}/.release.keystore"
+          echo "store_file=${GITHUB_WORKSPACE}/.release.keystore" >> "${GITHUB_OUTPUT}"
+        fi
+
+    - name: Build, verify and package release bundle
+      shell: bash
+      env:
+        RELEASE_CHANNEL: ${{ inputs.channel }}
+        VERSION_NAME: ${{ inputs.version_name }}
+        TAG_NAME: ${{ inputs.tag_name }}
+        COMMIT_SHA: ${{ inputs.commit_sha }}
+        JNI_LIBS_DIR: ${{ inputs.jni_libs_dir }}
+        NIGHTLY_SEQ: ${{ inputs.nightly_seq }}
+        MAIPANEL_RELEASE_STORE_FILE: ${{ steps.keystore.outputs.store_file }}
+      run: |
+        GRADLE_ARGS=(
+          :app:assembleReleaseDist
+          -Pmaipanel.versionName="${VERSION_NAME}"
+          -Pmaipanel.easytierJniLibsDir="${JNI_LIBS_DIR}"
+          -Pmaipanel.releaseStoreFile="${MAIPANEL_RELEASE_STORE_FILE}"
+          -Pmaipanel.requireAllAbis=true
+          -Pmaipanel.releaseChannel="${RELEASE_CHANNEL}"
+          -Pmaipanel.releaseTagName="${TAG_NAME}"
+          -Pmaipanel.releaseCommitSha="${COMMIT_SHA}"
+          -Pmaipanel.releaseRepository="${GITHUB_REPOSITORY}"
+        )
+        if [ -n "${NIGHTLY_SEQ}" ]; then
+          GRADLE_ARGS+=(-Pmaipanel.nightlySeq="${NIGHTLY_SEQ}")
+        fi
+        ./gradlew "${GRADLE_ARGS[@]}"
+
+    - name: Render release notes from manifest
+      uses: actions/github-script@v9
+      with:
+        script: |
+          const fs = require("node:fs");
+          const manifest = JSON.parse(fs.readFileSync("release-dist/release-manifest.json", "utf8"));
+          const { min, max, excluded = [] } = manifest.coreCompatibility;
+          const abiOrder = ["arm64-v8a", "armeabi-v7a", "x86_64", "x86", "universal"];
+          const formatSize = (bytes) => {
+            if (bytes >= 1024 * 1024) {
+              return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+            }
+            return `${(bytes / 1024).toFixed(1)} KB`;
+          };
+
+          const sortedAssets = [...manifest.assets].sort((a, b) => {
+            const ia = abiOrder.indexOf(a.abi);
+            const ib = abiOrder.indexOf(b.abi);
+            return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+          });
+
+          const repoUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}`;
+          const runUrl = `${repoUrl}/actions/runs/${context.runId}`;
+          const rangeText = min === max ? `\`${min}\`` : `\`${min}\` – \`${max}\``;
+
+          const lines = [
+            "### MaiBot Core 兼容信息",
+            "",
+            `- 支持版本：${rangeText}`,
+          ];
+          if (excluded.length > 0) {
+            lines.push(`- 排除版本：${excluded.map((item) => `\`${item}\``).join("、")}`);
+          }
+
+          lines.push(
+            "",
+            "### 安装包",
+            "",
+            "| ABI | versionCode | 文件名 | 大小 |",
+            "| :--- | ---: | :--- | ---: |",
+          );
+          for (const asset of sortedAssets) {
+            const abiLabel = asset.abi === "arm64-v8a" ? `\`${asset.abi}\`（推荐）` : `\`${asset.abi}\``;
+            lines.push(`| ${abiLabel} | \`${asset.versionCode}\` | \`${asset.fileName}\` | ${formatSize(asset.sizeBytes)} |`);
+          }
+
+          lines.push(
+            "",
+            "### 构建与校验",
+            "",
+            `- 构建工作流：[查看本次 Actions 运行记录](${runUrl})`,
+            `- 构建证明：[查看仓库 Attestations](${repoUrl}/attestations)`,
+            "- 校验文件：`SHA256SUMS.txt`、`EASYTIER_SHA256SUMS.txt`、`release-manifest.json`",
+            "",
+          );
+
+          fs.writeFileSync("release-dist/RELEASE_NOTES.md", lines.join("\n"), "utf8");
