@@ -96,9 +96,12 @@ public fun <T> MaiReorderableColumn(
     val latestOnReorder by rememberUpdatedState(onReorder)
 
     LaunchedEffect(scopeKey, items) {
-        if (draggingId == null && localItems.map(keyOf) != items.map(keyOf)) {
+        if (draggingId == null && localItems != items) {
+            val orderChanged: Boolean = localItems.map(keyOf) != items.map(keyOf)
             localItems = items
-            siblingAnimOffsets.clear()
+            if (orderChanged) {
+                siblingAnimOffsets.clear()
+            }
         }
     }
 
