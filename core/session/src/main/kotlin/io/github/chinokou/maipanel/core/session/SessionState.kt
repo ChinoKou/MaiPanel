@@ -33,11 +33,13 @@ public sealed interface SessionState {
     /** health 的服务身份不符。 */
     public data object NotMaiBot : SessionState
 
-    /** 主程序版本低于下限；携带服务端版本与支持范围（docs/ARCHITECTURE.md §3 第 2 条）。 */
+    /** 主程序版本低于下限或命中排除列表；携带服务端版本与支持范围（docs/ARCHITECTURE.md §3 第 2 条）。 */
     public data class Incompatible(
         public val serverVersion: CoreVersion,
         public val minSupported: CoreVersion,
         public val maxSupported: CoreVersion,
+        public val excluded: Boolean = false,
+        public val excludedVersions: List<CoreVersion> = emptyList(),
     ) : SessionState
 
     /**
@@ -65,14 +67,15 @@ public sealed interface SessionState {
      * 会话可用。
      *
      * [compatibility] 为 `Supported` 或 `Unverified`；`Unverified` 时界面显示"版本未经验证"提示
-     * （docs/ARCHITECTURE.md §3 第 2 条）。低于支持下限的版本由 `Incompatible` 表达，构造
-     * `Ready` 时传入 `BelowMinimum` 属于编程错误。
+     * （docs/ARCHITECTURE.md §3 第 2 条）。不兼容版本由 `Incompatible` 表达，构造
+     * `Ready` 时传入 `BelowMinimum` 或 `Excluded` 属于编程错误。
      */
     public data class Ready(
         public val compatibility: CoreSupport,
+        public val serverVersion: CoreVersion? = null,
     ) : SessionState {
         init {
-            check(compatibility != CoreSupport.BelowMinimum) {
+            check(compatibility != CoreSupport.BelowMinimum && compatibility != CoreSupport.Excluded) {
                 "Ready 的兼容结论只能是 Supported 或 Unverified：$compatibility"
             }
         }

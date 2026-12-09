@@ -966,13 +966,15 @@ public class SessionController(
 
                 else -> {
                     val classified: CoreSupport = CoreCompatibility.classify(coreVersion)
-                    if (classified == CoreSupport.BelowMinimum) {
-                        logger.warn("服务端版本 $coreVersion 低于支持下限 ${CoreCompatibility.MIN_SUPPORTED}")
+                    if (classified == CoreSupport.BelowMinimum || classified == CoreSupport.Excluded) {
+                        logger.warn("服务端版本 $coreVersion 不在支持集合中（结论：$classified）")
                         transitionTo(
                             SessionState.Incompatible(
                                 serverVersion = coreVersion,
                                 minSupported = CoreCompatibility.MIN_SUPPORTED,
                                 maxSupported = CoreCompatibility.MAX_SUPPORTED,
+                                excluded = classified == CoreSupport.Excluded,
+                                excludedVersions = CoreCompatibility.EXCLUDED_VERSIONS.sorted(),
                             ),
                         )
                         return
@@ -1028,7 +1030,13 @@ public class SessionController(
                 ),
             )
         } else {
-            transitionTo(SessionState.Ready(compatibility = support), ReadyTarget(profile, session))
+            transitionTo(
+                SessionState.Ready(
+                    compatibility = support,
+                    serverVersion = coreVersion,
+                ),
+                ReadyTarget(profile, session),
+            )
         }
     }
 

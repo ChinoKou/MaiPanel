@@ -55,7 +55,7 @@ class SessionControllerTest {
             environment.controller.connect()
 
             assertEquals(
-                SessionState.Ready(compatibility = CoreSupport.Supported),
+                SessionState.Ready(compatibility = CoreSupport.Supported, serverVersion = CoreCompatibility.MIN_SUPPORTED),
                 environment.controller.state.value,
                 "握手全部成功且版本在支持范围内时应就绪",
             )
@@ -74,7 +74,10 @@ class SessionControllerTest {
             environment.controller.connect()
 
             assertEquals(
-                SessionState.Ready(compatibility = CoreSupport.Unverified),
+                SessionState.Ready(
+                    compatibility = CoreSupport.Unverified,
+                    serverVersion = CoreVersion.parse("${CoreCompatibility.MAX_SUPPORTED}.1"),
+                ),
                 environment.controller.state.value,
                 "主程序版本高于已验证上限时应就绪并标记未经验证",
             )
@@ -340,7 +343,11 @@ class SessionControllerTest {
             environment.routeLogout()
             environment.seedProfile(accessToken = Secret.of(TOKEN))
             environment.controller.connect()
-            assertEquals(SessionState.Ready(compatibility = CoreSupport.Supported), environment.controller.state.value, "前置状态应为 Ready")
+            assertEquals(
+                SessionState.Ready(compatibility = CoreSupport.Supported, serverVersion = CoreCompatibility.MIN_SUPPORTED),
+                environment.controller.state.value,
+                "前置状态应为 Ready",
+            )
 
             environment.controller.logout()
 
@@ -434,7 +441,11 @@ class SessionControllerTest {
             environment.routeSetupStatus()
             environment.seedProfile()
             environment.controller.connect()
-            assertEquals(SessionState.Ready(compatibility = CoreSupport.Supported), environment.controller.state.value, "前置状态应为 Ready")
+            assertEquals(
+                SessionState.Ready(compatibility = CoreSupport.Supported, serverVersion = CoreCompatibility.MIN_SUPPORTED),
+                environment.controller.state.value,
+                "前置状态应为 Ready",
+            )
 
             val session: BackendSession = environment.controller.activeSession.value ?: error("就绪后应有活动会话")
             session.api(AuthApi::class).authCheck()
@@ -547,7 +558,7 @@ class SessionControllerTest {
                     "切换后活动会话应指向新实例",
                 )
                 assertEquals(
-                    SessionState.Ready(compatibility = CoreSupport.Supported),
+                    SessionState.Ready(compatibility = CoreSupport.Supported, serverVersion = CoreCompatibility.MIN_SUPPORTED),
                     environment.controller.state.value,
                     "切换后应重新握手就绪",
                 )
@@ -579,7 +590,7 @@ class SessionControllerTest {
             }
 
             assertEquals(
-                SessionState.Ready(compatibility = CoreSupport.Supported),
+                SessionState.Ready(compatibility = CoreSupport.Supported, serverVersion = CoreCompatibility.MIN_SUPPORTED),
                 environment.controller.state.value,
                 "非法 id 不应改变状态",
             )
@@ -628,7 +639,7 @@ class SessionControllerTest {
             assertEquals(Secret.of(NEW_TOKEN), environment.profileStore.currentProfile()?.accessToken, "新令牌应写入档案")
             assertEquals(Secret.of(NEW_TOKEN), environment.credentialCache.currentSecret(), "新令牌应立即生效")
             assertEquals(
-                SessionState.Ready(compatibility = CoreSupport.Supported),
+                SessionState.Ready(compatibility = CoreSupport.Supported, serverVersion = CoreCompatibility.MIN_SUPPORTED),
                 completed.sessionState,
                 "修改后应重新握手就绪",
             )
@@ -862,11 +873,19 @@ class SessionControllerTest {
             environment.routeLogout()
             val profile: BackendProfile = environment.seedProfile(accessToken = Secret.of(TOKEN))
             environment.controller.connect()
-            assertEquals(SessionState.Ready(compatibility = CoreSupport.Supported), environment.controller.state.value, "前置状态应为 Ready")
+            assertEquals(
+                SessionState.Ready(compatibility = CoreSupport.Supported, serverVersion = CoreCompatibility.MIN_SUPPORTED),
+                environment.controller.state.value,
+                "前置状态应为 Ready",
+            )
             val seen: MutableList<SessionState> = mutableListOf()
 
             environment.controller.state.test {
-                assertEquals(SessionState.Ready(compatibility = CoreSupport.Supported), awaitItem(), "收集从 Ready 开始")
+                assertEquals(
+                    SessionState.Ready(compatibility = CoreSupport.Supported, serverVersion = CoreCompatibility.MIN_SUPPORTED),
+                    awaitItem(),
+                    "收集从 Ready 开始",
+                )
                 environment.controller.deleteProfile(profile.id)
                 while (true) {
                     val item: SessionState = awaitItem()
@@ -908,7 +927,7 @@ class SessionControllerTest {
             }
 
             assertEquals(
-                SessionState.Ready(compatibility = CoreSupport.Supported),
+                SessionState.Ready(compatibility = CoreSupport.Supported, serverVersion = CoreCompatibility.MIN_SUPPORTED),
                 environment.controller.state.value,
                 "删除失败时状态应保持原值",
             )
@@ -926,7 +945,7 @@ class SessionControllerTest {
             environment.controller.deleteProfile(other.id)
 
             assertEquals(
-                SessionState.Ready(compatibility = CoreSupport.Supported),
+                SessionState.Ready(compatibility = CoreSupport.Supported, serverVersion = CoreCompatibility.MIN_SUPPORTED),
                 environment.controller.state.value,
                 "删除其他实例不应改变状态",
             )
@@ -984,7 +1003,7 @@ class SessionControllerTest {
 
             assertIs<ApiResult.Success<Unit>>(result, "完成首次配置后应返回成功")
             assertEquals(
-                SessionState.Ready(compatibility = CoreSupport.Supported),
+                SessionState.Ready(compatibility = CoreSupport.Supported, serverVersion = CoreCompatibility.MIN_SUPPORTED),
                 environment.controller.state.value,
                 "令牌已配置时完成首次配置应进入 Ready",
             )
