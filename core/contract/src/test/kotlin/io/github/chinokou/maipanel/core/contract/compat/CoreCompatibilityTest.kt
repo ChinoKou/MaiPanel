@@ -45,6 +45,30 @@ class CoreCompatibilityTest {
     }
 
     @Test
+    fun excludedMiddleVersion() {
+        val excluded: Set<CoreVersion> = setOf(version("1.4.2"))
+        assertEquals(CoreSupport.Excluded, classifyCoreVersion(version("1.4.2"), min, max, excluded))
+        assertEquals(CoreSupport.Supported, classifyCoreVersion(version("1.4.1"), min, max, excluded))
+        assertEquals(CoreSupport.Supported, classifyCoreVersion(version("1.4.3"), min, max, excluded))
+    }
+
+    @Test
+    fun ruleFormattingAndClassification() {
+        val rule =
+            CoreCompatibilityRule(
+                minSupported = version("1.3.19"),
+                maxSupported = version("1.4.5"),
+                excludedVersions = setOf(version("1.4.2"), version("1.4.0")),
+            )
+        assertEquals("1.3.19 – 1.4.5", rule.rangeText())
+        assertEquals(listOf("1.4.0", "1.4.2"), rule.sortedExcludedTexts())
+        assertEquals(CoreSupport.Excluded, rule.classify(version("1.4.2")))
+        assertEquals(CoreSupport.BelowMinimum, rule.classify(version("1.3.18")))
+        assertEquals(CoreSupport.Unverified, rule.classify(version("1.5.0")))
+        assertTrue(rule.isSupported(version("1.4.3")))
+    }
+
+    @Test
     fun classifyUsesConstants() {
         assertEquals(CoreSupport.Unverified, CoreCompatibility.classify(null))
 

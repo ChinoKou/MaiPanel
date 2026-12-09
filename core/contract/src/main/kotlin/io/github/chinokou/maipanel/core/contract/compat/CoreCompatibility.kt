@@ -131,9 +131,50 @@ public class CoreVersion private constructor(
 }
 
 /**
+ * Core 版本兼容规则（docs/ARCHITECTURE.md §3）。
+ *
+ * 使用最低版本（含）、已验证最高版本（含）与显式排除集合共同判定服务端版本兼容性，
+ * 可在不提升最低支持版本的前提下精确排除存在已知破坏性问题的中间版本。
+ */
+public data class CoreCompatibilityRule(
+    public val minSupported: CoreVersion,
+    public val maxSupported: CoreVersion,
+    public val excludedVersions: Set<CoreVersion> = emptySet(),
+) {
+    init {
+        require(minSupported <= maxSupported) {
+            "CoreCompatibilityRule 的最低版本 $minSupported 不能高于最高版本 $maxSupported"
+        }
+    }
+
+    /** 按本规则对服务端 Core 版本分类。 */
+    public fun classify(version: CoreVersion?): CoreSupport =
+        classifyCoreVersion(
+            version = version,
+            min = minSupported,
+            max = maxSupported,
+            excluded = excludedVersions,
+        )
+
+    /** 判定给定版本是否处于已验证兼容集合内。 */
+    public fun isSupported(version: CoreVersion): Boolean = classify(version) == CoreSupport.Supported
+
+    /** 格式化区间文本（如 `1.3.19` 或 `1.3.19 – 1.4.5`）。 */
+    public fun rangeText(): String =
+        if (minSupported == maxSupported) {
+            minSupported.toString()
+        } else {
+            "$minSupported – $maxSupported"
+        }
+
+    /** 按版本升序排列的排除版本文本列表。 */
+    public fun sortedExcludedTexts(): List<String> = excludedVersions.sorted().map(CoreVersion::toString)
+}
+
+/**
  * Core 版本兼容配置（docs/ARCHITECTURE.md §3）。
  *
- * 两个边界用于产品握手（R9）；支持范围变化时修改对应边界，
+ * 边界与排除列表用于产品握手（R9）；支持范围或已知不兼容中间版本变化时修改对应常量，
  * 并在同一次改动里更新受影响的 fixtures。
  */
 public object CoreCompatibility {
@@ -142,6 +183,17 @@ public object CoreCompatibility {
 
     /** 已验证的最高 Core 版本（含），用于会话握手。 */
     public val MAX_SUPPORTED: CoreVersion = constant("MAX_SUPPORTED", "1.3.19")
+
+    /** 区间内确认存在破坏性不兼容的中间 Core 版本集合。 */
+    public val EXCLUDED_VERSIONS: Set<CoreVersion> = emptySet()
+
+    /** 当前构建的完整兼容规则。 */
+    public val RULE: CoreCompatibilityRule =
+        CoreCompatibilityRule(
+            minSupported = MIN_SUPPORTED,
+            maxSupported = MAX_SUPPORTED,
+            excludedVersions = EXCLUDED_VERSIONS,
+        )
 
     private fun constant(
         name: String,
