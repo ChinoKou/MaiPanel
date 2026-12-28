@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.chinokou.maipanel.core.contract.ContractJson
+import io.github.chinokou.maipanel.core.contract.ContractPrettyJson
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonSize
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonStyle
@@ -54,19 +55,12 @@ import io.github.chinokou.maipanel.core.form.model.jsonErrorOffset
 import io.github.chinokou.maipanel.core.ui.editor.CodeLanguage
 import io.github.chinokou.maipanel.core.ui.editor.MaiCodeEditor
 import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 private const val MODE_PAIRS: String = "pairs"
 private const val MODE_JSON: String = "json"
-
-private val PRETTY_JSON: Json =
-    Json {
-        prettyPrint = true
-        prettyPrintIndent = "  "
-    }
 
 /** JSON 对象解析结果。 */
 internal sealed interface JsonObjectParseResult {
@@ -415,7 +409,7 @@ internal fun formatPrettyJsonObject(obj: JsonObject): String =
     if (obj.isEmpty()) {
         "{}"
     } else {
-        PRETTY_JSON.encodeToString(JsonObject.serializer(), obj)
+        ContractPrettyJson.encodeToString(JsonObject.serializer(), obj)
     }
 
 /** 判断 JSON 对象是否包含数字、布尔、数组、空值或嵌套对象等非字符串值。 */
