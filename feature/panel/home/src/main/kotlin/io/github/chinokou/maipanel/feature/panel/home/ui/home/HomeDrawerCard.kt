@@ -123,7 +123,7 @@ private fun DrawerModuleCell(
     ) {
         MaiIconBadge(
             icon = module.icon,
-            size = MaiIconBadgeSize.Medium,
+            size = MaiIconBadgeSize.Large,
             tone = MaiIconBadgeTone.Domain(module.group.toDomain()),
         )
         MaiText(
@@ -151,7 +151,7 @@ private fun DrawerMoreCell(onClick: () -> Unit) {
     ) {
         MaiIconBadge(
             icon = MaiIcons.Action.more,
-            size = MaiIconBadgeSize.Medium,
+            size = MaiIconBadgeSize.Large,
             tone = MaiIconBadgeTone.Neutral,
         )
         MaiText(
