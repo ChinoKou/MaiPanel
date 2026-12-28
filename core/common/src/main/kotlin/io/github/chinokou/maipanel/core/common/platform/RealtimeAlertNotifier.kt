@@ -36,6 +36,7 @@ public object CoreAlertChannels {
 public object SystemNotificationRoutes {
     public const val PANEL_LOGS: String = "panel_logs"
     public const val STORAGE: String = "storage"
+    public const val REALTIME_SETTINGS: String = "realtime_settings"
 }
 
 /**
@@ -94,11 +95,15 @@ public data class InAppAlertBannerEvent(
     public val importance: AlertImportance,
     public val target: ApplicationNotificationTarget? = null,
     public val systemRoute: String? = null,
+    public val actionLabel: String? = null,
 )
 
 /** 前台应用内轻提示横幅事件总线，由宿主派发并由根容器订阅渲染。 */
 public interface InAppAlertBus {
     public val events: Flow<InAppAlertBannerEvent>
+
+    /** 仅在前台弹出瞬时轻提示气泡，不写入本地通知中心收件箱。 */
+    public fun emitTransient(event: InAppAlertBannerEvent) {}
 }
 
 /** 实时提醒统一发送接口；各业务模块通过它发送通知，宿主按前后台状态与开关路由。 */
