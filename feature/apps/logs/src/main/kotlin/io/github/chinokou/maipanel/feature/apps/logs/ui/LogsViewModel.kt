@@ -447,11 +447,7 @@ public class LogsViewModel
                 autoScroll = filterControls.autoScroll,
                 pendingNewCount = pendingNewCount,
                 scrollToBottomSignal = actionControls.scrollToBottomSignal,
-                showBackgroundGapBanner =
-                    profile != null &&
-                        stream.backgroundGapOccurred &&
-                        !cfg.backgroundGapHintDismissed &&
-                        stream.settings.backgroundReceptionStatus != LogsBackgroundReceptionStatus.Active,
+                showBackgroundGapBanner = false,
                 backgroundReceptionStatus = stream.settings.backgroundReceptionStatus,
                 replayCount = cfg.replayCount,
                 profileId = profile?.id?.value,

@@ -40,7 +40,6 @@ import io.github.chinokou.maipanel.core.ui.chrome.MaiUtilityDrawer
 import io.github.chinokou.maipanel.core.ui.log.LogRenderItem
 import io.github.chinokou.maipanel.core.ui.log.LogTextWrapMode
 import io.github.chinokou.maipanel.core.ui.log.MaiLogMonitorScaffold
-import io.github.chinokou.maipanel.core.ui.platform.BackgroundGapCard
 import io.github.chinokou.maipanel.feature.apps.logs.R
 import io.github.chinokou.maipanel.feature.apps.logs.data.LogsPreferenceDefaults
 import kotlinx.coroutines.delay
@@ -185,7 +184,6 @@ internal fun LogsScreen(
 
                         val hasBanners: Boolean =
                             state.feedback != null ||
-                                state.showBackgroundGapBanner ||
                                 state.hiddenScreenCount > 0
                         if (hasBanners) {
                             Column(
@@ -202,15 +200,6 @@ internal fun LogsScreen(
                                     LogsFeedbackBanner(
                                         feedback = feedback,
                                         onDismiss = callbacks.onDismissFeedback,
-                                    )
-                                }
-
-                                if (state.showBackgroundGapBanner) {
-                                    LogsBackgroundGapCard(
-                                        onPullLatestReplay = callbacks.onPullLatestReplay,
-                                        onEnableKeepAlive = callbacks.onOpenConnection,
-                                        onDismissForSession = callbacks.onDismissGapForSession,
-                                        onDismissForever = callbacks.onDismissGapForever,
                                     )
                                 }
 
@@ -467,28 +456,6 @@ private fun LogsHiddenScreenBanner(
         modifier = Modifier.testTag(LogsTestTags.VIEW_HIDDEN_BANNER),
         actionLabel = stringResource(R.string.logs_view_hidden_restore),
         onAction = onRestore,
-    )
-}
-
-@Composable
-private fun LogsBackgroundGapCard(
-    onPullLatestReplay: () -> Unit,
-    onEnableKeepAlive: () -> Unit,
-    onDismissForSession: () -> Unit,
-    onDismissForever: () -> Unit,
-) {
-    BackgroundGapCard(
-        title = stringResource(R.string.logs_gap_banner_title),
-        message = stringResource(R.string.logs_gap_banner_message),
-        primaryActionText = stringResource(R.string.logs_gap_action_pull),
-        onPrimaryAction = onPullLatestReplay,
-        onEnableKeepAlive = onEnableKeepAlive,
-        onDismissForSession = onDismissForSession,
-        onDismissForever = onDismissForever,
-        keepAliveActionText = stringResource(R.string.logs_gap_action_keepalive),
-        dismissForeverText = stringResource(R.string.logs_gap_action_never),
-        closeContentDescription = stringResource(R.string.logs_gap_action_dismiss),
-        modifier = Modifier.testTag(LogsTestTags.GAP_BANNER),
     )
 }
 
