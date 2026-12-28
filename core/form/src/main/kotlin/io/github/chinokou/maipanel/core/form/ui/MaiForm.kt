@@ -92,6 +92,7 @@ import io.github.chinokou.maipanel.core.form.model.numberValue
 import io.github.chinokou.maipanel.core.form.model.sliderSteps
 import io.github.chinokou.maipanel.core.form.model.stringList
 import io.github.chinokou.maipanel.core.form.model.textValue
+import io.github.chinokou.maipanel.core.form.model.toCleanDecimalDouble
 import io.github.chinokou.maipanel.core.form.model.viewState
 import io.github.chinokou.maipanel.core.form.model.wrapInRoot
 import io.github.chinokou.maipanel.core.form.schema.ELEMENT_SEGMENT
@@ -466,10 +467,13 @@ private fun FormFieldItem(
                 }
 
                 FormControl.KeyValuePairs -> {
-                    Column(verticalArrangement = Arrangement.spacedBy(MaiSpacing.inline / 2)) {
-                        KeyValueEditor(view = view, onChange = { value -> onChange(field.path, value) })
-                        ErrorLine(errorText = errorText)
-                    }
+                    MaiKeyValueJsonEditor(
+                        value = view.state.current as? JsonObject ?: JsonObject(emptyMap()),
+                        onChange = { value -> onChange(field.path, value) },
+                        editable = view.state.editable,
+                        errorText = errorText,
+                        stateKey = field.path.toString(),
+                    )
                 }
 
                 FormControl.Switch -> {
@@ -535,10 +539,37 @@ private fun Modifier.formFieldBorder(
     isAdvanced: Boolean,
     fallbackBorder: Boolean = false,
     focusEnhanced: Boolean = false,
+    isError: Boolean = false,
+    errorPulse: Boolean = false,
 ): Modifier {
+    val errorPulseAlpha: Float = rememberMaiPulseAlpha(active = errorPulse && isError)
     val pulseAlpha: Float = if (isModified) LocalFormFieldPulseAlpha.current else 1f
 
     return when {
+        errorPulse && isError -> {
+            this
+                .border(
+                    width = 2.dp,
+                    color = MaiColor.danger.copy(alpha = errorPulseAlpha),
+                    shape = MaiShape.field,
+                ).background(
+                    color = MaiColor.danger.copy(alpha = 0.08f * errorPulseAlpha),
+                    shape = MaiShape.field,
+                )
+        }
+
+        isError -> {
+            this
+                .border(
+                    width = 1.5.dp,
+                    color = MaiColor.danger,
+                    shape = MaiShape.field,
+                ).background(
+                    color = MaiColor.danger.copy(alpha = 0.05f),
+                    shape = MaiShape.field,
+                )
+        }
+
         focusEnhanced -> {
             this
                 .border(
@@ -630,6 +661,7 @@ public fun MaiSwitchField(
     advanced: Boolean = false,
     focusEnhanced: Boolean = LocalFormFieldFocusEnhanced.current,
     errorText: String? = null,
+    errorPulse: Boolean = false,
     stateKey: String = title,
 ) {
     val containerBorderModifier: Modifier =
@@ -638,6 +670,8 @@ public fun MaiSwitchField(
                 isModified = modified,
                 isAdvanced = advanced,
                 focusEnhanced = focusEnhanced,
+                isError = !errorText.isNullOrBlank(),
+                errorPulse = errorPulse,
             ).background(MaiColor.surfaceSunken.copy(alpha = if (advanced) 0.5f else 0.35f))
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -675,6 +709,7 @@ public fun MaiExpandableField(
     advanced: Boolean = false,
     focusEnhanced: Boolean = LocalFormFieldFocusEnhanced.current,
     errorText: String? = null,
+    errorPulse: Boolean = false,
     contentPaddingTop: Dp = 6.dp,
     contentSpacing: Dp = 8.dp,
     trailingSummary: (@Composable RowScope.() -> Unit)? = null,
@@ -687,6 +722,8 @@ public fun MaiExpandableField(
                 isAdvanced = advanced,
                 fallbackBorder = true,
                 focusEnhanced = focusEnhanced,
+                isError = !errorText.isNullOrBlank(),
+                errorPulse = errorPulse,
             ).background(MaiColor.surfaceSunken.copy(alpha = if (advanced) 0.5f else 0.35f))
 
     MaiExpandablePanel(
@@ -754,6 +791,7 @@ public fun MaiExpandableSelect(
     advanced: Boolean = false,
     focusEnhanced: Boolean = LocalFormFieldFocusEnhanced.current,
     errorText: String? = null,
+    errorPulse: Boolean = false,
     summaryMaxWidth: Dp = DEFAULT_SELECT_SUMMARY_MAX_WIDTH,
     stateKey: String = title,
 ) {
@@ -764,6 +802,8 @@ public fun MaiExpandableSelect(
                 isAdvanced = advanced,
                 fallbackBorder = true,
                 focusEnhanced = focusEnhanced,
+                isError = !errorText.isNullOrBlank(),
+                errorPulse = errorPulse,
             ).background(MaiColor.surfaceSunken.copy(alpha = if (advanced) 0.5f else 0.35f))
 
     MaiInlineSelect(
@@ -1037,13 +1077,14 @@ private fun FieldEditDialog(
                         description?.let { desc ->
                             MaiText(text = desc, role = MaiTextRole.Body, tone = MaiTextTone.Secondary)
                         }
+                        val cleanDraftValue: Double = draftValue.toCleanDecimalDouble(step = field.step, range = range)
                         MaiSlider(
                             value = draftValue,
                             onValueChange = { draftValue = it },
                             range = range.start.toFloat()..range.endInclusive.toFloat(),
                             steps = field.sliderSteps(),
                             label = stringResource(R.string.form_dialog_value_label),
-                            valueText = draftValue.toDouble().displayText(),
+                            valueText = cleanDraftValue.displayText(),
                         )
                     }
                 },
@@ -1055,7 +1096,10 @@ private fun FieldEditDialog(
                     )
                     MaiButton(
                         text = stringResource(R.string.form_dialog_confirm),
-                        onClick = { onConfirm(JsonPrimitive(draftValue.toDouble())) },
+                        onClick = {
+                            val cleanDraftValue: Double = draftValue.toCleanDecimalDouble(step = field.step, range = range)
+                            onConfirm(JsonPrimitive(cleanDraftValue))
+                        },
                         style = MaiButtonStyle.Primary,
                     )
                 },
@@ -1736,78 +1780,6 @@ private fun objectItemSummary(
 private const val OBJECT_SUMMARY_PART_LIMIT: Int = 3
 private const val OBJECT_SUMMARY_ARRAY_LIMIT: Int = 2
 private const val PASSWORD_WIDGET: String = "password"
-
-/** 字符串键值对的逐行编辑；键与值都以文本编辑，禁用时只读且隐藏增删按钮。 */
-@Composable
-private fun KeyValueEditor(
-    view: FormFieldView,
-    onChange: (JsonElement) -> Unit,
-) {
-    val editable: Boolean = view.state.editable
-    val current: JsonObject = view.state.current as? JsonObject ?: JsonObject(emptyMap())
-    var revision: Int by remember(view.field.path) { mutableIntStateOf(0) }
-    val rows: MutableList<Pair<String, String>> =
-        remember(view.field.path, current, revision) {
-            current.entries.map { (key, value) -> key to value.textValue() }.toMutableList()
-        }
-
-    fun emit() {
-        revision += 1
-        onChange(JsonObject(rows.associate { (key, value) -> key to JsonPrimitive(value) }))
-    }
-
-    Column(verticalArrangement = Arrangement.spacedBy(MaiSpacing.inline)) {
-        rows.forEachIndexed { index, (key, value) ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                MaiTextField(
-                    value = key,
-                    onValueChange = { text ->
-                        rows[index] = text to rows[index].second
-                        emit()
-                    },
-                    label = stringResource(R.string.form_key_value_key),
-                    enabled = editable,
-                    modifier = Modifier.weight(1f),
-                )
-                Spacer(modifier = Modifier.width(MaiSpacing.inline))
-                MaiTextField(
-                    value = value,
-                    onValueChange = { text ->
-                        rows[index] = rows[index].first to text
-                        emit()
-                    },
-                    label = stringResource(R.string.form_key_value_value),
-                    enabled = editable,
-                    modifier = Modifier.weight(1f),
-                )
-                if (editable) {
-                    Spacer(modifier = Modifier.width(MaiSpacing.inline))
-                    MaiIconButton(
-                        icon = MaiIcons.Action.delete,
-                        contentDescription = stringResource(R.string.form_key_value_remove),
-                        size = MaiButtonSize.Small,
-                        style = MaiButtonStyle.Text,
-                        tint = MaiColor.dangerText,
-                        onClick = {
-                            rows.removeAt(index)
-                            emit()
-                        },
-                    )
-                }
-            }
-        }
-        if (editable) {
-            MaiButton(
-                text = stringResource(R.string.form_key_value_add),
-                onClick = {
-                    rows += "" to ""
-                    emit()
-                },
-                style = MaiButtonStyle.Secondary,
-            )
-        }
-    }
-}
 
 /** 仅当字段说明与标题不同步重复时返回非空文本。 */
 internal fun distinctDescription(field: FormField): String? {

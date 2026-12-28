@@ -33,8 +33,14 @@
     <string name="form_object_move_down">下移</string>
     <string name="form_key_value_key">键</string>
     <string name="form_key_value_value">值</string>
-    <string name="form_key_value_add">添加键值对</string>
-    <string name="form_key_value_remove">删除键值对</string>
+    <string name="form_key_value_add">添加参数</string>
+    <string name="form_key_value_remove">删除参数</string>
+    <string name="form_key_value_mode_pairs">键值</string>
+    <string name="form_key_value_mode_json">JSON</string>
+    <string name="form_key_value_format_json">格式化</string>
+    <string name="form_key_value_empty">暂无参数，点击下方添加或切换至 JSON 编辑</string>
+    <string name="form_key_value_json_object_required">内容必须是 JSON 对象（以 { 开头、} 结尾）</string>
+    <string name="form_key_value_non_string_hint">非文本类型值，请切换至 JSON 模式编辑</string>
     <string name="form_field_advanced_badge">高级</string>
     <string name="form_field_modified_badge">已修改</string>
     <string name="form_dialog_confirm">确定</string>

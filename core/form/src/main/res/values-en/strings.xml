@@ -33,8 +33,14 @@
     <string name="form_object_move_down">Move down</string>
     <string name="form_key_value_key">Key</string>
     <string name="form_key_value_value">Value</string>
-    <string name="form_key_value_add">Add pair</string>
-    <string name="form_key_value_remove">Remove pair</string>
+    <string name="form_key_value_add">Add parameter</string>
+    <string name="form_key_value_remove">Remove parameter</string>
+    <string name="form_key_value_mode_pairs">Pairs</string>
+    <string name="form_key_value_mode_json">JSON</string>
+    <string name="form_key_value_format_json">Format</string>
+    <string name="form_key_value_empty">No parameters yet. Add one below or switch to JSON.</string>
+    <string name="form_key_value_json_object_required">Must be a JSON object wrapped in { }</string>
+    <string name="form_key_value_non_string_hint">Non-string value; switch to JSON mode to edit</string>
     <string name="form_field_advanced_badge">Advanced</string>
     <string name="form_field_modified_badge">Modified</string>
     <string name="form_dialog_confirm">OK</string>
