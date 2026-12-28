@@ -1,19 +1,27 @@
 package io.github.chinokou.maipanel.core.ui.editor
 
 import android.os.Looper
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.ExpandPolicy
 import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.foundation.text.input.TextFieldBuffer
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
@@ -34,6 +42,9 @@ import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTypography
 import io.github.chinokou.maipanel.core.ui.R
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -49,6 +60,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * @param readOnly 是否只读。
  * @param errorOffset 需要标出的字符位置；为空或越界时不标出。
  * @param modifier 修饰符。
+ * @param searchState 与 [MaiCodeSearchToolbar] 共享的查找高亮与滚动定位状态。
  */
 @Composable
 public fun MaiCodeEditor(
@@ -57,6 +69,7 @@ public fun MaiCodeEditor(
     modifier: Modifier = Modifier,
     readOnly: Boolean = false,
     errorOffset: Int? = null,
+    searchState: MaiCodeSearchState? = null,
 ) {
     // 全局注册表的初始化固定在首次组合的主线程上完成（docs/ARCHITECTURE.md §11.6 第 6 条）。
     val lexer: Lexer = remember(language) { CodeLanguages.lexerOf(language) }
@@ -75,25 +88,90 @@ public fun MaiCodeEditor(
         remember(danger) {
             SpanStyle(color = danger, textDecoration = TextDecoration.Underline)
         }
+    val matchBackground = MaiColor.warning.copy(alpha = 0.30f)
+    val matchStyle: SpanStyle =
+        remember(matchBackground) {
+            SpanStyle(background = matchBackground)
+        }
+    val activeBackground = MaiColor.accent
+    val activeForeground = MaiColor.onAccent
+    val activeMatchStyle: SpanStyle =
+        remember(activeBackground, activeForeground) {
+            SpanStyle(
+                background = activeBackground,
+                color = activeForeground,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+    val searchHighlight: CodeSearchHighlight = searchState?.highlight ?: CodeSearchHighlight()
+    val latestHighlights = rememberUpdatedState(highlights)
+    val latestStyles = rememberUpdatedState(styles)
+    val latestErrorOffset = rememberUpdatedState(errorOffset)
+    val latestErrorStyle = rememberUpdatedState(errorStyle)
+    val latestSearchHighlight = rememberUpdatedState(searchHighlight)
+    val latestMatchStyle = rememberUpdatedState(matchStyle)
+    val latestActiveMatchStyle = rememberUpdatedState(activeMatchStyle)
+    val outputTransformation: OutputTransformation =
+        remember {
+            OutputTransformation {
+                val styleMap: Map<TokenType, SpanStyle> = latestStyles.value
+                latestHighlights.value.forEach { highlight ->
+                    highlight.range.toTextRange(maxLength = length)?.let { range ->
+                        addStyle(
+                            spanStyle = styleMap.getValue(highlight.type),
+                            range = range,
+                            expandPolicy = ExpandPolicy.InsideOnly,
+                        )
+                    }
+                }
+                addSearchHighlightStyles(
+                    highlight = latestSearchHighlight.value,
+                    matchStyle = latestMatchStyle.value,
+                    activeMatchStyle = latestActiveMatchStyle.value,
+                )
+                latestErrorOffset.value?.let { offset ->
+                    addErrorStyle(offset = offset, style = latestErrorStyle.value)
+                }
+            }
+        }
+    val fallbackScrollState: ScrollState = rememberScrollState()
+    val scrollState: ScrollState = searchState?.scrollState ?: fallbackScrollState
+    var layoutVersion: Long by remember { mutableLongStateOf(0L) }
+    DisposableEffect(searchState) {
+        onDispose {
+            searchState?.attachTextLayout { null }
+        }
+    }
+    LaunchedEffect(searchState, scrollState) {
+        if (searchState == null) {
+            return@LaunchedEffect
+        }
+        snapshotFlow {
+            val request: CodeSearchScrollRequest = searchState.pendingScrollRequest ?: return@snapshotFlow null
+            // 读取视口高度、最大滚动值与排版版本，确保在测量完成后再定位目标行。
+            scrollState.viewportSize
+            scrollState.maxValue
+            layoutVersion
+            val targetScrollY: Int = searchState.computeTargetScrollY(request.offset) ?: return@snapshotFlow null
+            ResolvedSearchScroll(version = request.version, targetY = targetScrollY)
+        }.filterNotNull()
+            .distinctUntilChangedBy { resolved -> resolved.version }
+            .collectLatest { resolved ->
+                scrollState.animateScrollTo(resolved.targetY)
+            }
+    }
     BasicTextField(
         state = state,
         modifier = modifier.fillMaxWidth(),
         readOnly = readOnly,
         textStyle = MaiTypography.code.copy(color = MaiColor.content),
         cursorBrush = SolidColor(MaiColor.content),
-        outputTransformation =
-            OutputTransformation {
-                highlights.forEach { highlight ->
-                    highlight.range.toTextRange(maxLength = length)?.let { range ->
-                        addStyle(
-                            spanStyle = styles.getValue(highlight.type),
-                            range = range,
-                            expandPolicy = ExpandPolicy.InsideOnly,
-                        )
-                    }
-                }
-                errorOffset?.let { offset -> addErrorStyle(offset = offset, style = errorStyle) }
-            },
+        outputTransformation = outputTransformation,
+        scrollState = scrollState,
+        onTextLayout = { getResult ->
+            searchState?.attachTextLayout(getResult)
+            layoutVersion += 1L
+        },
     )
 }
 
@@ -246,6 +324,41 @@ private fun TextFieldBuffer.addErrorStyle(
         expandPolicy = ExpandPolicy.InsideOnly,
     )
 }
+
+/** 将搜索匹配窗口内的高亮样式叠加到输出缓冲区，当前命中项使用强调底色。 */
+private fun TextFieldBuffer.addSearchHighlightStyles(
+    highlight: CodeSearchHighlight,
+    matchStyle: SpanStyle,
+    activeMatchStyle: SpanStyle,
+) {
+    val matches: List<CodeSearchMatch> = highlight.matches
+    if (matches.isEmpty() || length == 0) {
+        return
+    }
+    val visibleRange: IntRange =
+        visibleSearchHighlightIndices(
+            totalMatches = matches.size,
+            activeIndex = highlight.activeIndex,
+        )
+    for (index in visibleRange) {
+        val match: CodeSearchMatch = matches[index]
+        val start: Int = match.start.coerceIn(0, length)
+        val end: Int = match.end.coerceIn(start, length)
+        if (start < end) {
+            addStyle(
+                spanStyle = if (index == highlight.activeIndex) activeMatchStyle else matchStyle,
+                range = TextRange(start = start, end = end),
+                expandPolicy = ExpandPolicy.InsideOnly,
+            )
+        }
+    }
+}
+
+/** 已解析出目标像素位置的搜索滚动指令。 */
+private data class ResolvedSearchScroll(
+    val version: Long,
+    val targetY: Int,
+)
 
 @MaiPreviews
 @Composable

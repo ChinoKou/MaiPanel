@@ -95,7 +95,8 @@ import kotlinx.coroutines.launch
  * @param dismissOnConfirm 点击右上角确认按钮后是否自动收起浮层；需要校验后由状态控制关闭时传 false。
  * @param dirty 是否存在未保存的修改内容；为 true 时向下滑动或点击外部触发放弃修改确认弹窗。
  * @param headerActions 头部右上角确认按钮左侧的附加操作区。
- * @param content 浮层内部可滚动表单内容。
+ * @param scrollable 内容区是否默认套用纵向滚动；内置惰性列表时传 false。
+ * @param content 浮层内部内容。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -110,6 +111,7 @@ public fun MaiEditorSheet(
     dismissOnConfirm: Boolean = true,
     dirty: Boolean = false,
     headerActions: (@Composable RowScope.() -> Unit)? = null,
+    scrollable: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     if (!visible) return
@@ -132,6 +134,7 @@ public fun MaiEditorSheet(
             dismissOnConfirm = dismissOnConfirm,
             dirty = dirty,
             headerActions = headerActions,
+            scrollable = scrollable,
             content = content,
         )
     } else {
@@ -239,13 +242,13 @@ public fun MaiEditorSheet(
                     }
                 }
 
-                // 内容区域：独立滚动容器，填满剩余高度支持完全展开与内部滚动
+                // 内容区域：默认独立滚动，内置 LazyColumn 时关闭外层滚动避免嵌套冲突
                 Column(
                     modifier =
                         Modifier
                             .fillMaxWidth()
                             .weight(1f)
-                            .verticalScroll(rememberScrollState())
+                            .then(if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier)
                             .padding(
                                 horizontal = MaiSpacing.page,
                                 vertical = MaiSpacing.inline,
@@ -296,6 +299,7 @@ private fun SidePanelEditor(
     dismissOnConfirm: Boolean = true,
     dirty: Boolean = false,
     headerActions: (@Composable RowScope.() -> Unit)? = null,
+    scrollable: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val motionMedium: Int = MaiMotion.medium
@@ -465,7 +469,7 @@ private fun SidePanelEditor(
                                 Modifier
                                     .fillMaxWidth()
                                     .weight(1f)
-                                    .verticalScroll(rememberScrollState())
+                                    .then(if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier)
                                     .padding(
                                         horizontal = MaiSpacing.page,
                                         vertical = MaiSpacing.inline,

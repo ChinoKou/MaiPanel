@@ -111,6 +111,7 @@
     <string name="mai_code_search_match_case">Match case</string>
     <string name="mai_code_search_regex">Regular expression</string>
     <string name="mai_code_search_close">Hide search</string>
+    <string name="mai_code_search_clear">Clear input</string>
     <string name="mai_code_search_replace">Replace</string>
     <string name="mai_code_search_replace_all">Replace all</string>
     <string name="mai_log_detail_title">Log details</string>

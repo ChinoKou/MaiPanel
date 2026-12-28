@@ -1,9 +1,15 @@
 package io.github.chinokou.maipanel.core.ui
 
+import androidx.compose.foundation.ScrollState
+import androidx.compose.ui.text.TextRange
 import io.github.chinokou.maipanel.core.designsystem.component.MaiStatus
 import io.github.chinokou.maipanel.core.ui.editor.CodeSearchMatch
+import io.github.chinokou.maipanel.core.ui.editor.MaiCodeSearchState
+import io.github.chinokou.maipanel.core.ui.editor.computeSearchTargetScrollY
 import io.github.chinokou.maipanel.core.ui.editor.findCodeSearchMatches
 import io.github.chinokou.maipanel.core.ui.editor.replaceCodeSearchAll
+import io.github.chinokou.maipanel.core.ui.editor.shouldClearManagedSelection
+import io.github.chinokou.maipanel.core.ui.editor.visibleSearchHighlightIndices
 import io.github.chinokou.maipanel.core.ui.format.MaiFormatters
 import io.github.chinokou.maipanel.core.ui.list.clampTargetPage
 import io.github.chinokou.maipanel.core.ui.timeline.MaiBulkExpandState
@@ -153,6 +159,92 @@ class CoreUiPrimitivesTest {
                 isRegex = true,
             ),
         )
+    }
+
+    @Test
+    fun codeSearchScrollCalculationAndHighlightWindowRespectBounds() {
+        assertNull(
+            computeSearchTargetScrollY(
+                lineTop = 100f,
+                lineBottom = 120f,
+                viewportHeightPx = 0,
+                maxScrollPx = 1000,
+            ),
+        )
+        assertNull(
+            computeSearchTargetScrollY(
+                lineTop = 100f,
+                lineBottom = 120f,
+                viewportHeightPx = 600,
+                maxScrollPx = Int.MAX_VALUE,
+            ),
+        )
+        assertNull(
+            computeSearchTargetScrollY(
+                lineTop = 100f,
+                lineBottom = 120f,
+                viewportHeightPx = 600,
+                maxScrollPx = -1,
+            ),
+        )
+        assertEquals(
+            0,
+            computeSearchTargetScrollY(
+                lineTop = 100f,
+                lineBottom = 120f,
+                viewportHeightPx = 600,
+                maxScrollPx = 0,
+            ),
+        )
+        assertEquals(
+            0,
+            computeSearchTargetScrollY(
+                lineTop = 20f,
+                lineBottom = 40f,
+                viewportHeightPx = 600,
+                maxScrollPx = 1000,
+            ),
+        )
+        // 行中心 510px，减去视口三分之一（200px）得到 310px。
+        assertEquals(
+            310,
+            computeSearchTargetScrollY(
+                lineTop = 500f,
+                lineBottom = 520f,
+                viewportHeightPx = 600,
+                maxScrollPx = 1000,
+            ),
+        )
+        assertEquals(
+            1000,
+            computeSearchTargetScrollY(
+                lineTop = 1500f,
+                lineBottom = 1520f,
+                viewportHeightPx = 600,
+                maxScrollPx = 1000,
+            ),
+        )
+
+        assertTrue(visibleSearchHighlightIndices(totalMatches = 0, activeIndex = 0, maxCount = 10).isEmpty())
+        assertEquals(0..4, visibleSearchHighlightIndices(totalMatches = 5, activeIndex = 2, maxCount = 10))
+        assertEquals(0..9, visibleSearchHighlightIndices(totalMatches = 100, activeIndex = 0, maxCount = 10))
+        assertEquals(45..54, visibleSearchHighlightIndices(totalMatches = 100, activeIndex = 50, maxCount = 10))
+        assertEquals(90..99, visibleSearchHighlightIndices(totalMatches = 100, activeIndex = 99, maxCount = 10))
+        assertEquals(0..9, visibleSearchHighlightIndices(totalMatches = 100, activeIndex = -5, maxCount = 10))
+
+        val searchState = MaiCodeSearchState(scrollState = ScrollState(initial = 0))
+        assertNull(searchState.pendingScrollRequest)
+        searchState.requestScrollToOffset(-8)
+        assertEquals(0, searchState.pendingScrollRequest?.offset)
+        assertEquals(1L, searchState.pendingScrollRequest?.version)
+        searchState.requestScrollToOffset(0)
+        assertEquals(0, searchState.pendingScrollRequest?.offset)
+        assertEquals(2L, searchState.pendingScrollRequest?.version)
+
+        assertTrue(shouldClearManagedSelection(currentSelection = TextRange(4, 9), managedSelection = TextRange(4, 9)))
+        assertFalse(shouldClearManagedSelection(currentSelection = TextRange(0, 3), managedSelection = TextRange(4, 9)))
+        assertFalse(shouldClearManagedSelection(currentSelection = TextRange(4, 4), managedSelection = TextRange(4, 4)))
+        assertFalse(shouldClearManagedSelection(currentSelection = TextRange(4, 9), managedSelection = null))
     }
 
     @Test
