@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -17,8 +18,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.chinokou.maipanel.core.designsystem.component.MaiBanner
 import io.github.chinokou.maipanel.core.designsystem.component.MaiCompactActionButton
-import io.github.chinokou.maipanel.core.designsystem.component.MaiHighlightState
-import io.github.chinokou.maipanel.core.designsystem.component.MaiRecessedCard
 import io.github.chinokou.maipanel.core.designsystem.component.MaiSelectOption
 import io.github.chinokou.maipanel.core.designsystem.component.MaiStatus
 import io.github.chinokou.maipanel.core.designsystem.component.MaiText
@@ -36,6 +35,7 @@ import io.github.chinokou.maipanel.core.ui.state.MaiSubmitFeedback
 import io.github.chinokou.maipanel.core.ui.state.SubmitState
 import io.github.chinokou.maipanel.feature.apps.modelmanager.ConfigTestTags
 import io.github.chinokou.maipanel.feature.apps.modelmanager.R
+import io.github.chinokou.maipanel.feature.apps.modelmanager.domain.ConfigViolation
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -95,6 +95,40 @@ internal fun ProviderEditorPage(
         activeTabId = ProviderEditorTab.Basic.id
     }
 
+    var validationAttempted: Boolean by rememberSaveable(editor.originalName) { mutableStateOf(false) }
+    var headersJsonValid: Boolean by remember(editor.originalName) { mutableStateOf(true) }
+    var queryJsonValid: Boolean by remember(editor.originalName) { mutableStateOf(true) }
+
+    val nameViolationError: String? =
+        when (val violation: ConfigViolation? = editor.violation) {
+            ConfigViolation.EmptyProviderName,
+            is ConfigViolation.DuplicateProviderName,
+            -> violationText(violation)
+
+            else -> null
+        }
+    val baseUrlViolationError: String? =
+        when (val violation: ConfigViolation? = editor.violation) {
+            ConfigViolation.InvalidProviderInput -> violationText(violation)
+            else -> null
+        }
+    val bannerViolation: ConfigViolation? =
+        editor.violation?.takeUnless { violation ->
+            violation is ConfigViolation.EmptyProviderName ||
+                violation is ConfigViolation.DuplicateProviderName ||
+                violation is ConfigViolation.InvalidProviderInput
+        }
+
+    val showRequiredError: Boolean = !editor.isNew || validationAttempted
+    val hasBasicError: Boolean =
+        nameViolationError != null ||
+            baseUrlViolationError != null ||
+            form.anyError(basicTabPaths, includeInitialRequired = showRequiredError)
+    val hasAdvancedError: Boolean =
+        !headersJsonValid ||
+            !queryJsonValid ||
+            form.anyError(advancedTabPaths, includeInitialRequired = showRequiredError)
+
     val basicTabLabel: String = stringResource(R.string.config_model_editor_tab_basic)
     val advancedTabLabel: String = stringResource(R.string.config_model_editor_tab_advanced)
     val tabs: List<EditorTabOption> =
@@ -105,6 +139,8 @@ internal fun ProviderEditorPage(
             form,
             basicTabPaths,
             advancedTabPaths,
+            hasBasicError,
+            hasAdvancedError,
         ) {
             buildList {
                 add(
@@ -112,7 +148,7 @@ internal fun ProviderEditorPage(
                         id = ProviderEditorTab.Basic.id,
                         label = basicTabLabel,
                         modified = form.anyModified(basicTabPaths),
-                        hasError = form.anyError(basicTabPaths),
+                        hasError = hasBasicError,
                     ),
                 )
                 if (hasAdvancedContent) {
@@ -121,12 +157,42 @@ internal fun ProviderEditorPage(
                             id = ProviderEditorTab.Advanced.id,
                             label = advancedTabLabel,
                             modified = form.anyModified(advancedTabPaths),
-                            hasError = form.anyError(advancedTabPaths),
+                            hasError = hasAdvancedError,
                         ),
                     )
                 }
             }
         }
+
+    val attemptSave: () -> Unit = {
+        validationAttempted = true
+        val basicInvalid: Boolean = form.anyError(basicTabPaths, includeInitialRequired = true)
+        val advancedInvalid: Boolean =
+            !headersJsonValid || !queryJsonValid || form.anyError(advancedTabPaths, includeInitialRequired = true)
+        when {
+            basicInvalid -> {
+                if (!wide) {
+                    activeTabId = ProviderEditorTab.Basic.id
+                }
+            }
+
+            advancedInvalid -> {
+                if (!wide && hasAdvancedContent) {
+                    activeTabId = ProviderEditorTab.Advanced.id
+                }
+            }
+
+            else -> {
+                callbacks.onSave()
+            }
+        }
+    }
+
+    LaunchedEffect(editor.violation) {
+        if ((nameViolationError != null || baseUrlViolationError != null) && !wide) {
+            activeTabId = ProviderEditorTab.Basic.id
+        }
+    }
 
     ModelEditorSubPageScaffold(
         title = pageTitle,
@@ -134,7 +200,7 @@ internal fun ProviderEditorPage(
         applyLabel = stringResource(R.string.config_model_apply),
         submitting = editor.submitState is SubmitState.Submitting,
         pageTag = ConfigTestTags.MODEL_PROVIDER_EDITOR_PAGE,
-        onApply = callbacks.onSave,
+        onApply = attemptSave,
         onDismiss = callbacks.onDismiss,
         modifier = modifier,
         backGuardEnabled = backGuardEnabled,
@@ -152,7 +218,7 @@ internal fun ProviderEditorPage(
                 null
             },
     ) {
-        editor.violation?.let { violation ->
+        bannerViolation?.let { violation ->
             MaiBanner(
                 title = violationText(violation),
                 status = MaiStatus.Danger,
@@ -168,13 +234,27 @@ internal fun ProviderEditorPage(
             EditorResponsiveColumns(
                 wide = true,
                 primaryContent = {
-                    ProviderBasicTabContent(editor = editor, callbacks = callbacks)
+                    ProviderBasicTabContent(
+                        editor = editor,
+                        nameViolationError = nameViolationError,
+                        baseUrlViolationError = baseUrlViolationError,
+                        showRequiredError = showRequiredError,
+                        errorPulse = validationAttempted || nameViolationError != null || baseUrlViolationError != null,
+                        callbacks = callbacks,
+                    )
                 },
                 secondaryContent = {
                     if (hasAdvancedContent) {
                         ProviderAdvancedTabContent(
+                            editorKey = editor.originalName ?: "new",
                             form = form,
                             extraSchemaPaths = extraSchemaPaths,
+                            headersJsonValid = headersJsonValid,
+                            queryJsonValid = queryJsonValid,
+                            errorPulse = validationAttempted,
+                            showRequiredError = showRequiredError,
+                            onHeadersValidityChange = { valid -> headersJsonValid = valid },
+                            onQueryValidityChange = { valid -> queryJsonValid = valid },
                             onChange = callbacks.onChange,
                         )
                     }
@@ -182,12 +262,26 @@ internal fun ProviderEditorPage(
             )
         } else if (activeTabId == ProviderEditorTab.Advanced.id && hasAdvancedContent) {
             ProviderAdvancedTabContent(
+                editorKey = editor.originalName ?: "new",
                 form = form,
                 extraSchemaPaths = extraSchemaPaths,
+                headersJsonValid = headersJsonValid,
+                queryJsonValid = queryJsonValid,
+                errorPulse = validationAttempted,
+                showRequiredError = showRequiredError,
+                onHeadersValidityChange = { valid -> headersJsonValid = valid },
+                onQueryValidityChange = { valid -> queryJsonValid = valid },
                 onChange = callbacks.onChange,
             )
         } else {
-            ProviderBasicTabContent(editor = editor, callbacks = callbacks)
+            ProviderBasicTabContent(
+                editor = editor,
+                nameViolationError = nameViolationError,
+                baseUrlViolationError = baseUrlViolationError,
+                showRequiredError = showRequiredError,
+                errorPulse = validationAttempted || nameViolationError != null || baseUrlViolationError != null,
+                callbacks = callbacks,
+            )
         }
     }
 }
@@ -195,24 +289,36 @@ internal fun ProviderEditorPage(
 @Composable
 private fun ProviderBasicTabContent(
     editor: ProviderEditorUiState,
+    nameViolationError: String?,
+    baseUrlViolationError: String?,
+    showRequiredError: Boolean,
+    errorPulse: Boolean,
     callbacks: ProviderEditorCallbacks,
 ) {
     val form: FormViewState = editor.form
 
     if (editor.templates.isNotEmpty()) {
-        ProviderTemplateSelectorBar(
-            originalName = editor.originalName,
-            templates = editor.templates,
-            selectedTemplateId = editor.selectedTemplateId,
-            onApplyTemplate = callbacks.onApplyTemplate,
-        )
+        EditorGroupSection(
+            title = stringResource(R.string.config_model_provider_section_template_title),
+        ) {
+            ProviderTemplateSelectorBar(
+                originalName = editor.originalName,
+                templates = editor.templates,
+                selectedTemplateId = editor.selectedTemplateId,
+                onApplyTemplate = callbacks.onApplyTemplate,
+            )
+        }
     }
 
     val connectionPaths: List<FieldPath> = listOf(PATH_NAME, PATH_CLIENT_TYPE, PATH_BASE_URL, PATH_API_KEY)
+    val connectionHasError: Boolean =
+        nameViolationError != null ||
+            baseUrlViolationError != null ||
+            form.anyError(connectionPaths, includeInitialRequired = showRequiredError)
     EditorGroupSection(
         title = stringResource(R.string.config_model_provider_section_basic_title),
         modified = form.anyModified(connectionPaths),
-        hasError = form.anyError(connectionPaths),
+        hasError = connectionHasError,
         trailing =
             if (!editor.isNew) {
                 {
@@ -233,10 +339,15 @@ private fun ProviderBasicTabContent(
             label = stringResource(R.string.config_model_provider_name_label),
             onChange = callbacks.onChange,
             placeholder = stringResource(R.string.config_model_provider_name_placeholder),
+            errorOverride = nameViolationError,
+            errorPulse = errorPulse,
+            showRequiredError = showRequiredError,
         )
 
         ProviderClientTypeControl(
             editor = editor,
+            errorPulse = errorPulse,
+            showRequiredError = showRequiredError,
             onChange = callbacks.onChange,
         )
 
@@ -252,6 +363,9 @@ private fun ProviderBasicTabContent(
                     null
                 },
             enabledOverride = !editor.isBaseUrlLocked && form.fieldView(PATH_BASE_URL)?.state?.editable != false,
+            errorOverride = baseUrlViolationError,
+            errorPulse = errorPulse,
+            showRequiredError = showRequiredError,
         )
 
         EditorSecretField(
@@ -261,23 +375,12 @@ private fun ProviderBasicTabContent(
             resetKey = editor.originalName,
             onChange = callbacks.onChange,
             placeholder = stringResource(R.string.config_model_provider_api_key_placeholder),
+            errorPulse = errorPulse,
+            showRequiredError = showRequiredError,
         )
 
         if (!editor.isNew) {
-            editor.connection?.let { connection ->
-                val result: ConnectionTestUiState.Result? = connection as? ConnectionTestUiState.Result
-                val connectionOk: Boolean? = result?.let { it.networkOk && it.apiKeyValid != false }
-                val highlight: MaiHighlightState =
-                    when {
-                        connection is ConnectionTestUiState.Running -> MaiHighlightState.Running
-                        connectionOk == true -> MaiHighlightState.Success
-                        connectionOk == false -> MaiHighlightState.Error
-                        else -> MaiHighlightState.None
-                    }
-                MaiRecessedCard(highlight = highlight) {
-                    ConnectionTestResult(connection)
-                }
-            }
+            ConnectionTestResult(editor.connection)
         }
     }
 
@@ -285,7 +388,12 @@ private fun ProviderBasicTabContent(
         listOf(PATH_AUTH_TYPE, PATH_AUTH_HEADER_NAME, PATH_AUTH_HEADER_PREFIX, PATH_AUTH_QUERY_NAME)
             .any { form.fieldView(it) != null }
     if (hasAuthFields) {
-        ProviderAuthSection(form = form, onChange = callbacks.onChange)
+        ProviderAuthSection(
+            form = form,
+            errorPulse = errorPulse,
+            showRequiredError = showRequiredError,
+            onChange = callbacks.onChange,
+        )
     }
 }
 
@@ -334,6 +442,8 @@ private fun ProviderTemplateSelectorBar(
 @Composable
 private fun ProviderClientTypeControl(
     editor: ProviderEditorUiState,
+    errorPulse: Boolean,
+    showRequiredError: Boolean,
     onChange: (FieldPath, JsonElement) -> Unit,
 ) {
     val view: FormFieldView = editor.form.fieldView(PATH_CLIENT_TYPE) ?: return
@@ -405,12 +515,16 @@ private fun ProviderClientTypeControl(
         infoDetails = infoDetails,
         enabledOverride = !locked && view.state.editable,
         allowCurrentFallback = editor.selectedTemplateId == null,
+        errorPulse = errorPulse,
+        showRequiredError = showRequiredError,
     )
 }
 
 @Composable
 private fun ProviderAuthSection(
     form: FormViewState,
+    errorPulse: Boolean,
+    showRequiredError: Boolean,
     onChange: (FieldPath, JsonElement) -> Unit,
 ) {
     val currentAuthType: String =
@@ -444,13 +558,15 @@ private fun ProviderAuthSection(
     EditorGroupSection(
         title = stringResource(R.string.config_model_provider_section_auth_title),
         modified = form.anyModified(authPaths),
-        hasError = form.anyError(authPaths),
+        hasError = form.anyError(authPaths, includeInitialRequired = showRequiredError),
     ) {
         EditorExpandableSelectField(
             view = form.fieldView(PATH_AUTH_TYPE),
             label = stringResource(R.string.config_model_provider_auth_type_label),
             options = authOptions,
             onChange = onChange,
+            errorPulse = errorPulse,
+            showRequiredError = showRequiredError,
         )
         AnimatedVisibility(visible = currentAuthType == "header") {
             Column(verticalArrangement = Arrangement.spacedBy(MaiSpacing.field)) {
@@ -458,12 +574,16 @@ private fun ProviderAuthSection(
                     view = form.fieldView(PATH_AUTH_HEADER_NAME),
                     label = stringResource(R.string.config_model_provider_auth_header_name_label),
                     onChange = onChange,
+                    errorPulse = errorPulse,
+                    showRequiredError = showRequiredError,
                 )
                 EditorTextField(
                     view = form.fieldView(PATH_AUTH_HEADER_PREFIX),
                     label = stringResource(R.string.config_model_provider_auth_header_prefix_label),
                     onChange = onChange,
                     helperText = stringResource(R.string.config_model_provider_auth_header_prefix_hint),
+                    errorPulse = errorPulse,
+                    showRequiredError = showRequiredError,
                 )
             }
         }
@@ -472,6 +592,8 @@ private fun ProviderAuthSection(
                 view = form.fieldView(PATH_AUTH_QUERY_NAME),
                 label = stringResource(R.string.config_model_provider_auth_query_name_label),
                 onChange = onChange,
+                errorPulse = errorPulse,
+                showRequiredError = showRequiredError,
             )
         }
     }
@@ -479,8 +601,15 @@ private fun ProviderAuthSection(
 
 @Composable
 private fun ProviderAdvancedTabContent(
+    editorKey: String,
     form: FormViewState,
     extraSchemaPaths: List<FieldPath>,
+    headersJsonValid: Boolean,
+    queryJsonValid: Boolean,
+    errorPulse: Boolean,
+    showRequiredError: Boolean,
+    onHeadersValidityChange: (Boolean) -> Unit,
+    onQueryValidityChange: (Boolean) -> Unit,
     onChange: (FieldPath, JsonElement) -> Unit,
 ) {
     val retryPaths: List<FieldPath> = listOf(PATH_TIMEOUT, PATH_MAX_RETRY, PATH_RETRY_INTERVAL)
@@ -498,7 +627,7 @@ private fun ProviderAdvancedTabContent(
         EditorGroupSection(
             title = stringResource(R.string.config_model_provider_section_retry_title),
             modified = form.anyModified(retryPaths),
-            hasError = form.anyError(retryPaths),
+            hasError = form.anyError(retryPaths, includeInitialRequired = showRequiredError),
         ) {
             if (form.fieldView(PATH_TIMEOUT) != null || form.fieldView(PATH_MAX_RETRY) != null) {
                 Row(
@@ -509,12 +638,16 @@ private fun ProviderAdvancedTabContent(
                         view = form.fieldView(PATH_TIMEOUT),
                         label = stringResource(R.string.config_model_provider_timeout_label),
                         onChange = onChange,
+                        errorPulse = errorPulse,
+                        showRequiredError = showRequiredError,
                         modifier = Modifier.weight(1f),
                     )
                     EditorNumberField(
                         view = form.fieldView(PATH_MAX_RETRY),
                         label = stringResource(R.string.config_model_provider_max_retry_label),
                         onChange = onChange,
+                        errorPulse = errorPulse,
+                        showRequiredError = showRequiredError,
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -523,6 +656,8 @@ private fun ProviderAdvancedTabContent(
                 view = form.fieldView(PATH_RETRY_INTERVAL),
                 label = stringResource(R.string.config_model_provider_retry_interval_label),
                 onChange = onChange,
+                errorPulse = errorPulse,
+                showRequiredError = showRequiredError,
             )
         }
     }
@@ -534,24 +669,30 @@ private fun ProviderAdvancedTabContent(
         EditorGroupSection(
             title = stringResource(R.string.config_model_provider_section_advanced_title),
             modified = form.anyModified(protocolPaths),
-            hasError = form.anyError(protocolPaths),
+            hasError = form.anyError(protocolPaths, includeInitialRequired = showRequiredError),
         ) {
             EditorTextField(
                 view = form.fieldView(PATH_MODEL_LIST_ENDPOINT),
                 label = stringResource(R.string.config_model_provider_model_list_endpoint_label),
                 onChange = onChange,
+                errorPulse = errorPulse,
+                showRequiredError = showRequiredError,
             )
             EditorExpandableSelectField(
                 view = form.fieldView(PATH_REASONING_PARSE_MODE),
                 label = stringResource(R.string.config_model_provider_reasoning_mode_label),
                 options = reasoningOptions,
                 onChange = onChange,
+                errorPulse = errorPulse,
+                showRequiredError = showRequiredError,
             )
             EditorExpandableSelectField(
                 view = form.fieldView(PATH_TOOL_ARGUMENT_PARSE_MODE),
                 label = stringResource(R.string.config_model_provider_tool_mode_label),
                 options = toolOptions,
                 onChange = onChange,
+                errorPulse = errorPulse,
+                showRequiredError = showRequiredError,
             )
             if (form.fieldView(PATH_ORGANIZATION) != null || form.fieldView(PATH_PROJECT) != null) {
                 Row(
@@ -562,12 +703,16 @@ private fun ProviderAdvancedTabContent(
                         view = form.fieldView(PATH_ORGANIZATION),
                         label = stringResource(R.string.config_model_provider_organization_label),
                         onChange = onChange,
+                        errorPulse = errorPulse,
+                        showRequiredError = showRequiredError,
                         modifier = Modifier.weight(1f),
                     )
                     EditorTextField(
                         view = form.fieldView(PATH_PROJECT),
                         label = stringResource(R.string.config_model_provider_project_label),
                         onChange = onChange,
+                        errorPulse = errorPulse,
+                        showRequiredError = showRequiredError,
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -580,19 +725,28 @@ private fun ProviderAdvancedTabContent(
         EditorGroupSection(
             title = stringResource(R.string.config_model_provider_section_params_title),
             modified = form.anyModified(allParamPaths),
-            hasError = form.anyError(allParamPaths),
+            hasError =
+                !headersJsonValid ||
+                    !queryJsonValid ||
+                    form.anyError(allParamPaths, includeInitialRequired = showRequiredError),
         ) {
             EditorKeyValueSection(
                 form = form,
                 path = PATH_DEFAULT_HEADERS,
                 label = stringResource(R.string.config_model_provider_default_headers_label),
                 onChange = onChange,
+                errorPulse = errorPulse,
+                onRawValidityChange = onHeadersValidityChange,
+                stateKey = "provider_headers_$editorKey",
             )
             EditorKeyValueSection(
                 form = form,
                 path = PATH_DEFAULT_QUERY,
                 label = stringResource(R.string.config_model_provider_default_query_label),
                 onChange = onChange,
+                errorPulse = errorPulse,
+                onRawValidityChange = onQueryValidityChange,
+                stateKey = "provider_query_$editorKey",
             )
             if (extraSchemaPaths.isNotEmpty()) {
                 MaiText(

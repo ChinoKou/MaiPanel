@@ -940,16 +940,27 @@ internal class ModelConfigViewModel
                         ?.let(ModelEntryParser::encode)
                 } ?: run {
                     val defaults: JsonObject = withSchemaDefaults(JsonObject(emptyMap()), nested)
+                    val initialEntries: MutableMap<String, JsonElement> = defaults.toMutableMap()
+                    val currentType: String = (initialEntries["model_type"] as? JsonPrimitive)?.content.orEmpty().trim()
+                    if (currentType.isEmpty()) {
+                        val allowedTypes: List<String> =
+                            nested.fields
+                                .firstOrNull { field -> field.name == "model_type" }
+                                ?.options
+                                .orEmpty()
+                        val defaultType: String =
+                            if ("llm" in allowedTypes || allowedTypes.isEmpty()) "llm" else allowedTypes.first()
+                        initialEntries["model_type"] = JsonPrimitive(defaultType)
+                    }
                     val targetProvider: String? =
                         preferredProvider?.takeIf { it.isNotBlank() }
                             ?: mutableState.value.selectedProvider
                             ?: mutableState.value.expandedProviders.firstOrNull()
                             ?: current.providers.firstOrNull()?.name
                     if (!targetProvider.isNullOrBlank()) {
-                        JsonObject(defaults + ("api_provider" to JsonPrimitive(targetProvider)))
-                    } else {
-                        defaults
+                        initialEntries["api_provider"] = JsonPrimitive(targetProvider)
                     }
+                    JsonObject(initialEntries)
                 }
             modelForm =
                 FormState(
@@ -972,14 +983,28 @@ internal class ModelConfigViewModel
             mutableState.update { state -> state.copy(modelEditor = editor) }
         }
 
-        /** 模型的字段变化。 */
+        /** 模型的字段变化；切换所属提供商时清空之前拉取的远端列表。 */
         fun updateModelField(
             path: FieldPath,
             value: JsonElement,
         ) {
             val form: FormState = modelForm ?: return
+            val providerChanged: Boolean =
+                path == FieldPath(listOf(MODEL_ROOT, "api_provider")) &&
+                    form.currentValue(path) != value
+            if (providerChanged) {
+                modelPullFeedbackClearJob?.cancel()
+                modelPullFeedbackClearJob = null
+            }
             modelForm = form.update(path, value)
-            updateModelEditor { editor -> editor.copy(form = modelForm?.viewState() ?: editor.form, violation = null) }
+            updateModelEditor { editor ->
+                editor.copy(
+                    form = modelForm?.viewState() ?: editor.form,
+                    pulledModels = if (providerChanged) emptyList() else editor.pulledModels,
+                    pullState = if (providerChanged) SubmitState.Idle else editor.pullState,
+                    violation = null,
+                )
+            }
         }
 
         /** 按已保存的提供商拉取模型标识。 */

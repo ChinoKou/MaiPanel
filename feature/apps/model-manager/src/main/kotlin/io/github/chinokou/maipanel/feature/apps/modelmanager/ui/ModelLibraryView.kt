@@ -620,16 +620,7 @@ private fun ProviderFoldCard(
         },
     ) {
         if (connectionTest != null) {
-            val testHighlight: MaiHighlightState =
-                when {
-                    connectionTest is ConnectionTestUiState.Running -> MaiHighlightState.Running
-                    connectionOk == true -> MaiHighlightState.Success
-                    connectionOk == false -> MaiHighlightState.Error
-                    else -> MaiHighlightState.None
-                }
-            MaiRecessedCard(highlight = testHighlight) {
-                ConnectionTestResult(connectionTest)
-            }
+            ConnectionTestResult(connectionTest)
         }
 
         if (!batchSelectMode) {

@@ -1,14 +1,17 @@
 package io.github.chinokou.maipanel.feature.apps.modelmanager.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -18,23 +21,30 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.chinokou.maipanel.core.designsystem.component.MaiBanner
-import io.github.chinokou.maipanel.core.designsystem.component.MaiButton
-import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonSize
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonStyle
-import io.github.chinokou.maipanel.core.designsystem.component.MaiDialogContent
-import io.github.chinokou.maipanel.core.designsystem.component.MaiFieldLabelPlacement
-import io.github.chinokou.maipanel.core.designsystem.component.MaiListRow
+import io.github.chinokou.maipanel.core.designsystem.component.MaiHighlightState
+import io.github.chinokou.maipanel.core.designsystem.component.MaiInlineFeedbackStrip
+import io.github.chinokou.maipanel.core.designsystem.component.MaiInlineSearchField
+import io.github.chinokou.maipanel.core.designsystem.component.MaiRecessedCard
+import io.github.chinokou.maipanel.core.designsystem.component.MaiRefreshIconButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiSelectOption
 import io.github.chinokou.maipanel.core.designsystem.component.MaiStatus
+import io.github.chinokou.maipanel.core.designsystem.component.MaiTag
+import io.github.chinokou.maipanel.core.designsystem.component.MaiTagTone
 import io.github.chinokou.maipanel.core.designsystem.component.MaiText
-import io.github.chinokou.maipanel.core.designsystem.component.MaiTextField
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTextTone
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcon
 import io.github.chinokou.maipanel.core.designsystem.icon.MaiIcons
+import io.github.chinokou.maipanel.core.designsystem.token.LocalMaiThemeTokens
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
+import io.github.chinokou.maipanel.core.designsystem.token.MaiShape
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
 import io.github.chinokou.maipanel.core.form.model.FieldPath
@@ -42,8 +52,11 @@ import io.github.chinokou.maipanel.core.form.model.FormViewState
 import io.github.chinokou.maipanel.core.form.ui.MaiForm
 import io.github.chinokou.maipanel.core.ui.state.MaiSubmitFeedback
 import io.github.chinokou.maipanel.core.ui.state.SubmitState
+import io.github.chinokou.maipanel.core.ui.state.summaryText
+import io.github.chinokou.maipanel.core.ui.template.MaiEditorSheet
 import io.github.chinokou.maipanel.feature.apps.modelmanager.ConfigTestTags
 import io.github.chinokou.maipanel.feature.apps.modelmanager.R
+import io.github.chinokou.maipanel.feature.apps.modelmanager.domain.ConfigViolation
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.doubleOrNull
@@ -69,7 +82,8 @@ private enum class ModelEditorTab(
  * 模型独立二级编辑页（docs/ARCHITECTURE.md §11.2）。
  *
  * 紧凑宽度分为「基本设置」与「高级设置」双分页，宽窗口并排展示；
- * 模型类型与能力开关沿用表单页的可展开下拉与下沉开关样式，拉取可用模型后以可搜索列表弹窗选择。
+ * 远端模型拉取通过内联状态条反馈进度与结果，并在自适应抽屉中完成搜索与点选；
+ * `extra_params` 支持键值与纯 JSON 双模编辑，表单校验错误通过红框脉冲与修改黄框就地反馈。
  */
 @Composable
 internal fun ModelEditorPage(
@@ -112,6 +126,8 @@ internal fun ModelEditorPage(
         activeTabId = ModelEditorTab.Basic.id
     }
 
+    var validationAttempted: Boolean by rememberSaveable(editor.originalName) { mutableStateOf(false) }
+    var extraParamsJsonValid: Boolean by remember(editor.originalName) { mutableStateOf(true) }
     var pickerOpen: Boolean by rememberSaveable(editor.originalName) { mutableStateOf(false) }
     var awaitPullResult: Boolean by rememberSaveable(editor.originalName) { mutableStateOf(false) }
     LaunchedEffect(editor.pullState, editor.pulledModels) {
@@ -123,6 +139,25 @@ internal fun ModelEditorPage(
         }
     }
 
+    val nameViolationError: String? =
+        when (val violation: ConfigViolation? = editor.violation) {
+            ConfigViolation.EmptyModelName,
+            is ConfigViolation.DuplicateModelName,
+            -> violationText(violation)
+
+            else -> null
+        }
+    val bannerViolation: ConfigViolation? =
+        editor.violation?.takeUnless { violation ->
+            violation is ConfigViolation.EmptyModelName || violation is ConfigViolation.DuplicateModelName
+        }
+
+    val showRequiredError: Boolean = !editor.isNew || validationAttempted
+    val hasBasicError: Boolean =
+        nameViolationError != null || form.anyError(basicTabPaths, includeInitialRequired = showRequiredError)
+    val hasAdvancedError: Boolean =
+        !extraParamsJsonValid || form.anyError(advancedTabPaths, includeInitialRequired = showRequiredError)
+
     val basicTabLabel: String = stringResource(R.string.config_model_model_tab_basic)
     val advancedTabLabel: String = stringResource(R.string.config_model_model_tab_advanced)
     val tabs: List<EditorTabOption> =
@@ -133,6 +168,8 @@ internal fun ModelEditorPage(
             form,
             basicTabPaths,
             advancedTabPaths,
+            hasBasicError,
+            hasAdvancedError,
         ) {
             buildList {
                 add(
@@ -140,7 +177,7 @@ internal fun ModelEditorPage(
                         id = ModelEditorTab.Basic.id,
                         label = basicTabLabel,
                         modified = form.anyModified(basicTabPaths),
-                        hasError = form.anyError(basicTabPaths),
+                        hasError = hasBasicError,
                     ),
                 )
                 if (hasAdvancedContent) {
@@ -149,7 +186,7 @@ internal fun ModelEditorPage(
                             id = ModelEditorTab.Advanced.id,
                             label = advancedTabLabel,
                             modified = form.anyModified(advancedTabPaths),
-                            hasError = form.anyError(advancedTabPaths),
+                            hasError = hasAdvancedError,
                         ),
                     )
                 }
@@ -161,13 +198,43 @@ internal fun ModelEditorPage(
         callbacks.onPullModels()
     }
 
+    val attemptSave: () -> Unit = {
+        validationAttempted = true
+        val basicInvalid: Boolean = form.anyError(basicTabPaths, includeInitialRequired = true)
+        val advancedInvalid: Boolean =
+            !extraParamsJsonValid || form.anyError(advancedTabPaths, includeInitialRequired = true)
+        when {
+            basicInvalid -> {
+                if (!wide) {
+                    activeTabId = ModelEditorTab.Basic.id
+                }
+            }
+
+            advancedInvalid -> {
+                if (!wide && hasAdvancedContent) {
+                    activeTabId = ModelEditorTab.Advanced.id
+                }
+            }
+
+            else -> {
+                callbacks.onSave()
+            }
+        }
+    }
+
+    LaunchedEffect(editor.violation) {
+        if (nameViolationError != null && !wide) {
+            activeTabId = ModelEditorTab.Basic.id
+        }
+    }
+
     ModelEditorSubPageScaffold(
         title = pageTitle,
         dirty = hasChanges,
         applyLabel = stringResource(R.string.config_model_apply),
         submitting = editor.submitState is SubmitState.Submitting,
         pageTag = ConfigTestTags.MODEL_EDITOR_PAGE,
-        onApply = callbacks.onSave,
+        onApply = attemptSave,
         onDismiss = callbacks.onDismiss,
         modifier = modifier,
         backGuardEnabled = backGuardEnabled && !pickerOpen,
@@ -185,7 +252,7 @@ internal fun ModelEditorPage(
                 null
             },
     ) {
-        editor.violation?.let { violation ->
+        bannerViolation?.let { violation ->
             MaiBanner(
                 title = violationText(violation),
                 status = MaiStatus.Danger,
@@ -204,18 +271,25 @@ internal fun ModelEditorPage(
                     ModelBasicTabContent(
                         editor = editor,
                         isEmbeddingModel = isEmbeddingModel,
+                        nameViolationError = nameViolationError,
+                        showRequiredError = showRequiredError,
+                        errorPulse = validationAttempted || nameViolationError != null,
                         onChange = callbacks.onChange,
                         onPullModels = requestPullModels,
                         onOpenPicker = { pickerOpen = true },
-                        onDismissFeedback = callbacks.onDismissFeedback,
                     )
                 },
                 secondaryContent = {
                     if (hasAdvancedContent) {
                         ModelAdvancedTabContent(
+                            editorKey = editor.originalName ?: "new",
                             form = form,
                             isEmbeddingModel = isEmbeddingModel,
                             extraSchemaPaths = extraSchemaPaths,
+                            extraParamsJsonValid = extraParamsJsonValid,
+                            errorPulse = validationAttempted,
+                            showRequiredError = showRequiredError,
+                            onExtraParamsValidityChange = { valid -> extraParamsJsonValid = valid },
                             onChange = callbacks.onChange,
                         )
                     }
@@ -223,19 +297,26 @@ internal fun ModelEditorPage(
             )
         } else if (activeTabId == ModelEditorTab.Advanced.id && hasAdvancedContent) {
             ModelAdvancedTabContent(
+                editorKey = editor.originalName ?: "new",
                 form = form,
                 isEmbeddingModel = isEmbeddingModel,
                 extraSchemaPaths = extraSchemaPaths,
+                extraParamsJsonValid = extraParamsJsonValid,
+                errorPulse = validationAttempted,
+                showRequiredError = showRequiredError,
+                onExtraParamsValidityChange = { valid -> extraParamsJsonValid = valid },
                 onChange = callbacks.onChange,
             )
         } else {
             ModelBasicTabContent(
                 editor = editor,
                 isEmbeddingModel = isEmbeddingModel,
+                nameViolationError = nameViolationError,
+                showRequiredError = showRequiredError,
+                errorPulse = validationAttempted || nameViolationError != null,
                 onChange = callbacks.onChange,
                 onPullModels = requestPullModels,
                 onOpenPicker = { pickerOpen = true },
-                onDismissFeedback = callbacks.onDismissFeedback,
             )
         }
     }
@@ -243,8 +324,11 @@ internal fun ModelEditorPage(
     if (pickerOpen) {
         val currentIdentifier: String =
             (form.fieldState(PATH_MODEL_IDENTIFIER)?.current as? JsonPrimitive)?.content.orEmpty()
-        PulledModelPickerDialog(
+        val currentProvider: String =
+            (form.fieldState(PATH_API_PROVIDER)?.current as? JsonPrimitive)?.content.orEmpty()
+        PulledModelPickerSheet(
             models = editor.pulledModels,
+            providerName = currentProvider,
             selectedIdentifier = currentIdentifier,
             loading = editor.pullState is SubmitState.Submitting,
             onRefresh = requestPullModels,
@@ -261,24 +345,49 @@ internal fun ModelEditorPage(
 private fun ModelBasicTabContent(
     editor: ModelEditorUiState,
     isEmbeddingModel: Boolean,
+    nameViolationError: String?,
+    showRequiredError: Boolean,
+    errorPulse: Boolean,
     onChange: (FieldPath, JsonElement) -> Unit,
     onPullModels: () -> Unit,
     onOpenPicker: () -> Unit,
-    onDismissFeedback: () -> Unit,
 ) {
     val form: FormViewState = editor.form
     val modelTypeOptions: List<MaiSelectOption> = modelTypeSelectOptions(form)
+    val providerName: String =
+        (form.fieldState(PATH_API_PROVIDER)?.current as? JsonPrimitive)?.content.orEmpty().trim()
+    val providerOptions: List<MaiSelectOption> =
+        remember(editor.providers) {
+            editor.providers.distinct().map { provider -> MaiSelectOption(id = provider, label = provider) }
+        }
+    val identityHasError: Boolean =
+        nameViolationError != null || form.anyError(MODEL_IDENTITY_PATHS, includeInitialRequired = showRequiredError)
 
     EditorGroupSection(
         title = stringResource(R.string.config_model_model_section_basic_title),
         modified = form.anyModified(MODEL_IDENTITY_PATHS),
-        hasError = form.anyError(MODEL_IDENTITY_PATHS),
+        hasError = identityHasError,
     ) {
+        if (providerOptions.isNotEmpty() && form.fieldView(PATH_API_PROVIDER) != null) {
+            EditorExpandableSelectField(
+                view = form.fieldView(PATH_API_PROVIDER),
+                label = stringResource(R.string.config_model_model_provider_label),
+                subtitle = stringResource(R.string.config_model_model_provider_hint),
+                options = providerOptions,
+                onChange = onChange,
+                enabledOverride = providerOptions.size > 1 && form.fieldView(PATH_API_PROVIDER)?.state?.editable != false,
+                errorPulse = errorPulse,
+                showRequiredError = showRequiredError,
+            )
+        }
+
         EditorExpandableSelectField(
             view = form.fieldView(PATH_MODEL_TYPE),
             label = stringResource(R.string.config_model_model_type_label),
             options = modelTypeOptions,
             onChange = onChange,
+            errorPulse = errorPulse,
+            showRequiredError = showRequiredError,
         )
 
         EditorTextField(
@@ -286,66 +395,160 @@ private fun ModelBasicTabContent(
             label = stringResource(R.string.config_model_model_name_label),
             onChange = onChange,
             placeholder = stringResource(R.string.config_model_model_name_placeholder),
+            errorOverride = nameViolationError,
+            errorPulse = errorPulse,
+            showRequiredError = showRequiredError,
         )
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
-            verticalAlignment = Alignment.Top,
-        ) {
-            EditorTextField(
-                view = form.fieldView(PATH_MODEL_IDENTIFIER),
-                label = stringResource(R.string.config_model_model_identifier_label),
-                onChange = onChange,
-                placeholder = stringResource(R.string.config_model_model_identifier_placeholder),
-                modifier = Modifier.weight(1f),
-            )
-            MaiButton(
-                text = stringResource(R.string.config_model_model_pull_short),
-                onClick = onPullModels,
-                style = MaiButtonStyle.Secondary,
-                size = MaiButtonSize.Medium,
-                enabled = editor.pullState !is SubmitState.Submitting,
-                loading = editor.pullState is SubmitState.Submitting,
-                modifier = Modifier.padding(top = MaiSpacing.card + MaiSpacing.inline),
-            )
-        }
-
-        MaiSubmitFeedback(
-            state = editor.pullState,
-            onDismiss = onDismissFeedback,
-            contentPadding = PaddingValues(0.dp),
-            submittingText = stringResource(R.string.config_model_model_pulling),
+        EditorTextField(
+            view = form.fieldView(PATH_MODEL_IDENTIFIER),
+            label = stringResource(R.string.config_model_model_identifier_label),
+            onChange = onChange,
+            placeholder = stringResource(R.string.config_model_model_identifier_placeholder),
+            errorPulse = errorPulse,
+            showRequiredError = showRequiredError,
         )
 
-        if (editor.pulledModels.isNotEmpty()) {
-            MaiButton(
-                text = stringResource(R.string.config_model_model_pull_choose, editor.pulledModels.size),
-                onClick = onOpenPicker,
-                style = MaiButtonStyle.Text,
-                size = MaiButtonSize.Small,
-            )
-        }
+        ModelRemotePullStrip(
+            providerName = providerName,
+            pullState = editor.pullState,
+            pulledCount = editor.pulledModels.size,
+            onPullModels = onPullModels,
+            onOpenPicker = onOpenPicker,
+        )
     }
 
     if (!isEmbeddingModel && MODEL_BASIC_CAPABILITY_PATHS.any { form.fieldView(it) != null }) {
-        ModelCapabilitiesSection(form = form, onChange = onChange)
+        ModelCapabilitiesSection(
+            form = form,
+            errorPulse = errorPulse,
+            showRequiredError = showRequiredError,
+            onChange = onChange,
+        )
     }
 
     if (MODEL_PRICING_PATHS.any { form.fieldView(it) != null }) {
-        ModelPricingSection(form = form, onChange = onChange)
+        ModelPricingSection(
+            form = form,
+            errorPulse = errorPulse,
+            showRequiredError = showRequiredError,
+            onChange = onChange,
+        )
+    }
+}
+
+/** 远端模型拉取内联状态条：以统一的下沉反馈条承接拉取入口、进行中呼吸灯、失败重试与列表打开。 */
+@Composable
+private fun ModelRemotePullStrip(
+    providerName: String,
+    pullState: SubmitState,
+    pulledCount: Int,
+    onPullModels: () -> Unit,
+    onOpenPicker: () -> Unit,
+) {
+    val resources = LocalResources.current
+    when (pullState) {
+        SubmitState.Submitting -> {
+            val pullingText: String =
+                if (providerName.isNotEmpty()) {
+                    stringResource(R.string.config_model_model_pulling_from, providerName)
+                } else {
+                    stringResource(R.string.config_model_model_pulling)
+                }
+            MaiInlineFeedbackStrip(
+                text = pullingText,
+                status = MaiStatus.Info,
+                highlight = MaiHighlightState.Running,
+                useStatusLed = true,
+            )
+        }
+
+        is SubmitState.Failed -> {
+            val detail: String = pullState.error.summaryText(resources)
+            if (detail.isNotBlank()) {
+                MaiInlineFeedbackStrip(
+                    text = detail,
+                    status = MaiStatus.Danger,
+                    highlight = MaiHighlightState.Error,
+                    actionLabel = stringResource(R.string.config_model_model_pull_retry),
+                    onAction = onPullModels,
+                    actionStyle = MaiButtonStyle.Secondary,
+                )
+            }
+        }
+
+        SubmitState.Succeeded -> {
+            if (pulledCount > 0) {
+                val readyText: String =
+                    if (providerName.isNotEmpty()) {
+                        stringResource(R.string.config_model_model_pull_ready_summary, pulledCount, providerName)
+                    } else {
+                        stringResource(R.string.config_model_model_pull_ready_summary_generic, pulledCount)
+                    }
+                MaiInlineFeedbackStrip(
+                    text = readyText,
+                    status = MaiStatus.Success,
+                    actionLabel = stringResource(R.string.config_model_model_pull_open_picker),
+                    onAction = onOpenPicker,
+                    actionStyle = MaiButtonStyle.Secondary,
+                )
+            } else {
+                MaiInlineFeedbackStrip(
+                    text = stringResource(R.string.config_model_model_pull_empty_remote),
+                    status = MaiStatus.Warning,
+                    actionLabel = stringResource(R.string.config_model_model_pull_retry),
+                    onAction = onPullModels,
+                    actionStyle = MaiButtonStyle.Secondary,
+                )
+            }
+        }
+
+        SubmitState.Idle -> {
+            if (pulledCount > 0) {
+                val readyText: String =
+                    if (providerName.isNotEmpty()) {
+                        stringResource(R.string.config_model_model_pull_ready_summary, pulledCount, providerName)
+                    } else {
+                        stringResource(R.string.config_model_model_pull_ready_summary_generic, pulledCount)
+                    }
+                MaiInlineFeedbackStrip(
+                    text = readyText,
+                    status = MaiStatus.Success,
+                    actionLabel = stringResource(R.string.config_model_model_pull_open_picker),
+                    onAction = onOpenPicker,
+                    actionStyle = MaiButtonStyle.Secondary,
+                )
+            } else {
+                val promptText: String =
+                    if (providerName.isNotEmpty()) {
+                        stringResource(R.string.config_model_model_pull_prompt_provider, providerName)
+                    } else {
+                        stringResource(R.string.config_model_model_pull_prompt_generic)
+                    }
+                MaiInlineFeedbackStrip(
+                    text = promptText,
+                    status = MaiStatus.Neutral,
+                    icon = MaiIcons.Domain.models,
+                    actionLabel = stringResource(R.string.config_model_model_pull_short),
+                    onAction = onPullModels,
+                    actionStyle = MaiButtonStyle.Secondary,
+                )
+            }
+        }
     }
 }
 
 @Composable
 private fun ModelCapabilitiesSection(
     form: FormViewState,
+    errorPulse: Boolean,
+    showRequiredError: Boolean,
     onChange: (FieldPath, JsonElement) -> Unit,
 ) {
     EditorGroupSection(
         title = stringResource(R.string.config_model_model_section_capabilities_title),
         modified = form.anyModified(MODEL_BASIC_CAPABILITY_PATHS),
-        hasError = form.anyError(MODEL_BASIC_CAPABILITY_PATHS),
+        hasError = form.anyError(MODEL_BASIC_CAPABILITY_PATHS, includeInitialRequired = showRequiredError),
     ) {
         if (form.fieldView(PATH_TEMPERATURE) != null || form.fieldView(PATH_MAX_TOKENS) != null) {
             Row(
@@ -357,6 +560,8 @@ private fun ModelCapabilitiesSection(
                     label = stringResource(R.string.config_model_model_temperature_label),
                     onChange = onChange,
                     placeholder = stringResource(R.string.config_model_model_temperature_placeholder),
+                    errorPulse = errorPulse,
+                    showRequiredError = showRequiredError,
                     modifier = Modifier.weight(1f),
                 )
                 EditorNumberField(
@@ -365,6 +570,8 @@ private fun ModelCapabilitiesSection(
                     onChange = onChange,
                     allowDecimal = false,
                     placeholder = stringResource(R.string.config_model_model_max_tokens_placeholder),
+                    errorPulse = errorPulse,
+                    showRequiredError = showRequiredError,
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -382,6 +589,8 @@ private fun ModelCapabilitiesSection(
 @Composable
 private fun ModelPricingSection(
     form: FormViewState,
+    errorPulse: Boolean,
+    showRequiredError: Boolean,
     onChange: (FieldPath, JsonElement) -> Unit,
 ) {
     val priceIn: Double? = (form.fieldState(PATH_PRICE_IN)?.current as? JsonPrimitive)?.doubleOrNull
@@ -403,7 +612,7 @@ private fun ModelPricingSection(
         title = stringResource(R.string.config_model_model_section_pricing_title),
         subtitle = summaryText,
         modified = form.anyModified(MODEL_PRICING_PATHS),
-        hasError = form.anyError(MODEL_PRICING_PATHS),
+        hasError = form.anyError(MODEL_PRICING_PATHS, includeInitialRequired = showRequiredError),
     ) {
         MaiText(
             text = stringResource(R.string.config_model_model_pricing_unit_hint),
@@ -419,12 +628,16 @@ private fun ModelPricingSection(
                     view = form.fieldView(PATH_PRICE_IN),
                     label = stringResource(R.string.config_model_model_price_in_label),
                     onChange = onChange,
+                    errorPulse = errorPulse,
+                    showRequiredError = showRequiredError,
                     modifier = Modifier.weight(1f),
                 )
                 EditorNumberField(
                     view = form.fieldView(PATH_PRICE_OUT),
                     label = stringResource(R.string.config_model_model_price_out_label),
                     onChange = onChange,
+                    errorPulse = errorPulse,
+                    showRequiredError = showRequiredError,
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -434,6 +647,8 @@ private fun ModelPricingSection(
             label = stringResource(R.string.config_model_model_cache_price_in_label),
             onChange = onChange,
             helperText = stringResource(R.string.config_model_model_cache_price_hint),
+            errorPulse = errorPulse,
+            showRequiredError = showRequiredError,
         )
         ModelPricePeriodsEditor(
             view = form.fieldView(PATH_PRICE_PERIODS),
@@ -444,9 +659,14 @@ private fun ModelPricingSection(
 
 @Composable
 private fun ModelAdvancedTabContent(
+    editorKey: String,
     form: FormViewState,
     isEmbeddingModel: Boolean,
     extraSchemaPaths: List<FieldPath>,
+    extraParamsJsonValid: Boolean,
+    errorPulse: Boolean,
+    showRequiredError: Boolean,
+    onExtraParamsValidityChange: (Boolean) -> Unit,
     onChange: (FieldPath, JsonElement) -> Unit,
 ) {
     val hasAdvancedOptions: Boolean =
@@ -457,7 +677,7 @@ private fun ModelAdvancedTabContent(
         EditorGroupSection(
             title = stringResource(R.string.config_model_model_section_advanced_options_title),
             modified = form.anyModified(MODEL_ADVANCED_OPTION_PATHS),
-            hasError = form.anyError(MODEL_ADVANCED_OPTION_PATHS),
+            hasError = form.anyError(MODEL_ADVANCED_OPTION_PATHS, includeInitialRequired = showRequiredError),
         ) {
             EditorSwitchRow(
                 view = form.fieldView(PATH_SEND_TEMPERATURE),
@@ -480,14 +700,17 @@ private fun ModelAdvancedTabContent(
             title = stringResource(R.string.config_model_model_section_extra_title),
             subtitle = stringResource(R.string.config_model_model_extra_subtitle),
             modified = form.anyModified(extraGroupPaths),
-            hasError = form.anyError(extraGroupPaths),
+            hasError = !extraParamsJsonValid || form.anyError(extraGroupPaths, includeInitialRequired = showRequiredError),
         ) {
             if (form.fieldView(PATH_EXTRA_PARAMS) != null) {
-                MaiForm(
-                    state = form,
-                    showAdvanced = true,
+                EditorKeyValueSection(
+                    form = form,
+                    path = PATH_EXTRA_PARAMS,
+                    label = null,
                     onChange = onChange,
-                    fieldFilter = { candidate -> candidate.field.path == PATH_EXTRA_PARAMS },
+                    errorPulse = errorPulse,
+                    onRawValidityChange = onExtraParamsValidityChange,
+                    stateKey = "model_extra_params_$editorKey",
                 )
             }
             if (extraSchemaPaths.isNotEmpty()) {
@@ -507,10 +730,15 @@ private fun ModelAdvancedTabContent(
     }
 }
 
-/** 远端可用模型搜索与选择弹窗：支持关键词筛选、列表滚动与单选回填。 */
+/**
+ * 远端可用模型自适应选择抽屉：窄屏底部弹出、宽屏右侧滑入，固定顶部搜索框与惰性列表。
+ *
+ * 点选条目立即回填并收起抽屉，不附带冗余关闭按钮（docs/construction/ui-design-guide.md §5.2 第 1 条）。
+ */
 @Composable
-private fun PulledModelPickerDialog(
+private fun PulledModelPickerSheet(
     models: List<String>,
+    providerName: String,
     selectedIdentifier: String,
     loading: Boolean,
     onRefresh: () -> Unit,
@@ -520,87 +748,163 @@ private fun PulledModelPickerDialog(
     var filterQuery: String by rememberSaveable { mutableStateOf("") }
     val filtered: List<String> =
         remember(models, filterQuery) {
-            val tokens: List<String> =
-                filterQuery
-                    .trim()
-                    .split(' ')
-                    .filter { token -> token.isNotEmpty() }
-            if (tokens.isEmpty()) {
-                models
-            } else {
-                models.filter { identifier ->
-                    tokens.all { token -> identifier.contains(token, ignoreCase = true) }
+            filterPulledModelIdentifiers(models = models, query = filterQuery)
+        }
+    val sheetTitle: String =
+        if (providerName.isNotEmpty()) {
+            "${stringResource(R.string.config_model_model_pull_dialog_title)} · $providerName"
+        } else {
+            stringResource(R.string.config_model_model_pull_dialog_title)
+        }
+
+    MaiEditorSheet(
+        visible = true,
+        title = sheetTitle,
+        onDismiss = onDismiss,
+        scrollable = false,
+        headerActions = {
+            MaiRefreshIconButton(
+                refreshing = loading,
+                onClick = onRefresh,
+                contentDescription = stringResource(R.string.config_model_model_pull_refresh),
+                enabled = !loading,
+            )
+        },
+    ) {
+        MaiInlineSearchField(
+            value = filterQuery,
+            onValueChange = { filterQuery = it },
+            placeholder = stringResource(R.string.config_model_model_pull_filter),
+        )
+        MaiText(
+            text = stringResource(R.string.config_model_model_pull_count, filtered.size, models.size),
+            role = MaiTextRole.Caption,
+            tone = MaiTextTone.Secondary,
+        )
+        if (filtered.isEmpty()) {
+            MaiRecessedCard {
+                MaiText(
+                    text = stringResource(R.string.config_model_model_pull_empty),
+                    role = MaiTextRole.Caption,
+                    tone = MaiTextTone.Secondary,
+                )
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxWidth().weight(1f),
+                verticalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
+                contentPadding = PaddingValues(bottom = MaiSpacing.section),
+            ) {
+                items(items = filtered, key = { identifier -> identifier }) { identifier ->
+                    PulledModelChoiceItem(
+                        identifier = identifier,
+                        selected = identifier == selectedIdentifier,
+                        onClick = { onSelect(identifier) },
+                    )
                 }
             }
         }
+    }
+}
 
-    MaiDialogContent(
-        title = stringResource(R.string.config_model_model_pull_dialog_title),
-        onDismiss = onDismiss,
-        body = {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
-            ) {
-                MaiTextField(
-                    value = filterQuery,
-                    onValueChange = { filterQuery = it },
-                    label = stringResource(R.string.config_model_model_pull_filter),
-                    labelPlacement = MaiFieldLabelPlacement.Above,
-                )
-                Column(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = PICKER_LIST_MAX_HEIGHT)
-                            .verticalScroll(rememberScrollState()),
+@Composable
+private fun PulledModelChoiceItem(
+    identifier: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val lineWidth = LocalMaiThemeTokens.current.depth.lineWidth
+    val (vendorPrefix, shortName) = remember(identifier) { splitModelIdentifier(identifier) }
+    val background = if (selected) MaiColor.accent.copy(alpha = 0.12f) else MaiColor.surfaceSunken.copy(alpha = 0.45f)
+    val borderColor = if (selected) MaiColor.accent else MaiColor.border.copy(alpha = 0.45f)
+
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clip(MaiShape.field)
+                .background(background)
+                .border(width = lineWidth, color = borderColor, shape = MaiShape.field)
+                .clickable(role = Role.Button, onClick = onClick)
+                .padding(horizontal = MaiSpacing.field, vertical = MaiSpacing.inline + 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
+    ) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            if (vendorPrefix != null) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    if (filtered.isEmpty()) {
-                        MaiText(
-                            text = stringResource(R.string.config_model_model_pull_empty),
-                            role = MaiTextRole.Caption,
-                            tone = MaiTextTone.Secondary,
-                            modifier = Modifier.padding(vertical = MaiSpacing.field),
-                        )
-                    } else {
-                        filtered.forEach { identifier ->
-                            val selected: Boolean = identifier == selectedIdentifier
-                            MaiListRow(
-                                title = identifier,
-                                trailing =
-                                    if (selected) {
-                                        {
-                                            MaiIcon(
-                                                ref = MaiIcons.Status.success,
-                                                contentDescription = null,
-                                                tint = MaiColor.accentText,
-                                            )
-                                        }
-                                    } else {
-                                        null
-                                    },
-                                onClick = { onSelect(identifier) },
-                            )
-                        }
-                    }
+                    MaiTag(
+                        text = vendorPrefix,
+                        tone = if (selected) MaiTagTone.Accent else MaiTagTone.Muted,
+                    )
+                    MaiText(
+                        text = shortName,
+                        role = MaiTextRole.Body,
+                        tone = MaiTextTone.Content,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
                 }
+                MaiText(
+                    text = identifier,
+                    role = MaiTextRole.Code,
+                    tone = MaiTextTone.Secondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            } else {
+                MaiText(
+                    text = identifier,
+                    role = MaiTextRole.Code,
+                    tone = MaiTextTone.Content,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
-        },
-        buttons = {
-            MaiButton(
-                text = stringResource(R.string.config_model_model_pull_refresh),
-                onClick = onRefresh,
-                style = MaiButtonStyle.Text,
-                enabled = !loading,
-                loading = loading,
+        }
+        if (selected) {
+            MaiIcon(
+                ref = MaiIcons.Status.success,
+                contentDescription = null,
+                tint = MaiColor.accentText,
+                modifier = Modifier.size(18.dp),
             )
-            MaiButton(
-                text = stringResource(R.string.config_model_close),
-                onClick = onDismiss,
-                style = MaiButtonStyle.Secondary,
-            )
-        },
-    )
+        }
+    }
+}
+
+/** 按空格分词不区分大小写筛选远端模型标识。 */
+internal fun filterPulledModelIdentifiers(
+    models: List<String>,
+    query: String,
+): List<String> {
+    val tokens: List<String> =
+        query
+            .trim()
+            .split(' ')
+            .filter { token -> token.isNotEmpty() }
+    if (tokens.isEmpty()) {
+        return models
+    }
+    return models.filter { identifier ->
+        tokens.all { token -> identifier.contains(token, ignoreCase = true) }
+    }
+}
+
+/** 将含 `/` 的模型标识分离为厂商前缀与短名称；不含 `/` 时前缀返回 null。 */
+internal fun splitModelIdentifier(identifier: String): Pair<String?, String> {
+    val slashIndex: Int = identifier.indexOf('/')
+    if (slashIndex <= 0 || slashIndex >= identifier.lastIndex) {
+        return null to identifier
+    }
+    return identifier.substring(0, slashIndex) to identifier.substring(slashIndex + 1)
 }
 
 @Composable
@@ -644,7 +948,6 @@ private fun modelTypeSelectOptions(form: FormViewState): List<MaiSelectOption> {
 }
 
 private const val MODEL_ROOT: String = "model"
-private val PICKER_LIST_MAX_HEIGHT = 320.dp
 
 private val PATH_API_PROVIDER: FieldPath = FieldPath(listOf(MODEL_ROOT, "api_provider"))
 private val PATH_MODEL_TYPE: FieldPath = FieldPath(listOf(MODEL_ROOT, "model_type"))
@@ -662,7 +965,7 @@ private val PATH_PRICE_PERIODS: FieldPath = FieldPath(listOf(MODEL_ROOT, "price_
 private val PATH_EXTRA_PARAMS: FieldPath = FieldPath(listOf(MODEL_ROOT, "extra_params"))
 
 private val MODEL_IDENTITY_PATHS: List<FieldPath> =
-    listOf(PATH_MODEL_TYPE, PATH_NAME, PATH_MODEL_IDENTIFIER)
+    listOf(PATH_API_PROVIDER, PATH_MODEL_TYPE, PATH_NAME, PATH_MODEL_IDENTIFIER)
 
 private val MODEL_BASIC_CAPABILITY_PATHS: List<FieldPath> =
     listOf(PATH_VISUAL, PATH_TEMPERATURE, PATH_MAX_TOKENS)
@@ -676,16 +979,13 @@ private val MODEL_ADVANCED_OPTION_PATHS: List<FieldPath> =
 private val MODEL_EXTRA_PATHS: List<FieldPath> =
     listOf(PATH_EXTRA_PARAMS)
 
-private val HIDDEN_MODEL_PATHS: Set<FieldPath> = setOf(PATH_API_PROVIDER)
-
 private val CURATED_MODEL_PATHS: Set<FieldPath> =
     (
         MODEL_IDENTITY_PATHS +
             MODEL_BASIC_CAPABILITY_PATHS +
             MODEL_PRICING_PATHS +
             MODEL_ADVANCED_OPTION_PATHS +
-            MODEL_EXTRA_PATHS +
-            HIDDEN_MODEL_PATHS
+            MODEL_EXTRA_PATHS
     ).toSet()
 
 private val DEFAULT_MODEL_TYPES: List<String> = listOf("llm", "embedding", "image_embedding")

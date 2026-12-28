@@ -38,6 +38,8 @@ import io.github.chinokou.maipanel.core.designsystem.component.MaiCard
 import io.github.chinokou.maipanel.core.designsystem.component.MaiDialog
 import io.github.chinokou.maipanel.core.designsystem.component.MaiDivider
 import io.github.chinokou.maipanel.core.designsystem.component.MaiFieldLabelPlacement
+import io.github.chinokou.maipanel.core.designsystem.component.MaiHighlightState
+import io.github.chinokou.maipanel.core.designsystem.component.MaiInlineFeedbackStrip
 import io.github.chinokou.maipanel.core.designsystem.component.MaiScaffold
 import io.github.chinokou.maipanel.core.designsystem.component.MaiSecretField
 import io.github.chinokou.maipanel.core.designsystem.component.MaiSegmentedBar
@@ -49,21 +51,24 @@ import io.github.chinokou.maipanel.core.designsystem.component.MaiTextField
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTextTone
 import io.github.chinokou.maipanel.core.designsystem.component.MaiTopBar
 import io.github.chinokou.maipanel.core.designsystem.material.MaiSurface
+import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceDock
 import io.github.chinokou.maipanel.core.designsystem.material.MaiSurfaceKind
 import io.github.chinokou.maipanel.core.designsystem.token.MaiColor
 import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
 import io.github.chinokou.maipanel.core.form.model.FieldPath
 import io.github.chinokou.maipanel.core.form.model.FormControl
+import io.github.chinokou.maipanel.core.form.model.FormError
 import io.github.chinokou.maipanel.core.form.model.FormFieldView
 import io.github.chinokou.maipanel.core.form.model.FormViewState
 import io.github.chinokou.maipanel.core.form.ui.MaiExpandableSelect
-import io.github.chinokou.maipanel.core.form.ui.MaiForm
+import io.github.chinokou.maipanel.core.form.ui.MaiKeyValueJsonEditor
 import io.github.chinokou.maipanel.core.form.ui.MaiSwitchField
 import io.github.chinokou.maipanel.core.form.ui.formFieldErrorText
 import io.github.chinokou.maipanel.feature.apps.modelmanager.R
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.doubleOrNull
@@ -95,6 +100,10 @@ internal fun ModelEditorSubPageScaffold(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     var discardConfirmOpen: Boolean by rememberSaveable(title) { mutableStateOf(false) }
+    val scrollState = rememberScrollState()
+    LaunchedEffect(scrollKey) {
+        scrollState.scrollTo(0)
+    }
 
     val attemptBack: () -> Unit = {
         if (dirty) {
@@ -119,26 +128,24 @@ internal fun ModelEditorSubPageScaffold(
         bottomBar = {
             MaiSurface(
                 kind = MaiSurfaceKind.Panel,
+                dock = MaiSurfaceDock.Bottom,
                 modifier = Modifier.fillMaxWidth(),
                 contentPadding = PaddingValues(0.dp),
             ) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    MaiDivider(engraved = false)
-                    Box(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = MaiSpacing.page, vertical = MaiSpacing.inline),
-                    ) {
-                        MaiButton(
-                            text = applyLabel,
-                            onClick = onApply,
-                            enabled = !submitting,
-                            loading = submitting,
-                            style = MaiButtonStyle.Primary,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = MaiSpacing.page, vertical = MaiSpacing.inline),
+                ) {
+                    MaiButton(
+                        text = applyLabel,
+                        onClick = onApply,
+                        enabled = !submitting,
+                        loading = submitting,
+                        style = MaiButtonStyle.Primary,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
             }
         },
@@ -160,7 +167,7 @@ internal fun ModelEditorSubPageScaffold(
                     Modifier
                         .weight(1f)
                         .fillMaxWidth()
-                        .verticalScroll(rememberScrollState(scrollKey.hashCode()))
+                        .verticalScroll(scrollState)
                         .padding(horizontal = MaiSpacing.page, vertical = MaiSpacing.field),
                 verticalArrangement = Arrangement.spacedBy(MaiSpacing.card),
                 content = content,
@@ -284,7 +291,23 @@ internal fun EditorGroupSection(
     }
 }
 
-/** 表单绑定文本输入框：标题置顶于输入框上方，出错与修改就地提示。 */
+/** 解析字段应展示的错误文案：优先外部校验错误，新建未触碰且未触发提交时抑制过早的必填提示。 */
+@Composable
+internal fun resolveEditorFieldError(
+    view: FormFieldView,
+    errorOverride: String? = null,
+    showRequiredError: Boolean = true,
+): String? {
+    if (!errorOverride.isNullOrBlank()) {
+        return errorOverride
+    }
+    if (!showRequiredError && !view.modified && view.state.localError == FormError.Required && view.state.serverError.isNullOrBlank()) {
+        return null
+    }
+    return formFieldErrorText(view.state)
+}
+
+/** 表单绑定文本输入框：标题置顶于输入框上方，出错红框脉冲与已修改黄框就地提示。 */
 @Composable
 internal fun EditorTextField(
     view: FormFieldView?,
@@ -294,10 +317,18 @@ internal fun EditorTextField(
     placeholder: String? = null,
     helperText: String? = null,
     enabledOverride: Boolean? = null,
+    errorOverride: String? = null,
+    errorPulse: Boolean = false,
+    showRequiredError: Boolean = true,
 ) {
     if (view == null) return
     val currentText: String = (view.state.current as? JsonPrimitive)?.takeUnless { view.state.current is JsonNull }?.content.orEmpty()
-    val errorText: String? = formFieldErrorText(view.state)
+    val errorText: String? =
+        resolveEditorFieldError(
+            view = view,
+            errorOverride = errorOverride,
+            showRequiredError = showRequiredError,
+        )
     val warningText: String? = if (errorText == null && view.modified) stringResource(R.string.config_model_field_modified) else null
 
     MaiTextField(
@@ -309,6 +340,7 @@ internal fun EditorTextField(
         helperText = helperText,
         warningText = warningText,
         errorText = errorText,
+        errorPulse = errorPulse && errorText != null,
         enabled = enabledOverride ?: view.state.editable,
         labelPlacement = MaiFieldLabelPlacement.Above,
     )
@@ -324,6 +356,9 @@ internal fun EditorNumberField(
     allowDecimal: Boolean? = null,
     placeholder: String? = null,
     helperText: String? = null,
+    errorOverride: String? = null,
+    errorPulse: Boolean = false,
+    showRequiredError: Boolean = true,
 ) {
     if (view == null) return
     val decimalAllowed: Boolean =
@@ -348,7 +383,12 @@ internal fun EditorNumberField(
         }
     }
 
-    val errorText: String? = formFieldErrorText(view.state)
+    val errorText: String? =
+        resolveEditorFieldError(
+            view = view,
+            errorOverride = errorOverride,
+            showRequiredError = showRequiredError,
+        )
     val warningText: String? = if (errorText == null && view.modified) stringResource(R.string.config_model_field_modified) else null
 
     MaiTextField(
@@ -367,13 +407,14 @@ internal fun EditorNumberField(
         helperText = helperText,
         warningText = warningText,
         errorText = errorText,
+        errorPulse = errorPulse && errorText != null,
         enabled = view.state.editable,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         labelPlacement = MaiFieldLabelPlacement.Above,
     )
 }
 
-/** 表单绑定可展开下拉选择控件：复用表单页的行内展开动画与选项说明卡片。 */
+/** 表单绑定可展开下拉选择控件：复用表单页的行内展开动画、选项说明卡片与红黄状态描边。 */
 @Composable
 internal fun EditorExpandableSelectField(
     view: FormFieldView?,
@@ -386,6 +427,9 @@ internal fun EditorExpandableSelectField(
     enabledOverride: Boolean? = null,
     allowCurrentFallback: Boolean = true,
     summaryMaxWidth: Dp = 160.dp,
+    errorOverride: String? = null,
+    errorPulse: Boolean = false,
+    showRequiredError: Boolean = true,
 ) {
     if (view == null) return
     val currentText: String = (view.state.current as? JsonPrimitive)?.content.orEmpty()
@@ -408,7 +452,12 @@ internal fun EditorExpandableSelectField(
             selectedOption?.description?.let(::add)
             view.field.description?.let(::add)
         }.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
-    val errorText: String? = formFieldErrorText(view.state)
+    val errorText: String? =
+        resolveEditorFieldError(
+            view = view,
+            errorOverride = errorOverride,
+            showRequiredError = showRequiredError,
+        )
     val enabled: Boolean = enabledOverride ?: view.state.editable
 
     MaiExpandableSelect(
@@ -423,6 +472,7 @@ internal fun EditorExpandableSelectField(
         modified = view.modified,
         advanced = view.field.advanced,
         errorText = errorText,
+        errorPulse = errorPulse && errorText != null,
         summaryMaxWidth = summaryMaxWidth,
         stateKey = view.field.path.toString(),
     )
@@ -473,6 +523,9 @@ internal fun EditorSecretField(
     onChange: (FieldPath, JsonElement) -> Unit,
     modifier: Modifier = Modifier,
     placeholder: String? = null,
+    errorOverride: String? = null,
+    errorPulse: Boolean = false,
+    showRequiredError: Boolean = true,
 ) {
     if (view == null) return
     val textState: TextFieldState = remember(view.field.path) { TextFieldState() }
@@ -503,6 +556,13 @@ internal fun EditorSecretField(
         }
     }
 
+    val errorText: String? =
+        resolveEditorFieldError(
+            view = view,
+            errorOverride = errorOverride,
+            showRequiredError = showRequiredError,
+        )
+
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(MaiSpacing.inline / 2),
@@ -511,7 +571,8 @@ internal fun EditorSecretField(
             state = textState,
             label = label,
             enabled = view.state.editable,
-            errorText = formFieldErrorText(view.state),
+            errorText = errorText,
+            errorPulse = errorPulse && errorText != null,
             labelPlacement = MaiFieldLabelPlacement.Above,
             placeholder = placeholder,
         )
@@ -532,26 +593,39 @@ internal fun EditorSecretField(
     }
 }
 
-/** 嵌入键值对字段（如 `default_headers` / `extra_params`），仅渲染标题与 `MaiForm` 的键值对编辑器。 */
+/** 嵌入对象参数字段（如 `default_headers`、`default_query`、`extra_params`），支持键值与纯 JSON 双模编辑。 */
 @Composable
 internal fun EditorKeyValueSection(
     form: FormViewState,
     path: FieldPath,
-    label: String,
+    label: String?,
     onChange: (FieldPath, JsonElement) -> Unit,
+    modifier: Modifier = Modifier,
+    errorPulse: Boolean = false,
+    onRawValidityChange: ((Boolean) -> Unit)? = null,
+    stateKey: String = path.toString(),
 ) {
-    if (form.fieldView(path) == null) return
-    Column(verticalArrangement = Arrangement.spacedBy(MaiSpacing.inline)) {
-        MaiText(
-            text = label,
-            role = MaiTextRole.Caption,
-            tone = MaiTextTone.Secondary,
-        )
-        MaiForm(
-            state = form,
-            showAdvanced = true,
-            onChange = onChange,
-            fieldFilter = { candidate -> candidate.field.path == path },
+    val view: FormFieldView = form.fieldView(path) ?: return
+    val errorText: String? = formFieldErrorText(view.state)
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
+    ) {
+        if (!label.isNullOrBlank()) {
+            MaiText(
+                text = label,
+                role = MaiTextRole.Caption,
+                tone = MaiTextTone.Secondary,
+            )
+        }
+        MaiKeyValueJsonEditor(
+            value = view.state.current as? JsonObject ?: JsonObject(emptyMap()),
+            onChange = { updated -> onChange(path, updated) },
+            editable = view.state.editable,
+            errorText = errorText,
+            errorPulse = errorPulse,
+            onRawValidityChange = onRawValidityChange,
+            stateKey = stateKey,
         )
     }
 }
@@ -559,11 +633,19 @@ internal fun EditorKeyValueSection(
 /** 统计指定字段路径列表是否存在修改。 */
 internal fun FormViewState.anyModified(paths: List<FieldPath>): Boolean = paths.any { path -> fieldView(path)?.modified == true }
 
-/** 统计指定字段路径列表是否存在本地或服务端错误。 */
-internal fun FormViewState.anyError(paths: List<FieldPath>): Boolean =
+/** 统计指定字段路径列表是否存在可见的本地或服务端错误。 */
+internal fun FormViewState.anyError(
+    paths: List<FieldPath>,
+    includeInitialRequired: Boolean = true,
+): Boolean =
     paths.any { path ->
-        val state = fieldState(path) ?: return@any false
-        state.localError != null || !state.serverError.isNullOrBlank()
+        val view = fieldView(path) ?: return@any false
+        val state = view.state
+        if (!state.serverError.isNullOrBlank()) {
+            return@any true
+        }
+        val localError: FormError = state.localError ?: return@any false
+        includeInitialRequired || view.modified || localError != FormError.Required
     }
 
 /** 格式化连通性测试的核心指标摘要，不含错误详情后缀。 */
@@ -590,7 +672,7 @@ internal fun connectionTestSummaryText(state: ConnectionTestUiState.Result): Str
         }
     }
 
-/** 连接测试结果的摘要。 */
+/** 连接测试结果的紧凑内联反馈条。 */
 @Composable
 internal fun ConnectionTestResult(state: ConnectionTestUiState?) {
     if (state == null) {
@@ -598,7 +680,12 @@ internal fun ConnectionTestResult(state: ConnectionTestUiState?) {
     }
     when (state) {
         ConnectionTestUiState.Running -> {
-            MaiText(text = stringResource(R.string.config_model_testing), role = MaiTextRole.Caption)
+            MaiInlineFeedbackStrip(
+                text = stringResource(R.string.config_model_testing),
+                status = MaiStatus.Info,
+                highlight = MaiHighlightState.Running,
+                useStatusLed = true,
+            )
         }
 
         is ConnectionTestUiState.Result -> {
@@ -607,10 +694,11 @@ internal fun ConnectionTestResult(state: ConnectionTestUiState?) {
                 state.error?.takeIf { error -> error.isNotBlank() }?.let { error ->
                     "$summary · $error"
                 } ?: summary
-            MaiText(
+            val ok: Boolean = state.networkOk && state.apiKeyValid != false
+            MaiInlineFeedbackStrip(
                 text = text,
-                role = MaiTextRole.Caption,
-                tone = if (state.networkOk) MaiTextTone.Content else MaiTextTone.DangerText,
+                status = if (ok) MaiStatus.Success else MaiStatus.Danger,
+                highlight = if (ok) MaiHighlightState.Success else MaiHighlightState.Error,
             )
         }
     }

@@ -608,6 +608,30 @@ class ModelConfigViewModelTest {
         }
 
     @Test
+    fun newModelDefaultsTypeAndChangingProviderClearsPulledModels() =
+        modelTest { environment, viewModel ->
+            environment.routeModelsListByName()
+            await("读取模型配置") { viewModel.state.value.takeIf { it.content is ContentState.Content } }
+
+            viewModel.openModelEditor(name = null, preferredProvider = "DeepSeek")
+            val opened: ModelEditorUiState = await("打开新建模型页") { viewModel.state.value.modelEditor }
+            val modelTypeState = opened.form.fieldState(FieldPath(listOf("model", "model_type")))
+            assertEquals("llm", modelTypeState?.current?.jsonPrimitive?.content)
+            assertNull(modelTypeState?.localError)
+
+            viewModel.pullModels()
+            await("拉取可用模型列表") {
+                viewModel.state.value.modelEditor
+                    ?.takeIf { it.pulledModels.isNotEmpty() }
+            }
+
+            viewModel.updateModelField(FieldPath(listOf("model", "api_provider")), JsonPrimitive("OtherProvider"))
+            val switched: ModelEditorUiState = viewModel.state.value.modelEditor ?: error("缺少模型编辑状态")
+            assertTrue(switched.pulledModels.isEmpty())
+            assertEquals(SubmitState.Idle, switched.pullState)
+        }
+
+    @Test
     fun webEditorAdaptsFieldsByAdapterValidatesAndLoadsMcpServers() =
         modelTest { environment, viewModel ->
             environment.routeModelSection(section = "web", body = Fixtures.read("config", "section-saved"))
