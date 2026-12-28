@@ -19,6 +19,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,7 +30,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonSize
+import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonStyle
 import io.github.chinokou.maipanel.core.designsystem.component.MaiDialog
+import io.github.chinokou.maipanel.core.designsystem.component.MaiIconButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiInlineSwitch
 import io.github.chinokou.maipanel.core.designsystem.component.MaiRefreshIconButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiScaffold
@@ -155,6 +159,13 @@ internal fun BotSettingsScreen(
             overviewModulesSticky = false
         }
     }
+    var sourceSearchOpen: Boolean by rememberSaveable { mutableStateOf(false) }
+    val isSourceScope: Boolean = state.scope?.kind == EditScopeKind.Source
+    LaunchedEffect(isSourceScope) {
+        if (!isSourceScope) {
+            sourceSearchOpen = false
+        }
+    }
 
     MaiScaffold(
         topBar = {
@@ -196,7 +207,12 @@ internal fun BotSettingsScreen(
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
             if (!wide && !isOverview) {
-                PageTopRow(state = state, callbacks = callbacks)
+                PageTopRow(
+                    state = state,
+                    callbacks = callbacks,
+                    sourceSearchOpen = sourceSearchOpen,
+                    onToggleSourceSearch = { sourceSearchOpen = !sourceSearchOpen },
+                )
             }
             if (wide) {
                 Row(modifier = Modifier.fillMaxSize()) {
@@ -221,6 +237,8 @@ internal fun BotSettingsScreen(
                             state = state,
                             callbacks = callbacks,
                             wide = true,
+                            sourceSearchOpen = sourceSearchOpen,
+                            onSourceSearchOpenChange = { sourceSearchOpen = it },
                             onOverviewModulesStickyChanged = { sticky -> overviewModulesSticky = sticky },
                         )
                     }
@@ -231,6 +249,8 @@ internal fun BotSettingsScreen(
                         state = state,
                         callbacks = callbacks,
                         wide = false,
+                        sourceSearchOpen = sourceSearchOpen,
+                        onSourceSearchOpenChange = { sourceSearchOpen = it },
                         onOverviewModulesStickyChanged = { sticky -> overviewModulesSticky = sticky },
                     )
                 }
@@ -264,6 +284,8 @@ private fun navigationCallbacks(callbacks: BotSettingsCallbacks): SettingsNaviga
 private fun PageTopRow(
     state: BotSettingsUiState,
     callbacks: BotSettingsCallbacks,
+    sourceSearchOpen: Boolean,
+    onToggleSourceSearch: () -> Unit,
 ) {
     Row(
         modifier =
@@ -283,7 +305,28 @@ private fun PageTopRow(
         )
         Spacer(modifier = Modifier.weight(1f))
         AdvancedSwitch(state = state, callbacks = callbacks)
+        if (state.scope?.kind == EditScopeKind.Source) {
+            SourceSearchToggleButton(
+                active = sourceSearchOpen,
+                onClick = onToggleSourceSearch,
+            )
+        }
     }
+}
+
+@Composable
+private fun SourceSearchToggleButton(
+    active: Boolean,
+    onClick: () -> Unit,
+) {
+    MaiIconButton(
+        icon = MaiIcons.Action.search,
+        contentDescription = stringResource(EditorR.string.mai_code_search_find),
+        onClick = onClick,
+        size = MaiButtonSize.Small,
+        style = MaiButtonStyle.Text,
+        tint = if (active) MaiColor.accent else MaiColor.content,
+    )
 }
 
 @Composable
@@ -346,13 +389,24 @@ private fun PageBody(
     state: BotSettingsUiState,
     callbacks: BotSettingsCallbacks,
     wide: Boolean,
+    sourceSearchOpen: Boolean,
+    onSourceSearchOpenChange: (Boolean) -> Unit,
     onOverviewModulesStickyChanged: (Boolean) -> Unit,
 ) {
     io.github.chinokou.maipanel.core.navigation.MaiPageHost(
         targetState = state,
         label = "botSettings",
         keyOf = { page -> Triple(page.currentGroupId, page.currentTabId, page.selectedPageId) },
-    ) { page -> BotPageContent(page, callbacks, wide, onOverviewModulesStickyChanged) }
+    ) { page ->
+        BotPageContent(
+            state = page,
+            callbacks = callbacks,
+            wide = wide,
+            sourceSearchOpen = sourceSearchOpen,
+            onSourceSearchOpenChange = onSourceSearchOpenChange,
+            onOverviewModulesStickyChanged = onOverviewModulesStickyChanged,
+        )
+    }
 }
 
 @Composable
@@ -360,6 +414,8 @@ private fun BotPageContent(
     state: BotSettingsUiState,
     callbacks: BotSettingsCallbacks,
     wide: Boolean,
+    sourceSearchOpen: Boolean,
+    onSourceSearchOpenChange: (Boolean) -> Unit,
     onOverviewModulesStickyChanged: (Boolean) -> Unit,
 ) {
     if (state.content !is ContentState.Content) {
@@ -474,18 +530,37 @@ private fun BotPageContent(
         }
 
         EditScopeKind.Source -> {
-            BotSourceView(
-                load = scope.load,
-                content = scope.content as? EditScopeContent.Source,
-                failure = scope.failures.firstOrNull()?.error,
-                onTextChange = callbacks.onSourceTextChange,
-                onRetry = callbacks.onRefresh,
-                onDismissDiff = callbacks.onDismissDiff,
-                onConfirmSave = callbacks.onConfirmDiff,
-                onDismissFeedback = callbacks.onDismissFeedback,
-                wide = wide,
-                modifier = Modifier.fillMaxSize(),
-            )
+            Column(modifier = Modifier.fillMaxSize()) {
+                if (wide) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = MaiSpacing.page, vertical = MaiSpacing.inline),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        MaiText(
+                            text = breadcrumbText(state = state),
+                            role = MaiTextRole.Subtitle,
+                            modifier = Modifier.weight(1f),
+                        )
+                        SourceSearchToggleButton(
+                            active = sourceSearchOpen,
+                            onClick = { onSourceSearchOpenChange(!sourceSearchOpen) },
+                        )
+                    }
+                }
+                BotSourceView(
+                    load = scope.load,
+                    content = scope.content as? EditScopeContent.Source,
+                    failure = scope.failures.firstOrNull()?.error,
+                    searchOpen = sourceSearchOpen,
+                    onSearchOpenChange = onSourceSearchOpenChange,
+                    onTextChange = callbacks.onSourceTextChange,
+                    onRetry = callbacks.onRefresh,
+                    onDismissDiff = callbacks.onDismissDiff,
+                    onConfirmSave = callbacks.onConfirmDiff,
+                    onDismissFeedback = callbacks.onDismissFeedback,
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                )
+            }
         }
 
         EditScopeKind.SharedGroups -> {

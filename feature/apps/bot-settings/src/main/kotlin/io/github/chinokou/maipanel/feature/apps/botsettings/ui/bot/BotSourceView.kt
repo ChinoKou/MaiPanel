@@ -13,7 +13,10 @@ import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -25,7 +28,9 @@ import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
 import io.github.chinokou.maipanel.core.ui.editor.CodeLanguage
 import io.github.chinokou.maipanel.core.ui.editor.MaiCodeEditor
+import io.github.chinokou.maipanel.core.ui.editor.MaiCodeSearchState
 import io.github.chinokou.maipanel.core.ui.editor.MaiCodeSearchToolbar
+import io.github.chinokou.maipanel.core.ui.editor.rememberMaiCodeSearchState
 import io.github.chinokou.maipanel.core.ui.state.ContentState
 import io.github.chinokou.maipanel.core.ui.state.MaiStateContainer
 import io.github.chinokou.maipanel.core.ui.state.MaiSubmitFeedback
@@ -45,25 +50,31 @@ internal fun BotSourceView(
     load: ContentState<Unit>,
     content: EditScopeContent.Source?,
     failure: ApiError?,
+    searchOpen: Boolean,
+    onSearchOpenChange: (Boolean) -> Unit,
     onTextChange: (String) -> Unit,
     onRetry: () -> Unit,
     onDismissDiff: () -> Unit,
     onConfirmSave: () -> Unit,
     onDismissFeedback: () -> Unit,
     modifier: Modifier = Modifier,
-    wide: Boolean = false,
 ) {
     val text: String = content?.text.orEmpty()
     val textState: TextFieldState = remember { TextFieldState(text) }
-    // 以 content.text 为键单向回填：服务端刷新把文本换成原文时编辑器跟随；用户输入写回状态后两者相等，不会回冲。
+    val searchState: MaiCodeSearchState = rememberMaiCodeSearchState()
+    val syncState: SourceTextSyncState = remember { SourceTextSyncState(initialText = text) }
+    val latestOnTextChange: (String) -> Unit by rememberUpdatedState(onTextChange)
+    // 以队列区分本地编辑回流与服务端刷新：回流仅弹出记录，服务端刷新或丢弃草稿时同步回填编辑器。
     LaunchedEffect(text) {
-        if (textState.text.toString() != text) {
+        if (syncState.consumeExternal(text) && textState.text.toString() != text) {
             textState.setTextAndPlaceCursorAtEnd(text)
         }
     }
-    LaunchedEffect(textState.text.toString()) {
-        if (textState.text.toString() != text) {
-            onTextChange(textState.text.toString())
+    LaunchedEffect(textState) {
+        snapshotFlow { textState.text.toString() }.collect { current ->
+            if (syncState.recordLocalEdit(current)) {
+                latestOnTextChange(current)
+            }
         }
     }
     Column(
@@ -71,25 +82,38 @@ internal fun BotSourceView(
             modifier
                 .fillMaxSize()
                 .padding(horizontal = MaiSpacing.page)
-                .padding(top = if (wide) MaiSpacing.inline else 0.dp),
-        verticalArrangement = Arrangement.spacedBy(MaiSpacing.field),
+                .padding(top = MaiSpacing.inline),
     ) {
-        MaiCodeSearchToolbar(textState = textState)
-        MaiSubmitFeedback(
-            state = failure?.let { error -> SubmitState.Failed(error) } ?: SubmitState.Idle,
-            onDismiss = onDismissFeedback,
-            contentPadding = PaddingValues(0.dp),
+        MaiCodeSearchToolbar(
+            textState = textState,
+            searchState = searchState,
+            expanded = searchOpen,
+            onExpandedChange = onSearchOpenChange,
+            showCollapsedTrigger = false,
+            modifier = Modifier.padding(bottom = if (searchOpen) MaiSpacing.field else 0.dp),
         )
+        if (failure != null) {
+            MaiSubmitFeedback(
+                state = SubmitState.Failed(failure),
+                onDismiss = onDismissFeedback,
+                contentPadding = PaddingValues(bottom = MaiSpacing.field),
+            )
+        }
         MaiStateContainer(
             state = load,
             onRetry = onRetry,
+            modifier = Modifier.weight(1f).fillMaxWidth(),
             empty = { MaiText(text = stringResource(R.string.config_bot_source_empty)) },
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(MaiSpacing.field)) {
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(MaiSpacing.field),
+            ) {
                 MaiCodeEditor(
                     state = textState,
                     language = CodeLanguage.PlainText,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 320.dp),
+                    searchState = searchState,
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
                 )
                 val diff: RawDiffUi? = content?.diff
                 if (diff != null) {
@@ -124,5 +148,35 @@ internal fun BotSourceView(
             onConfirm = onConfirmSave,
             onDismiss = onDismissDiff,
         )
+    }
+}
+
+/** 源文件编辑器的本地文本与外部状态双向同步协调器，避免异步回流覆盖连续输入或误报外部刷新。 */
+internal class SourceTextSyncState(
+    initialText: String,
+) {
+    private var lastSynced: String = initialText
+    private val pendingReported: ArrayDeque<String> = ArrayDeque()
+
+    /** 处理外部状态文本变化；返回 true 表示需要回填编辑器，false 表示属于本地编辑的回流。 */
+    fun consumeExternal(externalText: String): Boolean {
+        val ackIndex: Int = pendingReported.indexOf(externalText)
+        if (ackIndex >= 0) {
+            repeat(ackIndex + 1) { pendingReported.removeFirst() }
+            return false
+        }
+        pendingReported.clear()
+        lastSynced = externalText
+        return true
+    }
+
+    /** 记录编辑器本地文本变化；返回 true 表示需要将新文本上报给外部状态。 */
+    fun recordLocalEdit(currentText: String): Boolean {
+        if (currentText == lastSynced) {
+            return false
+        }
+        lastSynced = currentText
+        pendingReported.addLast(currentText)
+        return true
     }
 }
