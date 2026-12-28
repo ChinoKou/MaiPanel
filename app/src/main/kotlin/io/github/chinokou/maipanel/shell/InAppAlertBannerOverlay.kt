@@ -48,6 +48,7 @@ import io.github.chinokou.maipanel.R
 import io.github.chinokou.maipanel.core.common.platform.AlertImportance
 import io.github.chinokou.maipanel.core.common.platform.InAppAlertBannerEvent
 import io.github.chinokou.maipanel.core.common.platform.InAppAlertBus
+import io.github.chinokou.maipanel.core.designsystem.component.MaiButton
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonSize
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButtonStyle
 import io.github.chinokou.maipanel.core.designsystem.component.MaiIconButton
@@ -87,8 +88,15 @@ internal fun InAppAlertBannerHost(
     }
 
     LaunchedEffect(activeEvent?.id, activeEvent?.timestampEpochMillis) {
-        if (activeEvent != null) {
-            delay(BANNER_AUTO_DISMISS_MILLIS)
+        val current: InAppAlertBannerEvent? = activeEvent
+        if (current != null) {
+            val timeoutMs: Long =
+                if (!current.actionLabel.isNullOrBlank()) {
+                    BANNER_ACTION_AUTO_DISMISS_MILLIS
+                } else {
+                    BANNER_AUTO_DISMISS_MILLIS
+                }
+            delay(timeoutMs)
             activeEvent = null
             dragOffsetPx = 0f
             onDismissed()
@@ -211,6 +219,19 @@ internal fun InAppAlertBannerHost(
                             )
                         }
                     }
+                    event.actionLabel?.takeIf(String::isNotBlank)?.let { label ->
+                        MaiButton(
+                            text = label,
+                            style = MaiButtonStyle.Secondary,
+                            size = MaiButtonSize.Small,
+                            onClick = {
+                                val current = event
+                                activeEvent = null
+                                dragOffsetPx = 0f
+                                onOpenAlert(current)
+                            },
+                        )
+                    }
                     MaiIconButton(
                         icon = MaiIcons.Navigation.close,
                         contentDescription = stringResource(R.string.in_app_banner_dismiss),
@@ -229,3 +250,4 @@ internal fun InAppAlertBannerHost(
 }
 
 private const val BANNER_AUTO_DISMISS_MILLIS: Long = 4_500L
+private const val BANNER_ACTION_AUTO_DISMISS_MILLIS: Long = 6_000L

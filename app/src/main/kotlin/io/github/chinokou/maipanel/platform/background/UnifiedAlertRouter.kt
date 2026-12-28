@@ -38,6 +38,10 @@ internal class InAppAlertBusImpl
         fun emit(event: InAppAlertBannerEvent) {
             mutableEvents.tryEmit(event)
         }
+
+        override fun emitTransient(event: InAppAlertBannerEvent) {
+            mutableEvents.tryEmit(event)
+        }
     }
 
 /**
