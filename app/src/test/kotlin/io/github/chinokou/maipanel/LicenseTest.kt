@@ -28,6 +28,13 @@ class LicenseTest {
             },
         )
 
+    private val rootDir: File =
+        File(
+            checkNotNull(System.getProperty("maipanel.rootDir")) {
+                "缺少 maipanel.rootDir 系统属性"
+            },
+        )
+
     private fun parseCatalog(): JsonObject {
         assertTrue("AboutLibraries 导出文件不存在：${aboutLibrariesJson.path}", aboutLibrariesJson.isFile)
         val jsonText: String = aboutLibrariesJson.readText()
@@ -109,5 +116,46 @@ class LicenseTest {
         val easytier: JsonObject = checkNotNull(libraries["maipanel.native:easytier-android-jni"])
         val easytierVersion: String = easytier["artifactVersion"]?.jsonPrimitive?.contentOrNull.orEmpty()
         assertTrue("EasyTier 条目版本号应为 2.7.1", easytierVersion == "2.7.1")
+    }
+
+    @Test
+    fun rootThirdPartyNoticesMatchesCustomAboutLibrariesDefinitions() {
+        val noticesFile: File = File(rootDir, "THIRD_PARTY_NOTICES.md")
+        assertTrue("根目录缺少 THIRD_PARTY_NOTICES.md", noticesFile.isFile)
+        val noticesText: String = noticesFile.readText().replace("\r\n", "\n")
+
+        val customRoot: File = File(rootDir, "app/config/aboutlibraries")
+        val libraryFiles: List<File> =
+            checkNotNull(File(customRoot, "libraries").listFiles { file -> file.extension == "json" })
+                .sortedBy { file -> file.name }
+        assertTrue("app/config/aboutlibraries/libraries 不能为空", libraryFiles.isNotEmpty())
+
+        val licenseByHash: Map<String, JsonObject> =
+            checkNotNull(File(customRoot, "licenses").listFiles { file -> file.extension == "json" })
+                .map { file -> Json.parseToJsonElement(file.readText()).jsonObject }
+                .associateBy { obj -> checkNotNull(obj["hash"]?.jsonPrimitive?.contentOrNull) }
+
+        libraryFiles.forEach { file ->
+            val lib: JsonObject = Json.parseToJsonElement(file.readText()).jsonObject
+            val name: String = checkNotNull(lib["name"]?.jsonPrimitive?.contentOrNull)
+            val version: String = checkNotNull(lib["artifactVersion"]?.jsonPrimitive?.contentOrNull)
+            val website: String = checkNotNull(lib["website"]?.jsonPrimitive?.contentOrNull)
+            assertTrue("THIRD_PARTY_NOTICES.md 缺少条目名称：$name", noticesText.contains(name))
+            assertTrue("THIRD_PARTY_NOTICES.md 缺少条目版本：$name ($version)", noticesText.contains(version))
+            assertTrue("THIRD_PARTY_NOTICES.md 缺少上游链接：$website", noticesText.contains(website))
+
+            val licenseHashes: JsonArray = checkNotNull(lib["licenses"]).jsonArray
+            licenseHashes.forEach { hashElement ->
+                val hash: String = hashElement.jsonPrimitive.content
+                val licenseObj: JsonObject = checkNotNull(licenseByHash[hash]) { "缺少许可定义：$hash" }
+                val licenseContent: String =
+                    checkNotNull(licenseObj["content"]?.jsonPrimitive?.contentOrNull)
+                        .replace("\r\n", "\n")
+                assertTrue(
+                    "THIRD_PARTY_NOTICES.md 缺少或未同步 $name 的完整许可文本（$hash）",
+                    noticesText.contains(licenseContent),
+                )
+            }
+        }
     }
 }
