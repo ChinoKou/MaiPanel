@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -892,99 +893,123 @@ private fun SecretRevealToggle(
  * @param state 输入状态。
  * @param placeholder 空态提示文字。
  * @param modifier 修饰符。
- * @param leadingIcon 左侧引导图标，默认为搜索图标。
+ * @param leadingIcon 左侧引导图标，默认为搜索图标；传 null 时不显示图标。
  * @param enabled 是否可编辑。
+ * @param isError 是否显示错误描边（如正则语法错误）。
+ * @param imeAction 输入法键盘动作，默认 [ImeAction.Search]。
  * @param clearContentDescription 清空按钮的无障碍描述。
  * @param onClear 清空回调；为空时直接清空 [state]。
- * @param onSubmit 键盘搜索动作回调。
+ * @param onSubmit 键盘动作回调。
  */
 @Composable
 public fun MaiInlineSearchField(
     state: TextFieldState,
     placeholder: String,
     modifier: Modifier = Modifier,
-    leadingIcon: MaiIconRef = MaiIcons.Action.search,
+    leadingIcon: MaiIconRef? = MaiIcons.Action.search,
     enabled: Boolean = true,
+    isError: Boolean = false,
+    imeAction: ImeAction = ImeAction.Search,
     clearContentDescription: String = stringResource(R.string.mai_search_clear),
     onClear: (() -> Unit)? = null,
     onSubmit: (() -> Unit)? = null,
 ) {
     val tokens = LocalMaiThemeTokens.current
     val borderWidth: Dp = if (tokens.texture == null) 1.dp else tokens.depth.lineWidth
-    val showClear: Boolean = state.text.isNotEmpty() && enabled
-    Row(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .height(INLINE_SEARCH_HEIGHT)
-                .clip(MaiShape.field)
-                .background(MaiColor.screen)
-                .border(width = borderWidth, color = MaiColor.border.copy(alpha = 0.65f), shape = MaiShape.field)
-                .padding(
-                    start = INLINE_SEARCH_HORIZONTAL_PADDING,
-                    end = if (showClear) INLINE_SEARCH_CLEAR_END_PADDING else INLINE_SEARCH_HORIZONTAL_PADDING,
-                ),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(INLINE_SEARCH_GAP),
-    ) {
-        MaiIcon(
-            ref = leadingIcon,
-            contentDescription = null,
-            tint = if (enabled) MaiColor.screenTextSecondary else MaiColor.contentDisabled,
-            modifier = Modifier.size(INLINE_SEARCH_LEADING_ICON_SIZE),
-        )
-        Box(
-            modifier = Modifier.weight(1f),
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            if (state.text.isEmpty()) {
-                MaiText(
-                    text = placeholder,
-                    role = MaiTextRole.Caption,
-                    tone = if (enabled) MaiTextTone.ScreenSecondary else MaiTextTone.Disabled,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            BasicTextField(
-                state = state,
-                enabled = enabled,
-                lineLimits = TextFieldLineLimits.SingleLine,
-                textStyle = MaiTypography.body.copy(color = if (enabled) MaiColor.screenText else MaiColor.contentDisabled),
-                cursorBrush = SolidColor(MaiColor.accent),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                onKeyboardAction = onSubmit?.let { callback -> { callback() } },
-                modifier = Modifier.fillMaxWidth(),
-            )
+    val interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
+    val focused: Boolean by interactionSource.collectIsFocusedAsState()
+    val borderColor =
+        when {
+            isError -> MaiColor.danger
+            focused -> MaiColor.accent
+            else -> MaiColor.border.copy(alpha = 0.65f)
         }
-        if (showClear) {
-            Box(
+    val showClear: Boolean = state.text.isNotEmpty() && enabled
+    BasicTextField(
+        state = state,
+        enabled = enabled,
+        lineLimits = TextFieldLineLimits.SingleLine,
+        textStyle = MaiTypography.body.copy(color = if (enabled) MaiColor.screenText else MaiColor.contentDisabled),
+        cursorBrush = SolidColor(MaiColor.accent),
+        keyboardOptions = KeyboardOptions(imeAction = imeAction),
+        onKeyboardAction = onSubmit?.let { callback -> { callback() } },
+        interactionSource = interactionSource,
+        modifier = modifier.fillMaxWidth(),
+        decorator = { innerTextField ->
+            Row(
                 modifier =
                     Modifier
-                        .height(INLINE_SEARCH_HEIGHT)
-                        .width(INLINE_SEARCH_CLEAR_WIDTH)
+                        .fillMaxWidth()
+                        .heightIn(min = INLINE_SEARCH_HEIGHT)
                         .clip(MaiShape.field)
-                        .clickable(
-                            role = Role.Button,
-                            onClick = {
-                                if (onClear != null) {
-                                    onClear()
-                                } else {
-                                    state.clearText()
-                                }
-                            },
-                        ).semantics { contentDescription = clearContentDescription },
-                contentAlignment = Alignment.Center,
+                        .background(MaiColor.screen)
+                        .border(width = borderWidth, color = borderColor, shape = MaiShape.field)
+                        .padding(
+                            start = INLINE_SEARCH_HORIZONTAL_PADDING,
+                            end = if (showClear) INLINE_SEARCH_CLEAR_END_PADDING else INLINE_SEARCH_HORIZONTAL_PADDING,
+                        ),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(INLINE_SEARCH_GAP),
             ) {
-                MaiIcon(
-                    ref = MaiIcons.Navigation.close,
-                    contentDescription = null,
-                    tint = MaiColor.screenTextSecondary,
-                    modifier = Modifier.size(INLINE_SEARCH_CLEAR_ICON_SIZE),
-                )
+                if (leadingIcon != null) {
+                    MaiIcon(
+                        ref = leadingIcon,
+                        contentDescription = null,
+                        tint =
+                            when {
+                                !enabled -> MaiColor.contentDisabled
+                                isError -> MaiColor.dangerText
+                                focused -> MaiColor.accentText
+                                else -> MaiColor.screenTextSecondary
+                            },
+                        modifier = Modifier.size(INLINE_SEARCH_LEADING_ICON_SIZE),
+                    )
+                }
+                Box(
+                    modifier = Modifier.weight(1f),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    if (state.text.isEmpty()) {
+                        MaiText(
+                            text = placeholder,
+                            role = MaiTextRole.Caption,
+                            tone = if (enabled) MaiTextTone.ScreenSecondary else MaiTextTone.Disabled,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    innerTextField()
+                }
+                if (showClear) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .height(INLINE_SEARCH_HEIGHT)
+                                .width(INLINE_SEARCH_CLEAR_WIDTH)
+                                .clip(MaiShape.field)
+                                .clickable(
+                                    role = Role.Button,
+                                    onClick = {
+                                        if (onClear != null) {
+                                            onClear()
+                                        } else {
+                                            state.clearText()
+                                        }
+                                    },
+                                ).semantics { contentDescription = clearContentDescription },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        MaiIcon(
+                            ref = MaiIcons.Navigation.close,
+                            contentDescription = null,
+                            tint = MaiColor.screenTextSecondary,
+                            modifier = Modifier.size(INLINE_SEARCH_CLEAR_ICON_SIZE),
+                        )
+                    }
+                }
             }
-        }
-    }
+        },
+    )
 }
 
 /**
@@ -996,8 +1021,10 @@ public fun MaiInlineSearchField(
     onValueChange: (String) -> Unit,
     placeholder: String,
     modifier: Modifier = Modifier,
-    leadingIcon: MaiIconRef = MaiIcons.Action.search,
+    leadingIcon: MaiIconRef? = MaiIcons.Action.search,
     enabled: Boolean = true,
+    isError: Boolean = false,
+    imeAction: ImeAction = ImeAction.Search,
     clearContentDescription: String = stringResource(R.string.mai_search_clear),
     onSubmit: (() -> Unit)? = null,
 ) {
@@ -1032,6 +1059,8 @@ public fun MaiInlineSearchField(
         modifier = modifier,
         leadingIcon = leadingIcon,
         enabled = enabled,
+        isError = isError,
+        imeAction = imeAction,
         clearContentDescription = clearContentDescription,
         onClear = {
             state.clearText()

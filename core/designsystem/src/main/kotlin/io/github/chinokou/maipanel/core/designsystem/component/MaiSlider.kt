@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.chinokou.maipanel.core.designsystem.R
@@ -138,13 +139,16 @@ public fun MaiSlider(
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             MaiText(
                 text = label,
                 role = MaiTextRole.Label,
                 tone = if (enabled) MaiTextTone.Content else MaiTextTone.Disabled,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
             )
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -243,7 +247,7 @@ private fun SliderValueBadge(
     Box(
         modifier =
             Modifier
-                .widthIn(min = BADGE_MIN_WIDTH)
+                .widthIn(min = BADGE_MIN_WIDTH, max = BADGE_MAX_WIDTH)
                 .background(color = bgColor, shape = badgeShape)
                 .border(width = 1.dp, color = borderColor, shape = badgeShape)
                 .padding(horizontal = BADGE_HORIZONTAL_PADDING, vertical = BADGE_VERTICAL_PADDING),
@@ -253,6 +257,8 @@ private fun SliderValueBadge(
             text = text,
             role = MaiTextRole.Number,
             color = if (enabled) MaiColor.accentText else MaiColor.contentDisabled,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -468,6 +474,7 @@ private val STEPPER_BUTTON_SIZE: Dp = 26.dp
 private val STEPPER_GLYPH_SIZE: Dp = 10.dp
 private val STEPPER_STROKE_WIDTH: Dp = 1.6.dp
 private val BADGE_MIN_WIDTH: Dp = 44.dp
+private val BADGE_MAX_WIDTH: Dp = 112.dp
 private val BADGE_HORIZONTAL_PADDING: Dp = 8.dp
 private val BADGE_VERTICAL_PADDING: Dp = 2.dp
 private val MILLENNIUM_TRACK_HEIGHT: Dp = 8.dp
