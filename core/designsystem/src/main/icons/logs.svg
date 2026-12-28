@@ -1,11 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
-<!-- 上游：Lucide（ISC 许可），原始文件 notebook-text.svg。授权文本见 core/designsystem/src/main/assets/licenses/lucide-ISC.txt -->
-  <path d="M2 6h4"/>
-  <path d="M2 10h4"/>
-  <path d="M2 14h4"/>
-  <path d="M2 18h4"/>
-  <path d="M 6 2 H 18 A 2 2 0 0 1 20 4 V 20 A 2 2 0 0 1 18 22 H 6 A 2 2 0 0 1 4 20 V 4 A 2 2 0 0 1 6 2 Z"/>
-  <path d="M9.5 8h5"/>
-  <path d="M9.5 12H16"/>
-  <path d="M9.5 16H14"/>
+<!-- 本项目自绘：麦麦日志主图标（示波终端机壳与实时脉冲波形，24×24，适配 Round 1.8 与 Square 2.5 双变体） -->
+  <path d="M 4.5 3.5 H 19.5 A 2 2 0 0 1 21.5 5.5 V 18.5 A 2 2 0 0 1 19.5 20.5 H 4.5 A 2 2 0 0 1 2.5 18.5 V 5.5 A 2 2 0 0 1 4.5 3.5 Z"/>
+  <path d="M 6.0 12.0 H 8.2 L 10.2 8.2 H 10.8 L 13.2 15.8 H 13.8 L 15.8 12.0 H 18.0"/>
 </svg>

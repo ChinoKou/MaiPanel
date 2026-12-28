@@ -1,5 +1,5 @@
 // 由 core:designsystem/src/main/icons 的 SVG 源文件生成，禁止手改；重新生成的方法见 docs/ARCHITECTURE.md §11.4
-// 内容校验值（SHA-256）：c2117dea637d391a128ce07350a571226ef848f6c5d82895d020c3a6cf5a012f
+// 内容校验值（SHA-256）：f4751a77ecc78d18801b413c88a3f443ce135e3713f164800c642b5f188bb900
 package io.github.chinokou.maipanel.core.designsystem.icon.generated
 
 import androidx.compose.ui.graphics.StrokeCap
@@ -795,31 +795,19 @@ internal val roundIconVectors: List<MaiIconVector> =
             paths =
                 listOf(
                     MaiIconPath(
-                        pathData =
-                            "M 5.2 14.4 V 10.2 L 5.75 5.4 C 5.9 4.2 7.0 4.0 7.8 4.8 L 9.9 7.0 H 14.1 L 16.2 4.8 C 17.0 4.0 18.1" +
-                                " 4.2 18.25 5.4 L 18.8 10.2 V 14.4 A 4.6 4.8 0 0 1 14.2 19.2 H 9.8 A 4.6 4.8 0 0 1 5.2 14.4 Z",
+                        pathData = "M 3.0 6.8 H 12.4 M 18.6 6.8 H 21.0",
                         filled = false,
                     ),
                     MaiIconPath(
-                        pathData = "M 5.1 10.5 H 3.5 A 1.1 1.1 0 0 0 2.4 11.6 V 13.0 A 1.1 1.1 0 0 0 3.5 14.1 H 5.1 Z",
-                        filled = true,
+                        pathData = "M 12.7 6.8 A 2.8 2.8 0 1 0 18.3 6.8 A 2.8 2.8 0 1 0 12.7 6.8 Z",
+                        filled = false,
                     ),
                     MaiIconPath(
-                        pathData = "M 18.9 10.5 H 20.5 A 1.1 1.1 0 0 1 21.6 11.6 V 13.0 A 1.1 1.1 0 0 1 20.5 14.1 H 18.9 Z",
-                        filled = true,
+                        pathData = "M 3.0 17.2 H 5.4 M 11.6 17.2 H 21.0",
+                        filled = false,
                     ),
                     MaiIconPath(
-                        pathData = "M 9.0 10.3 A 0.9 0.9 0 0 1 9.9 11.2 V 12.2 A 0.9 0.9 0 0 1 8.1 12.2 V 11.2 A 0.9 0.9 0 0 1 9.0 10.3 Z",
-                        filled = true,
-                    ),
-                    MaiIconPath(
-                        pathData =
-                            "M 15.0 10.3 A 0.9 0.9 0 0 1 15.9 11.2 V 12.2 A 0.9 0.9 0 0 1 14.1 12.2 V 11.2 A 0.9 0.9 0 0 1 15.0" +
-                                " 10.3 Z",
-                        filled = true,
-                    ),
-                    MaiIconPath(
-                        pathData = "M 10.3 15.0 C 11.1 15.95 12.9 15.95 13.7 15.0",
+                        pathData = "M 5.7 17.2 A 2.8 2.8 0 1 0 11.3 17.2 A 2.8 2.8 0 1 0 5.7 17.2 Z",
                         filled = false,
                     ),
                 ),
@@ -1310,39 +1298,25 @@ internal val roundIconVectors: List<MaiIconVector> =
             paths =
                 listOf(
                     MaiIconPath(
-                        pathData = "M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z",
+                        pathData = "M 11.5 3.5 V 20.5",
                         filled = false,
                     ),
                     MaiIconPath(
-                        pathData = "M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z",
+                        pathData =
+                            "M 11.5 4.5 C 10.4 3.0 7.6 3.0 6.7 4.9 C 4.5 5.2 3.1 7.4 3.9 9.7 C 2.3 11.0 2.3 13.6 3.9 14.9 C 3.1" +
+                                " 17.2 4.5 19.4 6.7 19.7 C 7.6 21.4 10.4 21.4 11.5 19.7",
                         filled = false,
                     ),
                     MaiIconPath(
-                        pathData = "M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4",
+                        pathData = "M 11.5 6.5 H 16.0 L 18.0 4.5 H 20.5",
                         filled = false,
                     ),
                     MaiIconPath(
-                        pathData = "M17.599 6.5a3 3 0 0 0 .399-1.375",
+                        pathData = "M 11.5 12.0 H 21.0",
                         filled = false,
                     ),
                     MaiIconPath(
-                        pathData = "M6.003 5.125A3 3 0 0 0 6.401 6.5",
-                        filled = false,
-                    ),
-                    MaiIconPath(
-                        pathData = "M3.477 10.896a4 4 0 0 1 .585-.396",
-                        filled = false,
-                    ),
-                    MaiIconPath(
-                        pathData = "M19.938 10.5a4 4 0 0 1 .585.396",
-                        filled = false,
-                    ),
-                    MaiIconPath(
-                        pathData = "M6 18a4 4 0 0 1-1.967-.516",
-                        filled = false,
-                    ),
-                    MaiIconPath(
-                        pathData = "M19.967 17.484A4 4 0 0 1 18 18",
+                        pathData = "M 11.5 17.5 H 16.0 L 18.0 19.5 H 20.5",
                         filled = false,
                     ),
                 ),
@@ -1357,8 +1331,18 @@ internal val roundIconVectors: List<MaiIconVector> =
                 listOf(
                     MaiIconPath(
                         pathData =
-                            "M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1" +
-                                " 2-2h16a2 2 0 0 1 2 2z",
+                            "M 8.0 7.5 V 4.8 A 1.8 1.8 0 0 1 9.8 3.0 H 19.7 A 1.8 1.8 0 0 1 21.5 4.8 V 11.7 A 1.8 1.8 0 0 1 19.7" +
+                                " 13.5 H 16.5",
+                        filled = false,
+                    ),
+                    MaiIconPath(
+                        pathData =
+                            "M 4.3 7.5 H 14.7 A 1.8 1.8 0 0 1 16.5 9.3 V 15.7 A 1.8 1.8 0 0 1 14.7 17.5 H 7.0 L 2.5 21.0 V 9.3 A" +
+                                " 1.8 1.8 0 0 1 4.3 7.5 Z",
+                        filled = false,
+                    ),
+                    MaiIconPath(
+                        pathData = "M 6.5 12.5 H 12.5",
                         filled = false,
                     ),
                 ),
@@ -1848,17 +1832,15 @@ internal val roundIconVectors: List<MaiIconVector> =
             paths =
                 listOf(
                     MaiIconPath(
-                        pathData =
-                            "M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57" +
-                                " 3.908a2 2 0 0 0 1.66 0z",
+                        pathData = "M 12.0 4.0 L 21.5 9.0 L 12.0 14.0 L 2.5 9.0 Z",
                         filled = false,
                     ),
                     MaiIconPath(
-                        pathData = "M22 10v6",
+                        pathData = "M 6.0 11.2 V 16.8 C 6.0 18.6 8.7 20.0 12.0 20.0 C 15.3 20.0 18.0 18.6 18.0 16.8 V 11.2",
                         filled = false,
                     ),
                     MaiIconPath(
-                        pathData = "M6 12.5V16a6 3 0 0 0 12 0v-3.5",
+                        pathData = "M 21.0 9.5 V 16.5",
                         filled = false,
                     ),
                 ),
@@ -1890,35 +1872,13 @@ internal val roundIconVectors: List<MaiIconVector> =
             paths =
                 listOf(
                     MaiIconPath(
-                        pathData = "M2 6h4",
+                        pathData =
+                            "M 4.5 3.5 H 19.5 A 2 2 0 0 1 21.5 5.5 V 18.5 A 2 2 0 0 1 19.5 20.5 H 4.5 A 2 2 0 0 1 2.5 18.5 V 5.5" +
+                                " A 2 2 0 0 1 4.5 3.5 Z",
                         filled = false,
                     ),
                     MaiIconPath(
-                        pathData = "M2 10h4",
-                        filled = false,
-                    ),
-                    MaiIconPath(
-                        pathData = "M2 14h4",
-                        filled = false,
-                    ),
-                    MaiIconPath(
-                        pathData = "M2 18h4",
-                        filled = false,
-                    ),
-                    MaiIconPath(
-                        pathData = "M 6 2 H 18 A 2 2 0 0 1 20 4 V 20 A 2 2 0 0 1 18 22 H 6 A 2 2 0 0 1 4 20 V 4 A 2 2 0 0 1 6 2 Z",
-                        filled = false,
-                    ),
-                    MaiIconPath(
-                        pathData = "M9.5 8h5",
-                        filled = false,
-                    ),
-                    MaiIconPath(
-                        pathData = "M9.5 12H16",
-                        filled = false,
-                    ),
-                    MaiIconPath(
-                        pathData = "M9.5 16H14",
+                        pathData = "M 6.0 12.0 H 8.2 L 10.2 8.2 H 10.8 L 13.2 15.8 H 13.8 L 15.8 12.0 H 18.0",
                         filled = false,
                     ),
                 ),
@@ -1932,13 +1892,18 @@ internal val roundIconVectors: List<MaiIconVector> =
             paths =
                 listOf(
                     MaiIconPath(
-                        pathData = "M12 5v16",
+                        pathData =
+                            "M 12.0 10.8 C 10.2 9.4 7.2 8.8 3.6 9.2 A 1.2 1.2 0 0 0 2.5 10.4 V 19.4 A 1.2 1.2 0 0 0 3.7 20.6 C" +
+                                " 7.2 20.2 10.1 20.7 12.0 22.0 C 13.9 20.7 16.8 20.2 20.3 20.6 A 1.2 1.2 0 0 0 21.5 19.4 V 10.4 A 1.2" +
+                                " 1.2 0 0 0 20.4 9.2 C 16.8 8.8 13.8 9.4 12.0 10.8 Z",
                         filled = false,
                     ),
                     MaiIconPath(
-                        pathData =
-                            "M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2" +
-                                " 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z",
+                        pathData = "M 12.0 10.8 V 22.0",
+                        filled = false,
+                    ),
+                    MaiIconPath(
+                        pathData = "M 12.0 5.0 V 2.8 M 6.8 6.0 L 5.4 4.2 M 17.2 6.0 L 18.6 4.2",
                         filled = false,
                     ),
                 ),
@@ -1974,35 +1939,19 @@ internal val roundIconVectors: List<MaiIconVector> =
             paths =
                 listOf(
                     MaiIconPath(
-                        pathData = "M12 18V5",
+                        pathData =
+                            "M 6.5 5.0 H 17.5 A 1.5 1.5 0 0 1 19.0 6.5 V 17.5 A 1.5 1.5 0 0 1 17.5 19.0 H 6.5 A 1.5 1.5 0 0 1 5.0" +
+                                " 17.5 V 6.5 A 1.5 1.5 0 0 1 6.5 5.0 Z",
                         filled = false,
                     ),
                     MaiIconPath(
-                        pathData = "M15 13a4.17 4.17 0 01-3-4 4.17 4.17 0 01-3 4",
+                        pathData = "M 9.5 9.5 H 14.5 V 14.5 H 9.5 Z",
                         filled = false,
                     ),
                     MaiIconPath(
-                        pathData = "M17.707 6.294A3 3 0 1012 5a3 3 0 10-5.707 1.294",
-                        filled = false,
-                    ),
-                    MaiIconPath(
-                        pathData = "M17.996 5.125a4 4 0 012.526 5.77",
-                        filled = false,
-                    ),
-                    MaiIconPath(
-                        pathData = "M18 18a4 4 0 002-7.465",
-                        filled = false,
-                    ),
-                    MaiIconPath(
-                        pathData = "M19.967 17.482a4 4 0 11-7.967.517 4 4 0 11-7.967-.517",
-                        filled = false,
-                    ),
-                    MaiIconPath(
-                        pathData = "M6 18a4 4 0 01-2-7.465",
-                        filled = false,
-                    ),
-                    MaiIconPath(
-                        pathData = "M6.004 5.125a4 4 0 00-2.526 5.77",
+                        pathData =
+                            "M 9.0 2.5 V 5.0 M 15.0 2.5 V 5.0 M 9.0 19.0 V 21.5 M 15.0 19.0 V 21.5 M 2.5 9.0 H 5.0 M 2.5 15.0 H" +
+                                " 5.0 M 19.0 9.0 H 21.5 M 19.0 15.0 H 21.5",
                         filled = false,
                     ),
                 ),
@@ -3268,31 +3217,19 @@ internal val squareIconVectors: List<MaiIconVector> =
             paths =
                 listOf(
                     MaiIconPath(
-                        pathData =
-                            "M 5.2 14.4 V 10.2 L 5.75 5.4 C 5.9 4.2 7.0 4.0 7.8 4.8 L 9.9 7.0 H 14.1 L 16.2 4.8 C 17.0 4.0 18.1" +
-                                " 4.2 18.25 5.4 L 18.8 10.2 V 14.4 A 4.6 4.8 0 0 1 14.2 19.2 H 9.8 A 4.6 4.8 0 0 1 5.2 14.4 Z",
+                        pathData = "M 3.0 6.8 H 12.4 M 18.6 6.8 H 21.0",
                         filled = false,
                     ),
                     MaiIconPath(
-                        pathData = "M 5.1 10.5 H 3.5 A 1.1 1.1 0 0 0 2.4 11.6 V 13.0 A 1.1 1.1 0 0 0 3.5 14.1 H 5.1 Z",
-                        filled = true,
+                        pathData = "M 12.7 6.8 A 2.8 2.8 0 1 0 18.3 6.8 A 2.8 2.8 0 1 0 12.7 6.8 Z",
+                        filled = false,
                     ),
                     MaiIconPath(
-                        pathData = "M 18.9 10.5 H 20.5 A 1.1 1.1 0 0 1 21.6 11.6 V 13.0 A 1.1 1.1 0 0 1 20.5 14.1 H 18.9 Z",
-                        filled = true,
+                        pathData = "M 3.0 17.2 H 5.4 M 11.6 17.2 H 21.0",
+                        filled = false,
                     ),
                     MaiIconPath(
-                        pathData = "M 9.0 10.3 A 0.9 0.9 0 0 1 9.9 11.2 V 12.2 A 0.9 0.9 0 0 1 8.1 12.2 V 11.2 A 0.9 0.9 0 0 1 9.0 10.3 Z",
-                        filled = true,
-                    ),
-                    MaiIconPath(
-                        pathData =
-                            "M 15.0 10.3 A 0.9 0.9 0 0 1 15.9 11.2 V 12.2 A 0.9 0.9 0 0 1 14.1 12.2 V 11.2 A 0.9 0.9 0 0 1 15.0" +
-                                " 10.3 Z",
-                        filled = true,
-                    ),
-                    MaiIconPath(
-                        pathData = "M 10.3 15.0 C 11.1 15.95 12.9 15.95 13.7 15.0",
+                        pathData = "M 5.7 17.2 A 2.8 2.8 0 1 0 11.3 17.2 A 2.8 2.8 0 1 0 5.7 17.2 Z",
                         filled = false,
                     ),
                 ),
@@ -3783,39 +3720,25 @@ internal val squareIconVectors: List<MaiIconVector> =
             paths =
                 listOf(
                     MaiIconPath(
-                        pathData = "M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z",
+                        pathData = "M 11.5 3.5 V 20.5",
                         filled = false,
                     ),
                     MaiIconPath(
-                        pathData = "M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z",
+                        pathData =
+                            "M 11.5 4.5 C 10.4 3.0 7.6 3.0 6.7 4.9 C 4.5 5.2 3.1 7.4 3.9 9.7 C 2.3 11.0 2.3 13.6 3.9 14.9 C 3.1" +
+                                " 17.2 4.5 19.4 6.7 19.7 C 7.6 21.4 10.4 21.4 11.5 19.7",
                         filled = false,
                     ),
                     MaiIconPath(
-                        pathData = "M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4",
+                        pathData = "M 11.5 6.5 H 16.0 L 18.0 4.5 H 20.5",
                         filled = false,
                     ),
                     MaiIconPath(
-                        pathData = "M17.599 6.5a3 3 0 0 0 .399-1.375",
+                        pathData = "M 11.5 12.0 H 21.0",
                         filled = false,
                     ),
                     MaiIconPath(
-                        pathData = "M6.003 5.125A3 3 0 0 0 6.401 6.5",
-                        filled = false,
-                    ),
-                    MaiIconPath(
-                        pathData = "M3.477 10.896a4 4 0 0 1 .585-.396",
-                        filled = false,
-                    ),
-                    MaiIconPath(
-                        pathData = "M19.938 10.5a4 4 0 0 1 .585.396",
-                        filled = false,
-                    ),
-                    MaiIconPath(
-                        pathData = "M6 18a4 4 0 0 1-1.967-.516",
-                        filled = false,
-                    ),
-                    MaiIconPath(
-                        pathData = "M19.967 17.484A4 4 0 0 1 18 18",
+                        pathData = "M 11.5 17.5 H 16.0 L 18.0 19.5 H 20.5",
                         filled = false,
                     ),
                 ),
@@ -3830,8 +3753,18 @@ internal val squareIconVectors: List<MaiIconVector> =
                 listOf(
                     MaiIconPath(
                         pathData =
-                            "M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1" +
-                                " 2-2h16a2 2 0 0 1 2 2z",
+                            "M 8.0 7.5 V 4.8 A 1.8 1.8 0 0 1 9.8 3.0 H 19.7 A 1.8 1.8 0 0 1 21.5 4.8 V 11.7 A 1.8 1.8 0 0 1 19.7" +
+                                " 13.5 H 16.5",
+                        filled = false,
+                    ),
+                    MaiIconPath(
+                        pathData =
+                            "M 4.3 7.5 H 14.7 A 1.8 1.8 0 0 1 16.5 9.3 V 15.7 A 1.8 1.8 0 0 1 14.7 17.5 H 7.0 L 2.5 21.0 V 9.3 A" +
+                                " 1.8 1.8 0 0 1 4.3 7.5 Z",
+                        filled = false,
+                    ),
+                    MaiIconPath(
+                        pathData = "M 6.5 12.5 H 12.5",
                         filled = false,
                     ),
                 ),
@@ -4321,17 +4254,15 @@ internal val squareIconVectors: List<MaiIconVector> =
             paths =
                 listOf(
                     MaiIconPath(
-                        pathData =
-                            "M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57" +
-                                " 3.908a2 2 0 0 0 1.66 0z",
+                        pathData = "M 12.0 4.0 L 21.5 9.0 L 12.0 14.0 L 2.5 9.0 Z",
                         filled = false,
                     ),
                     MaiIconPath(
-                        pathData = "M22 10v6",
+                        pathData = "M 6.0 11.2 V 16.8 C 6.0 18.6 8.7 20.0 12.0 20.0 C 15.3 20.0 18.0 18.6 18.0 16.8 V 11.2",
                         filled = false,
                     ),
                     MaiIconPath(
-                        pathData = "M6 12.5V16a6 3 0 0 0 12 0v-3.5",
+                        pathData = "M 21.0 9.5 V 16.5",
                         filled = false,
                     ),
                 ),
@@ -4363,35 +4294,13 @@ internal val squareIconVectors: List<MaiIconVector> =
             paths =
                 listOf(
                     MaiIconPath(
-                        pathData = "M2 6h4",
+                        pathData =
+                            "M 4.5 3.5 H 19.5 A 2 2 0 0 1 21.5 5.5 V 18.5 A 2 2 0 0 1 19.5 20.5 H 4.5 A 2 2 0 0 1 2.5 18.5 V 5.5" +
+                                " A 2 2 0 0 1 4.5 3.5 Z",
                         filled = false,
                     ),
                     MaiIconPath(
-                        pathData = "M2 10h4",
-                        filled = false,
-                    ),
-                    MaiIconPath(
-                        pathData = "M2 14h4",
-                        filled = false,
-                    ),
-                    MaiIconPath(
-                        pathData = "M2 18h4",
-                        filled = false,
-                    ),
-                    MaiIconPath(
-                        pathData = "M 6 2 H 18 A 2 2 0 0 1 20 4 V 20 A 2 2 0 0 1 18 22 H 6 A 2 2 0 0 1 4 20 V 4 A 2 2 0 0 1 6 2 Z",
-                        filled = false,
-                    ),
-                    MaiIconPath(
-                        pathData = "M9.5 8h5",
-                        filled = false,
-                    ),
-                    MaiIconPath(
-                        pathData = "M9.5 12H16",
-                        filled = false,
-                    ),
-                    MaiIconPath(
-                        pathData = "M9.5 16H14",
+                        pathData = "M 6.0 12.0 H 8.2 L 10.2 8.2 H 10.8 L 13.2 15.8 H 13.8 L 15.8 12.0 H 18.0",
                         filled = false,
                     ),
                 ),
@@ -4405,13 +4314,18 @@ internal val squareIconVectors: List<MaiIconVector> =
             paths =
                 listOf(
                     MaiIconPath(
-                        pathData = "M12 5v16",
+                        pathData =
+                            "M 12.0 10.8 C 10.2 9.4 7.2 8.8 3.6 9.2 A 1.2 1.2 0 0 0 2.5 10.4 V 19.4 A 1.2 1.2 0 0 0 3.7 20.6 C" +
+                                " 7.2 20.2 10.1 20.7 12.0 22.0 C 13.9 20.7 16.8 20.2 20.3 20.6 A 1.2 1.2 0 0 0 21.5 19.4 V 10.4 A 1.2" +
+                                " 1.2 0 0 0 20.4 9.2 C 16.8 8.8 13.8 9.4 12.0 10.8 Z",
                         filled = false,
                     ),
                     MaiIconPath(
-                        pathData =
-                            "M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2" +
-                                " 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z",
+                        pathData = "M 12.0 10.8 V 22.0",
+                        filled = false,
+                    ),
+                    MaiIconPath(
+                        pathData = "M 12.0 5.0 V 2.8 M 6.8 6.0 L 5.4 4.2 M 17.2 6.0 L 18.6 4.2",
                         filled = false,
                     ),
                 ),
@@ -4447,35 +4361,19 @@ internal val squareIconVectors: List<MaiIconVector> =
             paths =
                 listOf(
                     MaiIconPath(
-                        pathData = "M12 18V5",
+                        pathData =
+                            "M 6.5 5.0 H 17.5 A 1.5 1.5 0 0 1 19.0 6.5 V 17.5 A 1.5 1.5 0 0 1 17.5 19.0 H 6.5 A 1.5 1.5 0 0 1 5.0" +
+                                " 17.5 V 6.5 A 1.5 1.5 0 0 1 6.5 5.0 Z",
                         filled = false,
                     ),
                     MaiIconPath(
-                        pathData = "M15 13a4.17 4.17 0 01-3-4 4.17 4.17 0 01-3 4",
+                        pathData = "M 9.5 9.5 H 14.5 V 14.5 H 9.5 Z",
                         filled = false,
                     ),
                     MaiIconPath(
-                        pathData = "M17.707 6.294A3 3 0 1012 5a3 3 0 10-5.707 1.294",
-                        filled = false,
-                    ),
-                    MaiIconPath(
-                        pathData = "M17.996 5.125a4 4 0 012.526 5.77",
-                        filled = false,
-                    ),
-                    MaiIconPath(
-                        pathData = "M18 18a4 4 0 002-7.465",
-                        filled = false,
-                    ),
-                    MaiIconPath(
-                        pathData = "M19.967 17.482a4 4 0 11-7.967.517 4 4 0 11-7.967-.517",
-                        filled = false,
-                    ),
-                    MaiIconPath(
-                        pathData = "M6 18a4 4 0 01-2-7.465",
-                        filled = false,
-                    ),
-                    MaiIconPath(
-                        pathData = "M6.004 5.125a4 4 0 00-2.526 5.77",
+                        pathData =
+                            "M 9.0 2.5 V 5.0 M 15.0 2.5 V 5.0 M 9.0 19.0 V 21.5 M 15.0 19.0 V 21.5 M 2.5 9.0 H 5.0 M 2.5 15.0 H" +
+                                " 5.0 M 19.0 9.0 H 21.5 M 19.0 15.0 H 21.5",
                         filled = false,
                     ),
                 ),
@@ -4968,4 +4866,4 @@ internal val squareIconVectors: List<MaiIconVector> =
     )
 
 /** 图标源数据的内容校验值（docs/ARCHITECTURE.md R12）。 */
-internal const val ICON_CONTENT_SHA256: String = "c2117dea637d391a128ce07350a571226ef848f6c5d82895d020c3a6cf5a012f"
+internal const val ICON_CONTENT_SHA256: String = "f4751a77ecc78d18801b413c88a3f443ce135e3713f164800c642b5f188bb900"

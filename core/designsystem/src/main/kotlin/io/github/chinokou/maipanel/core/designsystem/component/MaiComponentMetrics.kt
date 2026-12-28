@@ -120,10 +120,10 @@ internal object MaiComponentMetrics {
     val iconBadgeMediumContainerSize = 36.dp
 
     /** 中号图标徽章内部图标的边长。 */
-    val iconBadgeMediumIconSize = 20.dp
+    val iconBadgeMediumIconSize = 21.dp
 
     /** 大号图标徽章的边长。 */
-    val iconBadgeLargeContainerSize = 44.dp
+    val iconBadgeLargeContainerSize = 40.dp
 
     /** 大号图标徽章内部图标的边长。 */
     val iconBadgeLargeIconSize = 24.dp
