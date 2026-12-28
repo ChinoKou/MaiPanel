@@ -1,0 +1,258 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 760" width="360" height="760" role="img" aria-label="Long-Term Memory knowledge graph (Light Millennium)">
+  <defs>
+    <pattern id="sgr-l-grid" width="8" height="8" patternUnits="userSpaceOnUse">
+      <path d="M 8 0 L 0 0 0 8" fill="none" stroke="#5A544A" stroke-opacity="0.075" stroke-width="0.7"/>
+    </pattern>
+    <pattern id="sgr-l-speck" width="6" height="6" patternUnits="userSpaceOnUse">
+      <rect x="1" y="1" width="1.1" height="1.1" fill="#5A544A" fill-opacity="0.1"/>
+      <rect x="4" y="4" width="1.1" height="1.1" fill="#FFFFFF" fill-opacity="0.18"/>
+    </pattern>
+    <filter id="sgr-l-sh" x="-10%" y="-6%" width="120%" height="114%">
+      <feDropShadow dx="0" dy="10" stdDeviation="9" flood-color="#3A3833" flood-opacity="0.22"/>
+    </filter>
+    <filter id="sgr-l-cap" x="-16%" y="-25%" width="132%" height="165%">
+      <feDropShadow dx="0" dy="2" stdDeviation="1.8" flood-color="#3A3833" flood-opacity="0.2"/>
+    </filter>
+    <clipPath id="sgr-l-scr"><rect x="20" y="18" width="320" height="720" rx="28"/></clipPath>
+    <clipPath id="sgr-l-canvas"><rect x="20" y="96" width="320" height="580"/></clipPath>
+    <style>
+      .sgr-l-s { font-family: "Segoe UI", "Inter", system-ui, sans-serif; }
+      .sgr-l-m { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; }
+      .sgr-l-ring { animation: sgrLRing 3.4s ease-out infinite; transform-origin: 180px 382px; }
+      .sgr-l-hl { stroke-dasharray: 6 5; animation: sgrLFlow 2.2s linear infinite; }
+      .sgr-l-drift { animation: sgrLDrift 7s ease-in-out infinite; transform-origin: 180px 382px; }
+      @keyframes sgrLRing {
+        0% { opacity: 0.75; transform: scale(0.95); }
+        75% { opacity: 0; transform: scale(1.28); }
+        100% { opacity: 0; transform: scale(1.28); }
+      }
+      @keyframes sgrLFlow { to { stroke-dashoffset: -22; } }
+      @keyframes sgrLDrift {
+        0%, 100% { transform: translate(0px, 0px); }
+        50% { transform: translate(0px, -3px); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .sgr-l-ring, .sgr-l-hl, .sgr-l-drift { animation: none; }
+      }
+    </style>
+  </defs>
+
+  <g filter="url(#sgr-l-sh)">
+    <rect x="13" y="11" width="334" height="734" rx="34" fill="#23201C"/>
+    <rect x="15" y="13" width="330" height="730" rx="32" fill="none" stroke="#756E61" stroke-opacity="0.5" stroke-width="1.2"/>
+  </g>
+
+  <g clip-path="url(#sgr-l-scr)">
+    <rect x="20" y="18" width="320" height="720" fill="#DDD4BF"/>
+    <rect x="20" y="18" width="320" height="720" fill="url(#sgr-l-speck)"/>
+
+    <text x="38" y="38" class="sgr-l-m" font-size="10.5" font-weight="600" fill="#4A443A">19:39</text>
+    <circle cx="180" cy="34" r="4.5" fill="#181614"/>
+    <rect x="298" y="30" width="22" height="10" fill="none" stroke="#4A443A" stroke-width="1.2"/>
+    <rect x="300" y="32" width="15" height="6" fill="#3FAE72"/>
+
+    <!-- Top bar: native back.svg + Graph + search.svg / logs.svg / filter.svg -->
+    <g>
+      <rect x="32" y="54" width="32" height="32" fill="#F3EEE1"/>
+      <path d="M34 65 V56 H62" fill="none" stroke="#FFFDF5" stroke-width="1.8"/>
+      <rect x="32" y="81" width="32" height="5" fill="#C2B8A1"/>
+      <rect x="32" y="54" width="32" height="32" fill="none" stroke="#5A544A" stroke-width="1.8"/>
+      <g transform="translate(39.5, 60) scale(0.71)" fill="none" stroke="#4A443A" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>
+      </g>
+
+      <text x="74" y="76" class="sgr-l-s" font-size="16.5" font-weight="700" fill="#4A443A">Graph</text>
+
+      <rect x="218" y="54" width="32" height="32" fill="#F3EEE1"/>
+      <path d="M220 65 V56 H248" fill="none" stroke="#FFFDF5" stroke-width="1.8"/>
+      <rect x="218" y="81" width="32" height="5" fill="#C2B8A1"/>
+      <rect x="218" y="54" width="32" height="32" fill="none" stroke="#5A544A" stroke-width="1.8"/>
+      <g transform="translate(226, 60.5) scale(0.67)" fill="none" stroke="#4A443A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m21 21-4.34-4.34"/><path d="M 3 11 a 8 8 0 1 0 16 0 a 8 8 0 1 0 -16 0 Z"/>
+      </g>
+
+      <rect x="258" y="54" width="32" height="32" fill="#F3EEE1"/>
+      <path d="M260 65 V56 H288" fill="none" stroke="#FFFDF5" stroke-width="1.8"/>
+      <rect x="258" y="81" width="32" height="5" fill="#C2B8A1"/>
+      <rect x="258" y="54" width="32" height="32" fill="none" stroke="#5A544A" stroke-width="1.8"/>
+      <g transform="translate(266, 60.5) scale(0.67)" fill="none" stroke="#4A443A" stroke-width="2.3" stroke-linecap="square" stroke-linejoin="miter">
+        <path d="M 4.5 3.5 H 19.5 A 2 2 0 0 1 21.5 5.5 V 18.5 A 2 2 0 0 1 19.5 20.5 H 4.5 A 2 2 0 0 1 2.5 18.5 V 5.5 A 2 2 0 0 1 4.5 3.5 Z"/>
+        <path d="M 6.0 12.0 H 8.2 L 10.2 8.2 H 10.8 L 13.2 15.8 H 13.8 L 15.8 12.0 H 18.0"/>
+      </g>
+
+      <rect x="298" y="54" width="32" height="32" fill="#F3EEE1"/>
+      <path d="M300 65 V56 H328" fill="none" stroke="#FFFDF5" stroke-width="1.8"/>
+      <rect x="298" y="81" width="32" height="5" fill="#C2B8A1"/>
+      <rect x="298" y="54" width="32" height="32" fill="none" stroke="#5A544A" stroke-width="1.8"/>
+      <g transform="translate(306, 60.5) scale(0.67)" fill="none" stroke="#4A443A" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z"/>
+      </g>
+    </g>
+    <line x1="20" y1="96" x2="340" y2="96" stroke="#5A544A" stroke-width="2"/>
+
+    <!-- Full-bleed sunken grid canvas -->
+    <rect x="20" y="96" width="320" height="580" fill="#FBF9F0"/>
+    <rect x="20" y="96" width="320" height="580" fill="url(#sgr-l-grid)"/>
+
+    <g clip-path="url(#sgr-l-canvas)" class="sgr-l-drift">
+      <!-- Dense radial cluster edges (all connected to valid nodes) -->
+      <g stroke="#6C665B" stroke-opacity="0.45" stroke-width="0.9">
+        <!-- Primary hub radial lines -->
+        <line x1="180" y1="382" x2="176" y2="236"/>
+        <line x1="180" y1="382" x2="246" y2="262"/>
+        <line x1="180" y1="382" x2="180" y2="296"/>
+        <line x1="180" y1="382" x2="144" y2="334"/>
+        <line x1="180" y1="382" x2="218" y2="338"/>
+        <line x1="180" y1="382" x2="88" y2="314"/>
+        <line x1="180" y1="382" x2="282" y2="328"/>
+        <line x1="180" y1="382" x2="108" y2="384"/>
+        <line x1="180" y1="382" x2="256" y2="384"/>
+        <line x1="180" y1="382" x2="150" y2="432"/>
+        <line x1="180" y1="382" x2="226" y2="424"/>
+        <line x1="180" y1="382" x2="280" y2="436"/>
+        <line x1="180" y1="382" x2="138" y2="478"/>
+        <line x1="180" y1="382" x2="208" y2="472"/>
+        <line x1="180" y1="382" x2="266" y2="482"/>
+        <!-- Satellite node spokes -->
+        <line x1="180" y1="382" x2="132" y2="276"/><line x1="180" y1="382" x2="148" y2="268"/>
+        <line x1="180" y1="382" x2="164" y2="278"/><line x1="180" y1="382" x2="196" y2="274"/>
+        <line x1="180" y1="382" x2="218" y2="288"/><line x1="180" y1="382" x2="238" y2="306"/>
+        <line x1="180" y1="382" x2="120" y2="352"/><line x1="180" y1="382" x2="128" y2="368"/>
+        <line x1="180" y1="382" x2="236" y2="362"/><line x1="180" y1="382" x2="244" y2="398"/>
+        <line x1="180" y1="382" x2="296" y2="372"/><line x1="180" y1="382" x2="298" y2="394"/>
+        <line x1="180" y1="382" x2="72" y2="386"/><line x1="180" y1="382" x2="76" y2="408"/>
+        <line x1="180" y1="382" x2="118" y2="416"/><line x1="180" y1="382" x2="134" y2="444"/>
+        <line x1="180" y1="382" x2="176" y2="448"/><line x1="180" y1="382" x2="194" y2="442"/>
+        <line x1="180" y1="382" x2="238" y2="454"/><line x1="180" y1="382" x2="214" y2="314"/>
+        <!-- Outer secondary links and bottom chain -->
+        <line x1="138" y1="478" x2="112" y2="544"/>
+        <line x1="72" y1="566" x2="112" y2="544"/>
+        <line x1="112" y1="544" x2="176" y2="544"/>
+        <line x1="176" y1="544" x2="246" y2="544"/>
+      </g>
+
+      <!-- Highlighted pulsing core links -->
+      <line x1="180" y1="382" x2="144" y2="334" stroke="#3FAE72" stroke-width="1.6" class="sgr-l-hl"/>
+      <line x1="180" y1="382" x2="218" y2="338" stroke="#3FAE72" stroke-width="1.6" class="sgr-l-hl"/>
+      <line x1="180" y1="382" x2="256" y2="384" stroke="#3FAE72" stroke-width="1.6" class="sgr-l-hl"/>
+
+      <!-- Dense blue-gray dot cluster -->
+      <g fill="#6B8BAE" fill-opacity="0.82" stroke="#FBF9F0" stroke-width="0.9">
+        <circle cx="132" cy="276" r="5.2"/><circle cx="148" cy="268" r="5.4"/>
+        <circle cx="164" cy="278" r="5"/><circle cx="196" cy="274" r="5.2"/>
+        <circle cx="218" cy="288" r="5.5"/><circle cx="238" cy="306" r="5.2"/>
+        <circle cx="214" cy="314" r="5.4"/><circle cx="194" cy="318" r="5"/>
+        <circle cx="164" cy="322" r="5.2"/><circle cx="130" cy="326" r="5"/>
+        <circle cx="120" cy="352" r="5.5"/><circle cx="128" cy="368" r="5.2"/>
+        <circle cx="142" cy="362" r="5"/><circle cx="154" cy="356" r="5.4"/>
+        <circle cx="166" cy="352" r="5.2"/><circle cx="196" cy="352" r="5.2"/>
+        <circle cx="212" cy="356" r="5.4"/><circle cx="226" cy="362" r="5.2"/>
+        <circle cx="236" cy="362" r="5"/><circle cx="234" cy="378" r="5.2"/>
+        <circle cx="244" cy="398" r="5.4"/><circle cx="222" cy="398" r="5.2"/>
+        <circle cx="204" cy="406" r="5.4"/><circle cx="188" cy="410" r="5.2"/>
+        <circle cx="170" cy="410" r="5.2"/><circle cx="154" cy="404" r="5.2"/>
+        <circle cx="138" cy="398" r="5.4"/><circle cx="126" cy="406" r="5.2"/>
+        <circle cx="118" cy="416" r="5.2"/><circle cx="134" cy="444" r="5.2"/>
+        <circle cx="160" cy="450" r="5.2"/><circle cx="176" cy="448" r="5.4"/>
+        <circle cx="194" cy="442" r="5.2"/><circle cx="214" cy="446" r="5.2"/>
+        <circle cx="238" cy="454" r="5.2"/><circle cx="256" cy="350" r="5"/>
+        <circle cx="296" cy="372" r="5.2"/><circle cx="298" cy="394" r="5.2"/>
+        <circle cx="72" cy="386" r="5"/><circle cx="76" cy="408" r="5.2"/>
+        <circle cx="144" cy="544" r="5"/><circle cx="208" cy="544" r="5"/>
+        <circle cx="84" cy="544" r="5"/>
+      </g>
+
+      <!-- Sample graph nodes -->
+      <g filter="url(#sgr-l-cap)" class="sgr-l-s" font-size="9.5" font-weight="600" fill="#FFFFFF" text-anchor="middle">
+        <!-- Top row -->
+        <rect x="147" y="222" width="58" height="26" rx="13" fill="#5B7FA6" stroke="#FBF9F0" stroke-width="1.6"/>
+        <text x="176" y="238.5">Event A</text>
+
+        <rect x="214" y="248" width="66" height="26" rx="13" fill="#5B7FA6" stroke="#FBF9F0" stroke-width="1.6"/>
+        <text x="247" y="264.5">Item A</text>
+
+        <!-- Second ring -->
+        <rect x="148" y="283" width="64" height="26" rx="13" fill="#5B7FA6" stroke="#FBF9F0" stroke-width="1.6"/>
+        <text x="180" y="299.5">Topic A</text>
+
+        <rect x="50" y="301" width="68" height="26" rx="13" fill="#5B7FA6" stroke="#FBF9F0" stroke-width="1.6"/>
+        <text x="84" y="317.5">Group A</text>
+
+        <rect x="252" y="315" width="68" height="26" rx="13" fill="#5B7FA6" stroke="#FBF9F0" stroke-width="1.6"/>
+        <text x="286" y="331.5">Group B</text>
+
+        <!-- One-hop inner ring -->
+        <rect x="111" y="321" width="62" height="26" rx="13" fill="#5B7FA6" stroke="#FBF9F0" stroke-width="1.6"/>
+        <text x="142" y="337.5">User B</text>
+
+        <rect x="191" y="325" width="54" height="26" rx="13" fill="#5B7FA6" stroke="#FBF9F0" stroke-width="1.6"/>
+        <text x="218" y="341.5">User C</text>
+
+        <rect x="76" y="371" width="60" height="26" rx="13" fill="#5B7FA6" stroke="#FBF9F0" stroke-width="1.6"/>
+        <text x="106" y="387.5">Topic B</text>
+
+        <rect x="229" y="371" width="58" height="26" rx="13" fill="#5B7FA6" stroke="#FBF9F0" stroke-width="1.6"/>
+        <text x="258" y="387.5">User D</text>
+
+        <rect x="122" y="419" width="62" height="26" rx="13" fill="#5B7FA6" stroke="#FBF9F0" stroke-width="1.6"/>
+        <text x="153" y="435.5">Event B</text>
+
+        <rect x="197" y="411" width="58" height="26" rx="13" fill="#5B7FA6" stroke="#FBF9F0" stroke-width="1.6"/>
+        <text x="226" y="427.5">User E</text>
+
+        <rect x="253" y="423" width="66" height="26" rx="13" fill="#5B7FA6" stroke="#FBF9F0" stroke-width="1.6"/>
+        <text x="286" y="439.5">Event C</text>
+
+        <!-- Lower ring -->
+        <rect x="107" y="465" width="64" height="26" rx="13" fill="#5B7FA6" stroke="#FBF9F0" stroke-width="1.6"/>
+        <text x="139" y="481.5">Place A</text>
+
+        <rect x="179" y="459" width="60" height="26" rx="13" fill="#5B7FA6" stroke="#FBF9F0" stroke-width="1.6"/>
+        <text x="209" y="475.5">Topic C</text>
+
+        <rect x="242" y="469" width="62" height="26" rx="13" fill="#5B7FA6" stroke="#FBF9F0" stroke-width="1.6"/>
+        <text x="273" y="485.5">Item B</text>
+
+        <!-- Bottom extended chain -->
+        <rect x="34" y="572" width="64" height="26" rx="13" fill="#5B7FA6" stroke="#FBF9F0" stroke-width="1.6"/>
+        <text x="66" y="588.5">Event D</text>
+
+        <rect x="86" y="531" width="56" height="26" rx="13" fill="#5B7FA6" stroke="#FBF9F0" stroke-width="1.6"/>
+        <text x="114" y="547.5">Place B</text>
+
+        <rect x="150" y="531" width="56" height="26" rx="13" fill="#5B7FA6" stroke="#FBF9F0" stroke-width="1.6"/>
+        <text x="178" y="547.5">Topic D</text>
+
+        <rect x="218" y="531" width="58" height="26" rx="13" fill="#5B7FA6" stroke="#FBF9F0" stroke-width="1.6"/>
+        <text x="247" y="547.5">Item C</text>
+      </g>
+
+      <!-- Focused mint pill and pulsing ring -->
+      <rect x="148" y="367" width="64" height="30" rx="15" fill="none" stroke="#3FAE72" stroke-width="2" class="sgr-l-ring"/>
+      <g filter="url(#sgr-l-cap)">
+        <rect x="150" y="369" width="60" height="26" rx="13" fill="#8FD6A0" stroke="#FBF9F0" stroke-width="2"/>
+        <text x="180" y="385.5" text-anchor="middle" class="sgr-l-s" font-size="10.8" font-weight="700" fill="#2F3A2B">User A</text>
+      </g>
+    </g>
+
+    <!-- Bottom control bar -->
+    <rect x="20" y="676" width="320" height="62" fill="#E3DAC6"/>
+    <rect x="20" y="676" width="320" height="62" fill="url(#sgr-l-speck)"/>
+    <line x1="20" y1="676.5" x2="340" y2="676.5" stroke="#5A544A" stroke-width="2"/>
+
+    <text x="32" y="706.5" class="sgr-l-s" font-size="9.2" fill="#4A443A">86 nodes / 104 edges · 1240</text>
+    <g>
+      <rect x="212" y="686" width="116" height="32" fill="#F3EEE1"/>
+      <path d="M214 696 V688 H326" fill="none" stroke="#FFFDF5" stroke-width="1.6"/>
+      <rect x="212" y="714" width="116" height="4" fill="#C2B8A1"/>
+      <rect x="212" y="686" width="116" height="32" fill="none" stroke="#5A544A" stroke-width="1.6"/>
+      <text x="230" y="705.5" text-anchor="middle" class="sgr-l-m" font-size="13" fill="#4A443A">−</text>
+      <line x1="248" y1="691" x2="248" y2="712" stroke="#C2B8A1" stroke-width="1.2"/>
+      <text x="270" y="705" text-anchor="middle" class="sgr-l-s" font-size="9.5" font-weight="600" fill="#4A443A">Center</text>
+      <line x1="292" y1="691" x2="292" y2="712" stroke="#C2B8A1" stroke-width="1.2"/>
+      <text x="310" y="705.5" text-anchor="middle" class="sgr-l-m" font-size="13" fill="#4A443A">+</text>
+    </g>
+
+    <rect x="130" y="727" width="100" height="4.5" rx="2.25" fill="#AAA394"/>
+  </g>
+</svg>

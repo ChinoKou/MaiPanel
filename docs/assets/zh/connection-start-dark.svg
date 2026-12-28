@@ -1,0 +1,208 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="376" height="794" viewBox="0 0 376 794" role="img" aria-labelledby="title description" lang="zh-CN">
+  <title id="title">连接到 MaiBot · 首次添加实例</title>
+  <desc id="description">点击新建，依次填写显示名称、示例地址和访问令牌。保存后长按新卡片，向上拖入自动登录区域。</desc>
+  <defs>
+    <style>
+      text { font: 14px "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; fill: #ebe4d2; }
+      .title { font-size: 19px; font-weight: 700; text-anchor: middle; }
+      .label { font-size: 15px; font-weight: 700; }
+      .hint { font-size: 12px; fill: #b5ad9a; }
+      .icon { fill: none; stroke: #ebe4d2; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+      .field { font-size: 13px; font-weight: 600; }
+      .action { font-size: 13px; font-weight: 700; text-anchor: middle; }
+      .action-dark { fill: #2a1c14; }
+      .action-accent { fill: #1f2a20; }
+      .tap, .profile, .focus, .drag-ring, .auto, .hold { opacity: 0; }
+      .dialog { transform-origin: 188px 390px; }
+      svg { --duration: 14s; }
+      @media (prefers-reduced-motion: no-preference) {
+        .face { animation: press var(--duration) ease infinite; }
+        .tap { animation: touch var(--duration) ease-out infinite; }
+        .dialog { animation: dialog var(--duration) ease infinite; }
+        .name-entry { animation: type-name var(--duration) steps(10) infinite; }
+        .address-entry { animation: type-address var(--duration) steps(26) infinite; }
+        .token-entry { animation: type-token var(--duration) steps(15) infinite; }
+        .name-focus { animation: name-focus var(--duration) steps(1) infinite; }
+        .address-focus { animation: address-focus var(--duration) steps(1) infinite; }
+        .token-focus { animation: token-focus var(--duration) steps(1) infinite; }
+        .save { animation: save var(--duration) ease infinite; }
+        .save-tap { animation: save-tap var(--duration) ease-out infinite; }
+        .profile { animation: profile var(--duration) ease infinite; }
+        .empty { animation: empty var(--duration) ease infinite; }
+        .instance { transform-origin: 188px 375px; animation: move var(--duration) ease-in-out infinite; }
+        .hold { animation: hold var(--duration) ease infinite; }
+        .drag-ring { animation: lift var(--duration) ease infinite; }
+        .auto { animation: pinned var(--duration) ease infinite; }
+        .slot { animation: slot var(--duration) ease infinite; }
+        @keyframes press { 0%, 7%, 11%, 100% { transform: none; } 8%, 10% { transform: translateY(3px); } }
+        @keyframes touch { 0%, 6% { opacity: 0; transform: scale(.36); } 9% { opacity: .9; } 13%, 100% { opacity: 0; transform: scale(1.3); } }
+        @keyframes dialog {
+          0%, 10%, 59%, 100% { opacity: 0; transform: scale(.96); }
+          13%, 56% { opacity: 1; transform: scale(1); }
+        }
+        @keyframes type-name { 0%, 15% { transform: scaleX(0); } 22%, 100% { transform: scaleX(1); } }
+        @keyframes type-address { 0%, 25% { transform: scaleX(0); } 37%, 100% { transform: scaleX(1); } }
+        @keyframes type-token { 0%, 40% { transform: scaleX(0); } 47%, 100% { transform: scaleX(1); } }
+        @keyframes name-focus { 0% { opacity: 1; } 24%, 100% { opacity: 0; } }
+        @keyframes address-focus { 0%, 39%, 100% { opacity: 0; } 24% { opacity: 1; } }
+        @keyframes token-focus { 0%, 54%, 100% { opacity: 0; } 39% { opacity: 1; } }
+        @keyframes save { 0%, 52%, 56%, 100% { transform: none; } 53%, 55% { transform: translateY(3px); } }
+        @keyframes save-tap { 0%, 51% { opacity: 0; transform: scale(.4); } 54% { opacity: .9; } 58%, 100% { opacity: 0; transform: scale(1.3); } }
+        @keyframes empty { 0%, 55%, 100% { opacity: 1; } 56%, 97% { opacity: 0; } }
+        @keyframes profile { 0%, 56%, 100% { opacity: 0; transform: translateY(6px); } 60%, 97% { opacity: 1; transform: none; } }
+        @keyframes hold { 0%, 64%, 83%, 100% { opacity: 0; } 66%, 80% { opacity: 1; } }
+        @keyframes lift { 0%, 68%, 84%, 100% { opacity: 0; } 70%, 81% { opacity: 1; } }
+        @keyframes pinned { 0%, 81%, 100% { opacity: 0; } 84%, 97% { opacity: 1; } }
+        @keyframes slot { 0%, 72%, 100% { opacity: 1; } 79%, 97% { opacity: 0; } }
+        @keyframes move {
+          0%, 68%, 100% { transform: none; }
+          71% { transform: translateY(-5px) scale(1.025); }
+          80% { transform: translateY(-135px) scale(1.025); }
+          83%, 99.9% { transform: translateY(-131px); }
+        }
+      }
+    </style>
+    <filter id="shadow" x="-15%" y="-12%" width="130%" height="126%">
+      <feDropShadow dx="0" dy="5" stdDeviation="6" flood-color="#000000" flood-opacity=".5"/>
+    </filter>
+    <clipPath id="name-mask"><rect class="name-entry" y="-18" width="100" height="24"/></clipPath>
+    <clipPath id="address-mask"><rect class="address-entry" y="-18" width="202" height="24"/></clipPath>
+    <clipPath id="token-mask"><rect class="token-entry" y="-10" width="120" height="20"/></clipPath>
+    <pattern id="shell" width="6" height="6" patternUnits="userSpaceOnUse">
+      <rect width="6" height="6" fill="#2a2723"/>
+      <rect x="1" y="1" width="1" height="1" fill="#000000" opacity=".25"/>
+      <rect x="4" y="4" width="1" height="1" fill="#ffffff" opacity=".05"/>
+    </pattern>
+    <pattern id="grid" width="5" height="5" patternUnits="userSpaceOnUse">
+      <rect width="5" height="5" fill="#1e221e"/>
+      <path d="M5 0H0V5" fill="none" stroke="#b8d4b8" stroke-opacity=".06"/>
+    </pattern>
+    <g id="key">
+      <rect width="34" height="34" fill="#2e2b27" stroke="#171513" stroke-width="2"/>
+      <rect x="1" y="1" width="32" height="28" fill="#4d4841"/>
+      <path d="M2 28V2H32" fill="none" stroke="#625c53" stroke-width="1.6"/>
+    </g>
+    <g id="field">
+      <rect width="292" height="43" stroke="#171513" stroke-width="1.8" fill="url(#grid)"/>
+      <path d="M1 42V1H291L288 5H5V39Z" fill="#121412" fill-opacity=".6"/>
+    </g>
+    <rect id="focus" x="-1" y="-1" width="294" height="45" stroke="#9fe8b0" stroke-width="2.5" fill="none"/>
+  </defs>
+
+  <g>
+    <rect x="13" y="12" width="350" height="766" rx="36" fill="#181614" filter="url(#shadow)"/>
+    <rect x="15" y="14" width="346" height="762" rx="34" fill="none" stroke="#625c53"/>
+    <rect x="21" y="20" width="334" height="750" rx="29" fill="url(#shell)"/>
+    <circle cx="188" cy="34" r="5" fill="#0e0d0c"/>
+    <!-- 顶栏图标取自 core/designsystem/src/main/icons，许可见 app/config/aboutlibraries/licenses/lucide-isc.json。 -->
+    <use href="#key" x="40" y="50"/>
+    <use href="#key" x="302" y="50"/>
+    <g class="icon">
+      <path d="M4 5h16M4 12h16M4 19h16" transform="translate(47 55) scale(.83)"/>
+      <path d="M10.268 21a2 2 0 0 0 3.464 0M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" transform="translate(309 55) scale(.83)"/>
+    </g>
+
+    <g transform="translate(0 48)">
+    <!-- LoginScreen 标题上方的 MaiMascot。 -->
+    <g transform="translate(188 105) scale(.075) translate(-575 -430)" stroke-linecap="round" stroke-linejoin="round" stroke-width="18">
+      <path d="M770 274C766 235 768 191 773 158L794 147C798 188 797 235 809 274Z M792 143C788 119 759 93 727 86C694 78 663 85 641 99C615 115 613 135 628 153C650 179 696 185 730 180C756 178 782 167 792 153Z M794 143C799 117 831 101 864 101C900 98 930 111 950 130C970 148 971 168 950 183C929 198 894 200 864 195C829 190 797 174 794 151Z" fill="#83c83e" stroke="#18241b"/>
+      <path d="M328 394C330 351 309 319 282 319C268 319 258 325 250 336C233 318 215 318 201 329C169 353 165 392 177 427C185 449 200 467 212 480C180 458 147 447 124 453C95 459 81 480 89 509L101 527C81 542 79 567 94 585C117 613 166 605 209 585C189 605 171 631 171 659C170 690 184 716 204 722C220 727 237 718 249 708C262 730 285 733 302 719C320 705 327 680 327 651Z" fill="#80c440" stroke="#18201a"/>
+      <path d="M258 555C243 493 264 442 315 400C409 323 585 273 735 270C839 265 922 287 981 341C1041 395 1074 479 1062 555L1059 570C800 590 500 580 258 555Z" fill="#f68e2c"/>
+      <path d="M258 555C500 580 800 590 1059 570C1048 637 1007 690 943 729C889 763 817 770 739 769C614 770 486 742 391 701C311 666 268 616 258 555Z" fill="#f3ddc4"/>
+      <path d="M258 555C243 493 264 442 315 400C409 323 585 273 735 270C839 265 922 287 981 341C1041 395 1074 479 1062 555C1053 628 1007 690 943 729C889 763 817 770 739 769C614 770 486 742 391 701C311 666 268 616 258 555Z" fill="none" stroke="#18201a"/>
+      <ellipse cx="736" cy="484" rx="44" ry="45" fill="#fff" stroke="#141413"/>
+      <ellipse cx="948" cy="485" rx="43" ry="44" fill="#fff" stroke="#141413"/>
+      <g fill="#080909"><ellipse cx="737" cy="485" rx="25" ry="26"/><ellipse cx="948" cy="485" rx="25" ry="26"/><path d="M801 588H894C880 611 864 633 849 643C834 639 815 613 801 588Z"/></g>
+    </g>
+    <text class="title" x="188" y="157">连接到 MaiBot</text>
+    <text class="label" x="40" y="195">自动登录</text>
+    <g class="slot">
+    <rect x="40" y="207" width="296" height="60" fill="url(#grid)" stroke="#171513" stroke-width="2"/>
+    <path d="M41 266V208H335L331 212H45V262Z" fill="#121412" opacity=".55"/>
+    <path d="M6 3l14 9-14 9V3z" transform="translate(56 229) scale(.67)" class="icon"/>
+    <text class="hint" x="80" y="241">长按下方卡片拖入此处，启动时自动连接</text>
+    </g>
+
+    <!-- InstancesListSection 在列表为空时使用主操作按钮。 -->
+    <text class="label" x="40" y="313">实例列表</text>
+    <g class="empty">
+    <g transform="translate(258 291)">
+      <rect width="78" height="35" fill="#c2643c" stroke="#171513" stroke-width="2"/>
+      <g class="face">
+        <rect width="78" height="30" fill="#f08a5d" stroke="#171513" stroke-width="2"/>
+        <path d="M2 28V2H76" fill="none" stroke="#f8b596" stroke-opacity=".65" stroke-width="1.6"/>
+        <path d="M5 12h14M12 5v14" transform="translate(12 6) scale(.75)" fill="none" stroke="#2a1c14" stroke-width="2.2" stroke-linecap="round"/>
+        <text x="36" y="20" style="font-weight:700;fill:#2a1c14">新建</text>
+      </g>
+      <g transform="translate(67 26)">
+        <circle class="tap" r="19" stroke="#f08a5d" stroke-width="2" fill="#f08a5d" fill-opacity=".28"/>
+      </g>
+    </g>
+    <rect x="40" y="338" width="296" height="38" fill="url(#grid)" stroke="#171513" stroke-width="2"/>
+    <path d="M41 375V339H335L331 343H45V371Z" fill="#121412" opacity=".55"/>
+    <text class="hint" x="52" y="361">点击右上角「新建」添加直连或隧道桥接实例</text>
+    </g>
+    <g class="profile">
+      <rect x="110" y="296" width="24" height="22" fill="#3a3631" stroke="#625c53"/>
+      <text x="122" y="312" class="action">1</text>
+      <rect x="202" y="293" width="58" height="32" fill="#4d4841" stroke="#171513" stroke-width="1.8"/>
+      <rect x="268" y="293" width="68" height="32" fill="#4d4841" stroke="#171513" stroke-width="1.8"/>
+      <path d="M203 322H259M269 322H335" stroke="#2e2b27" stroke-width="4"/>
+      <text x="231" y="312" class="action">多选</text>
+      <path class="icon" d="M279 307h10m-5-5v10"/>
+      <text x="312" y="312" class="action">新建</text>
+      <g class="instance">
+        <rect x="40" y="343" width="296" height="60" fill="#1d1b18"/>
+        <rect x="40" y="338" width="296" height="60" fill="#3a3631" stroke="#171513" stroke-width="2"/>
+        <rect class="drag-ring" x="40" y="338" width="296" height="60" fill="none" stroke="#8fd6a0" stroke-width="3"/>
+        <rect class="auto" x="41" y="339" width="4" height="58" fill="#8fd6a0"/>
+        <text x="52" y="363" class="label">家里的 MaiBot</text>
+        <text x="52" y="384" class="hint">https://maibot.example.com</text>
+        <rect x="239" y="352" width="54" height="32" fill="#f08a5d" stroke="#171513" stroke-width="1.8"/>
+        <path d="M240 381H292" stroke="#c2643c" stroke-width="4"/>
+        <text x="266" y="371" class="action action-dark">登录</text>
+        <path class="icon" d="m308 365 5 5 5-5"/>
+        <circle class="hold" cx="208" cy="360" r="15" fill="#f08a5d" fill-opacity=".35" stroke="#f08a5d" stroke-width="2"/>
+      </g>
+    </g>
+    </g>
+    <rect x="136" y="758" width="104" height="4.5" rx="2.25" fill="#625c53"/>
+
+    <!-- CreateDirectFormBody 的字段顺序与保存后返回实例列表的操作。 -->
+    <g class="dialog">
+      <rect x="21" y="20" width="334" height="750" rx="29" fill="#000000" fill-opacity=".55"/>
+      <g transform="translate(56.6 213) scale(.9)">
+        <rect x="-25" y="16" width="342" height="381" fill="#171513" filter="url(#shadow)"/>
+        <rect x="-25" y="10" width="342" height="381" fill="#3a3631" stroke="#171513" stroke-width="2"/>
+        <path d="M-23 389V12H315" fill="none" stroke="#5d574f" stroke-width="2"/>
+        <text y="46" class="label">新建连接</text>
+        <rect y="62" width="292" height="38" fill="#1e221e" stroke="#171513" stroke-width="2"/>
+        <rect x="3" y="65" width="143" height="32" fill="#8fd6a0" stroke="#5fa873"/>
+        <text x="74" y="86" class="action action-accent">地址直连</text>
+        <text x="218" y="86" text-anchor="middle">隧道桥接</text>
+        <text y="123" class="field">显示名称</text>
+        <use href="#field" y="131"/><use href="#focus" class="focus name-focus" y="131"/>
+        <g transform="translate(15 159)"><text clip-path="url(#name-mask)" fill="#e8e2cf">家里的 MaiBot</text></g>
+        <text y="190" class="hint">留空时使用主机名，最多 40 个字符</text>
+        <text y="213" class="field">实例地址</text>
+        <use href="#field" y="221"/><use href="#focus" class="focus address-focus" y="221"/>
+        <g transform="translate(15 248)"><text clip-path="url(#address-mask)" fill="#e8e2cf">https://maibot.example.com</text></g>
+        <text y="287" class="field">访问令牌</text>
+        <use href="#field" y="295"/><use href="#focus" class="focus token-focus" y="295"/>
+        <g transform="translate(14 317)">
+          <path clip-path="url(#token-mask)" d="M4 0H117" stroke="#e8e2cf" stroke-width="4.5" stroke-dasharray=".1 8" stroke-linecap="round"/>
+        </g>
+        <g transform="translate(260 306) scale(.85)" class="icon"><path d="M2 12Q12-4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/></g>
+        <rect x="119" y="352" width="62" height="31" fill="#2e2b27" stroke="#171513" stroke-width="1.6"/>
+        <g class="save">
+          <rect x="119" y="352" width="62" height="26" fill="#4d4841" stroke="#171513" stroke-width="1.6"/>
+          <text class="action" x="150" y="370">保存</text>
+        </g>
+        <rect x="190" y="352" width="102" height="31" fill="#c2643c" stroke="#171513" stroke-width="1.6"/>
+        <rect x="191" y="353" width="100" height="25" fill="#f08a5d"/>
+        <text class="action action-dark" x="241" y="370">保存并登录</text>
+        <g transform="translate(164 369)"><circle class="tap save-tap" r="18" fill="#f08a5d" fill-opacity=".32" stroke="#f08a5d" stroke-width="2"/></g>
+      </g>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="14 14 80 80" width="108" height="108" role="img" aria-label="MaiPanel 应用图标">
+  <defs>
+    <linearGradient id="icon-bg" x1="17" y1="17" x2="91" y2="91" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F2ECDC"/>
+      <stop offset="100%" stop-color="#D8CEB7"/>
+    </linearGradient>
+    <clipPath id="icon-clip">
+      <rect x="17" y="17" width="74" height="74" rx="17"/>
+    </clipPath>
+    <filter id="icon-sh" x="-12%" y="-12%" width="124%" height="128%">
+      <feDropShadow dx="0" dy="1.8" stdDeviation="1.6" flood-color="#3A3833" flood-opacity="0.22"/>
+    </filter>
+    <style>
+      .icon-bob { animation: iconBob 3.6s ease-in-out infinite; transform-origin: 54px 56px; }
+      .icon-sh { animation: iconSh 3.6s ease-in-out infinite; transform-origin: 56px 73.5px; }
+      .icon-led { animation: iconLed 2.4s ease-in-out infinite; }
+      @keyframes iconBob { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-2.2px); } }
+      @keyframes iconSh { 0%, 100% { transform: scaleX(1); opacity: 0.16; } 50% { transform: scaleX(0.92); opacity: 0.11; } }
+      @keyframes iconLed { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+      @media (prefers-reduced-motion: reduce) { .icon-bob, .icon-sh, .icon-led { animation: none; } }
+    </style>
+  </defs>
+
+  <g filter="url(#icon-sh)">
+    <g clip-path="url(#icon-clip)">
+      <!-- 原样 ic_launcher_background.xml 渐变底（裁切到自适应图标可见视野，减少四周留白） -->
+      <path d="M0,0h108v108h-108z" fill="url(#icon-bg)"/>
+
+      <!-- 原样 ic_launcher_foreground.xml：千禧仪表凹槽视窗 -->
+      <path d="M33,25h42a9,9 0 0,1 9,9v40a9,9 0 0,1 -9,9h-42a9,9 0 0,1 -9,-9v-40a9,9 0 0,1 9,-9z" fill="#FBF9F0" stroke="#5A544A" stroke-width="2.2"/>
+
+      <!-- 视窗微型刻度网格 -->
+      <path d="M30,27v54 M36,27v54 M42,27v54 M48,27v54 M54,27v54 M60,27v54 M66,27v54 M72,27v54 M78,27v54 M26,33h56 M26,39h56 M26,45h56 M26,51h56 M26,57h56 M26,63h56 M26,69h56 M26,75h56" fill="none" stroke="#5A544A" stroke-opacity="0.09" stroke-width="0.6"/>
+
+      <!-- 顶栏三颗状态灯与横条刻度 -->
+      <path d="M32.5,30.5a2,2 0 1,0 0,4a2,2 0 1,0 0,-4z" fill="#F08A5D" stroke="#5A544A" stroke-width="0.9"/>
+      <path d="M38.5,30.5a2,2 0 1,0 0,4a2,2 0 1,0 0,-4z" fill="#E8C36A" stroke="#5A544A" stroke-width="0.9"/>
+      <path d="M44.5,30.5a2,2 0 1,0 0,4a2,2 0 1,0 0,-4z" fill="#3FAE72" stroke="#5A544A" stroke-width="0.9" class="icon-led"/>
+      <path d="M65,32.5h12" fill="none" stroke="#5A544A" stroke-opacity="0.45" stroke-linecap="round" stroke-width="1.4"/>
+
+      <!-- 底部轻投影 -->
+      <path d="M37,73.5a19,3.2 0 1,0 38,0a19,3.2 0 1,0 -38,0z" fill="#5A544A" fill-opacity="0.16" class="icon-sh"/>
+
+      <!-- 麦麦形象矢量（原样居中略仰角 -7°） -->
+      <g class="icon-bob">
+        <g transform="translate(53.5, 57) rotate(-7) scale(0.056) translate(-575, -430)">
+          <path d="M328,394C330,351 309,319 282,319C268,319 258,325 250,336C233,318 215,318 201,329C169,353 165,392 177,427C185,449 200,467 212,480C180,458 147,447 124,453C95,459 81,480 89,509L101,527C81,542 79,567 94,585C117,613 166,605 209,585C189,605 171,631 171,659C170,690 184,716 204,722C220,727 237,718 249,708C262,730 285,733 302,719C320,705 327,680 327,651Z" fill="#80C440" stroke="#18201A" stroke-linecap="round" stroke-linejoin="round" stroke-width="18"/>
+          <path d="M258,555C243,493 264,442 315,400C409,323 585,273 735,270C839,265 922,287 981,341C1041,395 1074,479 1062,555L1059,570C800,590 500,580 258,555Z" fill="#F68E2C"/>
+          <path d="M258,555C500,580 800,590 1059,570C1048,637 1007,690 943,729C889,763 817,770 739,769C614,770 486,742 391,701C311,666 268,616 258,555Z" fill="#F3DDC4"/>
+          <path d="M258,555C243,493 264,442 315,400C409,323 585,273 735,270C839,265 922,287 981,341C1041,395 1074,479 1062,555C1053,628 1007,690 943,729C889,763 817,770 739,769C614,770 486,742 391,701C311,666 268,616 258,555Z" fill="none" stroke="#18201A" stroke-linecap="round" stroke-linejoin="round" stroke-width="18"/>
+          <path d="M692,484a44,45 0 1,0 88,0a44,45 0 1,0 -88,0z" fill="#FFFFFF" stroke="#141413" stroke-width="18"/>
+          <path d="M905,485a43,44 0 1,0 86,0a43,44 0 1,0 -86,0z" fill="#FFFFFF" stroke="#141413" stroke-width="18"/>
+          <path d="M712,485a25,26 0 1,0 50,0a25,26 0 1,0 -50,0z" fill="#080909"/>
+          <path d="M923,485a25,26 0 1,0 50,0a25,26 0 1,0 -50,0z" fill="#080909"/>
+          <path d="M801,588H894C880,611 864,633 849,643C834,639 815,613 801,588Z" fill="#080909"/>
+          <path d="M770,274C766,235 768,191 773,158L794,147C798,188 797,235 809,274Z" fill="#83C83E" stroke="#18241B" stroke-linecap="round" stroke-linejoin="round" stroke-width="18"/>
+          <path d="M792,143C788,119 759,93 727,86C694,78 663,85 641,99C615,115 613,135 628,153C650,179 696,185 730,180C756,178 782,167 792,153Z" fill="#83C83E" stroke="#18241B" stroke-linecap="round" stroke-linejoin="round" stroke-width="18"/>
+          <path d="M794,143C799,117 831,101 864,101C900,98 930,111 950,130C970,148 971,168 950,183C929,198 894,200 864,195C829,190 797,174 794,151Z" fill="#83C83E" stroke="#18241B" stroke-linecap="round" stroke-linejoin="round" stroke-width="18"/>
+        </g>
+      </g>
+    </g>
+    <rect x="17" y="17" width="74" height="74" rx="17" fill="none" stroke="#5A544A" stroke-opacity="0.32" stroke-width="1.0"/>
+  </g>
+</svg>

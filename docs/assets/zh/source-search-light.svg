@@ -1,0 +1,183 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 760" width="360" height="760" role="img" aria-labelledby="title description">
+  <title id="title">源文件编辑 · 查找与替换</title>
+  <desc id="description">从设置目录打开源文件编辑，查找昵称和别名中的示例文字，逐处定位，全部替换后核对差异。</desc>
+  <!-- MaiCodeSearchToolbar 和 BotSourceView 的局部示意。图标来自仓库 Lucide 图标集，许可见 app/config/aboutlibraries/licenses/lucide-isc.json。 -->
+  <defs>
+    <style>
+      text { font: 14px "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif; fill: #3a3833; }
+      .button { fill: #fbf9f0; fill-opacity: .55; stroke: #5a544a; stroke-opacity: .5; }
+      .label { font-size: 12px; fill: #5f5849; text-anchor: middle; }
+      .code { font: 14px "Cascadia Mono", Consolas, "Microsoft YaHei", monospace; fill: #4a443a; }
+      .icon { fill: none; stroke: #5f5849; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+      .match { fill: #d9a441; fill-opacity: .3; }
+      .highlight { fill: #8fd6a0; }
+      .selected { fill: #2f3a2b; font-weight: 600; }
+      .drawer, .edited, .touch { opacity: 0; }
+      .drawer text { font-size: 13px; }
+      .section { font-weight: 700; }
+      .diff { font: 12px Consolas, "Microsoft YaHei", monospace; }
+      @media (prefers-reduced-motion: no-preference) {
+        svg { --duration: 13s; }
+        .drawer { animation: drawer var(--duration) ease infinite; }
+        .touch { animation: touch var(--duration) ease infinite; }
+        .toolbar { animation: toolbar var(--duration) ease infinite; }
+        .document { animation: document var(--duration) ease infinite; }
+        .current { animation: current var(--duration) steps(1) infinite; }
+        .other { animation: other var(--duration) steps(1) infinite; }
+        .next { animation: next var(--duration) ease infinite; }
+        .replace { animation: replace var(--duration) ease infinite; }
+        .before { animation: before var(--duration) steps(1) infinite; }
+        .edited { animation: edited var(--duration) steps(1) infinite; }
+        @keyframes drawer { 0%, 12%, 100% { opacity: 1; transform: none; } 17%, 95% { opacity: 0; transform: translateX(-260px); } }
+        @keyframes touch { 0%, 19%, 27%, 100% { opacity: 0; } 22%, 24% { opacity: 1; } }
+        @keyframes toolbar { 0%, 24%, 100% { opacity: 0; } 28%, 97% { opacity: 1; } }
+        @keyframes document { 0%, 24%, 100% { transform: translateY(-119px); } 28%, 97% { transform: none; } }
+        @keyframes current { 0%, 46%, 100% { opacity: 0; } 28% { opacity: 1; } }
+        @keyframes other { 0%, 66%, 100% { opacity: 0; } 46% { opacity: 1; } }
+        @keyframes next { 0%, 42%, 50%, 100% { fill-opacity: 0; } 46% { fill-opacity: .9; } }
+        @keyframes replace { 0%, 62%, 69%, 100% { fill: #8fd6a0; } 65% { fill: #5fa873; } }
+        @keyframes before { 0%, 100% { opacity: 1; } 66% { opacity: 0; } }
+        @keyframes edited { 0%, 100% { opacity: 0; } 66% { opacity: 1; } }
+      }
+    </style>
+    <pattern id="speck" width="6" height="6" patternUnits="userSpaceOnUse">
+      <rect x="1" y="1" width="1" height="1" fill="#5a544a" opacity=".12"/>
+      <rect x="4" y="4" width="1" height="1" fill="#fff" opacity=".32"/>
+    </pattern>
+    <path id="clear" class="icon" d="M18 6 6 18M6 6l12 12"/>
+    <g id="close" class="icon"><use href="#clear" transform="translate(-7 -7) scale(.5833)"/></g>
+    <filter id="shadow" x="-10%" y="-6%" width="120%" height="114%"><feDropShadow dx="0" dy="10" stdDeviation="9" flood-color="#3a3833" flood-opacity=".22"/></filter>
+    <clipPath id="screen"><rect x="20" y="18" width="320" height="720" rx="28"/></clipPath>
+    <g id="key">
+      <rect width="32" height="32" fill="#c2b8a1" stroke="#5a544a" stroke-width="1.8"/>
+      <rect x="1" y="1" width="30" height="26" fill="#f3eee1"/>
+      <path d="M2 26V2H30" fill="none" stroke="#fffaf0" stroke-width="1.6"/>
+    </g>
+  </defs>
+  <rect x="13" y="11" width="334" height="734" rx="34" fill="#23201c" filter="url(#shadow)"/>
+  <rect x="15" y="13" width="330" height="730" rx="32" fill="none" stroke="#756e61" stroke-width="1.2"/>
+  <g clip-path="url(#screen)">
+  <rect x="20" y="18" width="320" height="720" fill="#ddd4bf"/>
+  <rect x="20" y="18" width="320" height="720" fill="url(#speck)"/>
+  <circle cx="180" cy="34" r="4.5" fill="#181614"/>
+  <use href="#key" x="32" y="54"/>
+  <path class="icon" transform="translate(39 59) scale(.75)" d="m12 19-7-7 7-7M19 12H5"/>
+  <text x="74" y="76" style="font-weight:700;font-size:17px">麦麦设置</text>
+  <g class="edited">
+    <rect x="232" y="54" width="55" height="32" fill="#c2643c" stroke="#5a544a" stroke-width="1.8"/>
+    <rect x="233" y="55" width="53" height="26" fill="#f08a5d"/>
+    <text x="259" y="73" style="font-size:13px;font-weight:700;text-anchor:middle">保存</text>
+  </g>
+  <use href="#key" x="296" y="54"/>
+  <path class="icon" transform="translate(303 59) scale(.75)" d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16M8 16H3v5"/>
+  <path d="M20 96H340" stroke="#c2b8a1"/>
+  <rect x="34" y="104" width="169" height="30" fill="#f3eee1" stroke="#5a544a" stroke-width="1.6"/>
+  <path d="M35 131H202" stroke="#c2b8a1" stroke-width="4"/>
+  <path d="M44 112h13m-13 5h13m-13 5h13" stroke="#4a443a" stroke-width="1.8"/>
+  <text x="65" y="122" style="font-size:13px;font-weight:600">特殊 · 源文件编辑</text>
+  <circle class="touch" cx="308" cy="118" r="16" fill="#f08a5d" fill-opacity=".45" stroke="#bb562e"/>
+  <path class="icon" transform="translate(299 109) scale(.78)" d="m21 21-4.34-4.34M3 11a8 8 0 1 0 16 0 8 8 0 1 0-16 0Z"/>
+  <g transform="translate(20 137) scale(.8)">
+  <g class="toolbar">
+  <rect x="16" y="11" width="368" height="136" fill="#bdb39c"/>
+  <rect x="17" y="9" width="366" height="134" fill="#ebe4d2" stroke="#5a544a" stroke-width="2"/>
+  <path d="M18 141V10H382" fill="none" stroke="#f6f1e3" stroke-width="2"/>
+  <g transform="translate(24 16)">
+    <rect x="1" y="1" width="316" height="36" fill="#fbf9f0" stroke="#5a544a" stroke-opacity=".65" stroke-width="2"/>
+    <path class="icon" transform="translate(10 11.5) scale(.625)" d="m21 21-4.34-4.34M3 11a8 8 0 1 0 16 0 8 8 0 1 0-16 0Z"/>
+    <text x="31" y="24">小麦</text>
+    <use href="#close" x="300" y="19"/>
+    <rect class="button" x="326" y="6" width="26" height="26"/>
+    <use href="#close" x="339" y="19"/>
+  </g>
+  <g transform="translate(24 62)">
+    <rect class="button" width="32" height="26"/>
+    <text class="label" x="16" y="17">Aa</text>
+    <rect class="button" x="38" width="30" height="26"/>
+    <text class="label" x="53" y="17">.*</text>
+    <rect x="74" width="40" height="26" stroke="#8fd6a0" fill="#8fd6a0" fill-opacity=".22"/>
+    <text x="94" y="17" text-anchor="middle" style="font-size:12px;fill:#175a37;font-weight:600">替换</text>
+    <text class="label current" x="273" y="17">1/2</text>
+    <text class="label other" x="273" y="17" opacity="0">2/2</text>
+    <text class="label edited" x="262" y="17">无匹配</text>
+    <rect class="button" x="294" width="26" height="26"/>
+    <rect class="button" x="326" width="26" height="26"/>
+    <rect class="next" x="327" y="1" width="24" height="24" fill="#8fd6a0" fill-opacity="0"/>
+    <path class="icon" transform="translate(300 6) scale(.5833)" d="m18 15-6-6-6 6"/>
+    <path class="icon" transform="translate(332 6) scale(.5833)" d="m6 9 6 6 6-6"/>
+  </g>
+  <g transform="translate(24 96)">
+    <rect x="1" y="1" width="230" height="36" fill="#fbf9f0" stroke="#8fd6a0" stroke-width="2"/>
+    <text x="10" y="24">麦麦</text>
+    <path d="M40 10v18" stroke="#5fa873" stroke-width="1.5"/>
+    <use href="#close" x="214" y="19"/>
+    <rect x="240" y="6" width="40" height="26" fill="#fbf9f0" fill-opacity=".65"/>
+    <text class="label" x="260" y="23">替换</text>
+    <rect class="replace" x="288" y="6" width="64" height="26" fill="#8fd6a0"/>
+    <text x="320" y="23" text-anchor="middle" style="font-size:12px;fill:#2f3a2b">全部替换</text>
+  </g>
+  </g>
+  </g>
+  <g class="document">
+  <g transform="translate(23 141) scale(.96)">
+  <text class="code" x="16" y="164">[bot]</text>
+  <text class="code" x="16" y="185" textLength="100" lengthAdjust="spacingAndGlyphs">nickname = &quot;</text>
+  <text class="code" x="146" y="185">&quot;</text>
+  <text class="code" x="16" y="206" textLength="132" lengthAdjust="spacingAndGlyphs">alias_names = [&quot;</text>
+  <text class="code" x="178" y="206">同学&quot;]</text>
+  <g class="before">
+  <g class="toolbar">
+    <rect class="match" x="116" y="170" width="30" height="20"/>
+    <rect class="match" x="148" y="191" width="30" height="20"/>
+  </g>
+  <text class="code" x="117" y="185">小麦</text>
+  <text class="code" x="149" y="206">小麦</text>
+  <g class="current">
+    <rect class="highlight" x="116" y="170" width="30" height="20"/>
+    <text class="code selected" x="117" y="185">小麦</text>
+  </g>
+  <g class="other" opacity="0">
+    <rect class="highlight" x="148" y="191" width="30" height="20"/>
+    <text class="code selected" x="149" y="206">小麦</text>
+  </g>
+  </g>
+  <g class="edited">
+    <text class="code" x="117" y="185">麦麦</text>
+    <text class="code" x="149" y="206">麦麦</text>
+  </g>
+  <text class="code" x="16" y="248">[chat]</text>
+  <text class="code" x="16" y="269">max_context_size = 40</text>
+  <text class="code" x="16" y="290">max_private_context_size = 60</text>
+  <text class="code" x="16" y="332">[chat.reply_timing]</text>
+  <text class="code" x="16" y="353">talk_value = 0.05</text>
+  <text class="code" x="16" y="374">mentioned_bot_reply = true</text>
+  <text class="code" x="16" y="395">inevitable_at_reply = true</text>
+  </g>
+  </g>
+  <g class="edited">
+    <path d="M36 553H324" stroke="#a59b85"/>
+    <text x="36" y="581" style="font-size:12px;font-weight:600">新增 2 行，删除 2 行；只显示变化区块</text>
+    <g class="diff">
+      <text class="diff" x="36" y="610" style="fill:#8f3020">-nickname = "小麦"</text>
+      <text class="diff" x="36" y="633" style="fill:#8f3020">-alias_names = ["小麦同学"]</text>
+      <text class="diff" x="36" y="656" style="fill:#175a37">+nickname = "麦麦"</text>
+      <text class="diff" x="36" y="679" style="fill:#175a37">+alias_names = ["麦麦同学"]</text>
+    </g>
+  </g>
+  <g class="drawer">
+    <rect x="20" y="18" width="320" height="720" fill="#25231d" opacity=".36"/>
+    <rect x="20" y="18" width="246" height="720" fill="#ebe4d2" stroke="#5a544a" stroke-width="2"/>
+    <rect x="20" y="18" width="246" height="720" fill="url(#speck)"/>
+    <text x="42" y="78" class="section">概览</text>
+    <text x="42" y="124" class="section">常用</text>
+    <text x="62" y="169">身份与人格</text><text x="62" y="214">聊天与回复</text>
+    <text x="62" y="259">记忆与学习</text><text x="62" y="304">消息与显示</text>
+    <text x="62" y="349">共享组</text><text x="42" y="395" class="section">全部</text>
+    <text x="42" y="441" class="section">特殊</text>
+    <path class="icon" d="m232 123 5-5 5 5m-9 265 5 5-5 5m-1 42 5-5 5 5"/>
+    <rect x="42" y="459" width="203" height="41" fill="#8fd6a0" stroke="#5fa873"/>
+    <text x="62" y="485" class="section">源文件编辑</text>
+  </g>
+  <rect x="130" y="727" width="100" height="4.5" rx="2.25" fill="#aaa394"/>
+  </g>
+</svg>

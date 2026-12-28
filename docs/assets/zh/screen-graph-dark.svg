@@ -1,0 +1,253 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 760" width="360" height="760" role="img" aria-label="长期记忆知识图谱（深色千禧）">
+  <defs>
+    <pattern id="sgr-d-grid" width="8" height="8" patternUnits="userSpaceOnUse">
+      <path d="M 8 0 L 0 0 0 8" fill="none" stroke="#B8D4B8" stroke-opacity="0.06" stroke-width="0.7"/>
+    </pattern>
+    <pattern id="sgr-d-speck" width="6" height="6" patternUnits="userSpaceOnUse">
+      <rect x="1" y="1" width="1.1" height="1.1" fill="#000000" fill-opacity="0.22"/>
+      <rect x="4" y="4" width="1.1" height="1.1" fill="#FFFFFF" fill-opacity="0.04"/>
+    </pattern>
+    <filter id="sgr-d-sh" x="-10%" y="-6%" width="120%" height="114%">
+      <feDropShadow dx="0" dy="10" stdDeviation="9" flood-color="#000000" flood-opacity="0.5"/>
+    </filter>
+    <filter id="sgr-d-cap" x="-16%" y="-25%" width="132%" height="165%">
+      <feDropShadow dx="0" dy="2" stdDeviation="1.8" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+    <clipPath id="sgr-d-scr"><rect x="20" y="18" width="320" height="720" rx="28"/></clipPath>
+    <clipPath id="sgr-d-canvas"><rect x="20" y="96" width="320" height="580"/></clipPath>
+    <style>
+      .sgr-d-s { font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif; }
+      .sgr-d-m { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; }
+      .sgr-d-ring { animation: sgrDRing 3.4s ease-out infinite; transform-origin: 180px 382px; }
+      .sgr-d-hl { stroke-dasharray: 6 5; animation: sgrDFlow 2.2s linear infinite; }
+      .sgr-d-drift { animation: sgrDDrift 7s ease-in-out infinite; transform-origin: 180px 382px; }
+      @keyframes sgrDRing {
+        0% { opacity: 0.75; transform: scale(0.95); }
+        75% { opacity: 0; transform: scale(1.28); }
+        100% { opacity: 0; transform: scale(1.28); }
+      }
+      @keyframes sgrDFlow { to { stroke-dashoffset: -22; } }
+      @keyframes sgrDDrift {
+        0%, 100% { transform: translate(0px, 0px); }
+        50% { transform: translate(0px, -3px); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .sgr-d-ring, .sgr-d-hl, .sgr-d-drift { animation: none; }
+      }
+    </style>
+  </defs>
+
+  <g filter="url(#sgr-d-sh)">
+    <rect x="13" y="11" width="334" height="734" rx="34" fill="#181614"/>
+    <rect x="15" y="13" width="330" height="730" rx="32" fill="none" stroke="#625C53" stroke-opacity="0.55" stroke-width="1.2"/>
+  </g>
+
+  <g clip-path="url(#sgr-d-scr)">
+    <rect x="20" y="18" width="320" height="720" fill="#2A2723"/>
+    <rect x="20" y="18" width="320" height="720" fill="url(#sgr-d-speck)"/>
+
+    <text x="38" y="38" class="sgr-d-m" font-size="10.5" font-weight="600" fill="#EBE4D2">19:39</text>
+    <circle cx="180" cy="34" r="4.5" fill="#0E0D0C"/>
+    <rect x="298" y="30" width="22" height="10" fill="none" stroke="#EBE4D2" stroke-width="1.2"/>
+    <rect x="300" y="32" width="15" height="6" fill="#8FD6A0"/>
+
+    <!-- 顶栏：原生 back.svg + 知识图谱 + search.svg / logs.svg / filter.svg -->
+    <g>
+      <rect x="32" y="54" width="32" height="32" fill="#4D4841"/>
+      <path d="M34 65 V56 H62" fill="none" stroke="#625C53" stroke-width="1.8"/>
+      <rect x="32" y="81" width="32" height="5" fill="#2E2B27"/>
+      <rect x="32" y="54" width="32" height="32" fill="none" stroke="#171513" stroke-width="1.8"/>
+      <g transform="translate(39.5, 60) scale(0.71)" fill="none" stroke="#EBE4D2" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>
+      </g>
+
+      <text x="74" y="76" class="sgr-d-s" font-size="17" font-weight="700" fill="#EBE4D2">知识图谱</text>
+
+      <rect x="218" y="54" width="32" height="32" fill="#4D4841"/>
+      <path d="M220 65 V56 H248" fill="none" stroke="#625C53" stroke-width="1.8"/>
+      <rect x="218" y="81" width="32" height="5" fill="#2E2B27"/>
+      <rect x="218" y="54" width="32" height="32" fill="none" stroke="#171513" stroke-width="1.8"/>
+      <g transform="translate(226, 60.5) scale(0.67)" fill="none" stroke="#EBE4D2" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m21 21-4.34-4.34"/><path d="M 3 11 a 8 8 0 1 0 16 0 a 8 8 0 1 0 -16 0 Z"/>
+      </g>
+
+      <rect x="258" y="54" width="32" height="32" fill="#4D4841"/>
+      <path d="M260 65 V56 H288" fill="none" stroke="#625C53" stroke-width="1.8"/>
+      <rect x="258" y="81" width="32" height="5" fill="#2E2B27"/>
+      <rect x="258" y="54" width="32" height="32" fill="none" stroke="#171513" stroke-width="1.8"/>
+      <g transform="translate(266, 60.5) scale(0.67)" fill="none" stroke="#EBE4D2" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M2 6h4"/><path d="M2 10h4"/><path d="M2 14h4"/><path d="M2 18h4"/>
+        <path d="M 6 2 H 18 A 2 2 0 0 1 20 4 V 20 A 2 2 0 0 1 18 22 H 6 A 2 2 0 0 1 4 20 V 4 A 2 2 0 0 1 6 2 Z"/>
+        <path d="M9.5 8h5"/><path d="M9.5 12H16"/><path d="M9.5 16H14"/>
+      </g>
+
+      <rect x="298" y="54" width="32" height="32" fill="#4D4841"/>
+      <path d="M300 65 V56 H328" fill="none" stroke="#625C53" stroke-width="1.8"/>
+      <rect x="298" y="81" width="32" height="5" fill="#2E2B27"/>
+      <rect x="298" y="54" width="32" height="32" fill="none" stroke="#171513" stroke-width="1.8"/>
+      <g transform="translate(306, 60.5) scale(0.67)" fill="none" stroke="#EBE4D2" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z"/>
+      </g>
+    </g>
+    <line x1="20" y1="96" x2="340" y2="96" stroke="#171513" stroke-width="2"/>
+
+    <!-- 全屏网格下沉画布 -->
+    <rect x="20" y="96" width="320" height="580" fill="#1E221E"/>
+    <rect x="20" y="96" width="320" height="580" fill="url(#sgr-d-grid)"/>
+
+    <g clip-path="url(#sgr-d-canvas)" class="sgr-d-drift">
+      <!-- 密集放射星团连线 -->
+      <g stroke="#9A9280" stroke-opacity="0.45" stroke-width="0.9">
+        <line x1="180" y1="382" x2="176" y2="236"/>
+        <line x1="180" y1="382" x2="246" y2="262"/>
+        <line x1="180" y1="382" x2="180" y2="296"/>
+        <line x1="180" y1="382" x2="144" y2="334"/>
+        <line x1="180" y1="382" x2="218" y2="338"/>
+        <line x1="180" y1="382" x2="88" y2="314"/>
+        <line x1="180" y1="382" x2="282" y2="328"/>
+        <line x1="180" y1="382" x2="108" y2="384"/>
+        <line x1="180" y1="382" x2="256" y2="384"/>
+        <line x1="180" y1="382" x2="150" y2="432"/>
+        <line x1="180" y1="382" x2="226" y2="424"/>
+        <line x1="180" y1="382" x2="280" y2="436"/>
+        <line x1="180" y1="382" x2="138" y2="478"/>
+        <line x1="180" y1="382" x2="208" y2="472"/>
+        <line x1="180" y1="382" x2="266" y2="482"/>
+
+        <line x1="180" y1="382" x2="132" y2="276"/><line x1="180" y1="382" x2="148" y2="268"/>
+        <line x1="180" y1="382" x2="164" y2="278"/><line x1="180" y1="382" x2="196" y2="274"/>
+        <line x1="180" y1="382" x2="218" y2="288"/><line x1="180" y1="382" x2="238" y2="306"/>
+        <line x1="180" y1="382" x2="120" y2="352"/><line x1="180" y1="382" x2="128" y2="368"/>
+        <line x1="180" y1="382" x2="236" y2="362"/><line x1="180" y1="382" x2="244" y2="398"/>
+        <line x1="180" y1="382" x2="296" y2="372"/><line x1="180" y1="382" x2="298" y2="394"/>
+        <line x1="180" y1="382" x2="72" y2="386"/><line x1="180" y1="382" x2="76" y2="408"/>
+        <line x1="180" y1="382" x2="118" y2="416"/><line x1="180" y1="382" x2="134" y2="444"/>
+        <line x1="180" y1="382" x2="176" y2="448"/><line x1="180" y1="382" x2="194" y2="442"/>
+        <line x1="180" y1="382" x2="238" y2="454"/><line x1="180" y1="382" x2="214" y2="314"/>
+
+        <line x1="138" y1="478" x2="112" y2="544"/>
+        <line x1="72" y1="566" x2="112" y2="544"/>
+        <line x1="112" y1="544" x2="176" y2="544"/>
+        <line x1="176" y1="544" x2="246" y2="544"/>
+      </g>
+
+      <!-- 核心高亮脉动连线 -->
+      <line x1="180" y1="382" x2="144" y2="334" stroke="#8FD6A0" stroke-width="1.6" class="sgr-d-hl"/>
+      <line x1="180" y1="382" x2="218" y2="338" stroke="#8FD6A0" stroke-width="1.6" class="sgr-d-hl"/>
+      <line x1="180" y1="382" x2="256" y2="384" stroke="#8FD6A0" stroke-width="1.6" class="sgr-d-hl"/>
+
+      <!-- 密集星云蓝灰小圆点簇 -->
+      <g fill="#7FA6CE" fill-opacity="0.82" stroke="#1E221E" stroke-width="0.9">
+        <circle cx="132" cy="276" r="5.2"/><circle cx="148" cy="268" r="5.4"/>
+        <circle cx="164" cy="278" r="5"/><circle cx="196" cy="274" r="5.2"/>
+        <circle cx="218" cy="288" r="5.5"/><circle cx="238" cy="306" r="5.2"/>
+        <circle cx="214" cy="314" r="5.4"/><circle cx="194" cy="318" r="5"/>
+        <circle cx="164" cy="322" r="5.2"/><circle cx="130" cy="326" r="5"/>
+        <circle cx="120" cy="352" r="5.5"/><circle cx="128" cy="368" r="5.2"/>
+        <circle cx="142" cy="362" r="5"/><circle cx="154" cy="356" r="5.4"/>
+        <circle cx="166" cy="352" r="5.2"/><circle cx="196" cy="352" r="5.2"/>
+        <circle cx="212" cy="356" r="5.4"/><circle cx="226" cy="362" r="5.2"/>
+        <circle cx="236" cy="362" r="5"/><circle cx="234" cy="378" r="5.2"/>
+        <circle cx="244" cy="398" r="5.4"/><circle cx="222" cy="398" r="5.2"/>
+        <circle cx="204" cy="406" r="5.4"/><circle cx="188" cy="410" r="5.2"/>
+        <circle cx="170" cy="410" r="5.2"/><circle cx="154" cy="404" r="5.2"/>
+        <circle cx="138" cy="398" r="5.4"/><circle cx="126" cy="406" r="5.2"/>
+        <circle cx="118" cy="416" r="5.2"/><circle cx="134" cy="444" r="5.2"/>
+        <circle cx="160" cy="450" r="5.2"/><circle cx="176" cy="448" r="5.4"/>
+        <circle cx="194" cy="442" r="5.2"/><circle cx="214" cy="446" r="5.2"/>
+        <circle cx="238" cy="454" r="5.2"/><circle cx="256" cy="350" r="5"/>
+        <circle cx="296" cy="372" r="5.2"/><circle cx="298" cy="394" r="5.2"/>
+        <circle cx="72" cy="386" r="5"/><circle cx="76" cy="408" r="5.2"/>
+        <circle cx="144" cy="544" r="5"/><circle cx="208" cy="544" r="5"/>
+        <circle cx="84" cy="544" r="5"/>
+      </g>
+
+      <!-- 外围与内核圆角记忆胶囊 -->
+      <g filter="url(#sgr-d-cap)" class="sgr-d-s" font-size="10.5" font-weight="600" fill="#EBE4D2" text-anchor="middle">
+        <rect x="147" y="222" width="58" height="26" rx="13" fill="#3B5F86" stroke="#1E221E" stroke-width="1.6"/>
+        <text x="176" y="239">活动 A</text>
+
+        <rect x="214" y="248" width="66" height="26" rx="13" fill="#3B5F86" stroke="#1E221E" stroke-width="1.6"/>
+        <text x="247" y="265">物品 A</text>
+
+        <rect x="148" y="283" width="64" height="26" rx="13" fill="#3B5F86" stroke="#1E221E" stroke-width="1.6"/>
+        <text x="180" y="300">话题 A</text>
+
+        <rect x="50" y="301" width="68" height="26" rx="13" fill="#3B5F86" stroke="#1E221E" stroke-width="1.6"/>
+        <text x="84" y="318">示例群聊 A</text>
+
+        <rect x="252" y="315" width="68" height="26" rx="13" fill="#3B5F86" stroke="#1E221E" stroke-width="1.6"/>
+        <text x="286" y="332">示例群聊 B</text>
+
+        <rect x="111" y="321" width="62" height="26" rx="13" fill="#3B5F86" stroke="#1E221E" stroke-width="1.6"/>
+        <text x="142" y="338">用户 B</text>
+
+        <rect x="191" y="325" width="54" height="26" rx="13" fill="#3B5F86" stroke="#1E221E" stroke-width="1.6"/>
+        <text x="218" y="342">用户 C</text>
+
+        <rect x="76" y="371" width="60" height="26" rx="13" fill="#3B5F86" stroke="#1E221E" stroke-width="1.6"/>
+        <text x="106" y="388">话题 B</text>
+
+        <rect x="229" y="371" width="58" height="26" rx="13" fill="#3B5F86" stroke="#1E221E" stroke-width="1.6"/>
+        <text x="258" y="388">用户 D</text>
+
+        <rect x="122" y="419" width="62" height="26" rx="13" fill="#3B5F86" stroke="#1E221E" stroke-width="1.6"/>
+        <text x="153" y="436">活动 B</text>
+
+        <rect x="197" y="411" width="58" height="26" rx="13" fill="#3B5F86" stroke="#1E221E" stroke-width="1.6"/>
+        <text x="226" y="428">用户 E</text>
+
+        <rect x="253" y="423" width="66" height="26" rx="13" fill="#3B5F86" stroke="#1E221E" stroke-width="1.6"/>
+        <text x="286" y="440">活动 C</text>
+
+        <rect x="107" y="465" width="64" height="26" rx="13" fill="#3B5F86" stroke="#1E221E" stroke-width="1.6"/>
+        <text x="139" y="482">地点 A</text>
+
+        <rect x="179" y="459" width="60" height="26" rx="13" fill="#3B5F86" stroke="#1E221E" stroke-width="1.6"/>
+        <text x="209" y="476">话题 C</text>
+
+        <rect x="242" y="469" width="62" height="26" rx="13" fill="#3B5F86" stroke="#1E221E" stroke-width="1.6"/>
+        <text x="273" y="486">物品 B</text>
+
+        <rect x="34" y="572" width="64" height="26" rx="13" fill="#3B5F86" stroke="#1E221E" stroke-width="1.6"/>
+        <text x="66" y="589">活动 D</text>
+
+        <rect x="86" y="531" width="56" height="26" rx="13" fill="#3B5F86" stroke="#1E221E" stroke-width="1.6"/>
+        <text x="114" y="548">地点 B</text>
+
+        <rect x="150" y="531" width="56" height="26" rx="13" fill="#3B5F86" stroke="#1E221E" stroke-width="1.6"/>
+        <text x="178" y="548">话题 D</text>
+
+        <rect x="218" y="531" width="58" height="26" rx="13" fill="#3B5F86" stroke="#1E221E" stroke-width="1.6"/>
+        <text x="247" y="548">物品 C</text>
+      </g>
+
+      <!-- 中心薄荷绿聚焦胶囊 + 呼吸脉冲环 -->
+      <rect x="148" y="367" width="64" height="30" rx="15" fill="none" stroke="#8FD6A0" stroke-width="2" class="sgr-d-ring"/>
+      <g filter="url(#sgr-d-cap)">
+        <rect x="150" y="369" width="60" height="26" rx="13" fill="#8FD6A0" stroke="#1E221E" stroke-width="2"/>
+        <text x="180" y="386" text-anchor="middle" class="sgr-d-s" font-size="11.5" font-weight="700" fill="#1F2A20">用户 A</text>
+      </g>
+    </g>
+
+    <!-- 贴底控制栏 -->
+    <rect x="20" y="676" width="320" height="62" fill="#35312C"/>
+    <rect x="20" y="676" width="320" height="62" fill="url(#sgr-d-speck)"/>
+    <line x1="20" y1="676.5" x2="340" y2="676.5" stroke="#171513" stroke-width="2"/>
+
+    <text x="32" y="707" class="sgr-d-s" font-size="10.2" fill="#EBE4D2">86 节点 / 104 关系 · 全库 1240</text>
+    <g>
+      <rect x="212" y="686" width="116" height="32" fill="#4D4841"/>
+      <path d="M214 696 V688 H326" fill="none" stroke="#625C53" stroke-width="1.6"/>
+      <rect x="212" y="714" width="116" height="4" fill="#2E2B27"/>
+      <rect x="212" y="686" width="116" height="32" fill="none" stroke="#171513" stroke-width="1.6"/>
+      <text x="230" y="705.5" text-anchor="middle" class="sgr-d-m" font-size="13" fill="#EBE4D2">−</text>
+      <line x1="248" y1="691" x2="248" y2="712" stroke="#2E2B27" stroke-width="1.2"/>
+      <text x="270" y="705" text-anchor="middle" class="sgr-d-s" font-size="10.8" font-weight="600" fill="#EBE4D2">居中</text>
+      <line x1="292" y1="691" x2="292" y2="712" stroke="#2E2B27" stroke-width="1.2"/>
+      <text x="310" y="705.5" text-anchor="middle" class="sgr-d-m" font-size="13" fill="#EBE4D2">+</text>
+    </g>
+
+    <rect x="130" y="727" width="100" height="4.5" rx="2.25" fill="#6E675C"/>
+  </g>
+</svg>

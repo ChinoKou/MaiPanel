@@ -1,0 +1,356 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 760" width="360" height="760" role="img" aria-label="MaiPanel 首页仪表盘（浅色千禧）">
+  <defs>
+    <pattern id="shm-l-grid" width="8" height="8" patternUnits="userSpaceOnUse">
+      <path d="M 8 0 L 0 0 0 8" fill="none" stroke="#5A544A" stroke-opacity="0.08" stroke-width="0.7"/>
+    </pattern>
+    <pattern id="shm-l-speck" width="6" height="6" patternUnits="userSpaceOnUse">
+      <rect x="1" y="1" width="1.1" height="1.1" fill="#5A544A" fill-opacity="0.1"/>
+      <rect x="4" y="4" width="1.1" height="1.1" fill="#FFFFFF" fill-opacity="0.18"/>
+    </pattern>
+    <filter id="shm-l-sh" x="-10%" y="-6%" width="120%" height="114%">
+      <feDropShadow dx="0" dy="10" stdDeviation="9" flood-color="#3A3833" flood-opacity="0.22"/>
+    </filter>
+    <!-- HTTP 起点闪光与单向左->右衰减脉冲波峰 -->
+    <linearGradient id="shm-l-http-flare" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#3FAE72" stop-opacity="0.88"/>
+      <stop offset="100%" stop-color="#3FAE72" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="shm-l-http-band" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#3FAE72" stop-opacity="0"/>
+      <stop offset="45%" stop-color="#3FAE72" stop-opacity="0.45"/>
+      <stop offset="80%" stop-color="#2E9D60" stop-opacity="0.96"/>
+      <stop offset="100%" stop-color="#3FAE72" stop-opacity="0"/>
+    </linearGradient>
+    <!-- WebSocket 去程（左->右）与返程（右->左）双光束 -->
+    <linearGradient id="shm-l-ws-out" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#2F8F5B" stop-opacity="0"/>
+      <stop offset="55%" stop-color="#2F8F5B" stop-opacity="0.82"/>
+      <stop offset="100%" stop-color="#2F8F5B" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="shm-l-ws-in" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#3FAE72" stop-opacity="0"/>
+      <stop offset="45%" stop-color="#3FAE72" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="#3FAE72" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="shm-l-scr"><rect x="20" y="18" width="320" height="720" rx="28"/></clipPath>
+    <clipPath id="shm-l-http-clip"><rect x="122" y="228" width="128" height="4" rx="2"/></clipPath>
+    <clipPath id="shm-l-ws-clip"><rect x="122" y="244" width="128" height="4" rx="2"/></clipPath>
+    <style>
+      .shm-l-s { font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif; }
+      .shm-l-m { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; }
+      .shm-l-led { animation: shmLLed 2.2s ease-in-out infinite; }
+      .shm-l-hflare { animation: shmLHFlare 2.8s linear infinite; }
+      .shm-l-hband { animation: shmLHBand 2.8s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+      .shm-l-wsout { animation: shmLWsOut 2.2s linear infinite; }
+      .shm-l-wsin { animation: shmLWsIn 2.2s linear infinite; }
+      @keyframes shmLLed { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+      @keyframes shmLHFlare {
+        0% { opacity: 0; }
+        8% { opacity: 0.95; }
+        18%, 100% { opacity: 0; }
+      }
+      @keyframes shmLHBand {
+        0% { transform: translateX(-46px); opacity: 0; }
+        8% { opacity: 1; }
+        46% { opacity: 0.95; }
+        62% { transform: translateX(132px); opacity: 0; }
+        100% { transform: translateX(132px); opacity: 0; }
+      }
+      @keyframes shmLWsOut {
+        0% { transform: translateX(-48px); }
+        100% { transform: translateX(132px); }
+      }
+      @keyframes shmLWsIn {
+        0% { transform: translateX(44px); }
+        50% { transform: translateX(-48px); }
+        50.01% { transform: translateX(132px); }
+        100% { transform: translateX(44px); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .shm-l-led, .shm-l-hflare, .shm-l-hband, .shm-l-wsout, .shm-l-wsin { animation: none; }
+      }
+    </style>
+  </defs>
+
+  <g filter="url(#shm-l-sh)">
+    <rect x="13" y="11" width="334" height="734" rx="34" fill="#23201C"/>
+    <rect x="15" y="13" width="330" height="730" rx="32" fill="none" stroke="#756E61" stroke-opacity="0.5" stroke-width="1.2"/>
+  </g>
+
+  <g clip-path="url(#shm-l-scr)">
+    <rect x="20" y="18" width="320" height="720" fill="#DDD4BF"/>
+    <rect x="20" y="18" width="320" height="720" fill="url(#shm-l-speck)"/>
+
+    <text x="38" y="38" class="shm-l-m" font-size="10.5" font-weight="600" fill="#4A443A">19:38</text>
+    <circle cx="180" cy="34" r="4.5" fill="#181614"/>
+    <rect x="298" y="30" width="22" height="10" fill="none" stroke="#4A443A" stroke-width="1.2"/>
+    <rect x="300" y="32" width="15" height="6" fill="#3FAE72"/>
+
+    <!-- 顶栏 -->
+    <g>
+      <rect x="32" y="54" width="32" height="32" fill="#F3EEE1"/>
+      <path d="M34 65 V56 H62" fill="none" stroke="#FFFDF5" stroke-width="1.8"/>
+      <rect x="32" y="81" width="32" height="5" fill="#C2B8A1"/>
+      <rect x="32" y="54" width="32" height="32" fill="none" stroke="#5A544A" stroke-width="1.8"/>
+      <line x1="41" y1="64" x2="55" y2="64" stroke="#4A443A" stroke-width="1.8"/>
+      <line x1="41" y1="68.5" x2="55" y2="68.5" stroke="#4A443A" stroke-width="1.8"/>
+      <line x1="41" y1="73" x2="55" y2="73" stroke="#4A443A" stroke-width="1.8"/>
+
+      <text x="74" y="76" class="shm-l-s" font-size="17" font-weight="700" fill="#4A443A">首页</text>
+
+      <rect x="120" y="58" width="118" height="24" fill="#E3EFE6" stroke="#5FA873" stroke-width="1.4"/>
+      <rect x="128" y="66.5" width="7" height="7" fill="#3FAE72" class="shm-l-led"/>
+      <text x="141" y="74" class="shm-l-s" font-size="10" font-weight="600" fill="#175A37">P2P 直连 <tspan class="shm-l-m">16ms</tspan></text>
+
+      <rect x="256" y="54" width="32" height="32" fill="#F3EEE1"/>
+      <path d="M258 65 V56 H286" fill="none" stroke="#FFFDF5" stroke-width="1.8"/>
+      <rect x="256" y="81" width="32" height="5" fill="#C2B8A1"/>
+      <rect x="256" y="54" width="32" height="32" fill="none" stroke="#5A544A" stroke-width="1.8"/>
+      <g transform="translate(263.5, 60) scale(0.71)" fill="none" stroke="#4A443A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m21 21-4.34-4.34"/><path d="M 3 11 a 8 8 0 1 0 16 0 a 8 8 0 1 0 -16 0 Z"/>
+      </g>
+
+      <rect x="296" y="54" width="32" height="32" fill="#F3EEE1"/>
+      <path d="M298 65 V56 H326" fill="none" stroke="#FFFDF5" stroke-width="1.8"/>
+      <rect x="296" y="81" width="32" height="5" fill="#C2B8A1"/>
+      <rect x="296" y="54" width="32" height="32" fill="none" stroke="#5A544A" stroke-width="1.8"/>
+      <g transform="translate(303.5, 60) scale(0.71)" fill="none" stroke="#4A443A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/>
+      </g>
+    </g>
+    <line x1="20" y1="96" x2="340" y2="96" stroke="#C2B8A1" stroke-width="1"/>
+
+    <!-- 实例总览卡（原创示例数据 + 真实源码 HTTP/WS 轨道动画） -->
+    <g>
+      <rect x="32" y="110" width="296" height="202" fill="#9C927B"/>
+      <rect x="32" y="105" width="296" height="202" fill="#EBE4D2" stroke="#5A544A" stroke-width="2"/>
+      <rect x="33" y="106" width="4" height="200" fill="#3FAE72"/>
+
+      <rect x="46" y="117" width="30" height="30" fill="#D5EAD9" stroke="#3FAE72" stroke-width="1.5"/>
+      <g transform="translate(52, 123) scale(0.75)" fill="none" stroke="#175A37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M 4 2 H 20 A 2 2 0 0 1 22 4 V 8 A 2 2 0 0 1 20 10 H 4 A 2 2 0 0 1 2 8 V 4 A 2 2 0 0 1 4 2 Z"/>
+        <path d="M 4 14 H 20 A 2 2 0 0 1 22 16 V 20 A 2 2 0 0 1 20 22 H 4 A 2 2 0 0 1 2 20 V 16 A 2 2 0 0 1 4 14 Z"/>
+        <path d="M 6 6 L 6.01 6"/><path d="M 6 18 L 6.01 18"/>
+      </g>
+      <text x="84" y="130" class="shm-l-s" font-size="12.5" font-weight="700" fill="#4A443A">麦麦</text>
+      <rect x="116" y="121" width="6.5" height="6.5" fill="#3FAE72" class="shm-l-led"/>
+      <text x="84" y="144" class="shm-l-s" font-size="9.5" fill="#5F5849">MaiBot 已就绪</text>
+
+      <rect x="228" y="119" width="42" height="19" fill="#D5EAD9" stroke="#5FA873" stroke-width="1.2"/>
+      <text x="249" y="132" text-anchor="middle" class="shm-l-s" font-size="9.2" font-weight="600" fill="#175A37">运行中</text>
+      <rect x="275" y="119" width="42" height="19" fill="#D5EAD9" stroke="#5FA873" stroke-width="1.2"/>
+      <text x="296" y="132" text-anchor="middle" class="shm-l-s" font-size="9.2" font-weight="600" fill="#175A37">已验证</text>
+
+      <!-- 下沉网格屏幕 -->
+      <rect x="46" y="156" width="268" height="100" fill="#FBF9F0" stroke="#5A544A" stroke-width="1.6"/>
+      <rect x="47" y="157" width="266" height="98" fill="url(#shm-l-grid)"/>
+      <text x="58" y="173" class="shm-l-s" font-size="9" fill="#66625A">运行时长</text>
+      <text x="58" y="196" class="shm-l-m" font-size="17" font-weight="700" fill="#3A3833">2<tspan class="shm-l-s" font-size="10.5" font-weight="400"> 天 </tspan>06<tspan class="shm-l-s" font-size="10.5" font-weight="400"> 小时 </tspan>15<tspan class="shm-l-s" font-size="10.5" font-weight="400"> 分</tspan></text>
+      <text x="58" y="212" class="shm-l-s" font-size="9" fill="#66625A">启动时间: 10月18日 08:30:00</text>
+      <line x1="58" y1="220" x2="302" y2="220" stroke="#DDD4BF" stroke-width="1"/>
+
+      <!-- HTTP 单向起点闪光 + 衰减脉冲波峰 -->
+      <text x="58" y="233.5" class="shm-l-m" font-size="9" font-weight="600" fill="#4A443A">HTTP</text>
+      <rect x="122" y="228" width="128" height="4" rx="2" fill="#D6CEB8"/>
+      <rect x="122" y="228" width="128" height="4" rx="2" fill="#3FAE72" fill-opacity="0.18"/>
+      <g clip-path="url(#shm-l-http-clip)">
+        <rect x="122" y="228" width="32" height="4" fill="url(#shm-l-http-flare)" class="shm-l-hflare"/>
+        <rect x="122" y="228" width="44" height="4" fill="url(#shm-l-http-band)" class="shm-l-hband"/>
+      </g>
+      <text x="302" y="233.5" text-anchor="end" class="shm-l-m" font-size="9" font-weight="600" fill="#3A3833">19 ms</text>
+
+      <!-- WebSocket 常亮淡绿轨 + 双向相反光束连续穿行 -->
+      <text x="58" y="249.5" class="shm-l-m" font-size="9" font-weight="600" fill="#4A443A">WebSocket</text>
+      <rect x="122" y="244" width="128" height="4" rx="2" fill="#D6CEB8"/>
+      <rect x="122" y="244" width="128" height="4" rx="2" fill="#3FAE72" fill-opacity="0.34"/>
+      <g clip-path="url(#shm-l-ws-clip)">
+        <rect x="122" y="244" width="46" height="4" fill="url(#shm-l-ws-out)" class="shm-l-wsout"/>
+        <rect x="122" y="244" width="46" height="4" fill="url(#shm-l-ws-in)" class="shm-l-wsin"/>
+      </g>
+      <text x="302" y="249.5" text-anchor="end" class="shm-l-s" font-size="9" font-weight="700" fill="#175A37">已连接</text>
+
+      <!-- 记忆 / 视觉状态格 -->
+      <rect x="46" y="264" width="130" height="32" fill="#FBF9F0" stroke="#5A544A" stroke-width="1.3"/>
+      <text x="56" y="284" class="shm-l-s" font-size="10.2" fill="#5F5849">记忆</text>
+      <rect x="108" y="271" width="58" height="18" fill="#D5EAD9" stroke="#5FA873" stroke-width="1.2"/>
+      <circle cx="118" cy="280" r="2.6" fill="#3FAE72"/>
+      <text x="125" y="283.5" class="shm-l-s" font-size="9" font-weight="600" fill="#175A37">已启用</text>
+
+      <rect x="184" y="264" width="130" height="32" fill="#FBF9F0" stroke="#5A544A" stroke-width="1.3"/>
+      <text x="194" y="284" class="shm-l-s" font-size="10.2" fill="#5F5849">视觉</text>
+      <rect x="246" y="271" width="58" height="18" fill="#D5EAD9" stroke="#5FA873" stroke-width="1.2"/>
+      <circle cx="256" cy="280" r="2.6" fill="#3FAE72"/>
+      <text x="263" y="283.5" class="shm-l-s" font-size="9" font-weight="600" fill="#175A37">已启用</text>
+    </g>
+
+    <!-- 快捷应用卡（全部使用 core/designsystem/src/main/icons 原生矢量路径） -->
+    <g>
+      <rect x="32" y="326" width="296" height="130" fill="#9C927B"/>
+      <rect x="32" y="321" width="296" height="130" fill="#EBE4D2" stroke="#5A544A" stroke-width="1.8"/>
+
+      <!-- 麦麦设置：bot-module.svg -->
+      <rect x="47" y="334" width="36" height="36" fill="#F1D9CC" stroke="#D9623A" stroke-width="1.6"/>
+      <g transform="translate(54, 341) scale(0.917)" fill="none" stroke="#C8522E" stroke-width="2.3" stroke-linecap="square" stroke-linejoin="miter">
+        <path d="M 3.0 6.8 H 12.4 M 18.6 6.8 H 21.0"/>
+        <path d="M 12.7 6.8 A 2.8 2.8 0 1 0 18.3 6.8 A 2.8 2.8 0 1 0 12.7 6.8 Z"/>
+        <path d="M 3.0 17.2 H 5.4 M 11.6 17.2 H 21.0"/>
+        <path d="M 5.7 17.2 A 2.8 2.8 0 1 0 11.3 17.2 A 2.8 2.8 0 1 0 5.7 17.2 Z"/>
+      </g>
+      <text x="65" y="382" text-anchor="middle" class="shm-l-s" font-size="8.8" fill="#4A443A">麦麦设置</text>
+
+      <!-- 模型管理：models.svg -->
+      <rect x="104" y="334" width="36" height="36" fill="#F1D9CC" stroke="#D9623A" stroke-width="1.6"/>
+      <g transform="translate(111, 341) scale(0.917)" fill="none" stroke="#C8522E" stroke-width="2.3" stroke-linecap="square" stroke-linejoin="miter">
+        <path d="M 6.5 5.0 H 17.5 A 1.5 1.5 0 0 1 19.0 6.5 V 17.5 A 1.5 1.5 0 0 1 17.5 19.0 H 6.5 A 1.5 1.5 0 0 1 5.0 17.5 V 6.5 A 1.5 1.5 0 0 1 6.5 5.0 Z"/>
+        <path d="M 9.5 9.5 H 14.5 V 14.5 H 9.5 Z"/>
+        <path d="M 9.0 2.5 V 5.0 M 15.0 2.5 V 5.0 M 9.0 19.0 V 21.5 M 15.0 19.0 V 21.5 M 2.5 9.0 H 5.0 M 2.5 15.0 H 5.0 M 19.0 9.0 H 21.5 M 19.0 15.0 H 21.5"/>
+      </g>
+      <text x="122" y="382" text-anchor="middle" class="shm-l-s" font-size="8.8" fill="#4A443A">模型管理</text>
+
+      <!-- 麦麦聊天：chat.svg -->
+      <rect x="162" y="334" width="36" height="36" fill="#D5EAD9" stroke="#3FAE72" stroke-width="1.6"/>
+      <g transform="translate(169, 341) scale(0.917)" fill="none" stroke="#175A37" stroke-width="2.3" stroke-linecap="square" stroke-linejoin="miter">
+        <path d="M 8.0 7.5 V 4.8 A 1.8 1.8 0 0 1 9.8 3.0 H 19.7 A 1.8 1.8 0 0 1 21.5 4.8 V 11.7 A 1.8 1.8 0 0 1 19.7 13.5 H 16.5"/>
+        <path d="M 4.3 7.5 H 14.7 A 1.8 1.8 0 0 1 16.5 9.3 V 15.7 A 1.8 1.8 0 0 1 14.7 17.5 H 7.0 L 2.5 21.0 V 9.3 A 1.8 1.8 0 0 1 4.3 7.5 Z"/>
+        <path d="M 6.5 12.5 H 12.5"/>
+      </g>
+      <text x="180" y="382" text-anchor="middle" class="shm-l-s" font-size="8.8" fill="#4A443A">麦麦聊天</text>
+
+      <!-- 麦麦日志：logs.svg -->
+      <rect x="220" y="334" width="36" height="36" fill="#D2E6E6" stroke="#2E8F8F" stroke-width="1.6"/>
+      <g transform="translate(227, 341) scale(0.917)" fill="none" stroke="#206363" stroke-width="2.3" stroke-linecap="square" stroke-linejoin="miter">
+        <path d="M 4.5 3.5 H 19.5 A 2 2 0 0 1 21.5 5.5 V 18.5 A 2 2 0 0 1 19.5 20.5 H 4.5 A 2 2 0 0 1 2.5 18.5 V 5.5 A 2 2 0 0 1 4.5 3.5 Z"/>
+        <path d="M 6.0 12.0 H 8.2 L 10.2 8.2 H 10.8 L 13.2 15.8 H 13.8 L 15.8 12.0 H 18.0"/>
+      </g>
+      <text x="238" y="382" text-anchor="middle" class="shm-l-s" font-size="8.8" fill="#4A443A">麦麦日志</text>
+
+      <!-- 推理过程：brain.svg -->
+      <rect x="277" y="334" width="36" height="36" fill="#D2E6E6" stroke="#2E8F8F" stroke-width="1.6"/>
+      <g transform="translate(284, 341) scale(0.917)" fill="none" stroke="#206363" stroke-width="2.3" stroke-linecap="square" stroke-linejoin="miter">
+        <path d="M 11.5 3.5 V 20.5"/>
+        <path d="M 11.5 4.5 C 10.4 3.0 7.6 3.0 6.7 4.9 C 4.5 5.2 3.1 7.4 3.9 9.7 C 2.3 11.0 2.3 13.6 3.9 14.9 C 3.1 17.2 4.5 19.4 6.7 19.7 C 7.6 21.4 10.4 21.4 11.5 19.7"/>
+        <path d="M 11.5 6.5 H 16.0 L 18.0 4.5 H 20.5"/>
+        <path d="M 11.5 12.0 H 21.0"/>
+        <path d="M 11.5 17.5 H 16.0 L 18.0 19.5 H 20.5"/>
+      </g>
+      <text x="295" y="382" text-anchor="middle" class="shm-l-s" font-size="8.8" fill="#4A443A">推理过程</text>
+
+      <!-- 麦麦学习：learning.svg -->
+      <rect x="47" y="394" width="36" height="36" fill="#F2E5C3" stroke="#D9A441" stroke-width="1.6"/>
+      <g transform="translate(54, 401) scale(0.917)" fill="none" stroke="#8C6214" stroke-width="2.3" stroke-linecap="square" stroke-linejoin="miter">
+        <path d="M 12.0 4.0 L 21.5 9.0 L 12.0 14.0 L 2.5 9.0 Z"/>
+        <path d="M 6.0 11.2 V 16.8 C 6.0 18.6 8.7 20.0 12.0 20.0 C 15.3 20.0 18.0 18.6 18.0 16.8 V 11.2"/>
+        <path d="M 21.0 9.5 V 16.5"/>
+      </g>
+      <text x="65" y="442" text-anchor="middle" class="shm-l-s" font-size="8.8" fill="#4A443A">麦麦学习</text>
+
+      <!-- 长期记忆：memory.svg -->
+      <rect x="104" y="394" width="36" height="36" fill="#F2E5C3" stroke="#D9A441" stroke-width="1.6"/>
+      <g transform="translate(111, 401) scale(0.917)" fill="none" stroke="#8C6214" stroke-width="2.3" stroke-linecap="square" stroke-linejoin="miter">
+        <path d="M 12.0 10.8 C 10.2 9.4 7.2 8.8 3.6 9.2 A 1.2 1.2 0 0 0 2.5 10.4 V 19.4 A 1.2 1.2 0 0 0 3.7 20.6 C 7.2 20.2 10.1 20.7 12.0 22.0 C 13.9 20.7 16.8 20.2 20.3 20.6 A 1.2 1.2 0 0 0 21.5 19.4 V 10.4 A 1.2 1.2 0 0 0 20.4 9.2 C 16.8 8.8 13.8 9.4 12.0 10.8 Z"/>
+        <path d="M 12.0 10.8 V 22.0"/>
+        <path d="M 12.0 5.0 V 2.8 M 6.8 6.0 L 5.4 4.2 M 17.2 6.0 L 18.6 4.2"/>
+      </g>
+      <text x="122" y="442" text-anchor="middle" class="shm-l-s" font-size="8.8" fill="#4A443A">长期记忆</text>
+
+      <!-- 全部应用：more.svg -->
+      <rect x="162" y="394" width="36" height="36" fill="#E3DAC6" stroke="#5A544A" stroke-width="1.6"/>
+      <g transform="translate(170, 402) scale(0.833)" fill="#4A443A">
+        <path d="M 11 12 a 1.3 1.3 0 1 0 2.6 0 a 1.3 1.3 0 1 0 -2.6 0 Z"/>
+        <path d="M 18 12 a 1.3 1.3 0 1 0 2.6 0 a 1.3 1.3 0 1 0 -2.6 0 Z"/>
+        <path d="M 4 12 a 1.3 1.3 0 1 0 2.6 0 a 1.3 1.3 0 1 0 -2.6 0 Z"/>
+      </g>
+      <text x="180" y="442" text-anchor="middle" class="shm-l-s" font-size="8.8" fill="#4A443A">全部应用</text>
+    </g>
+
+    <!-- 统计总览卡（原创统计数据与真机一致的列顺序：请求数 / 费用 / 总 Token） -->
+    <g>
+      <rect x="32" y="470" width="296" height="173" fill="#9C927B"/>
+      <rect x="32" y="465" width="296" height="173" fill="#EBE4D2" stroke="#5A544A" stroke-width="1.8"/>
+      <rect x="33" y="466" width="4" height="171" fill="#8B67A8"/>
+
+      <rect x="46" y="476" width="24" height="24" fill="#E5DCF0" stroke="#8B67A8" stroke-width="1.4"/>
+      <g transform="translate(50.5, 480.5) scale(0.625)" fill="none" stroke="#735191" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>
+      </g>
+      <text x="78" y="493" class="shm-l-s" font-size="12" font-weight="700" fill="#4A443A">统计总览</text>
+
+      <rect x="172" y="476" width="52" height="23" fill="#8FD6A0"/>
+      <rect x="172" y="495" width="52" height="4" fill="#5FA873"/>
+      <rect x="172" y="476" width="52" height="23" fill="none" stroke="#5A544A" stroke-width="1.5"/>
+      <text x="198" y="491" text-anchor="middle" class="shm-l-s" font-size="9" font-weight="700" fill="#2F3A2B">24 小时</text>
+
+      <rect x="228" y="476" width="40" height="23" fill="#F3EEE1"/>
+      <rect x="228" y="495" width="40" height="4" fill="#C2B8A1"/>
+      <rect x="228" y="476" width="40" height="23" fill="none" stroke="#5A544A" stroke-width="1.5"/>
+      <text x="248" y="491" text-anchor="middle" class="shm-l-s" font-size="9" fill="#4A443A">7 天</text>
+
+      <rect x="272" y="476" width="44" height="23" fill="#F3EEE1"/>
+      <rect x="272" y="495" width="44" height="4" fill="#C2B8A1"/>
+      <rect x="272" y="476" width="44" height="23" fill="none" stroke="#5A544A" stroke-width="1.5"/>
+      <text x="294" y="491" text-anchor="middle" class="shm-l-s" font-size="9" fill="#4A443A">30 天</text>
+
+      <rect x="46" y="510" width="268" height="26" fill="#DDD4BF" stroke="#5A544A" stroke-width="1.4"/>
+      <rect x="49" y="513" width="132" height="20" fill="#8FD6A0" stroke="#5FA873" stroke-width="1.2"/>
+      <text x="115" y="527" text-anchor="middle" class="shm-l-s" font-size="10" font-weight="700" fill="#2F3A2B">总览</text>
+      <text x="247" y="527" text-anchor="middle" class="shm-l-s" font-size="10" fill="#5F5849">缓存</text>
+
+      <rect x="46" y="546" width="268" height="42" fill="#FBF9F0" stroke="#C2B8A1" stroke-width="1.2"/>
+      <text x="56" y="560" class="shm-l-s" font-size="8.6" fill="#66625A">请求数</text>
+      <text x="56" y="579" class="shm-l-m" font-size="13" font-weight="700" fill="#3A3833">418</text>
+      <line x1="132" y1="552" x2="132" y2="582" stroke="#DDD4BF" stroke-width="1"/>
+      <text x="142" y="560" class="shm-l-s" font-size="8.6" fill="#66625A">费用</text>
+      <text x="142" y="579" class="shm-l-m" font-size="13" font-weight="700" fill="#3A3833">1.26</text>
+      <line x1="222" y1="552" x2="222" y2="582" stroke="#DDD4BF" stroke-width="1"/>
+      <text x="232" y="560" class="shm-l-s" font-size="8.6" fill="#66625A">总 Token</text>
+      <text x="232" y="579" class="shm-l-m" font-size="12.5" font-weight="700" fill="#3A3833">628,400</text>
+
+      <text x="48" y="606" class="shm-l-s" font-size="9.5" fill="#5F5849">输入 / 输出 Token</text>
+      <text x="312" y="606" text-anchor="end" class="shm-l-m" font-size="9.5" fill="#4A443A">542,100 / 86,300</text>
+      <text x="48" y="625" class="shm-l-s" font-size="9.5" fill="#5F5849">平均响应 · 消息 / 回复</text>
+      <text x="312" y="625" text-anchor="end" class="shm-l-m" font-size="9.5" fill="#4A443A">1.8s · 1,240 / 86</text>
+    </g>
+
+    <!-- 底部导航栏（首页选中） -->
+    <rect x="20" y="654" width="320" height="84" fill="#E3DAC6"/>
+    <rect x="20" y="654" width="320" height="84" fill="url(#shm-l-speck)"/>
+    <line x1="20" y1="654.5" x2="340" y2="654.5" stroke="#5A544A" stroke-width="2"/>
+    <line x1="20" y1="656.5" x2="340" y2="656.5" stroke="#F6F1E3" stroke-width="1.5"/>
+
+    <g>
+      <rect x="29" y="663" width="96" height="54" fill="#8FD6A0"/>
+      <path d="M31.5 679 V665.5 H122.5" fill="none" stroke="#B6E6C2" stroke-width="2"/>
+      <rect x="29" y="712" width="96" height="5" fill="#5FA873"/>
+      <rect x="29" y="663" width="96" height="54" fill="none" stroke="#5A544A" stroke-width="2"/>
+      <path d="M77 671.5 L69.5 678 V688 H84.5 V678 Z M75 688 V682.5 H79 V688" fill="none" stroke="#2F3A2B" stroke-width="1.8" stroke-linejoin="round"/>
+      <text x="77" y="704" text-anchor="middle" class="shm-l-s" font-size="11" font-weight="700" fill="#2F3A2B">首页</text>
+    </g>
+
+    <g>
+      <rect x="132" y="663" width="96" height="54" fill="#F3EEE1"/>
+      <path d="M134.5 679 V665.5 H225.5" fill="none" stroke="#FFFDF5" stroke-width="2"/>
+      <rect x="132" y="712" width="96" height="5" fill="#C2B8A1"/>
+      <rect x="132" y="663" width="96" height="54" fill="none" stroke="#5A544A" stroke-width="2"/>
+      <g transform="translate(170.5, 670.5) scale(0.79)" fill="none" stroke="#4A443A" stroke-width="2.3" stroke-linecap="square" stroke-linejoin="miter">
+        <path d="M 8.0 7.5 V 4.8 A 1.8 1.8 0 0 1 9.8 3.0 H 19.7 A 1.8 1.8 0 0 1 21.5 4.8 V 11.7 A 1.8 1.8 0 0 1 19.7 13.5 H 16.5"/>
+        <path d="M 4.3 7.5 H 14.7 A 1.8 1.8 0 0 1 16.5 9.3 V 15.7 A 1.8 1.8 0 0 1 14.7 17.5 H 7.0 L 2.5 21.0 V 9.3 A 1.8 1.8 0 0 1 4.3 7.5 Z"/>
+        <path d="M 6.5 12.5 H 12.5"/>
+      </g>
+      <text x="180" y="704" text-anchor="middle" class="shm-l-s" font-size="11" fill="#4A443A">麦麦聊天</text>
+    </g>
+
+    <g>
+      <rect x="235" y="663" width="96" height="54" fill="#F3EEE1"/>
+      <path d="M237.5 679 V665.5 H328.5" fill="none" stroke="#FFFDF5" stroke-width="2"/>
+      <rect x="235" y="712" width="96" height="5" fill="#C2B8A1"/>
+      <rect x="235" y="663" width="96" height="54" fill="none" stroke="#5A544A" stroke-width="2"/>
+      <g transform="translate(273.5, 670.5) scale(0.79)" fill="none" stroke="#4A443A" stroke-width="2.3" stroke-linecap="square" stroke-linejoin="miter">
+        <path d="M 4.5 3.5 H 19.5 A 2 2 0 0 1 21.5 5.5 V 18.5 A 2 2 0 0 1 19.5 20.5 H 4.5 A 2 2 0 0 1 2.5 18.5 V 5.5 A 2 2 0 0 1 4.5 3.5 Z"/>
+        <path d="M 6.0 12.0 H 8.2 L 10.2 8.2 H 10.8 L 13.2 15.8 H 13.8 L 15.8 12.0 H 18.0"/>
+      </g>
+      <text x="283" y="704" text-anchor="middle" class="shm-l-s" font-size="11" fill="#4A443A">麦麦日志</text>
+    </g>
+
+    <rect x="130" y="727" width="100" height="4.5" rx="2.25" fill="#9E9788"/>
+  </g>
+</svg>

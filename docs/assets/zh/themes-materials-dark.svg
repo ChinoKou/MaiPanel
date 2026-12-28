@@ -1,0 +1,598 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 700" width="960" height="700" fill="none" role="img" aria-label="MaiPanel 核心设计系统组件双风格（深色千禧与深色原版）及五类材质对比">
+  <defs>
+    <linearGradient id="tzmd-canvas" x1="0" y1="0" x2="960" y2="700" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#171513"/>
+      <stop offset="50%" stop-color="#161517"/>
+      <stop offset="100%" stop-color="#111318"/>
+    </linearGradient>
+    <radialGradient id="tzmd-aura-l" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(240 280) scale(260 240)">
+      <stop offset="0%" stop-color="#F08A5D" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#F08A5D" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="tzmd-aura-r" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(720 320) scale(260 240)">
+      <stop offset="0%" stop-color="#A8C8FF" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#A8C8FF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="tzmd-divider-beam" x1="0" y1="28" x2="0" y2="612" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F08A5D"/>
+      <stop offset="50%" stop-color="#8FD6A0"/>
+      <stop offset="100%" stop-color="#A8C8FF"/>
+    </linearGradient>
+    <linearGradient id="tzmd-m3-dyn" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#A8C8FF"/>
+      <stop offset="50%" stop-color="#DBBCE1"/>
+      <stop offset="100%" stop-color="#8CD798"/>
+    </linearGradient>
+    <pattern id="tzmd-speck" width="6" height="6" patternUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="1.5" r="0.65" fill="#000000" fill-opacity="0.28"/>
+      <circle cx="4.5" cy="4.5" r="0.55" fill="#FFFFFF" fill-opacity="0.06"/>
+    </pattern>
+    <pattern id="tzmd-sgrid" width="6" height="6" patternUnits="userSpaceOnUse">
+      <path d="M6 0H0V6" fill="none" stroke="#B8D4B8" stroke-opacity="0.07" stroke-width="0.6"/>
+    </pattern>
+    <pattern id="tzmd-scope-grid" width="12" height="12" patternUnits="userSpaceOnUse">
+      <path d="M12 0H0V12" fill="none" stroke="#3A4139" stroke-opacity="0.6" stroke-width="0.6"/>
+    </pattern>
+    <filter id="tzmd-shadow" x="-5%" y="-4%" width="110%" height="112%">
+      <feDropShadow dx="0" dy="10" stdDeviation="11" flood-color="#000000" flood-opacity="0.55"/>
+    </filter>
+    <filter id="tzmd-soft" x="-10%" y="-10%" width="120%" height="124%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#000000" flood-opacity="0.35"/>
+    </filter>
+    <filter id="tzmd-beam-glow" x="-200%" y="-2%" width="500%" height="104%">
+      <feGaussianBlur stdDeviation="4" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+
+    <clipPath id="tzmd-frame-clip"><rect x="36" y="28" width="888" height="584" rx="18"/></clipPath>
+    <clipPath id="tzmd-wipe-clip"><rect x="-408" y="28" width="888" height="584" class="tzmd-wipe-line"/></clipPath>
+
+    <style>
+      .tzmd-s { font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, sans-serif; }
+      .tzmd-m { font-family: "JetBrains Mono", "Cascadia Mono", ui-monospace, Consolas, monospace; }
+      .tzmd-wipe-line { animation: tzmdWipeLine 10s ease-in-out infinite; }
+      .tzmd-key-act { animation: tzmdKeyAct 3.4s ease-in-out infinite; }
+      .tzmd-ripple { transform-origin: 130px 374px; animation: tzmdRipple 3.4s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+      .tzmd-wave { stroke-dasharray: 120 240; animation: tzmdWave 2.4s linear infinite; }
+      .tzmd-spin { transform-origin: 890px 51px; animation: tzmdSpin 12s linear infinite; }
+      .tzmd-k1 { animation: tzmdPill 10s ease-in-out infinite 0s; }
+      .tzmd-k2 { animation: tzmdPill 10s ease-in-out infinite 2s; }
+      .tzmd-k3 { animation: tzmdPill 10s ease-in-out infinite 4s; }
+      .tzmd-k4 { animation: tzmdPill 10s ease-in-out infinite 6s; }
+      .tzmd-k5 { animation: tzmdPill 10s ease-in-out infinite 8s; }
+      @keyframes tzmdWipeLine { 0%, 100% { transform: translateX(0px); } 25% { transform: translateX(410px); } 50% { transform: translateX(0px); } 75% { transform: translateX(-410px); } }
+      @keyframes tzmdKeyAct { 0%, 66%, 100% { transform: translateY(0px); } 78%, 86% { transform: translateY(2.5px); } }
+      @keyframes tzmdRipple { 0%, 58% { transform: scale(0.2); opacity: 0; } 72% { transform: scale(1.1); opacity: 0.38; } 100% { transform: scale(2.2); opacity: 0; } }
+      @keyframes tzmdWave { from { stroke-dashoffset: 360; } to { stroke-dashoffset: 0; } }
+      @keyframes tzmdSpin { to { transform: rotate(360deg); } }
+      @keyframes tzmdPill { 0%, 22%, 100% { stroke-opacity: 0.45; } 8%, 16% { stroke-opacity: 1; } }
+      @media (prefers-reduced-motion: reduce) {
+        .tzmd-wipe-line, .tzmd-key-act, .tzmd-ripple, .tzmd-wave, .tzmd-spin,
+        .tzmd-k1, .tzmd-k2, .tzmd-k3, .tzmd-k4, .tzmd-k5 { animation: none; }
+      }
+    </style>
+  </defs>
+
+  <!-- 外层画布 -->
+  <rect x="1.5" y="1.5" width="957" height="697" rx="24" fill="url(#tzmd-canvas)" stroke="#3A3631" stroke-width="1.5"/>
+  <rect x="5" y="5" width="950" height="690" rx="21" stroke="#625C53" stroke-opacity="0.32" stroke-width="1"/>
+  <ellipse cx="240" cy="280" rx="260" ry="240" fill="url(#tzmd-aura-l)"/>
+  <ellipse cx="720" cy="320" rx="260" ry="240" fill="url(#tzmd-aura-r)"/>
+
+  <g filter="url(#tzmd-shadow)">
+    <rect x="36" y="28" width="888" height="584" rx="18" fill="#111318" stroke="#43474E" stroke-width="1.6"/>
+  </g>
+
+  <g clip-path="url(#tzmd-frame-clip)">
+    <!-- ==================== 底层：原版深色风格（Material 3 Dark） ==================== -->
+    <rect x="36" y="28" width="888" height="584" fill="#111318"/>
+
+    <!-- 1. 顶栏 MaiTopBar + MaiSplitStatusCapsule + 风格徽标 -->
+    <rect x="36" y="28" width="888" height="46" fill="#191C20"/>
+    <line x1="36" y1="74" x2="924" y2="74" stroke="#282A2F" stroke-width="1"/>
+    <circle cx="66" cy="51" r="13" fill="#1D2024" stroke="#43474E" stroke-width="1"/>
+    <g transform="translate(57, 42) scale(0.75)" fill="none" stroke="#E1E2E9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>
+    </g>
+    <text x="88" y="55.5" fill="#E1E2E9" class="tzmd-s" font-size="13" font-weight="700">核心组件双风格对比</text>
+    <rect x="218" y="41" width="52" height="20" rx="10" fill="#254777"/>
+    <text x="244" y="54.5" text-anchor="middle" fill="#D6E3FF" class="tzmd-s" font-size="9" font-weight="700">已生效</text>
+
+    <!-- MaiSplitStatusCapsule（原版圆角胶囊） -->
+    <rect x="576" y="39" width="126" height="24" rx="12" fill="#1D2024" stroke="#43474E" stroke-width="1"/>
+    <circle cx="590" cy="51" r="3.6" fill="#8CD798"/>
+    <text x="600" y="54.5" fill="#E1E2E9" class="tzmd-s" font-size="9.5" font-weight="600">已连接</text>
+    <line x1="666" y1="44" x2="666" y2="58" stroke="#43474E" stroke-width="1"/>
+    <g transform="translate(675, 43.5) scale(0.6)" fill="none" stroke="#C4C6CF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>
+      <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>
+    </g>
+
+    <rect x="738" y="39" width="168" height="24" rx="12" fill="#1D2024" stroke="#43474E" stroke-width="1"/>
+    <text x="752" y="54.5" fill="#C4C6CF" class="tzmd-s" font-size="9.5" font-weight="700">原版 · 动态色彩</text>
+    <circle cx="890" cy="51" r="7" fill="none" stroke="url(#tzmd-m3-dyn)" stroke-width="2.5" stroke-dasharray="14 6" class="tzmd-spin"/>
+    <circle cx="890" cy="51" r="2.8" fill="#A8C8FF"/>
+
+    <!-- 2. 左列 A：MaiCard + MaiTag + MaiMeter + MaiScreenMetrics + MaiSegmentedBar -->
+    <g filter="url(#tzmd-soft)">
+      <rect x="52" y="88" width="418" height="178" rx="16" fill="#1D2024" stroke="#43474E" stroke-width="1"/>
+    </g>
+    <text x="68" y="110" fill="#E1E2E9" class="tzmd-s" font-size="11.5" font-weight="700">MaiCard · MaiTag · MaiMeter</text>
+    <!-- 原版圆角胶囊标签组 -->
+    <rect x="256" y="96" width="44" height="18" rx="9" fill="#282A2F" stroke="#43474E" stroke-width="0.9"/>
+    <text x="278" y="108" text-anchor="middle" fill="#C4C6CF" class="tzmd-s" font-size="8.2">标签 A</text>
+    <rect x="304" y="96" width="44" height="18" rx="9" fill="#282A2F" stroke="#43474E" stroke-width="0.9"/>
+    <text x="326" y="108" text-anchor="middle" fill="#C4C6CF" class="tzmd-s" font-size="8.2">标签 B</text>
+    <rect x="352" y="96" width="50" height="18" rx="9" fill="#254777"/>
+    <circle cx="361" cy="105" r="2.5" fill="#A8C8FF"/>
+    <text x="368" y="108" fill="#D6E3FF" class="tzmd-s" font-size="8.2" font-weight="700">运行中</text>
+    <rect x="406" y="96" width="48" height="18" rx="9" fill="#1E3A26"/>
+    <circle cx="415" cy="105" r="2.5" fill="#8CD798"/>
+    <text x="422" y="108" fill="#8CD798" class="tzmd-s" font-size="8.2" font-weight="700">已就绪</text>
+
+    <!-- 原版连续进度条 MaiMeter -->
+    <text x="68" y="131" fill="#C4C6CF" class="tzmd-s" font-size="8.8">MaiMeter · 向量构建进度（连续轨道）</text>
+    <text x="454" y="131" text-anchor="end" fill="#A8C8FF" class="tzmd-m" font-size="9.5" font-weight="700">75%</text>
+    <rect x="68" y="138" width="386" height="10" rx="5" fill="#282A2F"/>
+    <rect x="68" y="138" width="290" height="10" rx="5" fill="#A8C8FF"/>
+
+    <!-- 指标屏幕区 -->
+    <rect x="68" y="158" width="386" height="44" rx="11" fill="#282A2F"/>
+    <g text-anchor="middle" class="tzmd-s">
+      <text x="132" y="175" fill="#C4C6CF" font-size="8.5">对比度</text>
+      <text x="132" y="191" fill="#E1E2E9" class="tzmd-m" font-size="11.2" font-weight="800">4.5:1+</text>
+      <line x1="197" y1="166" x2="197" y2="194" stroke="#43474E" stroke-width="1"/>
+      <text x="261" y="175" fill="#C4C6CF" font-size="8.5">最小触控</text>
+      <text x="261" y="191" fill="#E1E2E9" class="tzmd-m" font-size="11.2" font-weight="800">48 dp</text>
+      <line x1="325" y1="166" x2="325" y2="194" stroke="#43474E" stroke-width="1"/>
+      <text x="389" y="175" fill="#C4C6CF" font-size="8.5">短动效令牌</text>
+      <text x="389" y="191" fill="#A8C8FF" class="tzmd-m" font-size="11.2" font-weight="800">100ms</text>
+    </g>
+
+    <!-- MaiSegmentedBar -->
+    <rect x="68" y="213" width="386" height="36" rx="18" fill="#282A2F" stroke="#43474E" stroke-width="1"/>
+    <rect x="198" y="217" width="126" height="28" rx="14" fill="#A8C8FF"/>
+    <g class="tzmd-s" font-size="9.5" font-weight="700" text-anchor="middle">
+      <text x="133" y="234.5" fill="#C4C6CF">跟随系统</text>
+      <text x="261" y="234.5" fill="#06305F">原版风格</text>
+      <text x="389" y="234.5" fill="#C4C6CF">高对比</text>
+    </g>
+
+    <!-- 3. 左列 B：MaiTextField + MaiButton 三变体 -->
+    <rect x="52" y="278" width="418" height="58" rx="12" fill="#111318" stroke="#A8C8FF" stroke-width="1.8"/>
+    <text x="68" y="295" fill="#A8C8FF" class="tzmd-s" font-size="8.5" font-weight="700">MaiTextField · 文本输入字段（聚焦轮廓）</text>
+    <text x="68" y="317" fill="#E1E2E9" class="tzmd-m" font-size="10.8">https://panel.example.com:8443</text>
+    <circle cx="448" cy="307" r="13" fill="#282A2F" stroke="#43474E" stroke-width="1"/>
+    <g transform="translate(441, 300) scale(0.58)" fill="none" stroke="#C4C6CF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
+    </g>
+
+    <!-- MaiButton 三态：Primary / Secondary / Danger -->
+    <rect x="52" y="352" width="156" height="36" rx="18" fill="#A8C8FF"/>
+    <circle cx="130" cy="370" r="14" fill="#06305F" class="tzmd-ripple"/>
+    <text x="130" y="374" text-anchor="middle" fill="#06305F" class="tzmd-s" font-size="10.2" font-weight="700">保存配置 (Primary)</text>
+    <rect x="218" y="352" width="136" height="36" rx="18" fill="#1D2024" stroke="#8E9099" stroke-width="1.2"/>
+    <text x="286" y="374" text-anchor="middle" fill="#A8C8FF" class="tzmd-s" font-size="10" font-weight="700">测试连通</text>
+    <rect x="364" y="352" width="106" height="36" rx="18" fill="#4A1B1A" stroke="#933A37" stroke-width="1.1"/>
+    <text x="417" y="374" text-anchor="middle" fill="#FFB3AE" class="tzmd-s" font-size="10" font-weight="700">清空重置</text>
+
+    <!-- 4. 左列 C：MaiSwitch + MaiCheckbox + MaiSlider -->
+    <rect x="52" y="400" width="418" height="70" rx="14" fill="#1D2024" stroke="#43474E" stroke-width="1"/>
+    <rect x="68" y="416" width="42" height="22" rx="11" fill="#A8C8FF"/>
+    <circle cx="99" cy="427" r="7.5" fill="#06305F"/>
+    <text x="89" y="456" text-anchor="middle" fill="#C4C6CF" class="tzmd-s" font-size="8.5" font-weight="600">MaiSwitch</text>
+
+    <line x1="126" y1="412" x2="126" y2="458" stroke="#43474E" stroke-width="1"/>
+    <rect x="144" y="418" width="18" height="18" rx="4" fill="#A8C8FF"/>
+    <path d="M148 427 l3.5 3.5 l6.5 -6.5" fill="none" stroke="#06305F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="172" y="418" width="18" height="18" rx="4" fill="#A8C8FF"/>
+    <line x1="176" y1="427" x2="186" y2="427" stroke="#06305F" stroke-width="2.2" stroke-linecap="round"/>
+    <text x="167" y="456" text-anchor="middle" fill="#C4C6CF" class="tzmd-s" font-size="8.5" font-weight="600">MaiCheckbox</text>
+
+    <line x1="210" y1="412" x2="210" y2="458" stroke="#43474E" stroke-width="1"/>
+    <text x="228" y="420" fill="#C4C6CF" class="tzmd-s" font-size="8.5" font-weight="600">MaiSlider · 温度参数</text>
+    <text x="454" y="420" text-anchor="end" fill="#A8C8FF" class="tzmd-m" font-size="8.8" font-weight="700">0.70</text>
+    <rect x="228" y="434" width="226" height="6" rx="3" fill="#33353A"/>
+    <rect x="228" y="434" width="154" height="6" rx="3" fill="#A8C8FF"/>
+    <circle cx="382" cy="437" r="7.5" fill="#111318" stroke="#A8C8FF" stroke-width="2.6"/>
+    <text x="341" y="458" text-anchor="middle" fill="#C4C6CF" class="tzmd-s" font-size="8.2">平滑圆角轨道与正圆滑钮</text>
+
+    <!-- 5. 左列 D：MaiPaginationBar + MaiScrollToBottomButton -->
+    <rect x="52" y="482" width="256" height="44" rx="12" fill="#1D2024" stroke="#43474E" stroke-width="1"/>
+    <circle cx="74" cy="504" r="13" fill="#282A2F" stroke="#43474E" stroke-width="1"/>
+    <path d="M76 499 l-5 5 l5 5" fill="none" stroke="#C4C6CF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="96" y="492" width="90" height="24" rx="12" fill="#282A2F"/>
+    <text x="141" y="507.5" text-anchor="middle" fill="#E1E2E9" class="tzmd-m" font-size="9.2" font-weight="700">第 2 / 8 页</text>
+    <circle cx="208" cy="504" r="13" fill="#282A2F" stroke="#43474E" stroke-width="1"/>
+    <path d="M206 499 l5 5 l-5 5" fill="none" stroke="#C4C6CF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="234" y="493" width="60" height="22" rx="11" fill="#254777"/>
+    <text x="264" y="507.5" text-anchor="middle" fill="#D6E3FF" class="tzmd-m" font-size="8.6" font-weight="700">20 / 页</text>
+
+    <rect x="320" y="484" width="150" height="40" rx="20" fill="#254777" stroke="#4F75A8" stroke-width="1.1"/>
+    <text x="395" y="508" text-anchor="middle" fill="#D6E3FF" class="tzmd-s" font-size="9.5" font-weight="700">↓ 回到底部 (FAB)</text>
+
+    <!-- 6. 右列 A：MaiScopePanel -->
+    <rect x="490" y="88" width="418" height="94" rx="16" fill="#282A2F" stroke="#43474E" stroke-width="1"/>
+    <text x="506" y="109" fill="#E1E2E9" class="tzmd-s" font-size="10.8" font-weight="700">MaiScopePanel · 遥测视图</text>
+    <rect x="814" y="96" width="78" height="18" rx="9" fill="#254777"/>
+    <text x="853" y="108" text-anchor="middle" fill="#D6E3FF" class="tzmd-m" font-size="8.2" font-weight="700">100ms ease</text>
+    <line x1="506" y1="120" x2="892" y2="120" stroke="#43474E" stroke-width="1"/>
+    <text x="506" y="137" fill="#C4C6CF" class="tzmd-s" font-size="8.2">往返延迟</text>
+    <text x="506" y="154" fill="#E1E2E9" class="tzmd-m" font-size="11.5" font-weight="800">14 ms</text>
+    <line x1="564" y1="129" x2="564" y2="162" stroke="#43474E" stroke-width="1"/>
+    <text x="576" y="137" fill="#C4C6CF" class="tzmd-s" font-size="8.2">缓存命中</text>
+    <text x="576" y="154" fill="#8CD798" class="tzmd-m" font-size="11.5" font-weight="800">82.4%</text>
+    <polyline points="634,154 666,154 680,134 694,160 708,140 722,154 764,154 778,132 792,158 806,142 820,154 858,154 872,138 886,154" stroke="#A8C8FF" stroke-opacity="0.28" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <polyline points="634,154 666,154 680,134 694,160 708,140 722,154 764,154 778,132 792,158 806,142 820,154 858,154 872,138 886,154" stroke="#A8C8FF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="tzmd-wave"/>
+
+    <!-- 7. 右列 B：MaiBanner + MaiStatusLed 状态条 -->
+    <rect x="490" y="192" width="418" height="38" rx="10" fill="#362A16" stroke="#7A5F2E" stroke-width="1"/>
+    <rect x="490" y="192" width="4" height="38" rx="2" fill="#FFC786"/>
+    <circle cx="511" cy="211" r="7" fill="none" stroke="#FFC786" stroke-width="1.5"/>
+    <text x="511" y="214.5" text-anchor="middle" fill="#FFC786" class="tzmd-m" font-size="9" font-weight="700">!</text>
+    <text x="526" y="214.5" fill="#FFE2B8" class="tzmd-s" font-size="9.5" font-weight="700">MaiBanner · 存在未保存的参数变更</text>
+    <text x="892" y="214.5" text-anchor="end" fill="#A8C8FF" class="tzmd-s" font-size="9.5" font-weight="700">撤销变更</text>
+
+    <rect x="490" y="238" width="418" height="28" rx="14" fill="#1D2024" stroke="#43474E" stroke-width="1"/>
+    <text x="506" y="255.5" fill="#C4C6CF" class="tzmd-s" font-size="8.6" font-weight="700">MaiStatusLed：</text>
+    <circle cx="586" cy="252" r="3.8" fill="#8CD798"/>
+    <text x="595" y="255.5" fill="#E1E2E9" class="tzmd-s" font-size="8.5">在线</text>
+    <circle cx="642" cy="252" r="3.8" fill="#A8C8FF"/>
+    <text x="651" y="255.5" fill="#E1E2E9" class="tzmd-s" font-size="8.5">思考</text>
+    <circle cx="698" cy="252" r="3.8" fill="#FFC786"/>
+    <text x="707" y="255.5" fill="#E1E2E9" class="tzmd-s" font-size="8.5">重连</text>
+    <circle cx="754" cy="252" r="3.8" fill="#FFB3AE"/>
+    <text x="763" y="255.5" fill="#E1E2E9" class="tzmd-s" font-size="8.5">离线</text>
+    <text x="892" y="255.5" text-anchor="end" fill="#8E9099" class="tzmd-s" font-size="8">圆点 vs 方灯</text>
+
+    <!-- 8. 右列 C：MaiFoldCard + MaiTimelineRailBlock + MaiRecessedCard + MaiDisclosureChip -->
+    <rect x="490" y="276" width="418" height="160" rx="14" fill="#1D2024" stroke="#43474E" stroke-width="1"/>
+    <text x="506" y="297" fill="#E1E2E9" class="tzmd-s" font-size="10.2" font-weight="700">MaiFoldCard · 折叠面板示例</text>
+    <text x="874" y="297" text-anchor="end" fill="#C4C6CF" class="tzmd-m" font-size="8.8">2 项</text>
+    <path d="M884 299 l4 -4 l4 4" fill="none" stroke="#C4C6CF" stroke-width="1.6" stroke-linecap="round"/>
+    <line x1="504" y1="308" x2="894" y2="308" stroke="#33353A" stroke-width="1"/>
+
+    <rect x="506" y="317" width="3" height="106" rx="1.5" fill="#A8C8FF"/>
+    <text x="518" y="328" fill="#E1E2E9" class="tzmd-m" font-size="9.2" font-weight="700">#1  step_block</text>
+    <text x="892" y="328" text-anchor="end" fill="#A8C8FF" class="tzmd-s" font-size="8.5" font-weight="700">紧凑外链 ↗</text>
+
+    <rect x="518" y="336" width="374" height="86" rx="11" fill="#111318" stroke="#43474E" stroke-width="1"/>
+    <text x="530" y="354" fill="#E1E2E9" class="tzmd-m" font-size="9.2" font-weight="700">MaiRecessedCard · 子卡片容器</text>
+    <rect x="820" y="341" width="60" height="18" rx="9" fill="#282A2F" stroke="#43474E" stroke-width="0.9"/>
+    <text x="850" y="353" text-anchor="middle" fill="#A8C8FF" class="tzmd-s" font-size="8" font-weight="700">辅助操作</text>
+    <text x="530" y="373" fill="#C4C6CF" class="tzmd-s" font-size="8.8">折叠区域内部下沉卡片与占位说明正文。</text>
+    <rect x="530" y="388" width="84" height="22" rx="11" fill="#282A2F" stroke="#43474E" stroke-width="1"/>
+    <text x="572" y="402.5" text-anchor="middle" fill="#C4C6CF" class="tzmd-s" font-size="8.2">折叠芯片 {3} v</text>
+    <rect x="622" y="388" width="84" height="22" rx="11" fill="#254777" stroke="#A8C8FF" stroke-width="1"/>
+    <text x="664" y="402.5" text-anchor="middle" fill="#D6E3FF" class="tzmd-s" font-size="8.2" font-weight="700">展开状态 {4} ^</text>
+
+    <!-- 9. 右列 D：MaiMessageBubble + MaiReplyQuoteBlock -->
+    <rect x="490" y="446" width="418" height="80" rx="14" fill="#254777" stroke="#4F75A8" stroke-width="1"/>
+    <rect x="504" y="456" width="390" height="32" rx="8" fill="#192F50" stroke="#3E6196" stroke-width="0.9"/>
+    <rect x="511" y="462" width="3" height="20" rx="1.5" fill="#A8C8FF"/>
+    <text x="521" y="476" fill="#D6E3FF" class="tzmd-s" font-size="8.8" font-weight="700">发信方 A：<tspan font-weight="400" fill="#C4C6CF">引用摘要占位文案 · MaiReplyQuoteBlock</tspan></text>
+    <text x="506" y="510" fill="#E1E2E9" class="tzmd-s" font-size="10.2" font-weight="600">MaiMessageBubble · 出站对话气泡样式占位。</text>
+
+    <!-- 10. 全宽底栏：MaiNavigationSuite (Bottom) -->
+    <rect x="36" y="544" width="888" height="68" fill="#191C20"/>
+    <line x1="36" y1="544" x2="924" y2="544" stroke="#282A2F" stroke-width="1"/>
+    <g text-anchor="middle" class="tzmd-s">
+      <text x="190" y="575" fill="#C4C6CF" font-size="10.5" font-weight="600">首页</text>
+      <text x="190" y="592" fill="#8E9099" font-size="8.2">NavigationBarItem</text>
+      <rect x="390" y="553" width="180" height="48" rx="24" fill="#254777"/>
+      <text x="480" y="576" fill="#D6E3FF" font-size="11" font-weight="700">麦麦聊天（当前页）</text>
+      <text x="480" y="592" fill="#A8C8FF" font-size="8.2">选中态底栏导航条目</text>
+      <text x="770" y="575" fill="#C4C6CF" font-size="10.5" font-weight="600">麦麦日志</text>
+      <text x="770" y="592" fill="#8E9099" font-size="8.2">NavigationBarItem</text>
+    </g>
+
+    <!-- ==================== 上层遮罩：千禧深色风格 ==================== -->
+    <g clip-path="url(#tzmd-wipe-clip)">
+      <rect x="36" y="28" width="888" height="584" fill="#2A2723"/>
+      <rect x="36" y="28" width="888" height="584" fill="url(#tzmd-speck)"/>
+
+      <!-- 1. 顶栏 MaiTopBar + MaiSplitStatusCapsule + 千禧固定色板 -->
+      <rect x="36" y="28" width="888" height="46" fill="#3A3631"/>
+      <line x1="36" y1="74" x2="924" y2="74" stroke="#171513" stroke-width="2"/>
+      <rect x="53" y="40" width="26" height="24" fill="#2E2B27"/>
+      <rect x="53" y="38" width="26" height="24" fill="#4D4841" stroke="#171513" stroke-width="1.6"/>
+      <g transform="translate(57, 41) scale(0.75)" fill="none" stroke="#EBE4D2" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>
+      </g>
+      <text x="88" y="55.5" fill="#EBE4D2" class="tzmd-s" font-size="13" font-weight="800">核心组件双风格对比</text>
+      <rect x="218" y="41" width="52" height="20" fill="#8FD6A0" stroke="#171513" stroke-width="1.4"/>
+      <text x="244" y="54.5" text-anchor="middle" fill="#1F2A20" class="tzmd-s" font-size="9" font-weight="800">已生效</text>
+
+      <!-- MaiSplitStatusCapsule -->
+      <rect x="576" y="41" width="126" height="23" fill="#2E2B27"/>
+      <rect x="576" y="39" width="126" height="23" fill="#4D4841" stroke="#171513" stroke-width="1.5"/>
+      <rect x="586" y="47" width="7" height="7" fill="#8FD6A0" stroke="#1F2A20" stroke-width="1"/>
+      <text x="600" y="54.5" fill="#EBE4D2" class="tzmd-s" font-size="9.5" font-weight="700">已连接</text>
+      <line x1="666" y1="43" x2="666" y2="59" stroke="#2E2B27" stroke-width="1.3"/>
+      <g transform="translate(675, 43.5) scale(0.6)" fill="none" stroke="#EBE4D2" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>
+        <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>
+      </g>
+
+      <rect x="738" y="41.5" width="168" height="22" fill="#2E2B27"/>
+      <rect x="738" y="38.5" width="168" height="22" fill="#4D4841" stroke="#171513" stroke-width="1.4"/>
+      <text x="752" y="53" fill="#EBE4D2" class="tzmd-s" font-size="9.5" font-weight="800">千禧 · 固定色板</text>
+      <rect x="862" y="45" width="9" height="9" fill="#F08A5D" stroke="#171513" stroke-width="1"/>
+      <rect x="874" y="45" width="9" height="9" fill="#8FD6A0" stroke="#171513" stroke-width="1"/>
+      <rect x="886" y="45" width="9" height="9" fill="#1E221E" stroke="#625C53" stroke-width="1"/>
+
+      <!-- 2. 左列 A：MaiCard + MaiTag + MaiMeter(分格 LED) + MaiScreenMetrics + MaiSegmentedBar -->
+      <rect x="52" y="93" width="418" height="178" fill="#171513"/>
+      <rect x="52" y="88" width="418" height="178" fill="#3A3631" stroke="#171513" stroke-width="2"/>
+      <rect x="53" y="89" width="5" height="176" fill="#F08A5D"/>
+      <line x1="58" y1="90" x2="468" y2="90" stroke="#5D574F" stroke-width="1.5"/>
+      <text x="68" y="110" fill="#EBE4D2" class="tzmd-s" font-size="11.5" font-weight="800">MaiCard · MaiTag · MaiMeter</text>
+
+      <rect x="256" y="96" width="44" height="18" fill="#1E221E" stroke="#171513" stroke-width="1.3"/>
+      <text x="278" y="108" text-anchor="middle" fill="#E8E2CF" class="tzmd-s" font-size="8.2">标签 A</text>
+      <rect x="304" y="96" width="44" height="18" fill="#1E221E" stroke="#171513" stroke-width="1.3"/>
+      <text x="326" y="108" text-anchor="middle" fill="#E8E2CF" class="tzmd-s" font-size="8.2">标签 B</text>
+      <rect x="352" y="96" width="50" height="18" fill="#243647" stroke="#8FB4D9" stroke-width="1.3"/>
+      <rect x="358" y="102.5" width="5" height="5" fill="#8FB4D9"/>
+      <text x="368" y="108" fill="#B7D4F0" class="tzmd-s" font-size="8.2" font-weight="800">运行中</text>
+      <rect x="406" y="96" width="48" height="18" fill="#243528" stroke="#5FA873" stroke-width="1.3"/>
+      <rect x="412" y="102.5" width="5" height="5" fill="#8FD6A0"/>
+      <text x="422" y="108" fill="#9FE8B0" class="tzmd-s" font-size="8.2" font-weight="800">已就绪</text>
+
+      <!-- 千禧 12 格分格 LED 计量条 -->
+      <text x="68" y="131" fill="#B5AD9A" class="tzmd-s" font-size="8.8">MaiMeter · 向量构建进度（12 格 LED）</text>
+      <text x="454" y="131" text-anchor="end" fill="#9FE8B0" class="tzmd-m" font-size="9.5" font-weight="800">75%</text>
+      <g>
+        <rect x="68" y="138" width="28" height="10" rx="1.5" fill="#8FD6A0"/>
+        <rect x="100.5" y="138" width="28" height="10" rx="1.5" fill="#8FD6A0"/>
+        <rect x="133" y="138" width="28" height="10" rx="1.5" fill="#8FD6A0"/>
+        <rect x="165.5" y="138" width="28" height="10" rx="1.5" fill="#8FD6A0"/>
+        <rect x="198" y="138" width="28" height="10" rx="1.5" fill="#8FD6A0"/>
+        <rect x="230.5" y="138" width="28" height="10" rx="1.5" fill="#8FD6A0"/>
+        <rect x="263" y="138" width="28" height="10" rx="1.5" fill="#8FD6A0"/>
+        <rect x="295.5" y="138" width="28" height="10" rx="1.5" fill="#8FD6A0"/>
+        <rect x="328" y="138" width="28" height="10" rx="1.5" fill="#8FD6A0"/>
+        <rect x="360.5" y="138" width="28" height="10" rx="1.5" fill="#2A2723"/>
+        <rect x="393" y="138" width="28" height="10" rx="1.5" fill="#2A2723"/>
+        <rect x="425.5" y="138" width="28" height="10" rx="1.5" fill="#2A2723"/>
+      </g>
+
+      <!-- 千禧内凹网格 Screen 指标框 -->
+      <rect x="68" y="158" width="386" height="44" fill="#1E221E" stroke="#171513" stroke-width="1.8"/>
+      <rect x="70" y="160" width="382" height="40" fill="url(#tzmd-sgrid)"/>
+      <line x1="69" y1="159.8" x2="453" y2="159.8" stroke="#121412" stroke-width="2"/>
+      <g text-anchor="middle" class="tzmd-s">
+        <text x="132" y="175" fill="#A8A290" font-size="8.5">对比度</text>
+        <text x="132" y="191" fill="#E8E2CF" class="tzmd-m" font-size="11.2" font-weight="800">4.5:1+</text>
+        <line x1="197" y1="166" x2="197" y2="194" stroke="#363C35" stroke-width="1.2"/>
+        <text x="261" y="175" fill="#A8A290" font-size="8.5">最小触控</text>
+        <text x="261" y="191" fill="#E8E2CF" class="tzmd-m" font-size="11.2" font-weight="800">48 dp</text>
+        <line x1="325" y1="166" x2="325" y2="194" stroke="#363C35" stroke-width="1.2"/>
+        <text x="389" y="175" fill="#A8A290" font-size="8.5">短动效令牌</text>
+        <text x="389" y="191" fill="#9FE8B0" class="tzmd-m" font-size="11.2" font-weight="800">60ms</text>
+      </g>
+
+      <!-- MaiSegmentedBar -->
+      <rect x="68" y="213" width="386" height="36" fill="#1E221E" stroke="#171513" stroke-width="1.8"/>
+      <rect x="198" y="219" width="126" height="26" fill="#5FA873" stroke="#171513" stroke-width="1.4"/>
+      <rect x="198" y="216" width="126" height="26" fill="#8FD6A0" stroke="#171513" stroke-width="1.4"/>
+      <line x1="200" y1="217.8" x2="322" y2="217.8" stroke="#C5EED0" stroke-width="1.2"/>
+      <g class="tzmd-s" font-size="9.5" font-weight="800" text-anchor="middle">
+        <text x="133" y="234.5" fill="#B5AD9A">跟随系统</text>
+        <text x="261" y="232.5" fill="#1F2A20">千禧风格</text>
+        <text x="389" y="234.5" fill="#B5AD9A">高对比</text>
+      </g>
+
+      <!-- 3. 左列 B：MaiTextField + MaiButton（3D 键帽） -->
+      <rect x="52" y="278" width="418" height="58" fill="#1E221E" stroke="#9FE8B0" stroke-width="2"/>
+      <rect x="54" y="280" width="414" height="54" fill="url(#tzmd-sgrid)"/>
+      <line x1="54" y1="280" x2="466" y2="280" stroke="#121412" stroke-width="2"/>
+      <text x="68" y="295" fill="#9FE8B0" class="tzmd-s" font-size="8.5" font-weight="800">MaiTextField · 文本输入字段（网格内凹焦点）</text>
+      <text x="68" y="317" fill="#E8E2CF" class="tzmd-m" font-size="10.8">https://panel.example.com:8443</text>
+      <rect x="435" y="296" width="26" height="25" fill="#2E2B27"/>
+      <rect x="435" y="294" width="26" height="25" fill="#4D4841" stroke="#171513" stroke-width="1.4"/>
+      <g transform="translate(441, 299.5) scale(0.58)" fill="none" stroke="#EBE4D2" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
+      </g>
+
+      <!-- MaiButton 3D 键帽变体 -->
+      <rect x="52" y="357" width="156" height="33" fill="#C2643C" stroke="#171513" stroke-width="1.6"/>
+      <g class="tzmd-key-act">
+        <rect x="52" y="351" width="156" height="33" fill="#F08A5D" stroke="#171513" stroke-width="1.6"/>
+        <line x1="54" y1="353" x2="206" y2="353" stroke="#F8B596" stroke-width="1.3"/>
+        <text x="130" y="371" text-anchor="middle" fill="#2A1C14" class="tzmd-s" font-size="10.2" font-weight="800">保存配置 (Keycap)</text>
+      </g>
+      <rect x="218" y="357" width="136" height="33" fill="#2E2B27" stroke="#171513" stroke-width="1.6"/>
+      <rect x="218" y="351" width="136" height="33" fill="#4D4841" stroke="#171513" stroke-width="1.6"/>
+      <line x1="220" y1="353" x2="352" y2="353" stroke="#625C53" stroke-width="1.3"/>
+      <text x="286" y="371" text-anchor="middle" fill="#EBE4D2" class="tzmd-s" font-size="10" font-weight="800">测试连通</text>
+      <rect x="364" y="357" width="106" height="33" fill="#8F3020" stroke="#171513" stroke-width="1.6"/>
+      <rect x="364" y="351" width="106" height="33" fill="#C2452F" stroke="#171513" stroke-width="1.6"/>
+      <text x="417" y="371" text-anchor="middle" fill="#FFFFFF" class="tzmd-s" font-size="10" font-weight="800">清空重置</text>
+
+      <!-- 4. 左列 C：MaiSwitch + MaiCheckbox + MaiSlider -->
+      <rect x="52" y="405" width="418" height="69" fill="#171513"/>
+      <rect x="52" y="400" width="418" height="69" fill="#3A3631" stroke="#171513" stroke-width="2"/>
+      <rect x="68" y="416" width="42" height="22" fill="#8FD6A0" stroke="#171513" stroke-width="1.6"/>
+      <rect x="92" y="418.5" width="15" height="17" fill="#4D4841" stroke="#171513" stroke-width="1.4"/>
+      <text x="89" y="456" text-anchor="middle" fill="#EBE4D2" class="tzmd-s" font-size="8.5" font-weight="800">MaiSwitch</text>
+
+      <line x1="126" y1="412" x2="126" y2="458" stroke="#4D4841" stroke-width="1.4"/>
+      <rect x="144" y="418" width="18" height="18" fill="#8FD6A0" stroke="#171513" stroke-width="1.6"/>
+      <path d="M148 427 l3.5 3.5 l6.5 -6.5" fill="none" stroke="#1F2A20" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="172" y="418" width="18" height="18" fill="#8FD6A0" stroke="#171513" stroke-width="1.6"/>
+      <line x1="176" y1="427" x2="186" y2="427" stroke="#1F2A20" stroke-width="2.2" stroke-linecap="round"/>
+      <text x="167" y="456" text-anchor="middle" fill="#EBE4D2" class="tzmd-s" font-size="8.5" font-weight="800">MaiCheckbox</text>
+
+      <line x1="210" y1="412" x2="210" y2="458" stroke="#4D4841" stroke-width="1.4"/>
+      <text x="228" y="420" fill="#EBE4D2" class="tzmd-s" font-size="8.5" font-weight="800">MaiSlider · 温度参数</text>
+      <text x="454" y="420" text-anchor="end" fill="#9FE8B0" class="tzmd-m" font-size="8.8" font-weight="800">0.70</text>
+      <rect x="228" y="432" width="226" height="8" fill="#1E221E" stroke="#171513" stroke-width="1.3"/>
+      <rect x="228" y="432" width="154" height="8" fill="#8FD6A0" stroke="#171513" stroke-width="1.3"/>
+      <g stroke="#3A4139" stroke-width="1.1">
+        <line x1="264" y1="432" x2="264" y2="440"/><line x1="302" y1="432" x2="302" y2="440"/>
+        <line x1="340" y1="432" x2="340" y2="440"/><line x1="416" y1="432" x2="416" y2="440"/>
+      </g>
+      <rect x="374" y="427" width="16" height="20" fill="#2E2B27"/>
+      <rect x="374" y="425" width="16" height="20" fill="#4D4841" stroke="#171513" stroke-width="1.5"/>
+      <line x1="380" y1="430" x2="380" y2="440" stroke="#EBE4D2" stroke-width="1.2"/>
+      <line x1="384" y1="430" x2="384" y2="440" stroke="#EBE4D2" stroke-width="1.2"/>
+      <text x="341" y="458" text-anchor="middle" fill="#B5AD9A" class="tzmd-s" font-size="8.2">刻度凹槽与方角推子</text>
+
+      <!-- 5. 左列 D：MaiPaginationBar + MaiScrollToBottomButton -->
+      <rect x="52" y="485" width="256" height="43" fill="#171513"/>
+      <rect x="52" y="482" width="256" height="43" fill="#3A3631" stroke="#171513" stroke-width="1.8"/>
+      <rect x="61" y="492" width="26" height="25" fill="#2E2B27"/>
+      <rect x="61" y="490" width="26" height="25" fill="#4D4841" stroke="#171513" stroke-width="1.4"/>
+      <path d="M76 497 l-5 5 l5 5" fill="none" stroke="#EBE4D2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="96" y="491" width="90" height="24" fill="#1E221E" stroke="#171513" stroke-width="1.4"/>
+      <text x="141" y="506.5" text-anchor="middle" fill="#E8E2CF" class="tzmd-m" font-size="9.2" font-weight="800">第 2 / 8 页</text>
+      <rect x="195" y="492" width="26" height="25" fill="#2E2B27"/>
+      <rect x="195" y="490" width="26" height="25" fill="#4D4841" stroke="#171513" stroke-width="1.4"/>
+      <path d="M206 497 l5 5 l-5 5" fill="none" stroke="#EBE4D2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="234" y="492" width="60" height="24" fill="#8FD6A0" stroke="#171513" stroke-width="1.3"/>
+      <text x="264" y="507.5" text-anchor="middle" fill="#1F2A20" class="tzmd-m" font-size="8.6" font-weight="800">20 / 页</text>
+
+      <rect x="320" y="489" width="150" height="38" fill="#5FA873" stroke="#171513" stroke-width="1.6"/>
+      <rect x="320" y="484" width="150" height="38" fill="#8FD6A0" stroke="#171513" stroke-width="1.6"/>
+      <text x="395" y="507" text-anchor="middle" fill="#1F2A20" class="tzmd-s" font-size="9.5" font-weight="800">↓ 回到底部 (键帽)</text>
+
+      <!-- 6. 右列 A：MaiScopePanel -->
+      <rect x="490" y="88" width="418" height="94" fill="#1E221E" stroke="#171513" stroke-width="2"/>
+      <rect x="492" y="90" width="414" height="90" fill="url(#tzmd-scope-grid)"/>
+      <text x="506" y="109" fill="#DED7C4" class="tzmd-s" font-size="10.8" font-weight="800">MaiScopePanel · 遥测视窗</text>
+      <rect x="814" y="96" width="78" height="18" fill="#2A2723" stroke="#3A4139" stroke-width="1.2"/>
+      <text x="853" y="108" text-anchor="middle" fill="#9FE8B0" class="tzmd-m" font-size="8.2" font-weight="700">60ms snap</text>
+      <line x1="506" y1="120" x2="892" y2="120" stroke="#3A4139" stroke-width="1.4"/>
+      <text x="506" y="137" fill="#A8A290" class="tzmd-s" font-size="8.2">往返延迟</text>
+      <text x="506" y="154" fill="#E8E2CF" class="tzmd-m" font-size="11.5" font-weight="800">14 ms</text>
+      <line x1="564" y1="129" x2="564" y2="162" stroke="#3A4139" stroke-width="1.4"/>
+      <text x="576" y="137" fill="#A8A290" class="tzmd-s" font-size="8.2">缓存命中</text>
+      <text x="576" y="154" fill="#9FE8B0" class="tzmd-m" font-size="11.5" font-weight="800">82.4%</text>
+      <polyline points="634,154 666,154 680,134 694,160 708,140 722,154 764,154 778,132 792,158 806,142 820,154 858,154 872,138 886,154" stroke="#8FD6A0" stroke-opacity="0.3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <polyline points="634,154 666,154 680,134 694,160 708,140 722,154 764,154 778,132 792,158 806,142 820,154 858,154 872,138 886,154" stroke="#8FD6A0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="tzmd-wave"/>
+
+      <!-- 7. 右列 B：MaiBanner + MaiStatusLed 方灯条 -->
+      <rect x="490" y="192" width="418" height="38" fill="#423A24" stroke="#171513" stroke-width="1.6"/>
+      <rect x="490" y="192" width="5" height="38" fill="#E8C36A"/>
+      <rect x="504" y="204" width="14" height="14" fill="#2A2723" stroke="#E8C36A" stroke-width="1.4"/>
+      <text x="511" y="214.5" text-anchor="middle" fill="#F0D38A" class="tzmd-m" font-size="9" font-weight="800">!</text>
+      <text x="526" y="214.5" fill="#FFE3AE" class="tzmd-s" font-size="9.5" font-weight="800">MaiBanner · 存在未保存的参数变更</text>
+      <text x="892" y="214.5" text-anchor="end" fill="#9FE8B0" class="tzmd-s" font-size="9.5" font-weight="800">撤销变更</text>
+
+      <rect x="490" y="238" width="418" height="28" fill="#3A3631" stroke="#171513" stroke-width="1.6"/>
+      <text x="506" y="255.5" fill="#B5AD9A" class="tzmd-s" font-size="8.6" font-weight="800">MaiStatusLed：</text>
+      <rect x="582" y="248" width="7.5" height="7.5" fill="#8FD6A0" stroke="#5FA873" stroke-width="1"/>
+      <text x="595" y="255.5" fill="#EBE4D2" class="tzmd-s" font-size="8.5" font-weight="700">在线</text>
+      <rect x="638" y="248" width="7.5" height="7.5" fill="#8FB4D9" stroke="#5A7FA6" stroke-width="1"/>
+      <text x="651" y="255.5" fill="#EBE4D2" class="tzmd-s" font-size="8.5" font-weight="700">思考</text>
+      <rect x="694" y="248" width="7.5" height="7.5" fill="#E8C36A" stroke="#A68B45" stroke-width="1"/>
+      <text x="707" y="255.5" fill="#EBE4D2" class="tzmd-s" font-size="8.5" font-weight="700">重连</text>
+      <rect x="750" y="248" width="7.5" height="7.5" fill="#F08A7A" stroke="#C2452F" stroke-width="1"/>
+      <text x="763" y="255.5" fill="#EBE4D2" class="tzmd-s" font-size="8.5" font-weight="700">离线</text>
+      <text x="892" y="255.5" text-anchor="end" fill="#B5AD9A" class="tzmd-s" font-size="8">圆点 vs 方灯</text>
+
+      <!-- 8. 右列 C：MaiFoldCard + MaiTimelineRailBlock + MaiRecessedCard + MaiDisclosureChip -->
+      <rect x="490" y="281" width="418" height="155" fill="#171513"/>
+      <rect x="490" y="276" width="418" height="155" fill="#3A3631" stroke="#171513" stroke-width="2"/>
+      <text x="506" y="297" fill="#EBE4D2" class="tzmd-s" font-size="10.2" font-weight="800">MaiFoldCard · 折叠面板示例</text>
+      <text x="874" y="297" text-anchor="end" fill="#B5AD9A" class="tzmd-m" font-size="8.8">2 项</text>
+      <path d="M884 299 l4 -4 l4 4" fill="none" stroke="#EBE4D2" stroke-width="1.6" stroke-linecap="round"/>
+      <line x1="504" y1="308" x2="894" y2="308" stroke="#4D4841" stroke-width="1.4"/>
+
+      <rect x="506" y="317" width="3" height="106" fill="#8FD6A0"/>
+      <text x="518" y="328" fill="#EBE4D2" class="tzmd-m" font-size="9.2" font-weight="700">#1  step_block</text>
+      <text x="892" y="328" text-anchor="end" fill="#9FE8B0" class="tzmd-s" font-size="8.5" font-weight="800">紧凑外链 ↗</text>
+
+      <rect x="518" y="336" width="374" height="86" fill="#1E221E" stroke="#3C423B" stroke-width="1.5"/>
+      <text x="530" y="354" fill="#E8E2CF" class="tzmd-m" font-size="9.2" font-weight="700">MaiRecessedCard · 子卡片容器</text>
+      <rect x="820" y="341" width="60" height="18" fill="#4D4841" stroke="#171513" stroke-width="1.1"/>
+      <text x="850" y="353" text-anchor="middle" fill="#9FE8B0" class="tzmd-s" font-size="8" font-weight="800">辅助操作</text>
+      <text x="530" y="373" fill="#B5AD9A" class="tzmd-s" font-size="8.8">折叠区域内部下沉卡片与占位说明正文。</text>
+      <rect x="530" y="388" width="84" height="22" fill="#2A2723" stroke="#4D4841" stroke-width="1.2"/>
+      <text x="572" y="402.5" text-anchor="middle" fill="#EBE4D2" class="tzmd-s" font-size="8.2" font-weight="700">折叠芯片 {3} v</text>
+      <rect x="622" y="388" width="84" height="22" fill="#8FD6A0" stroke="#171513" stroke-width="1.3"/>
+      <text x="664" y="402.5" text-anchor="middle" fill="#1F2A20" class="tzmd-s" font-size="8.2" font-weight="800">展开状态 {4} ^</text>
+
+      <!-- 9. 右列 D：MaiMessageBubble + MaiReplyQuoteBlock -->
+      <rect x="490" y="446" width="418" height="80" fill="#243528" stroke="#5FA873" stroke-width="1.8"/>
+      <rect x="504" y="456" width="390" height="32" fill="#1E221E" stroke="#3C423B" stroke-width="1.3"/>
+      <rect x="511" y="462" width="3" height="20" fill="#8FD6A0"/>
+      <text x="521" y="476" fill="#9FE8B0" class="tzmd-s" font-size="8.8" font-weight="800">发信方 A：<tspan font-weight="400" fill="#B5AD9A">引用摘要占位文案 · MaiReplyQuoteBlock</tspan></text>
+      <text x="506" y="510" fill="#C9F7D4" class="tzmd-s" font-size="10.2" font-weight="700">MaiMessageBubble · 出站对话气泡样式占位。</text>
+
+      <!-- 10. 全宽底栏：MaiNavigationSuite -->
+      <rect x="36" y="544" width="888" height="68" fill="#35312C"/>
+      <rect x="36" y="544" width="888" height="68" fill="url(#tzmd-speck)"/>
+      <line x1="36" y1="544" x2="924" y2="544" stroke="#171513" stroke-width="2"/>
+      <line x1="36" y1="546" x2="924" y2="546" stroke="#4A453F" stroke-width="1.5"/>
+
+      <g text-anchor="middle" class="tzmd-s">
+        <rect x="54" y="553" width="272" height="49" fill="#4D4841" stroke="#171513" stroke-width="1.8"/>
+        <rect x="54" y="597" width="272" height="5" fill="#2E2B27"/>
+        <text x="190" y="575" fill="#EBE4D2" font-size="10.5" font-weight="700">首页</text>
+        <text x="190" y="591" fill="#B5AD9A" font-size="8.2">MaiNavigationSuite Keycap</text>
+
+        <rect x="344" y="552" width="272" height="50" fill="#8FD6A0" stroke="#171513" stroke-width="2"/>
+        <line x1="346" y1="554" x2="614" y2="554" stroke="#B6E6C2" stroke-width="1.6"/>
+        <rect x="344" y="596" width="272" height="6" fill="#5FA873"/>
+        <text x="480" y="575" fill="#1F2A20" font-size="11" font-weight="800">麦麦聊天（当前页）</text>
+        <text x="480" y="591" fill="#175A37" font-size="8.2" font-weight="700">选中态底栏导航条目</text>
+
+        <rect x="634" y="553" width="272" height="49" fill="#4D4841" stroke="#171513" stroke-width="1.8"/>
+        <rect x="634" y="597" width="272" height="5" fill="#2E2B27"/>
+        <text x="770" y="575" fill="#EBE4D2" font-size="10.5" font-weight="700">麦麦日志</text>
+        <text x="770" y="591" fill="#B5AD9A" font-size="8.2">MaiNavigationSuite Keycap</text>
+      </g>
+    </g>
+
+    <!-- 发光分界扫光束 -->
+    <g class="tzmd-wipe-line">
+      <line x1="480" y1="28" x2="480" y2="612" stroke="url(#tzmd-divider-beam)" stroke-width="3" filter="url(#tzmd-beam-glow)"/>
+      <line x1="480" y1="28" x2="480" y2="612" stroke="#FFFFFF" stroke-width="1.2" opacity="0.88"/>
+    </g>
+  </g>
+
+  <rect x="36" y="28" width="888" height="584" rx="18" stroke="#4D4841" stroke-width="1.6"/>
+
+  <!-- 顶部随光束滑行胶囊 -->
+  <g class="tzmd-wipe-line" filter="url(#tzmd-soft)">
+    <rect x="404" y="13" width="152" height="24" rx="12" fill="#2A2723" stroke="#625C53" stroke-width="1.4"/>
+    <text x="442" y="28.5" text-anchor="middle" fill="#F08A5D" class="tzmd-s" font-size="9.5" font-weight="800">◀ 千禧</text>
+    <line x1="480" y1="18" x2="480" y2="32" stroke="#625C53" stroke-width="1.2"/>
+    <text x="518" y="28.5" text-anchor="middle" fill="#A8C8FF" class="tzmd-s" font-size="9.5" font-weight="800">原版 ▶</text>
+  </g>
+
+  <!-- 底部五类承载面材质图例 (MaiSurfaceKind) -->
+  <g class="tzmd-s">
+    <rect x="36" y="630" width="168" height="48" rx="10" fill="#23201C" stroke="#625C53" stroke-width="1.3" class="tzmd-k1"/>
+    <rect x="47" y="641" width="26" height="26" fill="#2A2723" stroke="#171513" stroke-width="1.4"/>
+    <rect x="47" y="641" width="26" height="26" fill="url(#tzmd-speck)"/>
+    <text x="82" y="651.5" fill="#EBE4D2" font-size="10.4" font-weight="800">Shell · 机壳</text>
+    <text x="82" y="666.5" fill="#B5AD9A" font-size="8.6">微粒点阵页面基底</text>
+
+    <rect x="216" y="630" width="168" height="48" rx="10" fill="#23201C" stroke="#F08A5D" stroke-width="1.3" class="tzmd-k2"/>
+    <rect x="227" y="644" width="26" height="23" fill="#171513"/>
+    <rect x="227" y="640" width="26" height="23" fill="#3A3631" stroke="#171513" stroke-width="1.4"/>
+    <text x="262" y="651.5" fill="#EBE4D2" font-size="10.4" font-weight="800">Panel · 面板</text>
+    <text x="262" y="666.5" fill="#B5AD9A" font-size="8.6">悬浮卡片与停靠容器</text>
+
+    <rect x="396" y="630" width="168" height="48" rx="10" fill="#23201C" stroke="#8FD6A0" stroke-width="1.3" class="tzmd-k3"/>
+    <rect x="407" y="641" width="26" height="26" fill="#1E221E" stroke="#171513" stroke-width="1.5"/>
+    <rect x="408.5" y="642.5" width="23" height="23" fill="url(#tzmd-sgrid)"/>
+    <text x="442" y="651.5" fill="#EBE4D2" font-size="10.4" font-weight="800">Screen · 屏幕</text>
+    <text x="442" y="666.5" fill="#B5AD9A" font-size="8.6">输入框与指标槽位</text>
+
+    <rect x="576" y="630" width="168" height="48" rx="10" fill="#23201C" stroke="#8FB4D9" stroke-width="1.3" class="tzmd-k4"/>
+    <rect x="587" y="641" width="26" height="26" fill="#1E221E" stroke="#171513" stroke-width="1.5"/>
+    <polyline points="590,656 595,656 598,648 602,660 605,652 610,656" stroke="#8FD6A0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="622" y="651.5" fill="#EBE4D2" font-size="10.4" font-weight="800">Scope · 示波屏</text>
+    <text x="622" y="666.5" fill="#B5AD9A" font-size="8.6">日志与动态波形视窗</text>
+
+    <rect x="756" y="630" width="168" height="48" rx="10" fill="#23201C" stroke="#F08A5D" stroke-width="1.3" class="tzmd-k5"/>
+    <rect x="767" y="645" width="26" height="22" fill="#C2643C" stroke="#171513" stroke-width="1.3"/>
+    <rect x="767" y="641" width="26" height="22" fill="#F08A5D" stroke="#171513" stroke-width="1.3"/>
+    <text x="802" y="651.5" fill="#EBE4D2" font-size="10.4" font-weight="800">Keycap · 键帽</text>
+    <text x="802" y="666.5" fill="#B5AD9A" font-size="8.6">立体按钮与按压反馈</text>
+  </g>
+</svg>

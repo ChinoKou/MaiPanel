@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 376 485" width="376" height="485" role="img" aria-labelledby="title description">
+  <title id="title">Filters and layout · Console layout</title>
+  <desc id="description">Expanded text wrapping options with sliders below controlling log font size and line spacing.</desc>
+  <defs>
+    <style>
+      text { font: 14px "Segoe UI", "Inter", "Noto Sans", sans-serif; fill: #ebe4d2; }
+      .label { font-weight: 600; }
+      .help { font-size: 11px; fill: #b5ad9a; }
+      .value { font: 600 12px Consolas, monospace; fill: #9fe8b0; text-anchor: middle; }
+      .choice { fill: #1e221e; stroke: #4a453f; stroke-width: 1.5; }
+      .ink { fill: none; stroke: #ebe4d2; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+      @media (prefers-reduced-motion: no-preference) {
+        .thumb { animation: drag 7s ease-in-out infinite; }
+        .level { animation: fill 7s ease-in-out infinite; transform-origin: 0 0; }
+        .initial { animation: initial 7s steps(1) infinite; }
+        .intermediate { animation: intermediate 7s steps(1) infinite; }
+        .larger { animation: larger 7s steps(1) infinite; }
+        @keyframes drag { 0%,20%,85%,100% { transform: translateX(0); } 34%,71% { transform: translateX(52px); } }
+        @keyframes fill { 0%,20%,85%,100% { transform: scaleX(1); } 34%,71% { transform: scaleX(1.6667); } }
+        @keyframes initial { 0%,80% { opacity: 1; } 25% { opacity: 0; } }
+        @keyframes intermediate { 0%,29%,80% { opacity: 0; } 25%,76% { opacity: 1; } }
+        @keyframes larger { 0%,76% { opacity: 0; } 29% { opacity: 1; } }
+      }
+    </style>
+    <filter id="shadow" x="-15%" y="-15%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="5" stdDeviation="6" flood-color="#000000" flood-opacity=".5"/>
+    </filter>
+    <g id="stepper">
+      <rect width="26" height="26" fill="#4d4841" stroke="#171513" stroke-width="1.5"/>
+      <rect x="88" width="26" height="26" fill="#4d4841" stroke="#171513" stroke-width="1.5"/>
+      <path d="M7 13h12m76 0h12m-6-6v12" class="ink"/>
+      <rect x="32" width="50" height="26" fill="#243528" stroke="#5fa873"/>
+    </g>
+    <g id="thumb">
+      <rect x="-10" y="-13" width="20" height="26" fill="#4d4841" stroke="#171513" stroke-width="2"/>
+      <path d="M-3-6V6M0-6V6M3-6V6" stroke="#ebe4d2"/>
+    </g>
+    <rect id="track" x="-1" y="-5" width="262" height="10" fill="#1e221e" stroke="#171513" stroke-width="1.5"/>
+  </defs>
+  <!-- Expanded MaiInlineSelect and two MaiSlider groups in MaiLogTypographySettingsCard (Millennium dark). -->
+  <g filter="url(#shadow)">
+    <rect x="14" y="16" width="348" height="454" fill="#1d1b18"/>
+    <rect x="15" y="11" width="346" height="453" fill="#3a3631" stroke="#171513" stroke-width="2"/>
+    <rect x="16" y="12" width="5" height="451" fill="#8fd6a0"/>
+    <path d="M22 13H359" stroke="#5d574f" stroke-width="2"/>
+  </g>
+  <text x="33" y="42" style="font-size:17px;font-weight:bold">Console layout</text>
+  <rect x="33" y="56" width="310" height="239" fill="#2a2723" stroke="#4a453f" stroke-width="1.5"/>
+  <text x="46" y="79" class="label">Text wrapping</text>
+  <text x="304" y="79" text-anchor="end">Auto wrap</text>
+  <path class="ink" d="m314 77 6-6 6 6"/>
+  <text class="help" x="46" y="96">Wrap full messages cleanly to screen width</text>
+  <rect x="43" y="108" width="290" height="48" fill="#243528" stroke="#5fa873" stroke-width="1.5"/>
+  <text class="label" x="55" y="127" style="fill:#9fe8b0">Auto wrap</text>
+  <text class="help" x="55" y="144">Wrap full messages cleanly to screen width</text>
+  <path d="m305 131 5 5 10-11" fill="none" stroke="#8fd6a0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect class="choice" x="43" y="163" width="290" height="58"/>
+  <text x="55" y="181">Compact 3-line preview</text>
+  <text class="help" x="55" y="197">Truncate each message to 3 lines;</text>
+  <text class="help" x="55" y="211">tap for details</text>
+  <rect class="choice" x="43" y="228" width="290" height="58"/>
+  <text x="55" y="246">No auto-wrap</text>
+  <text class="help" x="55" y="262">Keep original line breaks and</text>
+  <text class="help" x="55" y="276">scroll wide lines horizontally</text>
+  <rect x="33" y="304" width="310" height="144" fill="#2a2723" stroke="#4a453f" stroke-width="1.6"/>
+  <text x="48" y="331" class="label">Font size</text>
+  <use href="#stepper" x="214" y="313"/>
+  <g class="value">
+    <text class="value initial" x="271" y="330">13 sp</text>
+    <text class="value intermediate" x="271" y="330" opacity="0">14 sp</text>
+    <text class="value larger" x="271" y="330" opacity="0">15 sp</text>
+  </g>
+  <g transform="translate(58 357)">
+    <use href="#track"/>
+    <rect class="level" y="-4" width="78" height="8" fill="#8fd6a0"/>
+    <path d="M26-3v6m26-6v6m26-6v6m26-6v6m26-6v6m26-6v6m26-6v6m26-6v6m26-6v6" stroke="#3a4139"/>
+    <g class="thumb"><use href="#thumb" x="78"/></g>
+  </g>
+  <path d="M44 376h288" stroke="#3c423b"/>
+  <text x="48" y="400" class="label">Line spacing</text>
+  <use href="#stepper" x="214" y="382"/>
+  <text class="value" x="271" y="399">4 dp</text>
+  <g transform="translate(58 426)">
+    <use href="#track"/>
+    <rect y="-4" width="86.67" height="8" fill="#8fd6a0"/>
+    <path d="M21.67-3v6m21.67-6v6m21.67-6v6m21.67-6v6m21.67-6v6m21.67-6v6m21.67-6v6m21.67-6v6m21.67-6v6m21.67-6v6m21.67-6v6" stroke="#3a4139"/>
+    <use href="#thumb" x="86.67"/>
+  </g>
+</svg>

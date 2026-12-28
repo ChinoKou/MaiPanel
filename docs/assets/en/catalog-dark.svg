@@ -1,0 +1,153 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 488" width="360" height="488" role="img" aria-labelledby="title description">
+  <title id="title">All apps · Home visibility and nav order</title>
+  <desc id="description">Top shows Home and Pin nav toggles for MaiBot Chat; bottom shows fixed Home and two draggable apps.</desc>
+  <!-- Partial schematic of CatalogComponents.kt and MaiDragHandleGrip (Millennium dark). Icons come from the repository Lucide icon set; license in app/config/aboutlibraries/licenses/lucide-isc.json. -->
+  <defs>
+    <style>
+      text { font: 14px "Segoe UI", "Inter", "Noto Sans", sans-serif; fill: #ebe4d2; }
+      .tag { font-size: 12px; fill: #9fe8b0; font-weight: 600; text-anchor: middle; }
+      .rank { font: bold 17px Consolas, monospace; fill: #8fd6a0; text-anchor: middle; }
+      .tab { font-size: 13px; text-anchor: middle; font-weight: 600; fill: #ebe4d2; }
+      .tab-active { fill: #1f2a20; }
+      .card { stroke: #171513; stroke-width: 2; fill: #3a3631; }
+      .chat { color: #8fd6a0; }
+      .logs { color: #6ac7c7; }
+      .home { color: #8fd6a0; }
+      @media (prefers-reduced-motion: no-preference) {
+        .lift { transform-origin: 180px 27px; animation: lift 7s ease-in-out infinite; }
+        .slide { animation: slide 7s ease-in-out infinite; }
+        .touch { animation: touch 7s ease-in-out infinite; }
+        .first { animation: first 7s steps(1) infinite; }
+        .second { animation: second 7s steps(1) infinite; }
+        @keyframes lift {
+          0%, 17%, 90%, 100% { transform: translateY(0) scale(1); }
+          23%, 84% { transform: translateY(0) scale(1.032); }
+          39%, 68% { transform: translateY(-62px) scale(1.032); }
+          45%, 62% { transform: translateY(-62px) scale(1); }
+        }
+        @keyframes slide {
+          0%, 25%, 82%, 100% { transform: translateY(0); opacity: 1; }
+          30%, 79% { transform: translateY(0); opacity: .72; }
+          38%, 71% { transform: translateY(62px); opacity: .72; }
+          45%, 64% { transform: translateY(62px); opacity: 1; }
+        }
+        @keyframes touch { 0%, 17%, 45%, 62%, 90%, 100% { opacity: 0; } 23%, 39%, 68%, 84% { opacity: 1; } }
+        @keyframes first { 0%, 76% { opacity: 1; } 31% { opacity: 0; } }
+        @keyframes second { 0%, 76% { opacity: 0; } 31% { opacity: 1; } }
+      }
+    </style>
+    <pattern id="dots" width="6" height="6" patternUnits="userSpaceOnUse">
+      <rect x="1" y="1" width="1" height="1" fill="#000000" opacity=".28"/>
+      <rect x="4" y="4" width="1" height="1" fill="#ffffff" opacity=".06"/>
+    </pattern>
+    <pattern id="grid" width="3" height="3" patternUnits="userSpaceOnUse">
+      <path d="M3 0H0V3" fill="none" stroke="#b8d4b8" stroke-opacity=".07"/>
+    </pattern>
+    <filter id="shadow" x="-10%" y="-15%" width="120%" height="135%">
+      <feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#000000" flood-opacity=".45"/>
+    </filter>
+    <g id="chat">
+      <path d="M 8.0 7.5 V 4.8 A 1.8 1.8 0 0 1 9.8 3.0 H 19.7 A 1.8 1.8 0 0 1 21.5 4.8 V 11.7 A 1.8 1.8 0 0 1 19.7 13.5 H 16.5"/>
+      <path d="M 4.3 7.5 H 14.7 A 1.8 1.8 0 0 1 16.5 9.3 V 15.7 A 1.8 1.8 0 0 1 14.7 17.5 H 7.0 L 2.5 21.0 V 9.3 A 1.8 1.8 0 0 1 4.3 7.5 Z"/>
+      <path d="M 6.5 12.5 H 12.5"/>
+    </g>
+    <g id="logs">
+      <path d="M 4.5 3.5 H 19.5 A 2 2 0 0 1 21.5 5.5 V 18.5 A 2 2 0 0 1 19.5 20.5 H 4.5 A 2 2 0 0 1 2.5 18.5 V 5.5 A 2 2 0 0 1 4.5 3.5 Z"/>
+      <path d="M 6.0 12.0 H 8.2 L 10.2 8.2 H 10.8 L 13.2 15.8 H 13.8 L 15.8 12.0 H 18.0"/>
+    </g>
+    <path id="home" d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+    <g id="grip" fill="#b5ad9a">
+      <circle cx="-2.2" cy="-4.48" r="1.4"/><circle cx="2.2" cy="-4.48" r="1.4"/>
+      <circle cx="-2.2" cy="0" r="1.4"/><circle cx="2.2" cy="0" r="1.4"/>
+      <circle cx="-2.2" cy="4.48" r="1.4"/><circle cx="2.2" cy="4.48" r="1.4"/>
+    </g>
+    <g id="toggle" stroke="#171513" stroke-width="2">
+      <rect x="1" y="1" width="34" height="18" fill="#8fd6a0"/>
+      <rect x="21" y="5" width="10" height="10" fill="#1f2a20"/>
+    </g>
+    <g id="row">
+      <rect x="16" y="2" width="328" height="54" fill="#1d1b18"/>
+      <rect class="card" x="17" y="1" width="326" height="52"/>
+      <path d="M18 2H342" stroke="#5d574f" stroke-width="2"/>
+      <rect x="18" y="2" width="4" height="50" fill="currentColor"/>
+      <rect x="64" y="13" width="28" height="28" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-opacity=".48" stroke-width="1.5"/>
+    </g>
+    <g id="tabs" stroke="#171513" stroke-width="1.6">
+      <path d="M16 5h56v33H16zM80 5h104v33H80zM192 5h96v33H192z" fill="#2e2b27"/>
+      <path d="M16 0h56v33H16zM80 0h104v33H80zM192 0h96v33H192z" fill="#4d4841"/>
+      <path d="M1 51H359" stroke-width="1" stroke="#3c423b"/>
+    </g>
+  </defs>
+  <g filter="url(#shadow)" fill="#2a2723" stroke="#171513">
+    <rect x="2" y="5" width="356" height="203" rx="9"/>
+    <rect x="2" y="229" width="356" height="255" rx="9"/>
+  </g>
+  <g fill="url(#dots)">
+    <rect x="2" y="5" width="356" height="203" rx="9"/>
+    <rect x="2" y="229" width="356" height="255" rx="9"/>
+  </g>
+  <g transform="translate(0 18)">
+    <use href="#tabs"/>
+    <path d="M16 0h56v33H16z" fill="#8fd6a0" stroke="#171513" stroke-width="1.6"/>
+    <text class="tab tab-active" x="44" y="21">All</text>
+    <text class="tab" x="132" y="21">Home order</text>
+    <text class="tab" x="240" y="21">Nav order</text>
+  </g>
+  <g transform="translate(0 78)">
+    <rect x="17" y="3" width="326" height="114" fill="#1d1b18"/>
+    <rect class="card" x="17" y="1" width="326" height="114"/>
+    <path d="M18 2H342" stroke="#5d574f" stroke-width="2"/>
+    <rect x="18" y="2" width="4" height="112" fill="#8fd6a0"/>
+    <rect x="32" y="17" width="36" height="36" fill="#243528" stroke="#5fa873" stroke-width="2"/>
+    <use href="#chat" transform="translate(38 23) scale(1)" fill="none" stroke="#8fd6a0" color="#8fd6a0" stroke-width="1.95"/>
+    <text x="76" y="27" style="font-size:16px;font-weight:700">MaiBot Chat</text>
+    <rect x="76" y="34" width="82" height="22" fill="#243528" stroke="#5fa873"/>
+    <rect x="83" y="42" width="6" height="6" fill="#8fd6a0"/>
+    <text x="123" y="49" class="tag">Home #3</text>
+    <rect x="164" y="34" width="66" height="22" fill="#243528" stroke="#5fa873"/>
+    <text x="197" y="49" class="tag first">Nav #2</text>
+    <text x="197" y="49" class="tag second" opacity="0">Nav #3</text>
+    <path d="m315 28 6 6-6 6" fill="none" stroke="#b5ad9a" stroke-width="1.7" stroke-linecap="round"/>
+    <rect x="32" y="64" width="296" height="39" fill="#1e221e" stroke="#171513" stroke-width="1.5"/>
+    <rect x="33" y="65" width="294" height="37" fill="url(#grid)"/>
+    <path d="M33 66h294M180 69v29" stroke="#3c423b" stroke-width="2"/>
+    <use href="#toggle" x="49" y="74"/><text x="92" y="89">Home</text>
+    <use href="#toggle" x="197" y="74"/><text x="240" y="89">Pin nav</text>
+  </g>
+  <g transform="translate(0 242)">
+    <use href="#tabs"/>
+    <path d="M192 0h96v33h-96z" fill="#8fd6a0" stroke="#171513" stroke-width="1.6"/>
+    <text class="tab" x="44" y="21">All</text>
+    <text class="tab" x="132" y="21">Home order</text>
+    <text class="tab tab-active" x="240" y="21">Nav order</text>
+  </g>
+  <g fill="none" stroke-linejoin="round" stroke-linecap="round">
+    <g transform="translate(0 301)">
+      <use href="#row" color="#8fd6a0"/>
+      <text x="44" y="33" class="rank">1</text>
+      <use href="#home" transform="translate(70 19) scale(.667)" stroke="#8fd6a0" stroke-width="2"/>
+      <text x="100" y="32">Home</text>
+      <rect x="280" y="16" width="48" height="22" fill="#243528" stroke="#5fa873"/>
+      <text class="tag" x="304" y="31">Fixed</text>
+    </g>
+    <g transform="translate(0 363)">
+      <g class="slide chat">
+        <use href="#row"/>
+        <text class="rank first" x="44" y="33">2</text><text class="rank second" x="44" y="33" opacity="0">3</text>
+        <use href="#chat" transform="translate(69 18) scale(.75)" stroke="currentColor" stroke-width="1.95"/>
+        <text x="100" y="32">MaiBot Chat</text>
+        <use href="#grip" x="314" y="27"/>
+      </g>
+    </g>
+    <g transform="translate(0 425)">
+      <g class="lift logs">
+        <use href="#row"/>
+        <text class="rank first" x="44" y="33">3</text><text class="rank second" x="44" y="33" opacity="0">2</text>
+        <use href="#logs" transform="translate(69 18) scale(.75)" stroke="currentColor" stroke-width="1.95"/>
+        <text x="100" y="32">MaiBot Logs</text>
+        <circle class="touch" cx="314" cy="27" r="15" fill="#f08a5d" fill-opacity=".22" stroke="#f08a5d" opacity="0"/>
+        <use href="#grip" x="314" y="27"/>
+      </g>
+    </g>
+  </g>
+</svg>

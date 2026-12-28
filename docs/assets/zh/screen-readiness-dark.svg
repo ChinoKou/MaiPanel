@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="760" viewBox="0 0 360 760" role="img" aria-labelledby="title desc" lang="zh-CN">
+  <title id="title">实时连接与后台保活 · 系统后台准备</title>
+  <desc id="desc">通知权限、关闭电池优化限制和允许后台运行都就绪时，系统后台准备列表收起，后台连接保持开关可用。</desc>
+  <defs>
+    <style>
+      text { font: 13px "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif; fill: #ebe4d2; }
+      .heading { font-size: 15px; font-weight: 700; }
+      .sub { font-size: 10.5px; fill: #b5ad9a; }
+      .action { font-size: 11px; fill: #9fe8b0; text-anchor: end; font-weight: 600; }
+      .card { fill: #3a3631; stroke: #171513; stroke-width: 2; }
+      .icon { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+      .ready { opacity: 0; }
+      @media (prefers-reduced-motion: no-preference) {
+        .pending { animation: pending 12s ease infinite; }
+        .ready { animation: ready 12s ease infinite; }
+        .list { animation: fold 12s ease infinite; }
+        .connection { animation: raise 12s ease infinite; }
+        .tap { animation: tap 12s ease infinite; }
+        @keyframes pending { 0%, 33%, 99%, 100% { opacity: 1; } 36%, 94% { opacity: 0; } }
+        @keyframes ready { 0%, 33%, 99%, 100% { opacity: 0; } 36%, 94% { opacity: 1; } }
+        @keyframes fold { 0%, 39%, 99%, 100% { opacity: 1; } 44%, 94% { opacity: 0; } }
+        @keyframes raise { 0%, 39%, 100% { transform: none; } 47%, 93% { transform: translateY(-277px); } }
+        @keyframes tap { 0%, 23%, 33%, 100% { opacity: 0; } 27%, 29% { opacity: 1; } }
+      }
+    </style>
+    <filter id="shadow" x="-10%" y="-6%" width="120%" height="114%"><feDropShadow dx="0" dy="10" stdDeviation="9" flood-color="#000000" flood-opacity=".5"/></filter>
+    <clipPath id="screen"><rect x="20" y="18" width="320" height="720" rx="28"/></clipPath>
+    <clipPath id="body"><rect x="20" y="96" width="320" height="624"/></clipPath>
+    <pattern id="speck" width="6" height="6" patternUnits="userSpaceOnUse">
+      <rect width="6" height="6" fill="#2a2723"/>
+      <rect x="1" y="1" width="1" height="1" fill="#000000" opacity=".24"/>
+      <rect x="4" y="4" width="1" height="1" fill="#ffffff" opacity=".05"/>
+    </pattern>
+    <g id="check" class="icon" color="#8fd6a0"><circle cx="8" cy="8" r="7"/><path d="m4.6 8 2.2 2.2 4.6-4.6"/></g>
+    <g id="off"><rect width="38" height="21" fill="#1e221e" stroke="#171513" stroke-width="1.8"/><rect x="3" y="3" width="15" height="15" fill="#4d4841" stroke="#171513" stroke-width="1.6"/></g>
+  </defs>
+  <rect x="13" y="11" width="334" height="734" rx="34" fill="#181614" filter="url(#shadow)"/>
+  <rect x="15" y="13" width="330" height="730" rx="32" fill="none" stroke="#625c53" stroke-width="1.2"/>
+  <g clip-path="url(#screen)">
+    <rect x="20" y="18" width="320" height="720" fill="url(#speck)"/>
+    <circle cx="180" cy="34" r="4.5" fill="#0e0d0c"/>
+    <rect x="32" y="54" width="32" height="32" fill="#2e2b27" stroke="#171513" stroke-width="1.8"/>
+    <rect x="33" y="55" width="30" height="26" fill="#4d4841"/>
+    <path d="m12 19-7-7 7-7M19 12H5" class="icon" color="#ebe4d2" transform="translate(39 59) scale(.75)"/>
+    <text x="74" y="76" style="font-size:17px;font-weight:700">实时连接与后台保活</text>
+    <path d="M20 96H340" stroke="#171513"/>
+
+    <!-- 对应 ConnectionPreferences 和 BackgroundReadinessChecklist 的三项检查（深色千禧）。 -->
+    <g clip-path="url(#body)">
+      <rect class="card" x="34" y="114" width="292" height="92"/>
+      <g class="list">
+        <rect x="34" y="194" width="292" height="289" fill="#3a3631"/>
+        <path d="M34 194V483H326V194" fill="none" stroke="#171513" stroke-width="2"/>
+        <rect x="49" y="200" width="262" height="225" fill="#2a2723" stroke="#4a453f"/>
+        <path d="M60 273H300M60 346H300" stroke="#3c423b"/>
+        <use href="#check" x="60" y="214"/><text x="83" y="227">通知权限</text><text class="action" x="300" y="227">系统设置</text>
+        <text class="sub" x="60" y="246">用于显示后台保活状态，并在收到错误或消息时</text>
+        <text class="sub" x="60" y="261">推送提醒</text>
+        <use href="#check" x="60" y="287"/><text x="83" y="300">关闭电池优化限制</text><text class="action" x="300" y="300">已就绪</text>
+        <text class="sub" x="60" y="319">避免应用退到后台不久就被系统省电机制冻结</text>
+        <text class="sub" x="60" y="334">网络连接</text>
+        <g class="pending"><path class="icon" color="#e8c36a" d="m68 358 8 15H60Zm0 6v3m0 3v.1"/><text class="action" x="300" y="372">打开设置</text></g>
+        <g class="ready"><use href="#check" x="60" y="359"/><text class="action" x="300" y="372">已就绪</text></g>
+        <text x="83" y="372">允许后台运行</text>
+        <text class="sub" x="60" y="392">确认系统应用电池设置未将 MaiPanel 设为</text>
+        <text class="sub" x="60" y="407">“受限”，否则后台网络将被阻断</text>
+        <text class="sub" x="50" y="449">若系统另有自启动或高耗电白名单</text>
+        <text class="sub" x="50" y="464">开关，建议一并放行</text><text class="action" x="305" y="455">重新检测</text>
+        <circle class="tap" cx="281" cy="367" r="15" fill="#f08a5d" fill-opacity=".36" stroke="#f08a5d" opacity="0"/>
+      </g>
+      <g class="pending">
+        <path d="M37 115V482" stroke="#e8c36a" stroke-width="4"/>
+        <rect x="227" y="130" width="54" height="22" fill="#423a24" stroke="#e8c36a"/>
+        <text x="237" y="145" style="font-size:11px;fill:#f0d38a">待配置</text>
+        <text class="sub" x="50" y="178">已完成 2 / 3 项，全部就绪后解锁下方开关</text>
+        <path d="m296 147 5-5 5 5" class="icon" color="#ebe4d2"/>
+      </g>
+      <g class="ready">
+        <path d="M37 115V205" stroke="#8fd6a0" stroke-width="4"/>
+        <rect x="227" y="130" width="54" height="22" fill="#243528" stroke="#5fa873"/>
+        <text x="237" y="145" style="font-size:11px;fill:#9fe8b0">已就绪</text>
+        <text class="sub" x="50" y="178">全部 3 / 3 项已就绪</text>
+        <path d="m296 141 5 5 5-5" class="icon" color="#ebe4d2"/>
+      </g>
+      <rect x="50" y="128" width="28" height="28" fill="#4d4841" stroke="#625c53"/>
+      <path class="icon" color="#ebe4d2" d="M55 139q9-9 18 0m-15 4q6-6 12 0m-9 4q3-3 6 0m-3 3v.1"/>
+      <text class="heading" x="88" y="147">系统后台准备</text>
+      <g class="connection">
+        <g class="pending">
+          <rect class="card" x="34" y="505" width="292" height="224"/>
+          <rect x="49" y="574" width="262" height="48" fill="#423a24" stroke="#a68b45"/>
+          <text x="59" y="594" style="font-size:11px;fill:#f0d38a">请先完成上方全部系统后台准备项，再开启</text>
+          <text x="59" y="609" style="font-size:11px;fill:#f0d38a">WebSocket 后台保持</text>
+          <g opacity=".55"><text x="50" y="654">后台保持 WebSocket 连接</text><use href="#off" x="270" y="639"/></g>
+          <text class="sub" x="50" y="677">关闭时应用退到后台会自动暂停 WebSocket</text>
+          <text class="sub" x="50" y="692">以省电，回到应用时立即重连</text>
+        </g>
+        <g class="ready">
+          <rect class="card" x="34" y="505" width="292" height="170"/>
+          <text x="50" y="599">后台保持 WebSocket 连接</text><use href="#off" x="270" y="583"/>
+          <text class="sub" x="50" y="621">关闭时应用退到后台会自动暂停 WebSocket</text>
+          <text class="sub" x="50" y="636">以省电，回到应用时立即重连；开启后会</text>
+          <text class="sub" x="50" y="651">运行静默常驻通知维持连接</text>
+          <rect class="card" x="34" y="697" width="292" height="333"/>
+          <text class="heading" x="50" y="726">后台事件订阅</text>
+          <text class="sub" x="50" y="748">应用在前台切换页面时默认持续接收；以下开关决定</text>
+          <text class="sub" x="50" y="763">退入手机后台后是否继续订阅各模块事件</text>
+          <rect x="49" y="780" width="262" height="56" fill="#243647" stroke="#5a7fa6"/>
+          <text x="59" y="803" style="font-size:11px;fill:#b7d4f0">完成系统准备并开启“后台保持 WebSocket</text>
+          <text x="59" y="820" style="font-size:11px;fill:#b7d4f0">连接”后，即可自由选择需要后台持续订阅的模块</text>
+          <g opacity=".52">
+            <text x="55" y="873">麦麦实时日志</text><use href="#off" x="270" y="858"/>
+            <text x="55" y="924">与麦麦聊天的消息</text><use href="#off" x="270" y="909"/>
+            <text x="55" y="975">聊天流实时观察</text><use href="#off" x="270" y="960"/>
+          </g>
+        </g>
+        <text class="heading" x="50" y="535">后台连接保持</text>
+        <text class="sub" x="50" y="556">控制退入手机后台时是否维持底层 WebSocket 连接</text>
+      </g>
+    </g>
+    <rect x="130" y="727" width="100" height="4.5" rx="2.25" fill="#625c53"/>
+  </g>
+</svg>

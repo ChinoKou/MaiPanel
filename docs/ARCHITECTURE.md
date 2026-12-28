@@ -4,7 +4,7 @@
 
 ## 1. 产品边界
 
-MaiPanel 是 MaiBot WebUI Dashboard 的 Android 原生替代品。它覆盖 MaiBot WebUI 服务端全部可适配的 HTTP、WebSocket、文件传输与插件扩展接口，按服务端领域组织。
+MaiPanel 是 MaiBot WebUI Dashboard 的 Android 原生客户端。它覆盖 MaiBot WebUI 服务端全部可适配的 HTTP、WebSocket、文件传输与插件扩展接口，按服务端领域组织。
 
 1. 各领域地位相同。聊天、配置、记忆、插件、日志、统计、系统管理、文件传输等都是平级的能力区域，导航、模块划分和施工顺序都不给任何领域特殊地位。
 2. 每个 `Typed` 接口能力都有归宿：一个页面或一个任务流程。归宿的判定规则见 §7。

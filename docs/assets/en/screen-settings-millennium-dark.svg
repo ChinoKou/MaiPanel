@@ -1,0 +1,183 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 760" width="360" height="760" role="img" aria-label="Millennium-style Maibot settings screen (Dark)">
+  <defs>
+    <pattern id="ssm-d-speck" width="6" height="6" patternUnits="userSpaceOnUse">
+      <rect x="1" y="1" width="1.1" height="1.1" fill="#000000" fill-opacity="0.22"/>
+      <rect x="4" y="4" width="1.1" height="1.1" fill="#FFFFFF" fill-opacity="0.04"/>
+    </pattern>
+    <pattern id="ssm-d-scope" width="8" height="8" patternUnits="userSpaceOnUse">
+      <path d="M 8 0 L 0 0 0 8" fill="none" stroke="#B8D4B8" stroke-opacity="0.06" stroke-width="0.7"/>
+    </pattern>
+    <filter id="ssm-d-sh" x="-10%" y="-6%" width="120%" height="114%">
+      <feDropShadow dx="0" dy="10" stdDeviation="9" flood-color="#000000" flood-opacity="0.5"/>
+    </filter>
+    <clipPath id="ssm-d-scr"><rect x="20" y="18" width="320" height="720" rx="28"/></clipPath>
+    <style>
+      .ssm-d-s { font-family: "Segoe UI", "Inter", system-ui, sans-serif; }
+      .ssm-d-m { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; }
+      .ssm-d-led9 { animation: ssmDLed 3.8s ease-in-out infinite; }
+      @keyframes ssmDLed { 0%, 30%, 100% { fill: #3A4139; } 50%, 82% { fill: #8FD6A0; } }
+      @media (prefers-reduced-motion: reduce) { .ssm-d-led9 { animation: none; } }
+    </style>
+  </defs>
+
+  <g filter="url(#ssm-d-sh)">
+    <rect x="13" y="11" width="334" height="734" rx="34" fill="#181614"/>
+    <rect x="15" y="13" width="330" height="730" rx="32" fill="none" stroke="#625C53" stroke-opacity="0.55" stroke-width="1.2"/>
+  </g>
+
+  <g clip-path="url(#ssm-d-scr)">
+    <rect x="20" y="18" width="320" height="720" fill="#2A2723"/>
+    <rect x="20" y="18" width="320" height="720" fill="url(#ssm-d-speck)"/>
+
+    <text x="38" y="38" class="ssm-d-m" font-size="10.5" font-weight="600" fill="#EBE4D2">19:38</text>
+    <circle cx="180" cy="34" r="4.5" fill="#0E0D0C"/>
+    <rect x="298" y="30" width="22" height="10" fill="none" stroke="#EBE4D2" stroke-width="1.2"/>
+    <rect x="300" y="32" width="15" height="6" fill="#8FD6A0"/>
+
+    <!-- Top bar (native back.svg + refresh.svg) -->
+    <g>
+      <rect x="32" y="54" width="32" height="32" fill="#4D4841"/>
+      <path d="M34 65 V56 H62" fill="none" stroke="#625C53" stroke-width="1.8"/>
+      <rect x="32" y="81" width="32" height="5" fill="#2E2B27"/>
+      <rect x="32" y="54" width="32" height="32" fill="none" stroke="#171513" stroke-width="1.8"/>
+      <g transform="translate(39.5, 60) scale(0.71)" fill="none" stroke="#EBE4D2" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>
+      </g>
+
+      <text x="74" y="75.5" class="ssm-d-s" font-size="16" font-weight="700" fill="#EBE4D2">Maibot settings</text>
+
+      <rect x="296" y="54" width="32" height="32" fill="#4D4841"/>
+      <path d="M298 65 V56 H326" fill="none" stroke="#625C53" stroke-width="1.8"/>
+      <rect x="296" y="81" width="32" height="5" fill="#2E2B27"/>
+      <rect x="296" y="54" width="32" height="32" fill="none" stroke="#171513" stroke-width="1.8"/>
+      <g transform="translate(303.5, 60) scale(0.71)" fill="none" stroke="#EBE4D2" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>
+        <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>
+      </g>
+    </g>
+    <line x1="20" y1="96" x2="340" y2="96" stroke="#4D4841" stroke-width="1"/>
+
+    <!-- Identity and scope main card (default schema: nickname="Mai", no aliases) -->
+    <rect x="32" y="109" width="296" height="222" fill="#171513"/>
+    <rect x="32" y="104" width="296" height="222" fill="#3A3631" stroke="#171513" stroke-width="2"/>
+
+    <!-- Native bot-identity.svg -->
+    <rect x="46" y="117" width="34" height="34" fill="#243528" stroke="#8FD6A0" stroke-width="1.5"/>
+    <g transform="translate(53, 124) scale(0.833)" fill="none" stroke="#9FE8B0" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M 4.7 5.0 H 19.3 A 2.2 2.2 0 0 1 21.5 7.2 V 17.3 A 2.2 2.2 0 0 1 19.3 19.5 H 4.7 A 2.2 2.2 0 0 1 2.5 17.3 V 7.2 A 2.2 2.2 0 0 1 4.7 5.0 Z"/>
+      <path d="M 6.15 10.2 A 1.65 1.65 0 1 0 9.45 10.2 A 1.65 1.65 0 1 0 6.15 10.2 Z" fill="#9FE8B0" stroke="none"/>
+      <path d="M 5.4 15.8 C 5.8 13.8 9.8 13.8 10.2 15.8"/>
+      <path d="M 13.2 10.0 H 18.2"/><path d="M 13.2 14.2 H 16.8"/>
+    </g>
+    <text x="90" y="134" class="ssm-d-s" font-size="16" font-weight="700" fill="#EBE4D2">Mai</text>
+    <text x="90" y="148.5" class="ssm-d-s" font-size="7.8" fill="#B5AD9A">No aliases configured · 1 platform</text>
+
+    <!-- Catalog keycap -->
+    <rect x="234" y="121" width="80" height="28" fill="#4D4841"/>
+    <path d="M236 130 V123 H312" fill="none" stroke="#625C53" stroke-width="1.6"/>
+    <rect x="234" y="145" width="80" height="4" fill="#2E2B27"/>
+    <rect x="234" y="121" width="80" height="28" fill="none" stroke="#171513" stroke-width="1.6"/>
+    <text x="274" y="138" text-anchor="middle" class="ssm-d-s" font-size="9.8" font-weight="600" fill="#EBE4D2">≡ Catalog</text>
+
+    <!-- Dark scope readout -->
+    <rect x="46" y="161" width="268" height="94" fill="#1E221E" stroke="#171513" stroke-width="1.8"/>
+    <rect x="47" y="162" width="266" height="92" fill="url(#ssm-d-scope)"/>
+    <text x="58" y="180" class="ssm-d-s" font-size="8.8" fill="#A8A290">Persona</text>
+    <text x="58" y="200" class="ssm-d-m" font-size="13.5" font-weight="700" fill="#8FD6A0">3 / 3</text>
+    <line x1="138" y1="170" x2="138" y2="204" stroke="#363C35" stroke-width="1"/>
+    <text x="150" y="180" class="ssm-d-s" font-size="8.4" fill="#A8A290">Context window</text>
+    <text x="150" y="200" class="ssm-d-m" font-size="13.5" font-weight="700" fill="#E8E2CF">40 / 60</text>
+    <line x1="232" y1="170" x2="232" y2="204" stroke="#363C35" stroke-width="1"/>
+    <text x="244" y="180" class="ssm-d-s" font-size="8.4" fill="#A8A290">Shared groups</text>
+    <text x="244" y="200" class="ssm-d-m" font-size="13.5" font-weight="700" fill="#E8E2CF">1</text>
+
+    <text x="58" y="222" class="ssm-d-s" font-size="8.8" fill="#A8A290">Common capabilities on</text>
+    <text x="302" y="222" text-anchor="end" class="ssm-d-m" font-size="10.5" font-weight="700" fill="#8FD6A0">9 / 12</text>
+    <g>
+      <rect x="58" y="230" width="17" height="12" rx="2" fill="#8FD6A0"/>
+      <rect x="78.5" y="230" width="17" height="12" rx="2" fill="#8FD6A0"/>
+      <rect x="99" y="230" width="17" height="12" rx="2" fill="#8FD6A0"/>
+      <rect x="119.5" y="230" width="17" height="12" rx="2" fill="#8FD6A0"/>
+      <rect x="140" y="230" width="17" height="12" rx="2" fill="#8FD6A0"/>
+      <rect x="160.5" y="230" width="17" height="12" rx="2" fill="#8FD6A0"/>
+      <rect x="181" y="230" width="17" height="12" rx="2" fill="#8FD6A0"/>
+      <rect x="201.5" y="230" width="17" height="12" rx="2" fill="#8FD6A0"/>
+      <rect x="222" y="230" width="17" height="12" rx="2" fill="#8FD6A0" class="ssm-d-led9"/>
+      <rect x="242.5" y="230" width="17" height="12" rx="2" fill="#3A4139"/>
+      <rect x="263" y="230" width="17" height="12" rx="2" fill="#3A4139"/>
+      <rect x="283.5" y="230" width="17" height="12" rx="2" fill="#3A4139"/>
+    </g>
+
+    <!-- 3-cell summary -->
+    <rect x="46" y="266" width="268" height="48" fill="#1E221E" stroke="#3C423B" stroke-width="1.2"/>
+    <text x="56" y="283" class="ssm-d-s" font-size="8.4" fill="#A8A290">Nickname</text>
+    <text x="56" y="303" class="ssm-d-s" font-size="10.8" font-weight="600" fill="#E8E2CF">Set</text>
+    <line x1="136" y1="272" x2="136" y2="308" stroke="#363C35" stroke-width="1"/>
+    <text x="148" y="283" class="ssm-d-s" font-size="8.2" fill="#A8A290">Persona &amp; style</text>
+    <text x="148" y="303" class="ssm-d-m" font-size="11.5" font-weight="700" fill="#9FE8B0">3 / 3</text>
+    <line x1="224" y1="272" x2="224" y2="308" stroke="#363C35" stroke-width="1"/>
+    <text x="236" y="283" class="ssm-d-s" font-size="8.4" fill="#A8A290">Prompts</text>
+    <text x="236" y="303" class="ssm-d-s" font-size="9.5" font-weight="600" fill="#9FE8B0">Group · DM</text>
+
+    <!-- Common modules header strip -->
+    <rect x="32" y="342" width="296" height="48" fill="#171513"/>
+    <rect x="32" y="338" width="296" height="48" fill="#3A3631" stroke="#171513" stroke-width="1.8"/>
+    <text x="180" y="359" text-anchor="middle" class="ssm-d-s" font-size="11.5" font-weight="700" fill="#EBE4D2">Common modules</text>
+    <text x="180" y="376" text-anchor="middle" class="ssm-d-s" font-size="8.1" fill="#B5AD9A">Tap any module or row to jump directly to its configuration block</text>
+
+    <!-- Chat and replies card (5 rows, native bot-chat.svg) -->
+    <rect x="32" y="402" width="296" height="278" fill="#171513"/>
+    <rect x="32" y="398" width="296" height="278" fill="#3A3631" stroke="#171513" stroke-width="2"/>
+
+    <rect x="46" y="410" width="24" height="24" fill="#243528" stroke="#8FD6A0" stroke-width="1.4"/>
+    <g transform="translate(50.5, 414.5) scale(0.625)" fill="none" stroke="#9FE8B0" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M 10.5 3.0 H 18.8 A 2.2 2.2 0 0 1 21.0 5.2 V 12.5"/>
+      <path d="M 5.2 6.6 H 15.3 A 2.2 2.2 0 0 1 17.5 8.8 V 15.0 A 2.2 2.2 0 0 1 15.3 17.2 H 7.8 L 4.4 20.0 A 0.8 0.8 0 0 1 3.0 19.4 V 8.8 A 2.2 2.2 0 0 1 5.2 6.6 Z"/>
+      <path d="M 5.9 11.9 A 1.0 1.0 0 1 0 7.9 11.9 A 1.0 1.0 0 1 0 5.9 11.9 Z" fill="#9FE8B0" stroke="none"/>
+      <path d="M 9.25 11.9 A 1.0 1.0 0 1 0 11.25 11.9 A 1.0 1.0 0 1 0 9.25 11.9 Z" fill="#9FE8B0" stroke="none"/>
+      <path d="M 12.6 11.9 A 1.0 1.0 0 1 0 14.6 11.9 A 1.0 1.0 0 1 0 12.6 11.9 Z" fill="#9FE8B0" stroke="none"/>
+    </g>
+    <text x="78" y="427" class="ssm-d-s" font-size="12" font-weight="700" fill="#EBE4D2">Chat and replies</text>
+    <text x="312" y="427" text-anchor="end" class="ssm-d-m" font-size="12" fill="#B5AD9A">›</text>
+    <line x1="46" y1="442" x2="314" y2="442" stroke="#4D4841" stroke-width="1"/>
+
+    <text x="46" y="460" class="ssm-d-s" font-size="10.5" font-weight="600" fill="#EBE4D2">Reply behavior</text>
+    <text x="312" y="460" text-anchor="end" class="ssm-d-m" font-size="10.8" fill="#B5AD9A">3 / 3 ›</text>
+    <text x="46" y="475" class="ssm-d-s" font-size="8.3" fill="#A8A290">@reply On · Mention On · @must On</text>
+    <line x1="46" y1="486" x2="314" y2="486" stroke="#4D4841" stroke-width="1"/>
+
+    <text x="46" y="505" class="ssm-d-s" font-size="10.5" font-weight="600" fill="#EBE4D2">Context</text>
+    <text x="312" y="505" text-anchor="end" class="ssm-d-m" font-size="10.8" fill="#B5AD9A">40 / 60 ›</text>
+    <text x="46" y="520" class="ssm-d-s" font-size="8.3" fill="#A8A290">Messages kept for group and private chats.</text>
+    <line x1="46" y1="531" x2="314" y2="531" stroke="#4D4841" stroke-width="1"/>
+
+    <text x="46" y="550" class="ssm-d-s" font-size="10.5" font-weight="600" fill="#EBE4D2">Reply frequency</text>
+    <text x="312" y="550" text-anchor="end" class="ssm-d-m" font-size="10.8" fill="#B5AD9A">0.05 ›</text>
+    <text x="46" y="565" class="ssm-d-s" font-size="8.3" fill="#A8A290">Group chat speaking probability.</text>
+    <line x1="46" y1="576" x2="314" y2="576" stroke="#4D4841" stroke-width="1"/>
+
+    <text x="46" y="595" class="ssm-d-s" font-size="10.5" font-weight="600" fill="#EBE4D2">Debounce</text>
+    <text x="312" y="595" text-anchor="end" class="ssm-d-s" font-size="8.8" fill="#B5AD9A">Group Fast · DM Natural ›</text>
+    <text x="46" y="610" class="ssm-d-s" font-size="8.3" fill="#A8A290">Message debounce levels for group and private chats.</text>
+    <line x1="46" y1="621" x2="314" y2="621" stroke="#4D4841" stroke-width="1"/>
+
+    <text x="46" y="640" class="ssm-d-s" font-size="10.5" font-weight="600" fill="#EBE4D2">Quote frequency</text>
+    <text x="312" y="640" text-anchor="end" class="ssm-d-s" font-size="8.4" fill="#B5AD9A">Group Occasional · DM Occasional ›</text>
+    <text x="46" y="655" class="ssm-d-s" font-size="8.0" fill="#A8A290">How often group and private replies quote the original message.</text>
+
+    <!-- Peeking Memory and learning module card (native bot-memory.svg) -->
+    <rect x="32" y="690" width="296" height="48" fill="#3A3631" stroke="#171513" stroke-width="2"/>
+    <rect x="46" y="701" width="24" height="24" fill="#423A24" stroke="#E8C36A" stroke-width="1.4"/>
+    <g transform="translate(50.5, 705.5) scale(0.625)" fill="none" stroke="#E8C36A" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M 12.0 5.2 V 18.8"/>
+      <path d="M 12.0 5.5 C 11.2 3.8 8.2 3.6 6.8 5.4 C 4.5 6.0 3.6 8.6 4.4 10.8 C 3.4 12.6 4.0 15.6 6.2 16.8 C 6.8 19.0 9.6 19.8 11.6 18.6"/>
+      <path d="M 12.0 5.5 C 12.8 3.8 15.8 3.6 17.2 5.4 C 19.5 6.0 20.4 8.6 19.6 10.8 C 20.6 12.6 20.0 15.6 17.8 16.8 C 17.2 19.0 14.4 19.8 12.4 18.6"/>
+      <path d="M 7.05 11.5 A 1.15 1.15 0 1 0 9.35 11.5 A 1.15 1.15 0 1 0 7.05 11.5 Z" fill="#E8C36A" stroke="none"/>
+      <path d="M 14.65 11.5 A 1.15 1.15 0 1 0 16.95 11.5 A 1.15 1.15 0 1 0 14.65 11.5 Z" fill="#E8C36A" stroke="none"/>
+    </g>
+    <text x="78" y="718" class="ssm-d-s" font-size="12" font-weight="700" fill="#EBE4D2">Memory and learning</text>
+    <text x="312" y="718" text-anchor="end" class="ssm-d-m" font-size="12" fill="#B5AD9A">›</text>
+
+    <rect x="130" y="727" width="100" height="4.5" rx="2.25" fill="#6E675C"/>
+  </g>
+</svg>

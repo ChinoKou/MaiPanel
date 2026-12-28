@@ -1,0 +1,215 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 760" width="360" height="760" role="img" aria-label="Knowledge graph single-node evidence subgraph (Dark Millennium)">
+  <defs>
+    <pattern id="sgd-d-grid" width="8" height="8" patternUnits="userSpaceOnUse">
+      <path d="M 8 0 L 0 0 0 8" fill="none" stroke="#B8D4B8" stroke-opacity="0.06" stroke-width="0.7"/>
+    </pattern>
+    <pattern id="sgd-d-speck" width="6" height="6" patternUnits="userSpaceOnUse">
+      <rect x="1" y="1" width="1.1" height="1.1" fill="#000000" fill-opacity="0.22"/>
+      <rect x="4" y="4" width="1.1" height="1.1" fill="#FFFFFF" fill-opacity="0.04"/>
+    </pattern>
+    <filter id="sgd-d-sh" x="-10%" y="-6%" width="120%" height="114%">
+      <feDropShadow dx="0" dy="10" stdDeviation="9" flood-color="#000000" flood-opacity="0.5"/>
+    </filter>
+    <filter id="sgd-d-cap" x="-14%" y="-22%" width="128%" height="155%">
+      <feDropShadow dx="0" dy="2" stdDeviation="1.6" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+    <clipPath id="sgd-d-scr"><rect x="20" y="18" width="320" height="720" rx="28"/></clipPath>
+    <style>
+      .sgd-d-s { font-family: "Segoe UI", "Inter", system-ui, sans-serif; }
+      .sgd-d-m { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; }
+      .sgd-d-pulse { animation: sgdDPulse 2.8s ease-in-out infinite; }
+      @keyframes sgdDPulse { 0%, 100% { stroke-opacity: 0.95; } 50% { stroke-opacity: 0.4; } }
+      @media (prefers-reduced-motion: reduce) { .sgd-d-pulse { animation: none; } }
+    </style>
+  </defs>
+
+  <g filter="url(#sgd-d-sh)">
+    <rect x="13" y="11" width="334" height="734" rx="34" fill="#181614"/>
+    <rect x="15" y="13" width="330" height="730" rx="32" fill="none" stroke="#625C53" stroke-opacity="0.55" stroke-width="1.2"/>
+  </g>
+
+  <g clip-path="url(#sgd-d-scr)">
+    <rect x="20" y="18" width="320" height="720" fill="#2A2723"/>
+    <rect x="20" y="18" width="320" height="720" fill="url(#sgd-d-speck)"/>
+
+    <text x="38" y="38" class="sgd-d-m" font-size="10.5" font-weight="600" fill="#EBE4D2">19:39</text>
+    <circle cx="180" cy="34" r="4.5" fill="#0E0D0C"/>
+    <rect x="298" y="30" width="22" height="10" fill="none" stroke="#EBE4D2" stroke-width="1.2"/>
+    <rect x="300" y="32" width="15" height="6" fill="#8FD6A0"/>
+
+    <!-- Top bar -->
+    <g>
+      <rect x="32" y="54" width="32" height="32" fill="#4D4841"/>
+      <rect x="32" y="81" width="32" height="5" fill="#2E2B27"/>
+      <rect x="32" y="54" width="32" height="32" fill="none" stroke="#171513" stroke-width="1.8"/>
+      <g transform="translate(39.5, 60) scale(0.71)" fill="none" stroke="#EBE4D2" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>
+      </g>
+      <text x="74" y="75" class="sgd-d-s" font-size="13.2" font-weight="700" fill="#EBE4D2">Evidence subgraph</text>
+
+      <rect x="218" y="54" width="32" height="32" fill="#4D4841"/>
+      <rect x="218" y="81" width="32" height="5" fill="#2E2B27"/>
+      <rect x="218" y="54" width="32" height="32" fill="none" stroke="#171513" stroke-width="1.8"/>
+      <g transform="translate(226, 60.5) scale(0.67)" fill="none" stroke="#EBE4D2" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m21 21-4.34-4.34"/><path d="M 3 11 a 8 8 0 1 0 16 0 a 8 8 0 1 0 -16 0 Z"/>
+      </g>
+
+      <rect x="258" y="54" width="32" height="32" fill="#4D4841"/>
+      <rect x="258" y="81" width="32" height="5" fill="#2E2B27"/>
+      <rect x="258" y="54" width="32" height="32" fill="none" stroke="#171513" stroke-width="1.8"/>
+      <g transform="translate(266, 60.5) scale(0.67)" fill="none" stroke="#EBE4D2" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M2 6h4"/><path d="M2 10h4"/><path d="M2 14h4"/><path d="M2 18h4"/>
+        <path d="M 6 2 H 18 A 2 2 0 0 1 20 4 V 20 A 2 2 0 0 1 18 22 H 6 A 2 2 0 0 1 4 20 V 4 A 2 2 0 0 1 6 2 Z"/>
+        <path d="M9.5 8h5"/><path d="M9.5 12H16"/><path d="M9.5 16H14"/>
+      </g>
+
+      <rect x="298" y="54" width="32" height="32" fill="#4D4841"/>
+      <rect x="298" y="81" width="32" height="5" fill="#2E2B27"/>
+      <rect x="298" y="54" width="32" height="32" fill="none" stroke="#171513" stroke-width="1.8"/>
+      <g transform="translate(306, 60.5) scale(0.67)" fill="none" stroke="#EBE4D2" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z"/>
+      </g>
+    </g>
+    <line x1="20" y1="96" x2="340" y2="96" stroke="#171513" stroke-width="1.8"/>
+
+    <!-- Grid canvas and top legend strip -->
+    <rect x="20" y="96" width="320" height="580" fill="#1E221E"/>
+    <rect x="20" y="96" width="320" height="580" fill="url(#sgd-d-grid)"/>
+
+    <g class="sgd-d-s" font-size="8.8" font-weight="600" text-anchor="middle">
+      <rect x="34" y="108" width="90" height="22" fill="#243528" stroke="#5FA873" stroke-width="1.1"/>
+      <text x="79" y="122" fill="#9FE8B0">Green · Snippets</text>
+      <rect x="132" y="108" width="96" height="22" fill="#423A24" stroke="#E8C36A" stroke-width="1.1"/>
+      <text x="180" y="122" fill="#F0D38A">Amber · Triples</text>
+      <rect x="236" y="108" width="90" height="22" fill="#243647" stroke="#8FB4D9" stroke-width="1.1"/>
+      <text x="281" y="122" fill="#B7D4F0">Blue · Entities</text>
+    </g>
+
+    <!-- Directed curved edges for three-layer evidence subgraph -->
+    <g fill="none" stroke-width="1.25">
+      <path d="M 164 182 C 180 212, 176 248, 106 300" stroke="#8FD6A0" stroke-opacity="0.72"/>
+      <path d="M 46 182 C 26 260, 34 350, 64 428" stroke="#8FD6A0" stroke-opacity="0.48"/>
+      <path d="M 168 182 C 184 260, 178 350, 140 428" stroke="#8FD6A0" stroke-opacity="0.48"/>
+
+      <path d="M 314 182 C 334 280, 330 390, 294 474" stroke="#8FD6A0" stroke-opacity="0.52"/>
+      <path d="M 194 182 C 176 270, 178 380, 154 474" stroke="#8FD6A0" stroke-opacity="0.45"/>
+      <path d="M 192 182 C 170 280, 74 370, 73 474" stroke="#8FD6A0" stroke-opacity="0.38"/>
+
+      <path d="M 106 232 C 148 265, 254 265, 254 300" stroke="#8FD6A0" stroke-opacity="0.72"/>
+      <path d="M 106 232 C 176 310, 217 360, 217 428" stroke="#8FD6A0" stroke-opacity="0.65"/>
+      <path d="M 106 232 C 190 310, 294 350, 294 428" stroke="#8FD6A0" stroke-opacity="0.45"/>
+
+      <path d="M 254 232 C 238 350, 223 410, 223 474" stroke="#8FD6A0" stroke-opacity="0.52"/>
+      <path d="M 254 232 C 190 360, 138 440, 138 520" stroke="#8FD6A0" stroke-opacity="0.4"/>
+      <path d="M 254 232 C 254 370, 222 440, 222 520" stroke="#8FD6A0" stroke-opacity="0.45"/>
+
+      <path d="M 106 330 C 82 378, 66 392, 64 428" stroke="#E8C36A" stroke-opacity="0.82"/>
+      <path d="M 106 330 C 128 378, 138 392, 140 428" stroke="#E8C36A" stroke-opacity="0.82"/>
+
+      <path d="M 254 330 C 232 378, 219 392, 217 428" stroke="#E8C36A" stroke-opacity="0.82"/>
+      <path d="M 254 330 C 276 378, 292 392, 294 428" stroke="#E8C36A" stroke-opacity="0.82"/>
+    </g>
+
+    <!-- Layer 1 (green: source snippets) -->
+    <g filter="url(#sgd-d-cap)" class="sgd-d-s" font-size="8.1" font-weight="600" fill="#EBE4D2" text-anchor="middle">
+      <rect x="42" y="158" width="128" height="26" rx="13" fill="#2E7549" stroke="#1E221E" stroke-width="1.4"/>
+      <text x="106" y="174">Snippet A · User B, Topic A</text>
+
+      <rect x="190" y="158" width="128" height="26" rx="13" fill="#2E7549" stroke="#1E221E" stroke-width="1.4"/>
+      <text x="254" y="174">Snippet B · User D, Event A</text>
+
+      <rect x="42" y="206" width="128" height="26" rx="13" fill="#2E7549" stroke="#1E221E" stroke-width="1.4"/>
+      <text x="106" y="222">Snippet C · User A, Topic B</text>
+
+      <rect x="190" y="206" width="128" height="26" rx="13" fill="#2E7549" stroke="#1E221E" stroke-width="1.4"/>
+      <text x="254" y="222">Snippet D · User C, Place A</text>
+    </g>
+
+    <!-- Edge role badges -->
+    <g class="sgd-d-s" font-size="7.4" fill="#B5AD9A" text-anchor="middle">
+      <rect x="118" y="254" width="44" height="17" rx="8.5" fill="#2A2723" stroke="#4D4841" stroke-width="1"/>
+      <text x="140" y="265">support</text>
+
+      <rect x="176" y="254" width="44" height="17" rx="8.5" fill="#2A2723" stroke="#4D4841" stroke-width="1"/>
+      <text x="198" y="265">support</text>
+
+      <rect x="296" y="254" width="42" height="17" rx="8.5" fill="#2A2723" stroke="#4D4841" stroke-width="1"/>
+      <text x="317" y="265">mention</text>
+
+      <rect x="61" y="370" width="42" height="17" rx="8.5" fill="#2A2723" stroke="#E8C36A" stroke-width="1"/>
+      <text x="82" y="381" fill="#F0D38A">subject</text>
+
+      <rect x="112" y="370" width="40" height="17" rx="8.5" fill="#2A2723" stroke="#E8C36A" stroke-width="1"/>
+      <text x="132" y="381" fill="#F0D38A">object</text>
+
+      <rect x="162" y="370" width="42" height="17" rx="8.5" fill="#2A2723" stroke="#4D4841" stroke-width="1"/>
+      <text x="183" y="381">mention</text>
+
+      <rect x="211" y="370" width="42" height="17" rx="8.5" fill="#2A2723" stroke="#E8C36A" stroke-width="1"/>
+      <text x="232" y="381" fill="#F0D38A">subject</text>
+
+      <rect x="260" y="370" width="40" height="17" rx="8.5" fill="#2A2723" stroke="#E8C36A" stroke-width="1"/>
+      <text x="280" y="381" fill="#F0D38A">object</text>
+    </g>
+
+    <!-- Layer 2 (amber: relation triples) -->
+    <g filter="url(#sgd-d-cap)" class="sgd-d-s" font-size="9.2" font-weight="700" fill="#1F190E" text-anchor="middle">
+      <rect x="44" y="300" width="124" height="30" rx="15" fill="#E8C36A" stroke="#1E221E" stroke-width="1.6"/>
+      <text x="106" y="318.5">discusses · Topic A</text>
+
+      <rect x="192" y="300" width="124" height="30" rx="15" fill="#E8C36A" stroke="#1E221E" stroke-width="1.6"/>
+      <text x="254" y="318.5">follows · Topic B</text>
+    </g>
+
+    <!-- Layer 3 entities (green pill indicates the selected node) -->
+    <g filter="url(#sgd-d-cap)" class="sgd-d-s" font-size="9.4" font-weight="600" fill="#EBE4D2" text-anchor="middle">
+      <rect x="30" y="428" width="68" height="26" rx="13" fill="#3B5F86" stroke="#1E221E" stroke-width="1.4"/>
+      <text x="64" y="444.5">User B</text>
+
+      <rect x="106" y="428" width="68" height="26" rx="13" fill="#3B5F86" stroke="#1E221E" stroke-width="1.4"/>
+      <text x="140" y="444.5">Topic A</text>
+
+      <rect x="184" y="428" width="66" height="26" rx="13" fill="#8FD6A0" stroke="#9FE8B0" stroke-width="2" class="sgd-d-pulse"/>
+      <text x="217" y="444.5" fill="#1F2A20" font-weight="700">User A</text>
+
+      <rect x="260" y="428" width="68" height="26" rx="13" fill="#3B5F86" stroke="#1E221E" stroke-width="1.4"/>
+      <text x="294" y="444.5">Topic B</text>
+
+      <rect x="32" y="474" width="82" height="26" rx="13" fill="#3B5F86" stroke="#1E221E" stroke-width="1.4"/>
+      <text x="73" y="490.5">Group A</text>
+
+      <rect x="122" y="474" width="64" height="26" rx="13" fill="#3B5F86" stroke="#1E221E" stroke-width="1.4"/>
+      <text x="154" y="490.5">User D</text>
+
+      <rect x="194" y="474" width="58" height="26" rx="13" fill="#3B5F86" stroke="#1E221E" stroke-width="1.4"/>
+      <text x="223" y="490.5">User C</text>
+
+      <rect x="260" y="474" width="68" height="26" rx="13" fill="#3B5F86" stroke="#1E221E" stroke-width="1.4"/>
+      <text x="294" y="490.5">Event A</text>
+
+      <rect x="102" y="520" width="72" height="26" rx="13" fill="#3B5F86" stroke="#1E221E" stroke-width="1.4"/>
+      <text x="138" y="536.5">Item A</text>
+
+      <rect x="186" y="520" width="72" height="26" rx="13" fill="#3B5F86" stroke="#1E221E" stroke-width="1.4"/>
+      <text x="222" y="536.5">Place A</text>
+    </g>
+
+    <!-- Bottom control bar -->
+    <rect x="20" y="676" width="320" height="62" fill="#35312C"/>
+    <line x1="20" y1="676.5" x2="340" y2="676.5" stroke="#171513" stroke-width="2"/>
+    <rect x="28" y="686" width="84" height="32" fill="#243528" stroke="#5FA873" stroke-width="1.4"/>
+    <text x="70" y="705" text-anchor="middle" class="sgd-d-s" font-size="8.8" font-weight="700" fill="#9FE8B0">Back to Graph</text>
+
+    <text x="164" y="699" text-anchor="middle" class="sgd-d-s" font-size="9.2" fill="#EBE4D2">User A</text>
+    <text x="164" y="712" text-anchor="middle" class="sgd-d-s" font-size="8.4" fill="#EBE4D2">16 nodes / 16 edges</text>
+
+    <rect x="216" y="686" width="112" height="32" fill="#4D4841" stroke="#171513" stroke-width="1.5"/>
+    <text x="234" y="706" text-anchor="middle" class="sgd-d-m" font-size="13" fill="#EBE4D2">−</text>
+    <line x1="250" y1="692" x2="250" y2="712" stroke="#2E2B27" stroke-width="1.1"/>
+    <text x="272" y="705" text-anchor="middle" class="sgd-d-s" font-size="9.2" font-weight="600" fill="#EBE4D2">Center</text>
+    <line x1="294" y1="692" x2="294" y2="712" stroke="#2E2B27" stroke-width="1.1"/>
+    <text x="312" y="706" text-anchor="middle" class="sgd-d-m" font-size="13" fill="#EBE4D2">+</text>
+
+    <rect x="130" y="727" width="100" height="4.5" rx="2.25" fill="#6E675C"/>
+  </g>
+</svg>

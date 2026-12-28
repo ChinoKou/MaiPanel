@@ -1,0 +1,232 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 760" width="360" height="760" role="img" aria-label="Browse emojis 3-col grid gallery UI (Dark Millennium)">
+  <defs>
+    <pattern id="sem-d-speck" width="6" height="6" patternUnits="userSpaceOnUse">
+      <rect x="1" y="1" width="1.1" height="1.1" fill="#000000" fill-opacity="0.22"/>
+      <rect x="4" y="4" width="1.1" height="1.1" fill="#FFFFFF" fill-opacity="0.04"/>
+    </pattern>
+    <filter id="sem-d-sh" x="-10%" y="-6%" width="120%" height="114%">
+      <feDropShadow dx="0" dy="10" stdDeviation="9" flood-color="#000000" flood-opacity="0.5"/>
+    </filter>
+    <clipPath id="sem-d-scr"><rect x="20" y="18" width="320" height="720" rx="28"/></clipPath>
+    <clipPath id="sem-d-box"><rect x="-38" y="-38" width="76" height="76"/></clipPath>
+
+    <!-- Reuse Mai mascot vector from the connection screen -->
+    <g id="sem-d-mascot" transform="scale(0.062) translate(-574, -430)">
+      <path d="M770 274C766 235 768 191 773 158L794 147C798 188 797 235 809 274Z" fill="#83C83E" stroke="#18241B" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M792 143C788 119 759 93 727 86C694 78 663 85 641 99C615 115 613 135 628 153C650 179 696 185 730 180C756 178 782 167 792 153Z" fill="#83C83E" stroke="#18241B" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M794 143C799 117 831 101 864 101C900 98 930 111 950 130C970 148 971 168 950 183C929 198 894 200 864 195C829 190 797 174 794 151Z" fill="#83C83E" stroke="#18241B" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M328 394C330 351 309 319 282 319C268 319 258 325 250 336C233 318 215 318 201 329C169 353 165 392 177 427C185 449 200 467 212 480C180 458 147 447 124 453C95 459 81 480 89 509L101 527C81 542 79 567 94 585C117 613 166 605 209 585C189 605 171 631 171 659C170 690 184 716 204 722C220 727 237 718 249 708C262 730 285 733 302 719C320 705 327 680 327 651Z" fill="#80C440" stroke="#18201A" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M258 555C243 493 264 442 315 400C409 323 585 273 735 270C839 265 922 287 981 341C1041 395 1074 479 1062 555L1059 570C800 590 500 580 258 555Z" fill="#F68E2C"/>
+      <path d="M258 555C500 580 800 590 1059 570C1048 637 1007 690 943 729C889 763 817 770 739 769C614 770 486 742 391 701C311 666 268 616 258 555Z" fill="#F3DDC4"/>
+      <path d="M258 555C243 493 264 442 315 400C409 323 585 273 735 270C839 265 922 287 981 341C1041 395 1074 479 1062 555C1053 628 1007 690 943 729C889 763 817 770 739 769C614 770 486 742 391 701C311 666 268 616 258 555Z" fill="none" stroke="#18201A" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+      <ellipse cx="736" cy="484" rx="44" ry="45" fill="#FFFFFF" stroke="#141413" stroke-width="18"/>
+      <ellipse cx="948" cy="485" rx="43" ry="44" fill="#FFFFFF" stroke="#141413" stroke-width="18"/>
+      <ellipse cx="737" cy="485" rx="25" ry="26" fill="#080909"/>
+      <ellipse cx="948" cy="485" rx="25" ry="26" fill="#080909"/>
+      <path d="M801 588H894C880 611 864 633 849 643C834 639 815 613 801 588Z" fill="#080909"/>
+    </g>
+
+    <style>
+      .sem-d-s { font-family: "Segoe UI", "Inter", system-ui, sans-serif; }
+      .sem-d-m { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; }
+
+      .sem-d-hop { animation: semDHop 2.2s ease-in-out infinite; }
+      .sem-d-wiggle { animation: semDWiggle 2.8s ease-in-out infinite; }
+      .sem-d-sway { animation: semDSway 3.1s ease-in-out infinite; }
+      .sem-d-float { animation: semDFloat 2.6s ease-in-out infinite; }
+      .sem-d-rock { animation: semDRock 2.4s ease-in-out infinite; }
+      .sem-d-slide { animation: semDSlide 2.6s ease-in-out infinite; }
+
+      @keyframes semDHop {
+        0%, 100% { transform: translateY(2px) scale(1.03, 0.96); }
+        45% { transform: translateY(-7px) scale(0.97, 1.04); }
+      }
+      @keyframes semDWiggle {
+        0%, 100% { transform: rotate(-10deg) scale(1); }
+        50% { transform: rotate(8deg) scale(1.04); }
+      }
+      @keyframes semDSway {
+        0%, 100% { transform: translateX(-3px) rotate(-5deg); }
+        50% { transform: translateX(4px) rotate(6deg); }
+      }
+      @keyframes semDFloat {
+        0%, 100% { transform: translateY(0px) scale(1); }
+        50% { transform: translateY(-5px) scale(1.03); }
+      }
+      @keyframes semDRock {
+        0%, 100% { transform: rotate(-14deg); }
+        50% { transform: rotate(14deg); }
+      }
+      @keyframes semDSlide {
+        0%, 100% { transform: translateX(-6px); }
+        50% { transform: translateX(6px); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .sem-d-hop, .sem-d-wiggle, .sem-d-sway, .sem-d-float, .sem-d-rock, .sem-d-slide { animation: none; }
+      }
+    </style>
+  </defs>
+
+  <g filter="url(#sem-d-sh)">
+    <rect x="13" y="11" width="334" height="734" rx="34" fill="#181614"/>
+    <rect x="15" y="13" width="330" height="730" rx="32" fill="none" stroke="#625C53" stroke-opacity="0.55" stroke-width="1.2"/>
+  </g>
+
+  <g clip-path="url(#sem-d-scr)">
+    <rect x="20" y="18" width="320" height="720" fill="#2A2723"/>
+    <rect x="20" y="18" width="320" height="720" fill="url(#sem-d-speck)"/>
+
+    <text x="38" y="38" class="sem-d-m" font-size="10.5" font-weight="600" fill="#EBE4D2">19:40</text>
+    <circle cx="180" cy="34" r="4.5" fill="#0E0D0C"/>
+    <rect x="298" y="30" width="22" height="10" fill="none" stroke="#EBE4D2" stroke-width="1.2"/>
+    <rect x="300" y="32" width="15" height="6" fill="#8FD6A0"/>
+
+    <!-- Top bar -->
+    <g>
+      <rect x="32" y="54" width="32" height="32" fill="#4D4841"/>
+      <path d="M34 65 V56 H62" fill="none" stroke="#625C53" stroke-width="1.8"/>
+      <rect x="32" y="81" width="32" height="5" fill="#2E2B27"/>
+      <rect x="32" y="54" width="32" height="32" fill="none" stroke="#171513" stroke-width="1.8"/>
+      <g transform="translate(39.5, 60) scale(0.71)" fill="none" stroke="#EBE4D2" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>
+      </g>
+      <text x="74" y="76" class="sem-d-s" font-size="16" font-weight="700" fill="#EBE4D2">Browse emojis</text>
+
+      <rect x="256" y="54" width="32" height="32" fill="#4D4841"/>
+      <path d="M258 65 V56 H286" fill="none" stroke="#625C53" stroke-width="1.8"/>
+      <rect x="256" y="81" width="32" height="5" fill="#2E2B27"/>
+      <rect x="256" y="54" width="32" height="32" fill="none" stroke="#171513" stroke-width="1.8"/>
+      <g transform="translate(263.5, 60) scale(0.71)" fill="none" stroke="#EBE4D2" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m21 21-4.34-4.34"/><path d="M 3 11 a 8 8 0 1 0 16 0 a 8 8 0 1 0 -16 0 Z"/>
+      </g>
+
+      <rect x="296" y="54" width="32" height="32" fill="#4D4841"/>
+      <path d="M298 65 V56 H326" fill="none" stroke="#625C53" stroke-width="1.8"/>
+      <rect x="296" y="81" width="32" height="5" fill="#2E2B27"/>
+      <rect x="296" y="54" width="32" height="32" fill="none" stroke="#171513" stroke-width="1.8"/>
+      <g transform="translate(303.5, 60) scale(0.71)" fill="none" stroke="#EBE4D2" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z"/>
+      </g>
+    </g>
+
+    <!-- Row 1 -->
+    <g>
+      <rect x="30" y="99" width="94" height="132" fill="#171513"/>
+      <rect x="30" y="96" width="94" height="132" fill="#3A3631" stroke="#171513" stroke-width="1.5"/>
+      <rect x="37" y="102" width="80" height="80" fill="#1E221E" stroke="#3C423B" stroke-width="1"/>
+      <g transform="translate(77, 142)" clip-path="url(#sem-d-box)"><g class="sem-d-hop"><use href="#sem-d-mascot"/></g></g>
+      <text x="37" y="199" class="sem-d-s" font-size="9.6" font-weight="700" fill="#EBE4D2">Bouncy Hop</text>
+      <text x="37" y="216" class="sem-d-m" font-size="9" fill="#A8A290">GIF</text>
+      <text x="117" y="216" text-anchor="end" class="sem-d-m" font-size="9" fill="#A8A290">×4</text>
+
+      <rect x="133" y="99" width="94" height="132" fill="#171513"/>
+      <rect x="133" y="96" width="94" height="132" fill="#3A3631" stroke="#171513" stroke-width="1.5"/>
+      <rect x="140" y="102" width="80" height="80" fill="#1E221E" stroke="#3C423B" stroke-width="1"/>
+      <g transform="translate(180, 142)" clip-path="url(#sem-d-box)"><g class="sem-d-wiggle"><use href="#sem-d-mascot"/></g></g>
+      <text x="140" y="199" class="sem-d-s" font-size="9.6" font-weight="700" fill="#EBE4D2">Head Tilt</text>
+      <text x="140" y="216" class="sem-d-m" font-size="9" fill="#A8A290">GIF</text>
+      <text x="220" y="216" text-anchor="end" class="sem-d-m" font-size="9" fill="#A8A290">×9</text>
+
+      <rect x="236" y="99" width="94" height="132" fill="#171513"/>
+      <rect x="236" y="96" width="94" height="132" fill="#3A3631" stroke="#171513" stroke-width="1.5"/>
+      <rect x="243" y="102" width="80" height="80" fill="#1E221E" stroke="#3C423B" stroke-width="1"/>
+      <g transform="translate(283, 142)" clip-path="url(#sem-d-box)"><g class="sem-d-sway"><use href="#sem-d-mascot"/></g></g>
+      <text x="243" y="199" class="sem-d-s" font-size="9.6" font-weight="700" fill="#EBE4D2">Peek-a-Boo</text>
+      <text x="243" y="216" class="sem-d-m" font-size="9" fill="#A8A290">GIF</text>
+      <text x="323" y="216" text-anchor="end" class="sem-d-m" font-size="9" fill="#A8A290">×5</text>
+    </g>
+
+    <!-- Row 2 -->
+    <g>
+      <rect x="30" y="241" width="94" height="132" fill="#171513"/>
+      <rect x="30" y="238" width="94" height="132" fill="#3A3631" stroke="#171513" stroke-width="1.5"/>
+      <rect x="37" y="244" width="80" height="80" fill="#1E221E" stroke="#3C423B" stroke-width="1"/>
+      <g transform="translate(77, 284)" clip-path="url(#sem-d-box)"><g transform="scale(-1, 1)"><use href="#sem-d-mascot"/></g></g>
+      <text x="37" y="341" class="sem-d-s" font-size="9.6" font-weight="700" fill="#EBE4D2">Look Back</text>
+      <text x="37" y="358" class="sem-d-m" font-size="9" fill="#A8A290">PNG</text>
+      <text x="117" y="358" text-anchor="end" class="sem-d-m" font-size="9" fill="#A8A290">×2</text>
+
+      <rect x="133" y="241" width="94" height="132" fill="#171513"/>
+      <rect x="133" y="238" width="94" height="132" fill="#3A3631" stroke="#171513" stroke-width="1.5"/>
+      <rect x="140" y="244" width="80" height="80" fill="#1E221E" stroke="#3C423B" stroke-width="1"/>
+      <g transform="translate(180, 284)" clip-path="url(#sem-d-box)"><g class="sem-d-float"><use href="#sem-d-mascot"/></g></g>
+      <text x="140" y="341" class="sem-d-s" font-size="9.6" font-weight="700" fill="#EBE4D2">Float Away</text>
+      <text x="140" y="358" class="sem-d-m" font-size="9" fill="#A8A290">GIF</text>
+      <text x="220" y="358" text-anchor="end" class="sem-d-m" font-size="9" fill="#A8A290">×0</text>
+
+      <rect x="236" y="241" width="94" height="132" fill="#171513"/>
+      <rect x="236" y="238" width="94" height="132" fill="#3A3631" stroke="#171513" stroke-width="1.5"/>
+      <rect x="243" y="244" width="80" height="80" fill="#1E221E" stroke="#3C423B" stroke-width="1"/>
+      <g transform="translate(283, 284)" clip-path="url(#sem-d-box)"><g transform="rotate(-18) scale(1.06)"><use href="#sem-d-mascot"/></g></g>
+      <text x="243" y="341" class="sem-d-s" font-size="9.6" font-weight="700" fill="#EBE4D2">Cozy Lean</text>
+      <text x="243" y="358" class="sem-d-s" font-size="8.6" font-weight="700" fill="#9FE8B0">+1 tag</text>
+      <text x="323" y="358" text-anchor="end" class="sem-d-m" font-size="9" fill="#A8A290">×3</text>
+    </g>
+
+    <!-- Row 3 -->
+    <g>
+      <rect x="30" y="383" width="94" height="132" fill="#171513"/>
+      <rect x="30" y="380" width="94" height="132" fill="#3A3631" stroke="#171513" stroke-width="1.5"/>
+      <rect x="37" y="386" width="80" height="80" fill="#1E221E" stroke="#3C423B" stroke-width="1"/>
+      <g transform="translate(77, 426)" clip-path="url(#sem-d-box)"><g class="sem-d-rock"><use href="#sem-d-mascot"/></g></g>
+      <text x="37" y="483" class="sem-d-s" font-size="9.6" font-weight="700" fill="#EBE4D2">Side Sway</text>
+      <text x="37" y="500" class="sem-d-m" font-size="9" fill="#A8A290">GIF</text>
+      <text x="117" y="500" text-anchor="end" class="sem-d-m" font-size="9" fill="#A8A290">×7</text>
+
+      <rect x="133" y="383" width="94" height="132" fill="#171513"/>
+      <rect x="133" y="380" width="94" height="132" fill="#3A3631" stroke="#171513" stroke-width="1.5"/>
+      <rect x="140" y="386" width="80" height="80" fill="#1E221E" stroke="#3C423B" stroke-width="1"/>
+      <g transform="translate(180, 426)" clip-path="url(#sem-d-box)"><g transform="translate(-8, 2) scale(1.25)"><use href="#sem-d-mascot"/></g></g>
+      <text x="140" y="483" class="sem-d-s" font-size="9.4" font-weight="700" fill="#EBE4D2">Close-Up Mai</text>
+      <text x="140" y="500" class="sem-d-m" font-size="9" fill="#A8A290">PNG</text>
+      <text x="220" y="500" text-anchor="end" class="sem-d-m" font-size="9" fill="#A8A290">×1</text>
+
+      <rect x="236" y="383" width="94" height="132" fill="#171513"/>
+      <rect x="236" y="380" width="94" height="132" fill="#3A3631" stroke="#171513" stroke-width="1.5"/>
+      <rect x="243" y="386" width="80" height="80" fill="#1E221E" stroke="#3C423B" stroke-width="1"/>
+      <g transform="translate(283, 426)" clip-path="url(#sem-d-box)"><g class="sem-d-float"><g transform="scale(0.76) rotate(12)"><use href="#sem-d-mascot"/></g></g></g>
+      <text x="243" y="483" class="sem-d-s" font-size="9.6" font-weight="700" fill="#EBE4D2">Mini Mai</text>
+      <text x="243" y="500" class="sem-d-m" font-size="9" fill="#A8A290">GIF</text>
+      <text x="323" y="500" text-anchor="end" class="sem-d-m" font-size="9" fill="#A8A290">×13</text>
+    </g>
+
+    <!-- Row 4 -->
+    <g>
+      <rect x="30" y="525" width="94" height="132" fill="#171513"/>
+      <rect x="30" y="522" width="94" height="132" fill="#3A3631" stroke="#171513" stroke-width="1.5"/>
+      <rect x="37" y="528" width="80" height="80" fill="#1E221E" stroke="#3C423B" stroke-width="1"/>
+      <g transform="translate(77, 568)" clip-path="url(#sem-d-box)"><g class="sem-d-wiggle"><g transform="rotate(180)"><use href="#sem-d-mascot"/></g></g></g>
+      <text x="37" y="625" class="sem-d-s" font-size="9.4" font-weight="700" fill="#EBE4D2">Upside Down</text>
+      <text x="37" y="642" class="sem-d-m" font-size="9" fill="#A8A290">GIF</text>
+      <text x="117" y="642" text-anchor="end" class="sem-d-m" font-size="9" fill="#A8A290">×0</text>
+
+      <rect x="133" y="525" width="94" height="132" fill="#171513"/>
+      <rect x="133" y="522" width="94" height="132" fill="#3A3631" stroke="#171513" stroke-width="1.5"/>
+      <rect x="140" y="528" width="80" height="80" fill="#1E221E" stroke="#3C423B" stroke-width="1"/>
+      <g transform="translate(180, 568)" clip-path="url(#sem-d-box)"><g class="sem-d-slide"><use href="#sem-d-mascot"/></g></g>
+      <text x="140" y="625" class="sem-d-s" font-size="9.6" font-weight="700" fill="#EBE4D2">Side Hop</text>
+      <text x="140" y="642" class="sem-d-m" font-size="9" fill="#A8A290">GIF</text>
+      <text x="220" y="642" text-anchor="end" class="sem-d-m" font-size="9" fill="#A8A290">×6</text>
+
+      <rect x="236" y="525" width="94" height="132" fill="#171513"/>
+      <rect x="236" y="522" width="94" height="132" fill="#3A3631" stroke="#171513" stroke-width="1.5"/>
+      <rect x="243" y="528" width="80" height="80" fill="#1E221E" stroke="#3C423B" stroke-width="1"/>
+      <g transform="translate(283, 568)" clip-path="url(#sem-d-box)"><use href="#sem-d-mascot"/></g>
+      <text x="243" y="625" class="sem-d-s" font-size="9.6" font-weight="700" fill="#EBE4D2">Mai Enters</text>
+      <text x="243" y="642" class="sem-d-m" font-size="9" fill="#A8A290">PNG</text>
+      <text x="323" y="642" text-anchor="end" class="sem-d-m" font-size="9" fill="#A8A290">×3</text>
+    </g>
+
+    <!-- Bottom pagination bar -->
+    <line x1="20" y1="670" x2="340" y2="670" stroke="#4D4841" stroke-width="1"/>
+    <text x="32" y="701" class="sem-d-s" font-size="11" fill="#B5AD9A">486 items</text>
+    <rect x="218" y="681" width="110" height="32" fill="#4D4841" stroke="#171513" stroke-width="1.5"/>
+    <text x="234" y="701" text-anchor="middle" class="sem-d-m" font-size="12" fill="#7A7466">←</text>
+    <line x1="248" y1="687" x2="248" y2="707" stroke="#2E2B27" stroke-width="1"/>
+    <text x="274" y="700.5" text-anchor="middle" class="sem-d-m" font-size="11" fill="#EBE4D2">1 / 25</text>
+    <line x1="300" y1="687" x2="300" y2="707" stroke="#2E2B27" stroke-width="1"/>
+    <text x="315" y="701" text-anchor="middle" class="sem-d-m" font-size="12" fill="#EBE4D2">→</text>
+
+    <rect x="132" y="726" width="96" height="4" rx="2" fill="#6E675C" fill-opacity="0.65"/>
+  </g>
+</svg>

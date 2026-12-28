@@ -1,0 +1,234 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="440" viewBox="0 0 1320 440" role="img" aria-labelledby="title desc" lang="en">
+  <title id="title">MaiPanel · Native Android client for MaiBot WebUI</title>
+  <desc id="desc">MaiMai floats softly beside the MaiPanel wordmark. A tilted phone on the right shows the Millennium-style Home screen with instance status, app shortcuts, and bottom navigation.</desc>
+  <defs>
+    <style>
+      text { font-family: "Segoe UI", Inter, system-ui, Arial, sans-serif; fill: #4a443a; }
+      .name { font: 800 116px "Segoe UI", Inter, Arial, sans-serif; fill: #2d302a; }
+      .tagline { font-size: 31px; font-weight: 600; }
+      .apps text { font-size: 14px; font-weight: 600; text-anchor: middle; }
+      .nav text { font-size: 18px; font-weight: 600; text-anchor: middle; }
+      .nav .current { font-weight: 700; fill: #2f3a2b; }
+      .icon { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+      .configure { color: #d9623a; }
+      .interact { color: #3fae72; }
+      .run { color: #2e8f8f; }
+      .data { color: #d9a441; }
+      @media (max-width: 640px) {
+        .brand { transform: translateY(-29px); }
+        .tagline { transform: translateY(10px) scale(1.18); }
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .mascot { animation: hover 4.6s ease-in-out infinite; }
+        .shadow { animation: shade 4.6s ease-in-out infinite; }
+        .status { animation: breathe 3s ease-in-out infinite; }
+        @keyframes hover { 50% { transform: translateY(-8px) rotate(-2deg); } }
+        @keyframes shade { 50% { transform: scaleX(.88); opacity: .09; } }
+        @keyframes breathe { 50% { opacity: .25; } }
+      }
+    </style>
+    <clipPath id="cover"><rect width="1320" height="440" rx="26"/></clipPath>
+    <pattern id="paper" width="14" height="14" patternUnits="userSpaceOnUse">
+      <circle cx="7" cy="7" r="1.3" fill="#796e51"/>
+    </pattern>
+    <linearGradient id="fade">
+      <stop stop-color="white" stop-opacity="0"/>
+      <stop offset=".31" stop-color="white" stop-opacity=".025"/>
+      <stop offset=".59" stop-color="white" stop-opacity=".24"/>
+      <stop offset="1" stop-color="white" stop-opacity=".18"/>
+    </linearGradient>
+    <mask id="paper-fade"><rect width="1320" height="440" fill="url(#fade)"/></mask>
+    <pattern id="speck" width="7" height="7" patternUnits="userSpaceOnUse">
+      <rect width="7" height="7" fill="#ddd4bf"/>
+      <circle cx="1" cy="1" r=".85" fill="#5a544a" opacity=".15"/>
+      <circle cx="4.5" cy="4.5" r=".8" fill="#fff" opacity=".34"/>
+    </pattern>
+    <linearGradient id="rim" x1="0" y1="0" x2=".18" y2="1">
+      <stop stop-color="#a59f8e"/><stop offset=".08" stop-color="#5f5b52"/>
+      <stop offset=".32" stop-color="#e7e0d3"/><stop offset=".48" stop-color="#888476"/>
+      <stop offset=".86" stop-color="#4a4942"/>
+    </linearGradient>
+    <filter id="phone-shadow" x="-30%" y="-12%" width="160%" height="130%">
+      <feDropShadow dx="5" dy="16" stdDeviation="20" flood-color="#253525" flood-opacity=".23"/>
+      <feDropShadow dx="1" dy="4" stdDeviation="4" flood-color="#2c3027" flood-opacity=".22"/>
+    </filter>
+
+    <!-- Icon paths from core/designsystem/src/main/icons; license in app/config/aboutlibraries/licenses/lucide-isc.json. -->
+    <g id="server" class="icon">
+      <rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/>
+      <path d="M6 6h.01M6 18h.01"/>
+    </g>
+    <g id="home" class="icon">
+      <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/>
+      <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+    </g>
+    <g id="bot" class="icon">
+      <path d="M 3.0 6.8 H 12.4 M 18.6 6.8 H 21.0"/>
+      <path d="M 12.7 6.8 A 2.8 2.8 0 1 0 18.3 6.8 A 2.8 2.8 0 1 0 12.7 6.8 Z"/>
+      <path d="M 3.0 17.2 H 5.4 M 11.6 17.2 H 21.0"/>
+      <path d="M 5.7 17.2 A 2.8 2.8 0 1 0 11.3 17.2 A 2.8 2.8 0 1 0 5.7 17.2 Z"/>
+    </g>
+    <g id="models" class="icon">
+      <path d="M 6.5 5.0 H 17.5 A 1.5 1.5 0 0 1 19.0 6.5 V 17.5 A 1.5 1.5 0 0 1 17.5 19.0 H 6.5 A 1.5 1.5 0 0 1 5.0 17.5 V 6.5 A 1.5 1.5 0 0 1 6.5 5.0 Z"/>
+      <path d="M 9.5 9.5 H 14.5 V 14.5 H 9.5 Z"/>
+      <path d="M 9.0 2.5 V 5.0 M 15.0 2.5 V 5.0 M 9.0 19.0 V 21.5 M 15.0 19.0 V 21.5 M 2.5 9.0 H 5.0 M 2.5 15.0 H 5.0 M 19.0 9.0 H 21.5 M 19.0 15.0 H 21.5"/>
+    </g>
+    <g id="chat" class="icon">
+      <path d="M 8.0 7.5 V 4.8 A 1.8 1.8 0 0 1 9.8 3.0 H 19.7 A 1.8 1.8 0 0 1 21.5 4.8 V 11.7 A 1.8 1.8 0 0 1 19.7 13.5 H 16.5"/>
+      <path d="M 4.3 7.5 H 14.7 A 1.8 1.8 0 0 1 16.5 9.3 V 15.7 A 1.8 1.8 0 0 1 14.7 17.5 H 7.0 L 2.5 21.0 V 9.3 A 1.8 1.8 0 0 1 4.3 7.5 Z"/>
+      <path d="M 6.5 12.5 H 12.5"/>
+    </g>
+    <g id="logs" class="icon">
+      <path d="M 4.5 3.5 H 19.5 A 2 2 0 0 1 21.5 5.5 V 18.5 A 2 2 0 0 1 19.5 20.5 H 4.5 A 2 2 0 0 1 2.5 18.5 V 5.5 A 2 2 0 0 1 4.5 3.5 Z"/>
+      <path d="M 6.0 12.0 H 8.2 L 10.2 8.2 H 10.8 L 13.2 15.8 H 13.8 L 15.8 12.0 H 18.0"/>
+    </g>
+    <g id="reasoning" class="icon">
+      <path d="M 11.5 3.5 V 20.5"/>
+      <path d="M 11.5 4.5 C 10.4 3.0 7.6 3.0 6.7 4.9 C 4.5 5.2 3.1 7.4 3.9 9.7 C 2.3 11.0 2.3 13.6 3.9 14.9 C 3.1 17.2 4.5 19.4 6.7 19.7 C 7.6 21.4 10.4 21.4 11.5 19.7"/>
+      <path d="M 11.5 6.5 H 16.0 L 18.0 4.5 H 20.5"/>
+      <path d="M 11.5 12.0 H 21.0"/>
+      <path d="M 11.5 17.5 H 16.0 L 18.0 19.5 H 20.5"/>
+    </g>
+    <g id="learning" class="icon">
+      <path d="M 12.0 4.0 L 21.5 9.0 L 12.0 14.0 L 2.5 9.0 Z"/>
+      <path d="M 6.0 11.2 V 16.8 C 6.0 18.6 8.7 20.0 12.0 20.0 C 15.3 20.0 18.0 18.6 18.0 16.8 V 11.2"/>
+      <path d="M 21.0 9.5 V 16.5"/>
+    </g>
+    <g id="memory" class="icon">
+      <path d="M 12.0 10.8 C 10.2 9.4 7.2 8.8 3.6 9.2 A 1.2 1.2 0 0 0 2.5 10.4 V 19.4 A 1.2 1.2 0 0 0 3.7 20.6 C 7.2 20.2 10.1 20.7 12.0 22.0 C 13.9 20.7 16.8 20.2 20.3 20.6 A 1.2 1.2 0 0 0 21.5 19.4 V 10.4 A 1.2 1.2 0 0 0 20.4 9.2 C 16.8 8.8 13.8 9.4 12.0 10.8 Z"/>
+      <path d="M 12.0 10.8 V 22.0"/>
+      <path d="M 12.0 5.0 V 2.8 M 6.8 6.0 L 5.4 4.2 M 17.2 6.0 L 18.6 4.2"/>
+    </g>
+    <g id="badge">
+      <rect x="-23" y="-23" width="46" height="46" fill="currentColor" fill-opacity=".15" stroke="currentColor" stroke-opacity=".38" stroke-width="2.6"/>
+    </g>
+    <g id="key">
+      <rect width="182" height="80" fill="#c2b8a1"/>
+      <rect width="182" height="71" fill="#f3eee1"/>
+      <path d="M4 68V4H178" stroke="#fffaf0" stroke-width="4" fill="none"/>
+      <path d="M0 71H182" stroke="#5a544a" stroke-width="2"/>
+      <rect width="182" height="80" stroke="#5a544a" stroke-width="3" fill="none"/>
+    </g>
+  </defs>
+
+  <g clip-path="url(#cover)">
+    <rect width="1320" height="440" fill="#fbf9f0"/>
+    <path d="M902 0H1320V440H694Z" fill="#e2efdf"/>
+    <path d="M956 0H1320V440H748Z" fill="#c4e5cd"/>
+    <path d="M1304 0H1320V440H1096Z" fill="#a4d6b4"/>
+    <rect width="1320" height="440" fill="url(#paper)" mask="url(#paper-fade)"/>
+
+    <!-- MaiMai uses MaiMascot vector paths matching the app icon orientation. -->
+    <g class="brand">
+      <text class="name" x="266" y="224" textLength="465" lengthAdjust="spacingAndGlyphs">MaiPanel</text>
+      <g transform="translate(151 250)">
+        <ellipse class="shadow" rx="69" ry="7" fill="#5a544a" opacity=".14"/>
+      </g>
+      <g transform="translate(150 168)">
+        <g class="mascot">
+          <g transform="rotate(-7) scale(.196) translate(-575 -430)" stroke-linecap="round" stroke-linejoin="round" stroke-width="18">
+          <path id="tail" d="M328 394C330 351 309 319 282 319C268 319 258 325 250 336C233 318 215 318 201 329C169 353 165 392 177 427C185 449 200 467 212 480C180 458 147 447 124 453C95 459 81 480 89 509L101 527C81 542 79 567 94 585C117 613 166 605 209 585C189 605 171 631 171 659C170 690 184 716 204 722C220 727 237 718 249 708C262 730 285 733 302 719C320 705 327 680 327 651Z" fill="#80c440" stroke="#18201a"/>
+          <path d="M258 555C243 493 264 442 315 400C409 323 585 273 735 270C839 265 922 287 981 341C1041 395 1074 479 1062 555L1059 570C800 590 500 580 258 555Z" fill="#f68e2c"/>
+          <path d="M258 555C500 580 800 590 1059 570C1048 637 1007 690 943 729C889 763 817 770 739 769C614 770 486 742 391 701C311 666 268 616 258 555Z" fill="#f3ddc4"/>
+          <path id="face" d="M258 555C243 493 264 442 315 400C409 323 585 273 735 270C839 265 922 287 981 341C1041 395 1074 479 1062 555C1053 628 1007 690 943 729C889 763 817 770 739 769C614 770 486 742 391 701C311 666 268 616 258 555Z" fill="none" stroke="#18201a"/>
+          <ellipse cx="736" cy="484" rx="44" ry="45" fill="#fff" stroke="#141413"/>
+          <ellipse cx="948" cy="485" rx="43" ry="44" fill="#fff" stroke="#141413"/>
+          <g fill="#080909"><ellipse cx="737" cy="485" rx="25" ry="26"/><ellipse cx="948" cy="485" rx="25" ry="26"/><path d="M801 588H894C880 611 864 633 849 643C834 639 815 613 801 588Z"/></g>
+          <path d="M770 274C766 235 768 191 773 158L794 147C798 188 797 235 809 274Z M792 143C788 119 759 93 727 86C694 78 663 85 641 99C615 115 613 135 628 153C650 179 696 185 730 180C756 178 782 167 792 153Z M794 143C799 117 831 101 864 101C900 98 930 111 950 130C970 148 971 168 950 183C929 198 894 200 864 195C829 190 797 174 794 151Z" fill="#83c83e" stroke="#18241b"/>
+          </g>
+        </g>
+      </g>
+      <g transform="translate(88 308)">
+        <text class="tagline">Native Android client for MaiBot WebUI</text>
+      </g>
+    </g>
+
+    <g id="phone" transform="translate(786 59) rotate(-6)">
+      <rect width="448" height="640" rx="57" filter="url(#phone-shadow)" fill="#242420"/>
+      <rect x="444" y="117" width="9" height="69" rx="4" fill="#47453d"/>
+      <rect x="444" y="206" width="9" height="44" rx="4" fill="#47453d"/>
+      <rect x="2.8" y="2.8" width="442.4" height="634.4" rx="54.2" fill="#242420" stroke="url(#rim)" stroke-width="2.4"/>
+      <rect x="11" y="11" width="426" height="620" rx="47" fill="url(#speck)"/>
+      <circle cx="224" cy="26" r="7" fill="#1a1918"/>
+      <circle cx="222" cy="24" r="2" fill="#3d4342"/>
+
+      <!-- InstanceIdentityHeader: icon, name, LED indicator, and status badge. -->
+      <g transform="translate(27 41)">
+        <rect y="5" width="394" height="52" fill="#9c927b"/>
+        <rect width="394" height="52" fill="#ebe4d2" stroke="#5a544a" stroke-width="2.5"/>
+        <path d="M3 2V50" stroke="#3fae72" stroke-width="5"/>
+        <rect x="16" y="8" width="36" height="36" stroke="#68ac7b" stroke-width="2" fill="#d3e6d0"/>
+        <use href="#server" color="#1b5c2f" x="22" y="14"/>
+        <text x="65" y="34" font-size="22" font-weight="700">MaiMai</text>
+        <circle cx="158" cy="26" r="10" fill="#3fae72" opacity=".24" class="status"/>
+        <circle cx="158" cy="26" r="6" fill="#3fae72" stroke="#298451" stroke-width="1.4"/>
+        <rect x="291" y="11" width="88" height="30" fill="#d3e6d0" stroke="#68ac7b" stroke-width="1.8"/>
+        <text x="335" y="32" text-anchor="middle" font-size="16" font-weight="700" style="fill:#1b5c2f">Running</text>
+      </g>
+
+      <!-- HomeDrawerCard four-column grid tinted by domain color. -->
+      <g class="apps" transform="translate(27 107)">
+        <rect y="6" width="394" height="170" fill="#9c927b"/>
+        <rect width="394" height="170" fill="#ebe4d2" stroke="#5a544a" stroke-width="2.5"/>
+        <path d="M3 167V3H391" fill="none" stroke="#f6f1e3" stroke-width="2"/>
+        <g class="configure" transform="translate(56 36)">
+          <use href="#badge"/><use href="#bot" transform="translate(-16 -16) scale(1.333)"/>
+          <text y="43">Settings</text>
+        </g>
+        <g class="configure" transform="translate(150 36)">
+          <use href="#badge"/><use href="#models" transform="translate(-16 -16) scale(1.333)"/>
+          <text y="43">Models</text>
+        </g>
+        <g class="interact" transform="translate(244 36)">
+          <use href="#badge"/><use href="#chat" transform="translate(-16 -16) scale(1.333)"/>
+          <text y="43">Chat</text>
+        </g>
+        <g class="run" transform="translate(338 36)">
+          <use href="#badge"/><use href="#logs" transform="translate(-16 -16) scale(1.333)"/>
+          <text y="43">Logs</text>
+        </g>
+        <g class="run" transform="translate(56 116)">
+          <use href="#badge"/><use href="#reasoning" transform="translate(-16 -16) scale(1.333)"/>
+          <text y="43">Reasoning</text>
+        </g>
+        <g class="data" transform="translate(150 116)">
+          <use href="#badge"/><use href="#learning" transform="translate(-16 -16) scale(1.333)"/>
+          <text y="43">Learning</text>
+        </g>
+        <g class="data" transform="translate(244 116)">
+          <use href="#badge"/><use href="#memory" transform="translate(-16 -16) scale(1.333)"/>
+          <text y="43">Memory</text>
+        </g>
+        <g transform="translate(338 116)">
+          <rect x="-23" y="-23" width="46" height="46" fill="#f3eee1" stroke="#5a544a" stroke-width="2.6"/>
+          <g fill="#5f5849"><circle cx="-10" r="2.5"/><circle r="2.5"/><circle cx="10" r="2.5"/></g>
+          <text y="43">All apps</text>
+        </g>
+      </g>
+      <!-- MaiNavigationSuite bottom bar keycaps; active keycap sits taller than resting keys. -->
+      <rect x="11" y="298" width="426" height="140" fill="#e3dac6"/>
+      <path d="M11 298H437" stroke="#5a544a" stroke-width="2.6"/>
+      <path d="M11 301H437" stroke="#f6f1e3" stroke-width="2"/>
+      <g class="nav" transform="translate(24 311) scale(.7)" color="#4a443a">
+        <g color="#2f3a2b">
+          <rect width="182" height="80" fill="#5fa873"/>
+          <rect width="182" height="68" fill="#8fd6a0"/>
+          <path d="M4 65V4H178" fill="none" stroke="#bcebc5" stroke-width="4"/>
+          <path d="M0 68H182" stroke="#5a544a" stroke-width="2"/>
+          <rect width="182" height="80" stroke="#5a544a" stroke-width="3" fill="none"/>
+          <use href="#home" transform="translate(76 6) scale(1.25)"/>
+          <text class="current" x="91" y="58">Home</text>
+        </g>
+        <g transform="translate(195 0)">
+          <use href="#key"/><use href="#chat" transform="translate(76 8) scale(1.25)"/>
+          <text x="91" y="60">Chat</text>
+        </g>
+        <g transform="translate(390 0)">
+          <use href="#key"/><use href="#logs" transform="translate(76 8) scale(1.25)"/>
+          <text x="91" y="60">Logs</text>
+        </g>
+      </g>
+      <rect x="155" y="381" width="138" height="6" rx="3" fill="#9c927b"/>
+    </g>
+  </g>
+</svg>

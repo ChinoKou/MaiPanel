@@ -1,0 +1,197 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 760" width="360" height="760" role="img" aria-label="Reasoning Replay workbench screen (Light Millennium)">
+  <defs>
+    <pattern id="srp-l-grid" width="8" height="8" patternUnits="userSpaceOnUse">
+      <path d="M 8 0 L 0 0 0 8" fill="none" stroke="#5A544A" stroke-opacity="0.08" stroke-width="0.7"/>
+    </pattern>
+    <pattern id="srp-l-speck" width="6" height="6" patternUnits="userSpaceOnUse">
+      <rect x="1" y="1" width="1.1" height="1.1" fill="#5A544A" fill-opacity="0.1"/>
+      <rect x="4" y="4" width="1.1" height="1.1" fill="#FFFFFF" fill-opacity="0.18"/>
+    </pattern>
+    <filter id="srp-l-sh" x="-10%" y="-6%" width="120%" height="114%">
+      <feDropShadow dx="0" dy="10" stdDeviation="9" flood-color="#3A3833" flood-opacity="0.22"/>
+    </filter>
+    <clipPath id="srp-l-scr"><rect x="20" y="18" width="320" height="720" rx="28"/></clipPath>
+    <style>
+      .srp-l-s { font-family: "Segoe UI", "Inter", system-ui, sans-serif; }
+      .srp-l-m { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; }
+      .srp-l-thumb { animation: srpLThumb 6.4s cubic-bezier(0.35, 0, 0.2, 1) infinite; }
+      .srp-l-cnt-1 { animation: srpLCnt1 6.4s steps(1, end) infinite; }
+      .srp-l-cnt-3 { animation: srpLCnt3 6.4s steps(1, end) infinite; }
+      .srp-l-run { animation: srpLRun 6.4s ease-in-out infinite; }
+      @keyframes srpLThumb {
+        0%, 24% { transform: translateX(0px); }
+        42%, 78% { transform: translateX(48px); }
+        92%, 100% { transform: translateX(0px); }
+      }
+      @keyframes srpLCnt1 {
+        0%, 33% { opacity: 1; }
+        34%, 85% { opacity: 0; }
+        86%, 100% { opacity: 1; }
+      }
+      @keyframes srpLCnt3 {
+        0%, 33% { opacity: 0; }
+        34%, 85% { opacity: 1; }
+        86%, 100% { opacity: 0; }
+      }
+      @keyframes srpLRun {
+        0%, 54% { transform: translateY(0px); }
+        60%, 66% { transform: translateY(2.5px); }
+        72%, 100% { transform: translateY(0px); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .srp-l-thumb, .srp-l-cnt-1, .srp-l-cnt-3, .srp-l-run { animation: none; }
+      }
+    </style>
+  </defs>
+
+  <g filter="url(#srp-l-sh)">
+    <rect x="13" y="11" width="334" height="734" rx="34" fill="#23201C"/>
+    <rect x="15" y="13" width="330" height="730" rx="32" fill="none" stroke="#756E61" stroke-opacity="0.5" stroke-width="1.2"/>
+  </g>
+
+  <g clip-path="url(#srp-l-scr)">
+    <rect x="20" y="18" width="320" height="720" fill="#DDD4BF"/>
+    <rect x="20" y="18" width="320" height="720" fill="url(#srp-l-speck)"/>
+
+    <text x="38" y="38" class="srp-l-m" font-size="10.5" font-weight="600" fill="#4A443A">19:39</text>
+    <circle cx="180" cy="34" r="4.5" fill="#181614"/>
+    <rect x="298" y="30" width="22" height="10" fill="none" stroke="#4A443A" stroke-width="1.2"/>
+    <rect x="300" y="32" width="15" height="6" fill="#3FAE72"/>
+
+    <!-- Top bar (native back.svg) -->
+    <g>
+      <rect x="32" y="54" width="32" height="32" fill="#F3EEE1"/>
+      <path d="M34 65 V56 H62" fill="none" stroke="#FFFDF5" stroke-width="1.8"/>
+      <rect x="32" y="81" width="32" height="5" fill="#C2B8A1"/>
+      <rect x="32" y="54" width="32" height="32" fill="none" stroke="#5A544A" stroke-width="1.8"/>
+      <g transform="translate(39.5, 60) scale(0.71)" fill="none" stroke="#4A443A" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>
+      </g>
+      <text x="74" y="75.5" class="srp-l-s" font-size="14.5" font-weight="700" fill="#4A443A">Reasoning Replay</text>
+    </g>
+
+    <!-- Card 1: Context Compose (native chat.svg) -->
+    <g>
+      <rect x="32" y="108" width="296" height="122" fill="#9C927B"/>
+      <rect x="32" y="103" width="296" height="122" fill="#EBE4D2" stroke="#5A544A" stroke-width="2"/>
+
+      <rect x="46" y="116" width="24" height="24" fill="#DCECE0" stroke="#9BC4A6" stroke-width="1.3"/>
+      <g transform="translate(50.2, 120.2) scale(0.65)" fill="none" stroke="#1E6B42" stroke-width="2.3" stroke-linecap="square" stroke-linejoin="miter">
+        <path d="M 8.0 7.5 V 4.8 A 1.8 1.8 0 0 1 9.8 3.0 H 19.7 A 1.8 1.8 0 0 1 21.5 4.8 V 11.7 A 1.8 1.8 0 0 1 19.7 13.5 H 16.5"/>
+        <path d="M 4.3 7.5 H 14.7 A 1.8 1.8 0 0 1 16.5 9.3 V 15.7 A 1.8 1.8 0 0 1 14.7 17.5 H 7.0 L 2.5 21.0 V 9.3 A 1.8 1.8 0 0 1 4.3 7.5 Z"/>
+        <path d="M 6.5 12.5 H 12.5"/>
+      </g>
+      <text x="78" y="133" class="srp-l-s" font-size="12" font-weight="700" fill="#4A443A">Context Compose</text>
+      <text x="314" y="133" text-anchor="end" class="srp-l-s" font-size="10.2" font-weight="700" fill="#1E6B42">Compose ›</text>
+
+      <rect x="46" y="150" width="268" height="60" fill="#FBF9F0" stroke="#5A544A" stroke-width="1.8"/>
+      <rect x="47" y="151" width="266" height="58" fill="url(#srp-l-grid)"/>
+
+      <text x="64" y="172" class="srp-l-s" font-size="9.5" fill="#66625A">Enabled</text>
+      <text x="64" y="196" class="srp-l-m" font-size="14" font-weight="700" fill="#1E6B42">16</text>
+
+      <line x1="136" y1="162" x2="136" y2="198" stroke="#D5CCB8" stroke-width="1.2"/>
+      <text x="150" y="172" class="srp-l-s" font-size="9.5" fill="#66625A">Disabled</text>
+      <text x="150" y="196" class="srp-l-m" font-size="14" font-weight="700" fill="#3A3833">2</text>
+
+      <line x1="224" y1="162" x2="224" y2="198" stroke="#D5CCB8" stroke-width="1.2"/>
+      <text x="236" y="172" class="srp-l-s" font-size="9.5" fill="#66625A">Total</text>
+      <text x="236" y="196" class="srp-l-m" font-size="14" font-weight="700" fill="#3A3833">18</text>
+    </g>
+
+    <!-- Card 2: Tool Definitions (native tools.svg) -->
+    <g>
+      <rect x="32" y="246" width="296" height="122" fill="#9C927B"/>
+      <rect x="32" y="241" width="296" height="122" fill="#EBE4D2" stroke="#5A544A" stroke-width="2"/>
+
+      <rect x="46" y="254" width="24" height="24" fill="#D7E2EB" stroke="#8BA7C0" stroke-width="1.3"/>
+      <g transform="translate(50.5, 258.5) scale(0.625)" fill="none" stroke="#2B5884" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z"/>
+      </g>
+      <text x="78" y="271" class="srp-l-s" font-size="12" font-weight="700" fill="#4A443A">Tool Definitions</text>
+      <text x="314" y="271" text-anchor="end" class="srp-l-s" font-size="10.2" font-weight="700" fill="#1E6B42">Configure ›</text>
+
+      <rect x="46" y="288" width="268" height="60" fill="#FBF9F0" stroke="#5A544A" stroke-width="1.8"/>
+      <rect x="47" y="289" width="266" height="58" fill="url(#srp-l-grid)"/>
+
+      <text x="64" y="310" class="srp-l-s" font-size="9.5" fill="#66625A">Tool Policy</text>
+      <text x="64" y="334" class="srp-l-s" font-size="11.5" font-weight="600" fill="#3A3833">Inherit Source</text>
+
+      <line x1="184" y1="300" x2="184" y2="336" stroke="#D5CCB8" stroke-width="1.2"/>
+      <text x="198" y="310" class="srp-l-s" font-size="9.5" fill="#66625A">Active Tools</text>
+      <text x="198" y="334" class="srp-l-m" font-size="14" font-weight="700" fill="#3A3833">8</text>
+    </g>
+
+    <!-- Card 3: Model & Parameters -->
+    <g>
+      <rect x="32" y="384" width="296" height="328" fill="#9C927B"/>
+      <rect x="32" y="379" width="296" height="328" fill="#EBE4D2" stroke="#5A544A" stroke-width="2"/>
+
+      <text x="46" y="405" class="srp-l-s" font-size="12.5" font-weight="700" fill="#4A443A">Model &amp; Parameters</text>
+      <line x1="46" y1="418" x2="314" y2="418" stroke="#D5CCB8" stroke-width="1.2"/>
+
+      <text x="46" y="437" class="srp-l-s" font-size="8.7" font-weight="600" fill="#8A5A10">Live LLM calls consume quota · Tools: Inherit</text>
+      <text x="46" y="451" class="srp-l-s" font-size="8.7" font-weight="600" fill="#8A5A10">Source (8).</text>
+
+      <!-- Target model selector (native expand.svg) -->
+      <rect x="46" y="466" width="268" height="44" fill="#EFE8D7" stroke="#ACA28D" stroke-width="1.5"/>
+      <text x="58" y="492" class="srp-l-s" font-size="10" fill="#5F5849">Model</text>
+      <text x="114" y="492" class="srp-l-m" font-size="10.5" font-weight="600" fill="#3A3833">OpenAI-Demo/chat-pro</text>
+      <g transform="translate(291, 481) scale(0.58)" fill="none" stroke="#5A544A" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m6 9 6 6 6-6"/>
+      </g>
+
+      <!-- Temperature & Max Tokens dual recessed inputs -->
+      <rect x="46" y="522" width="128" height="48" fill="#FBF9F0" stroke="#5A544A" stroke-width="1.6"/>
+      <rect x="47" y="523" width="126" height="46" fill="url(#srp-l-grid)"/>
+      <text x="58" y="542" class="srp-l-s" font-size="8.8" fill="#66625A">Temperature (0–2)</text>
+      <text x="58" y="560" class="srp-l-m" font-size="11.5" font-weight="600" fill="#4A443A">0.7</text>
+
+      <rect x="186" y="522" width="128" height="48" fill="#FBF9F0" stroke="#5A544A" stroke-width="1.6"/>
+      <rect x="187" y="523" width="126" height="46" fill="url(#srp-l-grid)"/>
+      <text x="198" y="542" class="srp-l-s" font-size="8.8" fill="#66625A">Max Tokens</text>
+      <text x="198" y="560" class="srp-l-m" font-size="11.5" font-weight="600" fill="#4A443A">1024</text>
+
+      <!-- Repeat count control and ticked slider -->
+      <text x="46" y="600" class="srp-l-s" font-size="10.5" font-weight="600" fill="#4A443A">Repeat Count</text>
+      <rect x="216" y="584" width="24" height="24" fill="#EBE4D2" stroke="#ACA28D" stroke-width="1.3"/>
+      <line x1="224" y1="596" x2="232" y2="596" stroke="#8B8374" stroke-width="1.8" stroke-linecap="round"/>
+
+      <rect x="246" y="584" width="38" height="24" fill="#DCECE0"/>
+      <text x="265" y="600" text-anchor="middle" class="srp-l-m srp-l-cnt-1" font-size="10.8" font-weight="700" fill="#1E6B42">1×</text>
+      <text x="265" y="600" text-anchor="middle" class="srp-l-m srp-l-cnt-3" font-size="10.8" font-weight="700" fill="#1E6B42">3×</text>
+
+      <rect x="290" y="584" width="24" height="24" fill="#F3EEE1" stroke="#5A544A" stroke-width="1.4"/>
+      <path d="M298 596 H306 M302 592 V600" stroke="#4A443A" stroke-width="1.8" stroke-linecap="round"/>
+
+      <!-- Mechanical track -->
+      <rect x="46" y="625" width="268" height="8" fill="#FBF9F0" stroke="#5A544A" stroke-width="1.3"/>
+      <g stroke="#B8AF9B" stroke-width="1.1">
+        <line x1="70" y1="627" x2="70" y2="631"/><line x1="94" y1="627" x2="94" y2="631"/>
+        <line x1="118" y1="627" x2="118" y2="631"/><line x1="142" y1="627" x2="142" y2="631"/>
+        <line x1="166" y1="627" x2="166" y2="631"/><line x1="190" y1="627" x2="190" y2="631"/>
+        <line x1="214" y1="627" x2="214" y2="631"/><line x1="238" y1="627" x2="238" y2="631"/>
+        <line x1="262" y1="627" x2="262" y2="631"/><line x1="286" y1="627" x2="286" y2="631"/>
+      </g>
+      <g class="srp-l-thumb">
+        <rect x="46" y="618" width="16" height="22" fill="#F3EEE1" stroke="#5A544A" stroke-width="1.8"/>
+        <line x1="52" y1="624" x2="52" y2="634" stroke="#7D7567" stroke-width="1.3"/>
+        <line x1="56" y1="624" x2="56" y2="634" stroke="#7D7567" stroke-width="1.3"/>
+      </g>
+
+      <!-- Primary action keycap: coral orange Run Replay (native play.svg) -->
+      <g class="srp-l-run">
+        <rect x="46" y="657" width="268" height="35" fill="#E88051"/>
+        <path d="M48 668 V659 H312" fill="none" stroke="#F4A580" stroke-width="1.8"/>
+        <rect x="46" y="687" width="268" height="5" fill="#B55830"/>
+        <rect x="46" y="657" width="268" height="35" fill="none" stroke="#5A544A" stroke-width="1.8"/>
+        <g transform="translate(124, 666) scale(0.62)" fill="none" stroke="#231F1B" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 3l14 9-14 9V3z"/>
+        </g>
+        <text x="185" y="678.5" text-anchor="middle" class="srp-l-s" font-size="11.5" font-weight="700" fill="#231F1B">Run Replay</text>
+      </g>
+    </g>
+
+    <rect x="132" y="726" width="96" height="4" rx="2" fill="#8B8374" fill-opacity="0.65"/>
+  </g>
+</svg>

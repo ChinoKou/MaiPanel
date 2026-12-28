@@ -1,0 +1,257 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 760" width="360" height="760" role="img" aria-label="厂商与模型二级页及一键联通探测（深色千禧）">
+  <defs>
+    <pattern id="spr-d-speck" width="6" height="6" patternUnits="userSpaceOnUse">
+      <rect x="1" y="1" width="1.1" height="1.1" fill="#000000" fill-opacity="0.22"/>
+      <rect x="4" y="4" width="1.1" height="1.1" fill="#FFFFFF" fill-opacity="0.04"/>
+    </pattern>
+    <filter id="spr-d-sh" x="-10%" y="-6%" width="120%" height="114%">
+      <feDropShadow dx="0" dy="10" stdDeviation="9" flood-color="#000000" flood-opacity="0.5"/>
+    </filter>
+    <clipPath id="spr-d-scr"><rect x="20" y="18" width="320" height="720" rx="28"/></clipPath>
+    <style>
+      .spr-d-s { font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif; }
+      .spr-d-m { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; }
+      .spr-d-card-bd { animation: sprDCardBd 5.6s ease-in-out infinite; }
+      .spr-d-ok { animation: sprDOk 5.6s ease-in-out infinite; }
+      .spr-d-wait { animation: sprDWait 5.6s ease-in-out infinite; }
+      .spr-d-spin { animation: sprDSpin 1.1s linear infinite; transform-origin: 223px 172.5px; }
+      .spr-d-led { animation: sprDLed 1.4s ease-in-out infinite; }
+      @keyframes sprDCardBd { 0%, 64% { stroke: #8FD6A0; } 72%, 94% { stroke: #8FB4D9; } 100% { stroke: #8FD6A0; } }
+      @keyframes sprDOk { 0%, 64% { opacity: 1; } 72%, 94% { opacity: 0; } 100% { opacity: 1; } }
+      @keyframes sprDWait { 0%, 64% { opacity: 0; } 72%, 94% { opacity: 1; } 100% { opacity: 0; } }
+      @keyframes sprDSpin { to { transform: rotate(360deg); } }
+      @keyframes sprDLed { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+      @media (prefers-reduced-motion: reduce) {
+        .spr-d-card-bd, .spr-d-ok, .spr-d-wait, .spr-d-spin, .spr-d-led { animation: none; }
+        .spr-d-ok { opacity: 1; } .spr-d-wait { opacity: 0; }
+      }
+    </style>
+  </defs>
+
+  <g filter="url(#spr-d-sh)">
+    <rect x="13" y="11" width="334" height="734" rx="34" fill="#181614"/>
+    <rect x="15" y="13" width="330" height="730" rx="32" fill="none" stroke="#625C53" stroke-opacity="0.55" stroke-width="1.2"/>
+  </g>
+
+  <g clip-path="url(#spr-d-scr)">
+    <rect x="20" y="18" width="320" height="720" fill="#2A2723"/>
+    <rect x="20" y="18" width="320" height="720" fill="url(#spr-d-speck)"/>
+
+    <text x="38" y="38" class="spr-d-m" font-size="10.5" font-weight="600" fill="#EBE4D2">19:38</text>
+    <circle cx="180" cy="34" r="4.5" fill="#0E0D0C"/>
+    <rect x="298" y="30" width="22" height="10" fill="none" stroke="#EBE4D2" stroke-width="1.2"/>
+    <rect x="300" y="32" width="15" height="6" fill="#8FD6A0"/>
+
+    <!-- 顶栏 -->
+    <g>
+      <rect x="32" y="54" width="32" height="32" fill="#4D4841"/>
+      <path d="M34 65 V56 H62" fill="none" stroke="#625C53" stroke-width="1.8"/>
+      <rect x="32" y="81" width="32" height="5" fill="#2E2B27"/>
+      <rect x="32" y="54" width="32" height="32" fill="none" stroke="#171513" stroke-width="1.8"/>
+      <g transform="translate(39.5, 60) scale(0.71)" fill="none" stroke="#EBE4D2" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>
+      </g>
+
+      <text x="72" y="76" class="spr-d-s" font-size="15.5" font-weight="700" fill="#EBE4D2">厂商与模型</text>
+
+      <rect x="190" y="57" width="98" height="26" fill="#3A3631" stroke="#3C423B" stroke-width="1.4"/>
+      <rect x="199" y="67" width="6" height="6" fill="#8A8272"/>
+      <text x="211" y="74" class="spr-d-s" font-size="9.5" fill="#B5AD9A">已同步</text>
+      <line x1="250" y1="62" x2="250" y2="78" stroke="#4D4841" stroke-width="1.1"/>
+      <text x="269" y="74" text-anchor="middle" class="spr-d-s" font-size="9.5" fill="#B5AD9A">保存</text>
+
+      <rect x="296" y="54" width="32" height="32" fill="#4D4841"/>
+      <path d="M298 65 V56 H326" fill="none" stroke="#625C53" stroke-width="1.8"/>
+      <rect x="296" y="81" width="32" height="5" fill="#2E2B27"/>
+      <rect x="296" y="54" width="32" height="32" fill="none" stroke="#171513" stroke-width="1.8"/>
+      <g transform="translate(303.5, 60) scale(0.71)" fill="none" stroke="#EBE4D2" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>
+        <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>
+      </g>
+    </g>
+
+    <!-- 工具条 -->
+    <g>
+      <rect x="32" y="102" width="94" height="29" fill="#4D4841"/>
+      <path d="M34 112 V104 H124" fill="none" stroke="#625C53" stroke-width="1.5"/>
+      <rect x="32" y="127" width="94" height="4" fill="#2E2B27"/>
+      <rect x="32" y="102" width="94" height="29" fill="none" stroke="#171513" stroke-width="1.6"/>
+      <text x="79" y="119.5" text-anchor="middle" class="spr-d-s" font-size="10" font-weight="700" fill="#EBE4D2">+ 新增提供商</text>
+
+      <text x="286" y="120.5" text-anchor="end" class="spr-d-s" font-size="10.5" font-weight="700" fill="#9FE8B0">批量选择</text>
+      <rect x="298" y="102" width="30" height="29" fill="#4D4841" stroke="#171513" stroke-width="1.3"/>
+      <g transform="translate(305.5, 109) scale(0.625)" fill="none" stroke="#EBE4D2" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m21 21-4.34-4.34"/><path d="M 3 11 a 8 8 0 1 0 16 0 a 8 8 0 1 0 -16 0 Z"/>
+      </g>
+    </g>
+
+    <!-- 展开提供商卡 1：OpenAI-Demo -->
+    <g>
+      <rect x="32" y="148" width="296" height="288" fill="#171513"/>
+      <rect x="32" y="144" width="296" height="288" fill="#3A3631" stroke="#8FD6A0" stroke-width="2" class="spr-d-card-bd"/>
+
+      <text x="46" y="172" class="spr-d-m" font-size="12.5" font-weight="700" fill="#EBE4D2">OpenAI-Demo</text>
+      <rect x="136" y="159" width="44" height="18" fill="#1E221E" stroke="#171513" stroke-width="1.3"/>
+      <text x="158" y="171.5" text-anchor="middle" class="spr-d-m" font-size="8.6" fill="#E8E2CF">openai</text>
+      <rect x="185" y="159" width="18" height="18" fill="#1E221E" stroke="#171513" stroke-width="1.3"/>
+      <text x="194" y="171.5" text-anchor="middle" class="spr-d-m" font-size="8.8" fill="#E8E2CF">3</text>
+
+      <text x="46" y="191" class="spr-d-m" font-size="8.6" fill="#B5AD9A">https://api.example.com/v1</text>
+
+      <rect x="210" y="160" width="26" height="25" fill="#4D4841" stroke="#2E2B27" stroke-width="1.2"/>
+      <g class="spr-d-ok">
+        <g transform="translate(216, 165.5) scale(0.58)" fill="none" stroke="#9FE8B0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>
+        </g>
+      </g>
+      <g class="spr-d-wait">
+        <g class="spr-d-spin">
+          <g transform="translate(216, 165.5) scale(0.58)" fill="none" stroke="#B7D4F0" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>
+            <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>
+          </g>
+        </g>
+      </g>
+
+      <rect x="240" y="160" width="26" height="25" fill="#4D4841" stroke="#2E2B27" stroke-width="1.2"/>
+      <g transform="translate(246, 165.5) scale(0.58)" fill="none" stroke="#EBE4D2" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>
+      </g>
+
+      <rect x="270" y="160" width="26" height="25" fill="#4D4841" stroke="#2E2B27" stroke-width="1.2"/>
+      <g transform="translate(276, 165.5) scale(0.58)" fill="none" stroke="#F08A7A" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+      </g>
+      <path d="M305 175 L310 170 L315 175" fill="none" stroke="#B5AD9A" stroke-width="1.6" stroke-linecap="round"/>
+
+      <!-- 探测状态条 -->
+      <g class="spr-d-ok">
+        <rect x="46" y="204" width="268" height="36" fill="#243528" stroke="#5FA873" stroke-width="1.6"/>
+        <g transform="translate(54, 214.5) scale(0.625)" fill="none" stroke="#9FE8B0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 6 9 17l-5-5"/>
+        </g>
+        <text x="76" y="225.5" class="spr-d-s" font-size="9.5" font-weight="700" fill="#9FE8B0">网络正常 · 84.2 ms · 密钥有效</text>
+      </g>
+      <g class="spr-d-wait">
+        <rect x="46" y="204" width="268" height="36" fill="#243647" stroke="#8FB4D9" stroke-width="1.6"/>
+        <rect x="57" y="218.5" width="7" height="7" fill="#8FB4D9" class="spr-d-led"/>
+        <text x="72" y="225.5" class="spr-d-s" font-size="9.5" font-weight="600" fill="#B7D4F0">测试中</text>
+      </g>
+
+      <!-- + 添加模型 -->
+      <rect x="46" y="248" width="268" height="28" fill="#2A2723" stroke="#4D4841" stroke-width="1.2"/>
+      <text x="180" y="266" text-anchor="middle" class="spr-d-s" font-size="10.2" font-weight="700" fill="#EBE4D2"><tspan fill="#9FE8B0">+</tspan> 添加模型</text>
+
+      <!-- 内嵌下沉模型子卡 -->
+      <rect x="46" y="286" width="268" height="132" fill="#1E221E" stroke="#3C423B" stroke-width="1.2"/>
+      <text x="58" y="310" class="spr-d-m" font-size="10.5" font-weight="700" fill="#E8E2CF">OpenAI-Demo/chat-pro</text>
+      <text x="58" y="328" class="spr-d-m" font-size="8.6" fill="#A8A290">chat-pro-latest</text>
+
+      <rect x="58" y="342" width="56" height="21" fill="#243528" stroke="#5FA873" stroke-width="1.1"/>
+      <rect x="65" y="349.5" width="6" height="6" fill="#8FD6A0"/>
+      <text x="76" y="356" class="spr-d-s" font-size="8.6" font-weight="700" fill="#9FE8B0">已分配</text>
+
+      <rect x="120" y="342" width="46" height="21" fill="#243528" stroke="#5FA873" stroke-width="1.1"/>
+      <text x="143" y="356" text-anchor="middle" class="spr-d-s" font-size="8.6" font-weight="600" fill="#9FE8B0">视觉</text>
+
+      <rect x="58" y="370" width="64" height="21" fill="#2A2723" stroke="#4D4841" stroke-width="1.2"/>
+      <text x="90" y="384" text-anchor="middle" class="spr-d-s" font-size="8.6" font-weight="600" fill="#E8E2CF">文本生成</text>
+
+      <rect x="128" y="370" width="60" height="21" fill="#3A3631" stroke="#4D4841" stroke-width="1.1"/>
+      <text x="158" y="384" text-anchor="middle" class="spr-d-s" font-size="8.6" fill="#B5AD9A">已配价格</text>
+
+      <rect x="278" y="298" width="26" height="28" fill="#4D4841" stroke="#2E2B27" stroke-width="1.2"/>
+      <g transform="translate(284, 305) scale(0.58)" fill="none" stroke="#9FE8B0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>
+      </g>
+      <rect x="278" y="334" width="26" height="28" fill="#4D4841" stroke="#2E2B27" stroke-width="1.2"/>
+      <g transform="translate(284, 341) scale(0.58)" fill="none" stroke="#EBE4D2" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>
+      </g>
+      <rect x="278" y="370" width="26" height="28" fill="#4D4841" stroke="#2E2B27" stroke-width="1.2"/>
+      <g transform="translate(284, 377) scale(0.58)" fill="none" stroke="#F08A7A" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+      </g>
+    </g>
+
+    <!-- 折叠提供商卡 2：Gemini-Demo -->
+    <g>
+      <rect x="32" y="454" width="296" height="74" fill="#171513"/>
+      <rect x="32" y="449" width="296" height="74" fill="#3A3631" stroke="#171513" stroke-width="2"/>
+      <text x="46" y="476" class="spr-d-m" font-size="12" font-weight="700" fill="#EBE4D2">Gemini-Demo</text>
+      <rect x="136" y="463" width="44" height="18" fill="#1E221E" stroke="#171513" stroke-width="1.3"/>
+      <text x="158" y="475.5" text-anchor="middle" class="spr-d-m" font-size="8.6" fill="#E8E2CF">gemini</text>
+      <rect x="185" y="463" width="18" height="18" fill="#1E221E" stroke="#171513" stroke-width="1.3"/>
+      <text x="194" y="475.5" text-anchor="middle" class="spr-d-m" font-size="8.8" fill="#E8E2CF">2</text>
+      <text x="46" y="497" class="spr-d-m" font-size="8.2" fill="#B5AD9A">https://gemini.example.com/v1beta</text>
+
+      <rect x="210" y="472" width="26" height="25" fill="#4D4841" stroke="#2E2B27" stroke-width="1.2"/>
+      <g transform="translate(216, 477.5) scale(0.58)" fill="none" stroke="#9FE8B0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>
+      </g>
+      <rect x="240" y="472" width="26" height="25" fill="#4D4841" stroke="#2E2B27" stroke-width="1.2"/>
+      <g transform="translate(246, 477.5) scale(0.58)" fill="none" stroke="#EBE4D2" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>
+      </g>
+      <rect x="270" y="472" width="26" height="25" fill="#4D4841" stroke="#2E2B27" stroke-width="1.2"/>
+      <g transform="translate(276, 477.5) scale(0.58)" fill="none" stroke="#F08A7A" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+      </g>
+      <path d="M305 482 L310 487 L315 482" fill="none" stroke="#B5AD9A" stroke-width="1.6" stroke-linecap="round"/>
+    </g>
+
+    <!-- 折叠提供商卡 3：Local-Gateway -->
+    <g>
+      <rect x="32" y="542" width="296" height="78" fill="#171513"/>
+      <rect x="32" y="537" width="296" height="78" fill="#3A3631" stroke="#171513" stroke-width="2"/>
+      <text x="46" y="562" class="spr-d-m" font-size="12.5" font-weight="700" fill="#EBE4D2">Local-Gateway</text>
+      <rect x="46" y="569" width="92" height="18" fill="#1E221E" stroke="#171513" stroke-width="1.3"/>
+      <text x="92" y="581.5" text-anchor="middle" class="spr-d-m" font-size="8.4" fill="#E8E2CF">openai_responses</text>
+      <rect x="144" y="569" width="18" height="18" fill="#1E221E" stroke="#171513" stroke-width="1.3"/>
+      <text x="153" y="581.5" text-anchor="middle" class="spr-d-m" font-size="8.8" fill="#E8E2CF">4</text>
+      <text x="46" y="604" class="spr-d-m" font-size="8.4" fill="#B5AD9A">http://192.168.1.24:3000/v1</text>
+
+      <rect x="210" y="562" width="26" height="25" fill="#4D4841" stroke="#2E2B27" stroke-width="1.2"/>
+      <g transform="translate(216, 567.5) scale(0.58)" fill="none" stroke="#9FE8B0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>
+      </g>
+      <rect x="240" y="562" width="26" height="25" fill="#4D4841" stroke="#2E2B27" stroke-width="1.2"/>
+      <g transform="translate(246, 567.5) scale(0.58)" fill="none" stroke="#EBE4D2" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>
+      </g>
+      <rect x="270" y="562" width="26" height="25" fill="#4D4841" stroke="#2E2B27" stroke-width="1.2"/>
+      <g transform="translate(276, 567.5) scale(0.58)" fill="none" stroke="#F08A7A" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+      </g>
+      <path d="M305 572 L310 577 L315 572" fill="none" stroke="#B5AD9A" stroke-width="1.6" stroke-linecap="round"/>
+    </g>
+
+    <!-- 折叠提供商卡 4：Ollama-Local -->
+    <g>
+      <rect x="32" y="634" width="296" height="78" fill="#171513"/>
+      <rect x="32" y="629" width="296" height="78" fill="#3A3631" stroke="#171513" stroke-width="2"/>
+      <text x="46" y="656" class="spr-d-m" font-size="12" font-weight="700" fill="#EBE4D2">Ollama-Local</text>
+      <rect x="136" y="643" width="44" height="18" fill="#1E221E" stroke="#171513" stroke-width="1.3"/>
+      <text x="158" y="655.5" text-anchor="middle" class="spr-d-m" font-size="8.6" fill="#E8E2CF">openai</text>
+      <rect x="185" y="643" width="18" height="18" fill="#1E221E" stroke="#171513" stroke-width="1.3"/>
+      <text x="194" y="655.5" text-anchor="middle" class="spr-d-m" font-size="8.8" fill="#E8E2CF">3</text>
+      <text x="46" y="678" class="spr-d-m" font-size="8.2" fill="#B5AD9A">http://127.0.0.1:11434/v1</text>
+
+      <rect x="210" y="652" width="26" height="25" fill="#4D4841" stroke="#2E2B27" stroke-width="1.2"/>
+      <g transform="translate(216, 657.5) scale(0.58)" fill="none" stroke="#9FE8B0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>
+      </g>
+      <rect x="240" y="652" width="26" height="25" fill="#4D4841" stroke="#2E2B27" stroke-width="1.2"/>
+      <g transform="translate(246, 657.5) scale(0.58)" fill="none" stroke="#EBE4D2" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>
+      </g>
+      <rect x="270" y="652" width="26" height="25" fill="#4D4841" stroke="#2E2B27" stroke-width="1.2"/>
+      <g transform="translate(276, 657.5) scale(0.58)" fill="none" stroke="#F08A7A" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+      </g>
+      <path d="M305 662 L310 667 L315 662" fill="none" stroke="#B5AD9A" stroke-width="1.6" stroke-linecap="round"/>
+    </g>
+
+    <rect x="130" y="727" width="100" height="4.5" rx="2.25" fill="#6E675C"/>
+  </g>
+</svg>

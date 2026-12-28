@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="144" height="84" viewBox="0 0 144 84" role="img" aria-label="反馈问题">
+  <title>反馈问题</title>
+  <defs>
+    <pattern id="paper" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="1" fill="#b8c7b8" fill-opacity=".11"/></pattern>
+    <style>
+      text { font: 700 16px "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif; fill: #ebe4d2; }
+      @media (max-width: 96px) {
+        .icon { display: none; }
+        .label { transform: translate(-18px, 0); }
+      }
+    </style>
+  </defs>
+  <rect width="144" height="84" fill="#2b3e31"/>
+  <rect width="144" height="84" fill="url(#paper)"/>
+  <g transform="translate(10 18)">
+    <rect width="124" height="48" fill="#2e2b27"/>
+    <rect width="124" height="42" fill="#4d4841"/>
+    <path d="M3 40V3H121" stroke="#625c53" stroke-width="2" fill="none"/>
+    <rect width="124" height="48" stroke="#171513" stroke-width="2.2" fill="none"/>
+    <path d="M0 42H124" stroke="#171513" stroke-width="1.6"/>
+    <!-- 图标取自 core/designsystem 的 chat.svg -->
+    <g class="icon" transform="translate(14 11) scale(.82)" fill="none" stroke="#f08a5d" stroke-width="2.4" stroke-linecap="square" stroke-linejoin="miter">
+      <path d="M 8.0 7.5 V 4.8 A 1.8 1.8 0 0 1 9.8 3.0 H 19.7 A 1.8 1.8 0 0 1 21.5 4.8 V 11.7 A 1.8 1.8 0 0 1 19.7 13.5 H 16.5"/>
+      <path d="M 4.3 7.5 H 14.7 A 1.8 1.8 0 0 1 16.5 9.3 V 15.7 A 1.8 1.8 0 0 1 14.7 17.5 H 7.0 L 2.5 21.0 V 9.3 A 1.8 1.8 0 0 1 4.3 7.5 Z"/>
+      <path d="M 6.5 12.5 H 12.5"/>
+    </g>
+    <text class="label" x="41" y="27">反馈问题</text>
+  </g>
+</svg>

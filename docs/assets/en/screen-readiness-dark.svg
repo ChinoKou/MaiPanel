@@ -1,0 +1,134 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="760" viewBox="0 0 360 760" role="img" aria-labelledby="title desc" lang="en">
+  <title id="title">Realtime and background · System readiness</title>
+  <desc id="desc">When notification permission, ignoring battery optimizations, and unrestricted background usage are all ready, the checklist collapses and the background connection toggle unlocks.</desc>
+  <defs>
+    <style>
+      text { font: 12.5px "Segoe UI", "Inter", "Noto Sans", sans-serif; fill: #ebe4d2; }
+      .heading { font-size: 14px; font-weight: 700; }
+      .check-title { font-size: 11.5px; }
+      .sub { font-size: 10px; fill: #b5ad9a; }
+      .action { font-size: 10px; fill: #9fe8b0; text-anchor: end; font-weight: 600; }
+      .card { fill: #3a3631; stroke: #171513; stroke-width: 2; }
+      .icon { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+      .ready { opacity: 0; }
+      @media (prefers-reduced-motion: no-preference) {
+        .pending { animation: pending 12s ease infinite; }
+        .ready { animation: ready 12s ease infinite; }
+        .list { animation: fold 12s ease infinite; }
+        .connection { animation: raise 12s ease infinite; }
+        .tap { animation: tap 12s ease infinite; }
+        @keyframes pending { 0%, 33%, 99%, 100% { opacity: 1; } 36%, 94% { opacity: 0; } }
+        @keyframes ready { 0%, 33%, 99%, 100% { opacity: 0; } 36%, 94% { opacity: 1; } }
+        @keyframes fold { 0%, 39%, 99%, 100% { opacity: 1; } 44%, 94% { opacity: 0; } }
+        @keyframes raise { 0%, 39%, 100% { transform: none; } 47%, 93% { transform: translateY(-277px); } }
+        @keyframes tap { 0%, 23%, 33%, 100% { opacity: 0; } 27%, 29% { opacity: 1; } }
+      }
+    </style>
+    <filter id="shadow" x="-10%" y="-6%" width="120%" height="114%"><feDropShadow dx="0" dy="10" stdDeviation="9" flood-color="#000000" flood-opacity=".5"/></filter>
+    <clipPath id="screen"><rect x="20" y="18" width="320" height="720" rx="28"/></clipPath>
+    <clipPath id="body"><rect x="20" y="96" width="320" height="624"/></clipPath>
+    <pattern id="speck" width="6" height="6" patternUnits="userSpaceOnUse">
+      <rect width="6" height="6" fill="#2a2723"/>
+      <rect x="1" y="1" width="1" height="1" fill="#000000" opacity=".24"/>
+      <rect x="4" y="4" width="1" height="1" fill="#ffffff" opacity=".05"/>
+    </pattern>
+    <g id="check" class="icon" color="#8fd6a0"><circle cx="8" cy="8" r="7"/><path d="m4.6 8 2.2 2.2 4.6-4.6"/></g>
+    <g id="off"><rect width="38" height="21" fill="#1e221e" stroke="#171513" stroke-width="1.8"/><rect x="3" y="3" width="15" height="15" fill="#4d4841" stroke="#171513" stroke-width="1.6"/></g>
+  </defs>
+  <rect x="13" y="11" width="334" height="734" rx="34" fill="#181614" filter="url(#shadow)"/>
+  <rect x="15" y="13" width="330" height="730" rx="32" fill="none" stroke="#625c53" stroke-width="1.2"/>
+  <g clip-path="url(#screen)">
+    <rect x="20" y="18" width="320" height="720" fill="url(#speck)"/>
+    <circle cx="180" cy="34" r="4.5" fill="#0e0d0c"/>
+    <rect x="32" y="54" width="32" height="32" fill="#2e2b27" stroke="#171513" stroke-width="1.8"/>
+    <rect x="33" y="55" width="30" height="26" fill="#4d4841"/>
+    <path d="m12 19-7-7 7-7M19 12H5" class="icon" color="#ebe4d2" transform="translate(39 59) scale(.75)"/>
+    <text x="74" y="75" style="font-size:16px;font-weight:700">Realtime and background</text>
+    <path d="M20 96H340" stroke="#171513"/>
+
+    <!-- Three checks matching ConnectionPreferences and BackgroundReadinessChecklist (Millennium dark). -->
+    <g clip-path="url(#body)">
+      <rect class="card" x="34" y="114" width="292" height="92"/>
+      <g class="list">
+        <rect x="34" y="194" width="292" height="289" fill="#3a3631"/>
+        <path d="M34 194V483H326V194" fill="none" stroke="#171513" stroke-width="2"/>
+        <rect x="49" y="200" width="262" height="225" fill="#2a2723" stroke="#4a453f"/>
+        <path d="M60 273H300M60 346H300" stroke="#3c423b"/>
+        <use href="#check" x="60" y="214"/><text class="check-title" x="82" y="227">Notification permission</text><text class="action" x="303" y="227">System settings</text>
+        <text class="sub" x="60" y="245">Required for the ongoing status indicator</text>
+        <text class="sub" x="60" y="259">and error alert notifications.</text>
+        <use href="#check" x="60" y="287"/><text class="check-title" x="82" y="300">Disable battery optimization</text><text class="action" x="303" y="300">Ready</text>
+        <text class="sub" x="60" y="318">Prevents the system from freezing the</text>
+        <text class="sub" x="60" y="332">background connection after leaving the app.</text>
+        <g class="pending"><path class="icon" color="#e8c36a" d="m68 358 8 15H60Zm0 6v3m0 3v.1"/><text class="action" x="303" y="372">Open settings</text></g>
+        <g class="ready"><use href="#check" x="60" y="359"/><text class="action" x="303" y="372">Ready</text></g>
+        <text class="check-title" x="82" y="372">Allow background running</text>
+        <text class="sub" x="60" y="391">Ensure app battery settings are not set to</text>
+        <text class="sub" x="60" y="405">Restricted, or background network is blocked.</text>
+        <text class="sub" x="50" y="445">If your device offers autostart or high</text>
+        <text class="sub" x="50" y="458">power whitelist toggles, allow MaiPanel</text>
+        <text class="sub" x="50" y="471">there as well.</text><text class="action" x="305" y="457">Recheck</text>
+        <circle class="tap" cx="272" cy="368" r="15" fill="#f08a5d" fill-opacity=".36" stroke="#f08a5d" opacity="0"/>
+      </g>
+      <g class="pending">
+        <path d="M37 115V482" stroke="#e8c36a" stroke-width="4"/>
+        <rect x="202" y="130" width="88" height="22" fill="#423a24" stroke="#e8c36a"/>
+        <text x="246" y="145" style="font-size:10.5px;fill:#f0d38a;text-anchor:middle">Action needed</text>
+        <text class="sub" x="50" y="172">2 / 3 completed, finish all checks</text>
+        <text class="sub" x="50" y="185">to unlock background toggles</text>
+        <path d="m297 147 5-5 5 5" class="icon" color="#ebe4d2"/>
+      </g>
+      <g class="ready">
+        <path d="M37 115V205" stroke="#8fd6a0" stroke-width="4"/>
+        <rect x="236" y="130" width="54" height="22" fill="#243528" stroke="#5fa873"/>
+        <text x="263" y="145" style="font-size:10.5px;fill:#9fe8b0;text-anchor:middle">Ready</text>
+        <text class="sub" x="50" y="178">All 3 / 3 checks ready</text>
+        <path d="m297 141 5 5 5-5" class="icon" color="#ebe4d2"/>
+      </g>
+      <rect x="48" y="129" width="26" height="26" fill="#4d4841" stroke="#625c53"/>
+      <path class="icon" color="#ebe4d2" d="M52 139q9-9 18 0m-15 4q6-6 12 0m-9 4q3-3 6 0m-3 3v.1"/>
+      <text class="heading" x="82" y="146" style="font-size:13px">System readiness</text>
+      <g class="connection">
+        <g class="pending">
+          <rect class="card" x="34" y="505" width="292" height="224"/>
+          <rect x="49" y="574" width="262" height="48" fill="#423a24" stroke="#a68b45"/>
+          <text x="59" y="594" style="font-size:10px;fill:#f0d38a">Complete all system readiness checks above</text>
+          <text x="59" y="609" style="font-size:10px;fill:#f0d38a">before enabling WebSocket keep-alive</text>
+          <g opacity=".55">
+            <text x="50" y="646" style="font-size:12px">Keep WebSocket connected</text>
+            <text x="50" y="661" style="font-size:12px">in background</text>
+            <use href="#off" x="270" y="642"/>
+          </g>
+          <text class="sub" x="50" y="683">Pauses cleanly in background when off and</text>
+          <text class="sub" x="50" y="696">reconnects immediately on return</text>
+        </g>
+        <g class="ready">
+          <rect class="card" x="34" y="505" width="292" height="170"/>
+          <text x="50" y="594" style="font-size:12px">Keep WebSocket connected</text>
+          <text x="50" y="609" style="font-size:12px">in background</text>
+          <use href="#off" x="270" y="589"/>
+          <text class="sub" x="50" y="631">Pauses cleanly in background when off and</text>
+          <text class="sub" x="50" y="644">reconnects on return; runs a quiet ongoing</text>
+          <text class="sub" x="50" y="657">notification when on</text>
+          <rect class="card" x="34" y="697" width="292" height="333"/>
+          <text class="heading" x="50" y="726">Background subscriptions</text>
+          <text class="sub" x="50" y="746">Cross-screen reception stays active in foreground</text>
+          <text class="sub" x="50" y="759">by default; choose which modules stay subscribed</text>
+          <rect x="49" y="776" width="262" height="60" fill="#243647" stroke="#5a7fa6"/>
+          <text x="59" y="796" style="font-size:10px;fill:#b7d4f0">Complete system readiness and enable WebSocket</text>
+          <text x="59" y="810" style="font-size:10px;fill:#b7d4f0">keep-alive to choose background module</text>
+          <text x="59" y="824" style="font-size:10px;fill:#b7d4f0">subscriptions</text>
+          <g opacity=".52">
+            <text x="55" y="873">MaiBot realtime logs</text><use href="#off" x="270" y="858"/>
+            <text x="55" y="924">Chat with MaiBot Messages</text><use href="#off" x="270" y="909"/>
+            <text x="55" y="975">Chat Stream Live Monitor</text><use href="#off" x="270" y="960"/>
+          </g>
+        </g>
+        <text class="heading" x="50" y="534">Background connection</text>
+        <text class="sub" x="50" y="551">Controls whether the shared WebSocket stays</text>
+        <text class="sub" x="50" y="563">open while the app is in the background</text>
+      </g>
+    </g>
+    <rect x="130" y="727" width="100" height="4.5" rx="2.25" fill="#625c53"/>
+  </g>
+</svg>

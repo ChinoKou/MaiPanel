@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="120" viewBox="0 0 480 120" role="img" aria-labelledby="title">
+  <title id="title">MaiPanel · Kotlin 与 Jetpack Compose</title>
+  <defs>
+    <pattern id="paper" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="1" fill="#796e51" fill-opacity=".15"/></pattern>
+    <style>
+      .brand { font: 800 46px "Segoe UI", Inter, Arial, sans-serif; fill: #2d302a; }
+      .tech { font: 500 16px "Segoe UI", Inter, Arial, sans-serif; fill: #5f5849; }
+      @media (max-width: 290px) {
+        .mark { transform: translate(83px,60px) scale(1.2); }
+        .signature { transform: translate(166px,10px) scale(1.2); }
+        .tech { display: none; }
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .mascot { animation: float 4.6s ease-in-out infinite; }
+        @keyframes float { 50% { transform: translateY(-4px) rotate(-2deg); } }
+      }
+    </style>
+  </defs>
+  <path d="M18 0H480V120H18Q0 120 0 102V18Q0 0 18 0" fill="#fbf9f0"/>
+  <path d="M452 0H480V120H394Z" fill="#e2efdf"/>
+  <path d="M480 0V120H422Z" fill="#c4e5cd"/>
+  <path d="M18 0H480V120H18Q0 120 0 102V18Q0 0 18 0" fill="url(#paper)"/>
+  <g class="mark" transform="translate(85 55)">
+    <ellipse cx="4" cy="42" rx="39" ry="4" fill="#5a544a" opacity=".13"/>
+    <g class="mascot">
+      <g transform="rotate(-7) scale(.106) translate(-575 -430)" stroke-linecap="round" stroke-linejoin="round" stroke-width="18">
+        <path d="M328 394C330 351 309 319 282 319C268 319 258 325 250 336C233 318 215 318 201 329C169 353 165 392 177 427C185 449 200 467 212 480C180 458 147 447 124 453C95 459 81 480 89 509L101 527C81 542 79 567 94 585C117 613 166 605 209 585C189 605 171 631 171 659C170 690 184 716 204 722C220 727 237 718 249 708C262 730 285 733 302 719C320 705 327 680 327 651Z" fill="#80c440" stroke="#18201a"/>
+        <path d="M258 555C243 493 264 442 315 400C409 323 585 273 735 270C839 265 922 287 981 341C1041 395 1074 479 1062 555L1059 570C800 590 500 580 258 555Z" fill="#f68e2c"/>
+        <path d="M258 555C500 580 800 590 1059 570C1048 637 1007 690 943 729C889 763 817 770 739 769C614 770 486 742 391 701C311 666 268 616 258 555Z" fill="#f3ddc4"/>
+        <path d="M258 555C243 493 264 442 315 400C409 323 585 273 735 270C839 265 922 287 981 341C1041 395 1074 479 1062 555C1053 628 1007 690 943 729C889 763 817 770 739 769C614 770 486 742 391 701C311 666 268 616 258 555Z" fill="none" stroke="#18201a"/>
+        <ellipse cx="736" cy="484" rx="44" ry="45" fill="#fff" stroke="#141413"/>
+        <ellipse cx="948" cy="485" rx="43" ry="44" fill="#fff" stroke="#141413"/>
+        <g fill="#080909"><ellipse cx="737" cy="485" rx="25" ry="26"/><ellipse cx="948" cy="485" rx="25" ry="26"/><path d="M801 588H894C880 611 864 633 849 643C834 639 815 613 801 588Z"/></g>
+        <path d="M770 274C766 235 768 191 773 158L794 147C798 188 797 235 809 274Z M792 143C788 119 759 93 727 86C694 78 663 85 641 99C615 115 613 135 628 153C650 179 696 185 730 180C756 178 782 167 792 153Z M794 143C799 117 831 101 864 101C900 98 930 111 950 130C970 148 971 168 950 183C929 198 894 200 864 195C829 190 797 174 794 151Z" fill="#83c83e" stroke="#18241b"/>
+      </g>
+    </g>
+  </g>
+  <g class="signature" transform="translate(163 0)">
+    <text class="brand" y="63" textLength="196" lengthAdjust="spacingAndGlyphs">MaiPanel</text>
+    <text class="tech" x="3" y="90" textLength="191" lengthAdjust="spacingAndGlyphs">Kotlin · Jetpack Compose</text>
+  </g>
+</svg>

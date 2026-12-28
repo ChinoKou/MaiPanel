@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="138" height="54" viewBox="0 0 138 54" role="img" aria-label="下载正式版">
+  <title>下载正式版</title>
+  <!-- MaiButton 主操作键帽（深色千禧）。下载图标来自 Lucide，许可见 app/config/aboutlibraries/licenses/lucide-isc.json。 -->
+  <rect x="1" y="1" width="136" height="52" fill="#c2643c" stroke="#171513" stroke-width="2"/>
+  <path d="M2 2H136V47H2Z" fill="#f08a5d"/>
+  <path d="M2 48H136" stroke="#171513" stroke-width="2"/>
+  <path d="M3 46V3H135" stroke="#f8b596" stroke-opacity=".65" stroke-width="2" fill="none"/>
+  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" transform="translate(15 14) scale(.833)" stroke="#2a1c14" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <text x="43" y="30" fill="#2a1c14" font-family="PingFang SC, Microsoft YaHei, Noto Sans SC, sans-serif" font-size="16" font-weight="700">下载正式版</text>
+</svg>

@@ -1,0 +1,283 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 760" width="360" height="760" role="img" aria-label="MaiBot Logs oscilloscope screen with filters and layout controls (Light Millennium)">
+  <defs>
+    <pattern id="slg-l-speck" width="6" height="6" patternUnits="userSpaceOnUse">
+      <rect x="1" y="1" width="1.1" height="1.1" fill="#5A544A" fill-opacity="0.1"/>
+      <rect x="4" y="4" width="1.1" height="1.1" fill="#FFFFFF" fill-opacity="0.18"/>
+    </pattern>
+    <filter id="slg-l-sh" x="-10%" y="-6%" width="120%" height="114%">
+      <feDropShadow dx="0" dy="10" stdDeviation="9" flood-color="#3A3833" flood-opacity="0.22"/>
+    </filter>
+    <clipPath id="slg-l-scr"><rect x="20" y="18" width="320" height="720" rx="28"/></clipPath>
+    <clipPath id="slg-l-view"><rect x="20" y="96" width="320" height="558"/></clipPath>
+    <style>
+      .slg-l-s { font-family: "Segoe UI", "Inter", system-ui, sans-serif; }
+      .slg-l-m { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; }
+      .slg-l-cap { animation: slgLCap 10.0s ease-in-out infinite; }
+      .slg-l-sync { animation: slgLSync 10.0s ease-in-out infinite; }
+      .slg-l-spin { animation: slgLSpin 0.9s linear infinite; transform-origin: 233px 70px; }
+      .slg-l-done { animation: slgLDone 10.0s ease-in-out infinite; }
+      .slg-l-stream { animation: slgLStream 10.0s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+      .slg-l-cnt1 { animation: slgLCnt1 10.0s steps(1, end) infinite; }
+      .slg-l-cnt2 { animation: slgLCnt2 10.0s steps(1, end) infinite; }
+      .slg-l-cnt3 { animation: slgLCnt3 10.0s steps(1, end) infinite; }
+      @keyframes slgLSpin { to { transform: rotate(360deg); } }
+      @keyframes slgLCap {
+        0%, 16%, 36%, 54%, 74%, 92%, 100% { stroke: #B7AF9C; }
+        22%, 34%, 60%, 72% { stroke: #3FAE72; }
+      }
+      @keyframes slgLSync {
+        0%, 18%, 35%, 56%, 73%, 100% { opacity: 0; }
+        21%, 33%, 59%, 71% { opacity: 1; }
+      }
+      @keyframes slgLDone {
+        0%, 18%, 35%, 56%, 73%, 100% { opacity: 1; }
+        21%, 33%, 59%, 71% { opacity: 0; }
+      }
+      @keyframes slgLStream {
+        0%, 18% { transform: translateY(0px); }
+        28%, 56% { transform: translateY(-165px); }
+        68%, 92% { transform: translateY(-425px); }
+        98%, 100% { transform: translateY(0px); }
+      }
+      @keyframes slgLCnt1 { 0%, 27%, 96%, 100% { opacity: 1; } 28%, 95% { opacity: 0; } }
+      @keyframes slgLCnt2 { 0%, 27%, 67%, 100% { opacity: 0; } 28%, 66% { opacity: 1; } }
+      @keyframes slgLCnt3 { 0%, 66%, 96%, 100% { opacity: 0; } 67%, 95% { opacity: 1; } }
+      @media (prefers-reduced-motion: reduce) {
+        .slg-l-cap, .slg-l-sync, .slg-l-spin, .slg-l-done, .slg-l-stream,
+        .slg-l-cnt1, .slg-l-cnt2, .slg-l-cnt3 { animation: none; }
+        .slg-l-sync, .slg-l-cnt2, .slg-l-cnt3 { opacity: 0; }
+        .slg-l-done, .slg-l-cnt1 { opacity: 1; }
+      }
+    </style>
+  </defs>
+
+  <g filter="url(#slg-l-sh)">
+    <rect x="13" y="11" width="334" height="734" rx="34" fill="#23201C"/>
+    <rect x="15" y="13" width="330" height="730" rx="32" fill="none" stroke="#756E61" stroke-opacity="0.5" stroke-width="1.2"/>
+  </g>
+
+  <g clip-path="url(#slg-l-scr)">
+    <rect x="20" y="18" width="320" height="720" fill="#DDD4BF"/>
+    <rect x="20" y="18" width="320" height="720" fill="url(#slg-l-speck)"/>
+
+    <text x="38" y="38" class="slg-l-m" font-size="10.5" font-weight="600" fill="#4A443A">14:22</text>
+    <circle cx="180" cy="34" r="4.5" fill="#181614"/>
+    <rect x="298" y="30" width="22" height="10" fill="none" stroke="#4A443A" stroke-width="1.2"/>
+    <rect x="300" y="32" width="15" height="6" fill="#3FAE72"/>
+
+    <!-- Top bar: MaiBot Logs + count/sync capsule + Filters and layout + More actions -->
+    <text x="34" y="75" class="slg-l-s" font-size="14.5" font-weight="700" fill="#4A443A">MaiBot Logs</text>
+
+    <rect x="148" y="56" width="102" height="28" fill="#EBE4D2" stroke="#B7AF9C" stroke-width="1.6" class="slg-l-cap"/>
+    <text x="156" y="74" class="slg-l-m slg-l-cnt1" font-size="10.2" font-weight="700" fill="#3A3833">326 logs</text>
+    <text x="156" y="74" class="slg-l-m slg-l-cnt2" font-size="10.2" font-weight="700" fill="#3A3833">329 logs</text>
+    <text x="156" y="74" class="slg-l-m slg-l-cnt3" font-size="10.2" font-weight="700" fill="#3A3833">334 logs</text>
+    <line x1="216" y1="62" x2="216" y2="78" stroke="#C2B8A1" stroke-width="1.2"/>
+    <g class="slg-l-sync">
+      <g class="slg-l-spin">
+        <g transform="translate(225.5, 62.5) scale(0.625)" fill="none" stroke="#2D8A56" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>
+          <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>
+        </g>
+      </g>
+    </g>
+    <g class="slg-l-done">
+      <g transform="translate(225.5, 62.5) scale(0.625)" fill="none" stroke="#2D8A56" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M20 6 9 17l-5-5"/>
+      </g>
+    </g>
+
+    <g role="img" aria-label="Filters and layout">
+      <title>Filters and layout</title>
+      <rect x="258" y="54" width="32" height="32" fill="#F3EEE1"/>
+      <path d="M260 65 V56 H288" fill="none" stroke="#FFFDF5" stroke-width="1.8"/>
+      <rect x="258" y="81" width="32" height="5" fill="#C2B8A1"/>
+      <rect x="258" y="54" width="32" height="32" fill="none" stroke="#5A544A" stroke-width="1.8"/>
+      <g transform="translate(265.5, 60.5) scale(0.71)" fill="none" stroke="#4A443A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z"/>
+      </g>
+    </g>
+
+    <rect x="298" y="54" width="32" height="32" fill="#F3EEE1"/>
+    <path d="M300 65 V56 H328" fill="none" stroke="#FFFDF5" stroke-width="1.8"/>
+    <rect x="298" y="81" width="32" height="5" fill="#C2B8A1"/>
+    <rect x="298" y="54" width="32" height="32" fill="none" stroke="#5A544A" stroke-width="1.8"/>
+    <circle cx="308" cy="68.5" r="1.6" fill="#4A443A"/>
+    <circle cx="314" cy="68.5" r="1.6" fill="#4A443A"/>
+    <circle cx="320" cy="68.5" r="1.6" fill="#4A443A"/>
+    <line x1="20" y1="96" x2="340" y2="96" stroke="#5A544A" stroke-width="1.8"/>
+
+    <!-- Oscilloscope log stream -->
+    <rect x="20" y="96" width="320" height="558" fill="#33312A"/>
+    <g clip-path="url(#slg-l-view)">
+      <g class="slg-l-stream">
+        <!-- 1. Perception -->
+        <text x="30" y="114" class="slg-l-m" font-size="8.8" fill="#A8A290">14:22:02</text>
+        <text x="78" y="114" class="slg-l-m" font-size="8.0" font-weight="700" fill="#5D9BE6">[INFO]</text>
+        <text x="128" y="114" class="slg-l-s" font-size="8.8" font-weight="700" fill="#5FFF00">Perception</text>
+        <text x="30" y="130" class="slg-l-s" font-size="8.4" fill="#DED7C4">[General Chat]</text>
+        <text x="30" y="145" class="slg-l-s" font-size="8.4" fill="#DED7C4">Alex: Check my reminder for tonight</text>
+
+        <!-- 2. Perception -->
+        <text x="30" y="169" class="slg-l-m" font-size="8.8" fill="#A8A290">14:22:03</text>
+        <text x="78" y="169" class="slg-l-m" font-size="8.0" font-weight="700" fill="#5D9BE6">[INFO]</text>
+        <text x="128" y="169" class="slg-l-s" font-size="8.8" font-weight="700" fill="#5FFF00">Perception</text>
+        <text x="30" y="185" class="slg-l-s" font-size="8.3" fill="#DED7C4">[General Chat] Alex: Ping me before 8 PM</text>
+
+        <!-- 3. Maisaka: debounce -->
+        <text x="30" y="209" class="slg-l-m" font-size="8.8" fill="#A8A290">14:22:03</text>
+        <text x="78" y="209" class="slg-l-m" font-size="8.0" font-weight="700" fill="#A8B2BF">[DEBUG]</text>
+        <text x="128" y="209" class="slg-l-m" font-size="8.8" font-weight="700" fill="#E5810F">Maisaka</text>
+        <text x="30" y="225" class="slg-l-s" font-size="8.4" fill="#DED7C4">[General Chat] Debounce: mode=natural,</text>
+        <text x="30" y="240" class="slg-l-m" font-size="8.0" fill="#C9C2B0">rule=followup_2s wait_left=1.95s pending=2</text>
+
+        <!-- 4. ContextGate: reply dispatch to Planner -->
+        <text x="30" y="264" class="slg-l-m" font-size="8.8" fill="#A8A290">14:22:06</text>
+        <text x="78" y="264" class="slg-l-m" font-size="8.0" font-weight="700" fill="#5D9BE6">[INFO]</text>
+        <text x="128" y="264" class="slg-l-s" font-size="8.8" font-weight="700" fill="#FF8700">ContextGate</text>
+        <text x="30" y="280" class="slg-l-s" font-size="8.4" fill="#DED7C4">[General Chat] Dispatch pending=2</text>
+        <text x="30" y="295" class="slg-l-m" font-size="7.9" fill="#C9C2B0">gate: prob=0.81 threshold=0.40 action=enter_planner</text>
+
+        <!-- 5. ReasoningEngine: round 1 start -->
+        <text x="30" y="319" class="slg-l-m" font-size="8.8" fill="#A8A290">14:22:06</text>
+        <text x="78" y="319" class="slg-l-m" font-size="8.0" font-weight="700" fill="#5D9BE6">[INFO]</text>
+        <text x="128" y="319" class="slg-l-s" font-size="8.8" font-weight="700" fill="#0FD5D5">ReasoningEngine</text>
+        <text x="30" y="335" class="slg-l-s" font-size="8.3" fill="#DED7C4">[General Chat] Think start round=1 hist=18</text>
+
+        <!-- 6. ReasoningEngine: query_memory tool call -->
+        <text x="30" y="359" class="slg-l-m" font-size="8.8" fill="#A8A290">14:22:07</text>
+        <text x="78" y="359" class="slg-l-m" font-size="8.0" font-weight="700" fill="#5D9BE6">[INFO]</text>
+        <text x="128" y="359" class="slg-l-s" font-size="8.8" font-weight="700" fill="#0FD5D5">ReasoningEngine</text>
+        <text x="30" y="375" class="slg-l-s" font-size="8.3" fill="#DED7C4">[General Chat] [Tool call]</text>
+        <text x="30" y="390" class="slg-l-m" font-size="8.0" fill="#C9C2B0">Planner 1/1: tool=query_memory call_id=call_01</text>
+
+        <!-- 7. MemorySearch: search execution -->
+        <text x="30" y="414" class="slg-l-m" font-size="8.8" fill="#A8A290">14:22:07</text>
+        <text x="78" y="414" class="slg-l-m" font-size="8.0" font-weight="700" fill="#5D9BE6">[INFO]</text>
+        <text x="128" y="414" class="slg-l-s" font-size="8.8" font-weight="700" fill="#EAE3CF">MemorySearch</text>
+        <text x="30" y="430" class="slg-l-s" font-size="8.3" fill="#DED7C4">[General Chat] Long-term memory lookup:</text>
+        <text x="30" y="445" class="slg-l-m" font-size="8.0" fill="#C9C2B0">mode='search' query='evening reminder'</text>
+
+        <!-- 8. ReasoningEngine: round 2 start -->
+        <text x="30" y="469" class="slg-l-m" font-size="8.8" fill="#A8A290">14:22:09</text>
+        <text x="78" y="469" class="slg-l-m" font-size="8.0" font-weight="700" fill="#5D9BE6">[INFO]</text>
+        <text x="128" y="469" class="slg-l-s" font-size="8.8" font-weight="700" fill="#0FD5D5">ReasoningEngine</text>
+        <text x="30" y="485" class="slg-l-s" font-size="8.3" fill="#DED7C4">[General Chat] Think start round=2 hist=20</text>
+
+        <!-- 9. ReasoningEngine: reply tool call -->
+        <text x="30" y="509" class="slg-l-m" font-size="8.8" fill="#A8A290">14:22:10</text>
+        <text x="78" y="509" class="slg-l-m" font-size="8.0" font-weight="700" fill="#5D9BE6">[INFO]</text>
+        <text x="128" y="509" class="slg-l-s" font-size="8.8" font-weight="700" fill="#0FD5D5">ReasoningEngine</text>
+        <text x="30" y="525" class="slg-l-s" font-size="8.3" fill="#DED7C4">[General Chat] [Tool call]</text>
+        <text x="30" y="540" class="slg-l-m" font-size="8.0" fill="#C9C2B0">Planner 1/1: tool=reply call_id=call_02</text>
+
+        <!-- 10. Speech: reply generation complete -->
+        <text x="30" y="564" class="slg-l-m" font-size="8.8" fill="#A8A290">14:22:11</text>
+        <text x="78" y="564" class="slg-l-m" font-size="8.0" font-weight="700" fill="#5D9BE6">[INFO]</text>
+        <text x="128" y="564" class="slg-l-s" font-size="8.8" font-weight="700" fill="#FF8700">Speech</text>
+        <text x="30" y="580" class="slg-l-m" font-size="7.9" fill="#DED7C4">Reply done elapsed=1.28s regen=0 cont=0 expr=[]</text>
+
+        <!-- 11. Scheduler: duplicate slot warning -->
+        <text x="30" y="604" class="slg-l-m" font-size="8.8" fill="#A8A290">14:22:12</text>
+        <text x="78" y="604" class="slg-l-m" font-size="8.0" font-weight="700" fill="#F0B940">[WARNING]</text>
+        <text x="128" y="604" class="slg-l-s" font-size="8.8" font-weight="700" fill="#EAE3CF">Scheduler</text>
+        <text x="30" y="620" class="slg-l-s" font-size="8.3" fill="#DED7C4">[bot01:qq:napcat] [General Chat]</text>
+        <text x="30" y="635" class="slg-l-s" font-size="8.3" fill="#DED7C4">Duplicate slot skipped; kept 19:45 alert</text>
+
+        <!-- 12. MessageSender: segment sent -->
+        <text x="30" y="659" class="slg-l-m" font-size="8.8" fill="#A8A290">14:22:13</text>
+        <text x="78" y="659" class="slg-l-m" font-size="8.0" font-weight="700" fill="#5D9BE6">[INFO]</text>
+        <text x="128" y="659" class="slg-l-s" font-size="8.8" font-weight="700" fill="#EAE3CF">MessageSender</text>
+        <text x="30" y="675" class="slg-l-s" font-size="8.3" fill="#DED7C4">[bot01:qq:napcat] [General Chat]</text>
+        <text x="30" y="690" class="slg-l-s" font-size="8.3" fill="#DED7C4">MaiBot: Noted, reminder set for 19:45.</text>
+
+        <!-- 13. WeatherCache: cache miss error -->
+        <text x="30" y="714" class="slg-l-m" font-size="8.8" fill="#A8A290">14:22:14</text>
+        <text x="78" y="714" class="slg-l-m" font-size="8.0" font-weight="700" fill="#F06A5B">[ERROR]</text>
+        <text x="128" y="714" class="slg-l-s" font-size="8.8" font-weight="700" fill="#EAE3CF">WeatherCache</text>
+        <text x="30" y="730" class="slg-l-s" font-size="8.3" fill="#DED7C4">[bot01:qq:napcat] [General Chat]</text>
+        <text x="30" y="745" class="slg-l-m" font-size="8.0" fill="#DED7C4">Cache miss for city_04; fetching live feed</text>
+
+        <!-- 14. ReasoningEngine: round 3 stop call -->
+        <text x="30" y="769" class="slg-l-m" font-size="8.8" fill="#A8A290">14:22:15</text>
+        <text x="78" y="769" class="slg-l-m" font-size="8.0" font-weight="700" fill="#5D9BE6">[INFO]</text>
+        <text x="128" y="769" class="slg-l-s" font-size="8.8" font-weight="700" fill="#0FD5D5">ReasoningEngine</text>
+        <text x="30" y="785" class="slg-l-s" font-size="8.3" fill="#DED7C4">[General Chat] [Tool call]</text>
+        <text x="30" y="800" class="slg-l-m" font-size="8.0" fill="#C9C2B0">Planner 1/1: tool=stop call_id=call_03</text>
+
+        <!-- 15. Perception -->
+        <text x="30" y="824" class="slg-l-m" font-size="8.8" fill="#A8A290">14:22:18</text>
+        <text x="78" y="824" class="slg-l-m" font-size="8.0" font-weight="700" fill="#5D9BE6">[INFO]</text>
+        <text x="128" y="824" class="slg-l-s" font-size="8.8" font-weight="700" fill="#5FFF00">Perception</text>
+        <text x="30" y="840" class="slg-l-s" font-size="8.1" fill="#DED7C4">[General Chat] Alex: Got it, thanks</text>
+
+        <!-- 16. Perception -->
+        <text x="30" y="864" class="slg-l-m" font-size="8.8" fill="#A8A290">14:22:19</text>
+        <text x="78" y="864" class="slg-l-m" font-size="8.0" font-weight="700" fill="#5D9BE6">[INFO]</text>
+        <text x="128" y="864" class="slg-l-s" font-size="8.8" font-weight="700" fill="#5FFF00">Perception</text>
+        <text x="30" y="880" class="slg-l-s" font-size="8.2" fill="#DED7C4">[General Chat] Sam: Check tomorrow weather too</text>
+
+        <!-- 17. Perception -->
+        <text x="30" y="904" class="slg-l-m" font-size="8.8" fill="#A8A290">14:22:20</text>
+        <text x="78" y="904" class="slg-l-m" font-size="8.0" font-weight="700" fill="#5D9BE6">[INFO]</text>
+        <text x="128" y="904" class="slg-l-s" font-size="8.8" font-weight="700" fill="#5FFF00">Perception</text>
+        <text x="30" y="920" class="slg-l-s" font-size="8.2" fill="#DED7C4">[General Chat] Mia: Same, heading out early</text>
+
+        <!-- 18. ContextGate: trigger next round -->
+        <text x="30" y="944" class="slg-l-m" font-size="8.8" fill="#A8A290">14:22:22</text>
+        <text x="78" y="944" class="slg-l-m" font-size="8.0" font-weight="700" fill="#5D9BE6">[INFO]</text>
+        <text x="128" y="944" class="slg-l-s" font-size="8.8" font-weight="700" fill="#FF8700">ContextGate</text>
+        <text x="30" y="960" class="slg-l-s" font-size="8.3" fill="#DED7C4">[General Chat] Dispatch pending=3</text>
+        <text x="30" y="975" class="slg-l-m" font-size="7.9" fill="#C9C2B0">gate: prob=0.72 threshold=0.40 action=enter_planner</text>
+
+        <!-- 19. ReasoningEngine: new round start -->
+        <text x="30" y="999" class="slg-l-m" font-size="8.8" fill="#A8A290">14:22:22</text>
+        <text x="78" y="999" class="slg-l-m" font-size="8.0" font-weight="700" fill="#5D9BE6">[INFO]</text>
+        <text x="128" y="999" class="slg-l-s" font-size="8.8" font-weight="700" fill="#0FD5D5">ReasoningEngine</text>
+        <text x="30" y="1015" class="slg-l-s" font-size="8.3" fill="#DED7C4">[General Chat] Think start round=1 hist=23</text>
+      </g>
+    </g>
+
+    <!-- ShellBottomBar (MaiBot Logs selected) -->
+    <rect x="20" y="654" width="320" height="84" fill="#E3DAC6"/>
+    <rect x="20" y="654" width="320" height="84" fill="url(#slg-l-speck)"/>
+    <line x1="20" y1="654.5" x2="340" y2="654.5" stroke="#5A544A" stroke-width="2"/>
+    <line x1="20" y1="656.5" x2="340" y2="656.5" stroke="#F6F1E3" stroke-width="1.5"/>
+
+    <g>
+      <rect x="29" y="663" width="96" height="54" fill="#F3EEE1"/>
+      <path d="M31.5 679 V665.5 H122.5" fill="none" stroke="#FFFDF5" stroke-width="2"/>
+      <rect x="29" y="712" width="96" height="5" fill="#C2B8A1"/>
+      <rect x="29" y="663" width="96" height="54" fill="none" stroke="#5A544A" stroke-width="2"/>
+      <path d="M77 671.5 L69.5 678 V688 H84.5 V678 Z M75 688 V682.5 H79 V688" fill="none" stroke="#4A443A" stroke-width="1.8" stroke-linejoin="round"/>
+      <text x="77" y="704" text-anchor="middle" class="slg-l-s" font-size="10.2" fill="#4A443A">Home</text>
+    </g>
+
+    <g>
+      <rect x="132" y="663" width="96" height="54" fill="#F3EEE1"/>
+      <path d="M134.5 679 V665.5 H225.5" fill="none" stroke="#FFFDF5" stroke-width="2"/>
+      <rect x="132" y="712" width="96" height="5" fill="#C2B8A1"/>
+      <rect x="132" y="663" width="96" height="54" fill="none" stroke="#5A544A" stroke-width="2"/>
+      <g transform="translate(170.5, 670.5) scale(0.79)" fill="none" stroke="#4A443A" stroke-width="2.3" stroke-linecap="square" stroke-linejoin="miter">
+        <path d="M 8.0 7.5 V 4.8 A 1.8 1.8 0 0 1 9.8 3.0 H 19.7 A 1.8 1.8 0 0 1 21.5 4.8 V 11.7 A 1.8 1.8 0 0 1 19.7 13.5 H 16.5"/>
+        <path d="M 4.3 7.5 H 14.7 A 1.8 1.8 0 0 1 16.5 9.3 V 15.7 A 1.8 1.8 0 0 1 14.7 17.5 H 7.0 L 2.5 21.0 V 9.3 A 1.8 1.8 0 0 1 4.3 7.5 Z"/>
+        <path d="M 6.5 12.5 H 12.5"/>
+      </g>
+      <text x="180" y="704" text-anchor="middle" class="slg-l-s" font-size="10.2" fill="#4A443A">MaiBot Chat</text>
+    </g>
+
+    <g>
+      <rect x="235" y="663" width="96" height="54" fill="#8FD6A0"/>
+      <path d="M237.5 679 V665.5 H328.5" fill="none" stroke="#FFFDF5" stroke-width="2"/>
+      <rect x="235" y="711" width="96" height="6" fill="#5FA873"/>
+      <rect x="235" y="663" width="96" height="54" fill="none" stroke="#5A544A" stroke-width="2"/>
+      <g transform="translate(273.5, 670.5) scale(0.79)" fill="none" stroke="#2F3A2B" stroke-width="2.3" stroke-linecap="square" stroke-linejoin="miter">
+        <path d="M 4.5 3.5 H 19.5 A 2 2 0 0 1 21.5 5.5 V 18.5 A 2 2 0 0 1 19.5 20.5 H 4.5 A 2 2 0 0 1 2.5 18.5 V 5.5 A 2 2 0 0 1 4.5 3.5 Z"/>
+        <path d="M 6.0 12.0 H 8.2 L 10.2 8.2 H 10.8 L 13.2 15.8 H 13.8 L 15.8 12.0 H 18.0"/>
+      </g>
+      <text x="283" y="704" text-anchor="middle" class="slg-l-s" font-size="10.2" font-weight="700" fill="#2F3A2B">MaiBot Logs</text>
+    </g>
+
+    <rect x="130" y="727" width="100" height="4.5" rx="2.25" fill="#AAA394"/>
+  </g>
+</svg>

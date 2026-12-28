@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="120" viewBox="0 0 240 120" role="img" aria-label="Back to top" lang="en">
+  <title>Back to top</title>
+  <defs>
+    <pattern id="paper" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="1" fill="#b8c7b8" fill-opacity=".11"/></pattern>
+    <style>
+      text { font: 700 21px "Segoe UI", Inter, Arial, sans-serif; fill: #ebe4d2; }
+      @media (max-width: 145px) {
+        .key { transform: translate(10px,16px) scale(1.14); }
+        .icon { display: none; }
+        .label { transform: translate(33px,43px) scale(1.18); }
+      }
+    </style>
+  </defs>
+  <path d="M0 0H222Q240 0 240 18V102Q240 120 222 120H0Z" fill="#2b3e31"/>
+  <path d="M202 0H222Q240 0 240 18V102Q240 120 222 120H144Z" fill="#354f3d"/>
+  <path d="M0 0H222Q240 0 240 18V102Q240 120 222 120H0Z" fill="url(#paper)"/>
+  <g class="key" transform="translate(13 24)">
+    <rect width="186" height="72" fill="#2e2b27"/>
+    <rect width="186" height="64" fill="#4d4841"/>
+    <path d="M4 61V4H182" stroke="#625c53" stroke-width="3" fill="none"/>
+    <rect width="186" height="72" stroke="#171513" stroke-width="3" fill="none"/>
+    <path d="M0 64H186" stroke="#171513" stroke-width="2"/>
+    <!-- back.svg rotated to point upward; license in app/config/aboutlibraries/licenses/lucide-isc.json. -->
+    <path class="icon" transform="translate(36 32) rotate(90) scale(1.25) translate(-12 -12)" d="m12 19-7-7 7-7M19 12H5" fill="none" stroke="#ebe4d2" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text class="label" transform="translate(57 39)">Back to top</text>
+  </g>
+</svg>

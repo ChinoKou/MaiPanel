@@ -1,0 +1,237 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 760" width="360" height="760" role="img" aria-label="麦麦学习卡片快速审核界面（浅色千禧）">
+  <defs>
+    <pattern id="slr-l-speck" width="6" height="6" patternUnits="userSpaceOnUse">
+      <rect x="1" y="1" width="1.1" height="1.1" fill="#5A544A" fill-opacity="0.1"/>
+      <rect x="4" y="4" width="1.1" height="1.1" fill="#FFFFFF" fill-opacity="0.18"/>
+    </pattern>
+    <filter id="slr-l-sh" x="-10%" y="-6%" width="120%" height="114%">
+      <feDropShadow dx="0" dy="10" stdDeviation="9" flood-color="#3A3833" flood-opacity="0.22"/>
+    </filter>
+    <filter id="slr-l-card-sh" x="-8%" y="-6%" width="116%" height="116%">
+      <feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#3A3833" flood-opacity="0.18"/>
+    </filter>
+    <clipPath id="slr-l-scr"><rect x="20" y="18" width="320" height="720" rx="28"/></clipPath>
+    <clipPath id="slr-l-stage"><rect x="20" y="160" width="320" height="416"/></clipPath>
+    <style>
+      .slr-l-s { font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif; }
+      .slr-l-m { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; }
+      .slr-l-top {
+        transform-box: fill-box;
+        transform-origin: center 65%;
+        animation: slrLTopSwipe 6.2s cubic-bezier(0.32, 0, 0.2, 1) infinite;
+      }
+      .slr-l-tint {
+        animation: slrLTint 6.2s ease-in-out infinite;
+      }
+      .slr-l-stamp {
+        animation: slrLStamp 6.2s ease-in-out infinite;
+      }
+      .slr-l-mid {
+        transform-box: fill-box;
+        transform-origin: center center;
+        animation: slrLMidLift 6.2s cubic-bezier(0.32, 0, 0.2, 1) infinite;
+      }
+      .slr-l-back {
+        transform-box: fill-box;
+        transform-origin: center center;
+        animation: slrLBackLift 6.2s cubic-bezier(0.32, 0, 0.2, 1) infinite;
+      }
+      .slr-l-ok-btn {
+        transform-box: fill-box;
+        transform-origin: center center;
+        animation: slrLOkPulse 6.2s ease-in-out infinite;
+      }
+      @keyframes slrLTopSwipe {
+        0%, 24% { transform: translate(0px, 0px) rotate(0deg); opacity: 1; }
+        50%, 60% { transform: translate(42px, -6px) rotate(7.5deg); opacity: 1; }
+        74% { transform: translate(230px, -16px) rotate(13deg); opacity: 0; }
+        75%, 88% { transform: translate(0px, 0px) rotate(0deg); opacity: 0; }
+        96%, 100% { transform: translate(0px, 0px) rotate(0deg); opacity: 1; }
+      }
+      @keyframes slrLTint {
+        0%, 26% { opacity: 0; }
+        48%, 68% { opacity: 1; }
+        75%, 100% { opacity: 0; }
+      }
+      @keyframes slrLStamp {
+        0%, 28% { opacity: 0; }
+        46%, 68% { opacity: 1; }
+        75%, 100% { opacity: 0; }
+      }
+      @keyframes slrLMidLift {
+        0%, 24% { transform: translateY(11px) scale(0.955); opacity: 0.78; }
+        52%, 62% { transform: translateY(4px) scale(0.985); opacity: 0.94; }
+        74%, 86% { transform: translateY(0px) scale(1); opacity: 1; }
+        96%, 100% { transform: translateY(11px) scale(0.955); opacity: 0.78; }
+      }
+      @keyframes slrLBackLift {
+        0%, 24% { transform: translateY(22px) scale(0.91); opacity: 0.56; }
+        52%, 86% { transform: translateY(11px) scale(0.955); opacity: 0.78; }
+        96%, 100% { transform: translateY(22px) scale(0.91); opacity: 0.56; }
+      }
+      @keyframes slrLOkPulse {
+        0%, 34%, 76%, 100% { transform: scale(1); }
+        54%, 64% { transform: scale(1.09); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .slr-l-top, .slr-l-tint, .slr-l-stamp, .slr-l-mid, .slr-l-back, .slr-l-ok-btn { animation: none; }
+      }
+    </style>
+  </defs>
+
+  <g filter="url(#slr-l-sh)">
+    <rect x="13" y="11" width="334" height="734" rx="34" fill="#23201C"/>
+    <rect x="15" y="13" width="330" height="730" rx="32" fill="none" stroke="#756E61" stroke-opacity="0.5" stroke-width="1.2"/>
+  </g>
+
+  <g clip-path="url(#slr-l-scr)">
+    <rect x="20" y="18" width="320" height="720" fill="#DDD4BF"/>
+    <rect x="20" y="18" width="320" height="720" fill="url(#slr-l-speck)"/>
+
+    <text x="38" y="38" class="slr-l-m" font-size="10.5" font-weight="600" fill="#4A443A">19:40</text>
+    <circle cx="180" cy="34" r="4.5" fill="#181614"/>
+    <rect x="298" y="30" width="22" height="10" fill="none" stroke="#4A443A" stroke-width="1.2"/>
+    <rect x="300" y="32" width="15" height="6" fill="#3FAE72"/>
+
+    <!-- 顶栏（原生 back.svg + refresh.svg） -->
+    <g>
+      <rect x="32" y="54" width="32" height="32" fill="#F3EEE1"/>
+      <path d="M34 65 V56 H62" fill="none" stroke="#FFFDF5" stroke-width="1.8"/>
+      <rect x="32" y="81" width="32" height="5" fill="#C2B8A1"/>
+      <rect x="32" y="54" width="32" height="32" fill="none" stroke="#5A544A" stroke-width="1.8"/>
+      <g transform="translate(39.5, 60) scale(0.71)" fill="none" stroke="#4A443A" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>
+      </g>
+
+      <text x="74" y="76" class="slr-l-s" font-size="16" font-weight="700" fill="#4A443A">卡片快速审核</text>
+
+      <rect x="296" y="54" width="32" height="32" fill="#F3EEE1"/>
+      <path d="M298 65 V56 H326" fill="none" stroke="#FFFDF5" stroke-width="1.8"/>
+      <rect x="296" y="81" width="32" height="5" fill="#C2B8A1"/>
+      <rect x="296" y="54" width="32" height="32" fill="none" stroke="#5A544A" stroke-width="1.8"/>
+      <g transform="translate(303.5, 60) scale(0.71)" fill="none" stroke="#4A443A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>
+        <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>
+      </g>
+    </g>
+
+    <!-- 紧凑模式切换栏：未精选（随机） / 已精选（最新） -->
+    <g>
+      <rect x="32" y="98" width="296" height="32" fill="#EBE4D2" stroke="#5A544A" stroke-width="1.6"/>
+      <rect x="36" y="102" width="142" height="24" fill="#DCECE0" stroke="#68B684" stroke-width="1.2"/>
+      <text x="107" y="118" text-anchor="middle" class="slr-l-s" font-size="10.2" font-weight="700" fill="#1E6B42">未精选（随机）</text>
+      <text x="253" y="118" text-anchor="middle" class="slr-l-s" font-size="10.2" font-weight="600" fill="#5F5849">已精选（最新）</text>
+    </g>
+
+    <!-- 顶部轻量进度与本次处理状态条 -->
+    <g>
+      <text x="34" y="150" class="slr-l-s" font-size="10" fill="#5F5849">第 4 / 20 张 · 库中未精选 142</text>
+      <text x="274" y="150" text-anchor="end" class="slr-l-s" font-size="10" font-weight="700" fill="#1E6B42">+3 精选</text>
+      <text x="326" y="150" text-anchor="end" class="slr-l-s" font-size="10" font-weight="700" fill="#C0402E">-1 删除</text>
+    </g>
+
+    <!-- 三层物理卡片舞台（严格按 ExpressionQuickReviewScreen.kt：RoundedCornerShape(10dp)） -->
+    <g clip-path="url(#slr-l-stage)">
+      <!-- 第 3 层底卡（depth = 2） -->
+      <g class="slr-l-back">
+        <rect x="36" y="176" width="288" height="346" rx="10" fill="#EBE4D2" stroke="#5A544A" stroke-width="1.2"/>
+      </g>
+
+      <!-- 第 2 层中卡（depth = 1，随顶卡右滑上浮至顶位） -->
+      <g class="slr-l-mid" filter="url(#slr-l-card-sh)">
+        <rect x="36" y="176" width="288" height="346" rx="10" fill="#EBE4D2" stroke="#5A544A" stroke-width="1.3"/>
+        <rect x="52" y="192" width="128" height="22" rx="4" fill="#DDD4BF" stroke="#A69C86" stroke-width="1"/>
+        <text x="60" y="206.5" class="slr-l-s" font-size="9.5" font-weight="600" fill="#4A443A">示例群聊 B</text>
+        <text x="284" y="206.5" text-anchor="end" class="slr-l-m" font-size="9.8" fill="#66625A">#1049</text>
+        <rect x="290" y="191" width="22" height="22" rx="4" fill="#F3EEE1" stroke="#5A544A" stroke-width="1.2"/>
+        <g transform="translate(295, 196) scale(0.5)" fill="none" stroke="#4A443A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/>
+          <path d="m15 5 4 4"/>
+        </g>
+
+        <text x="52" y="246" class="slr-l-s" font-size="14" font-weight="700" fill="#3A3833">示例情境 B</text>
+        <text x="52" y="268" class="slr-l-s" font-size="14" font-weight="700" fill="#3A3833">回应一条活动邀请</text>
+
+        <rect x="52" y="286" width="256" height="94" rx="8" fill="#E3DAC5" stroke="#5A544A" stroke-opacity="0.45" stroke-width="1.1"/>
+        <text x="64" y="306" class="slr-l-s" font-size="9.8" font-weight="700" fill="#1E6B42">风格</text>
+        <text x="64" y="328" class="slr-l-s" font-size="11.2" fill="#4A443A">用简短的问句确认活动时间，</text>
+        <text x="64" y="346" class="slr-l-s" font-size="11.2" fill="#4A443A">再说明自己能否参加。</text>
+
+        <text x="52" y="504" class="slr-l-s" font-size="9.8" fill="#66625A">今天 13:58</text>
+        <text x="308" y="504" text-anchor="end" class="slr-l-s" font-size="9.8" fill="#66625A">AI 审核入库</text>
+      </g>
+
+      <!-- 第 1 层当前活跃卡（整体平移旋转 + 绿边着色 + 左上角 -11° 动态印章） -->
+      <g class="slr-l-top" filter="url(#slr-l-card-sh)">
+        <rect x="36" y="176" width="288" height="346" rx="10" fill="#EBE4D2" stroke="#5A544A" stroke-width="1.4"/>
+        <rect x="36" y="176" width="288" height="346" rx="10" fill="#2E8B57" fill-opacity="0.08" stroke="#2E8B57" stroke-width="2.1" class="slr-l-tint"/>
+
+        <!-- 顶部元信息行：来源聊天标签 + #id + 原生 edit.svg -->
+        <rect x="52" y="192" width="112" height="22" rx="4" fill="#DDD4BF" stroke="#A69C86" stroke-width="1"/>
+        <text x="60" y="206.5" class="slr-l-s" font-size="9.5" font-weight="600" fill="#4A443A">示例群聊 A</text>
+        <text x="284" y="206.5" text-anchor="end" class="slr-l-m" font-size="9.8" fill="#66625A">#1048</text>
+        <rect x="290" y="191" width="22" height="22" rx="4" fill="#F3EEE1" stroke="#5A544A" stroke-width="1.2"/>
+        <g transform="translate(295, 196) scale(0.5)" fill="none" stroke="#4A443A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/>
+          <path d="m15 5 4 4"/>
+        </g>
+
+        <!-- 大号情境标题 -->
+        <text x="52" y="246" class="slr-l-s" font-size="14.5" font-weight="700" fill="#3A3833">示例情境 A</text>
+        <text x="52" y="268" class="slr-l-s" font-size="14.5" font-weight="700" fill="#3A3833">欢迎新成员加入群聊</text>
+
+        <!-- 柔和微凹风格框（RoundedCornerShape(8dp) + surfaceSunken） -->
+        <rect x="52" y="286" width="256" height="106" rx="8" fill="#E3DAC5" stroke="#5A544A" stroke-opacity="0.45" stroke-width="1.1"/>
+        <text x="64" y="306" class="slr-l-s" font-size="9.8" font-weight="700" fill="#1E6B42">风格</text>
+        <text x="64" y="328" class="slr-l-s" font-size="11.4" fill="#4A443A">用一句简短的问候表示欢迎，</text>
+        <text x="64" y="346" class="slr-l-s" font-size="11.4" fill="#4A443A">介绍大家正在讨论的话题。</text>
+
+        <!-- 底部简洁时间戳与来源 -->
+        <text x="52" y="504" class="slr-l-s" font-size="9.8" fill="#66625A">今天 14:22</text>
+        <text x="308" y="504" text-anchor="end" class="slr-l-s" font-size="9.8" fill="#66625A">AI 审核入库</text>
+
+        <!-- 右滑动态倾斜印章（-11°，左上角 top=56 start=18） -->
+        <g class="slr-l-stamp" transform="translate(54, 232) rotate(-11)">
+          <rect x="0" y="0" width="102" height="32" rx="6" fill="#EBE4D2" fill-opacity="0.94" stroke="#2E8B57" stroke-width="2.2"/>
+          <g transform="translate(10, 8) scale(0.66)" fill="none" stroke="#2E8B57" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 6 9 17l-5-5"/>
+          </g>
+          <text x="32" y="21" class="slr-l-s" font-size="13" font-weight="800" fill="#1E6B42">精选通过</text>
+        </g>
+      </g>
+    </g>
+
+    <!-- 紧贴卡片舞台下方的单卡专属操作组（严格按 QuickReviewCardControls） -->
+    <g>
+      <!-- 拒绝删除：红圆主控钮（原生 close.svg） -->
+      <circle cx="76" cy="616" r="25" fill="#C0402E" fill-opacity="0.12" stroke="#C0402E" stroke-opacity="0.82" stroke-width="1.6"/>
+      <g transform="translate(65, 605) scale(0.92)" fill="none" stroke="#C0402E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+      </g>
+      <text x="76" y="657" text-anchor="middle" class="slr-l-s" font-size="9.8" font-weight="600" fill="#A93727">拒绝删除</text>
+
+      <!-- 中央紧凑上一条 / 下一条切换胶囊（原生 collapse.svg + expand.svg） -->
+      <rect x="116" y="596" width="128" height="40" rx="20" fill="#EBE4D2" stroke="#5A544A" stroke-width="1.4"/>
+      <g transform="translate(124, 609) scale(0.58)" fill="none" stroke="#4A443A" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m18 15-6-6-6 6"/>
+      </g>
+      <text x="157" y="620" text-anchor="middle" class="slr-l-s" font-size="10.2" font-weight="600" fill="#4A443A">上一条</text>
+      <line x1="180" y1="607" x2="180" y2="625" stroke="#5A544A" stroke-opacity="0.45" stroke-width="1.1"/>
+      <g transform="translate(187, 609) scale(0.58)" fill="none" stroke="#4A443A" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m6 9 6 6 6-6"/>
+      </g>
+      <text x="220" y="620" text-anchor="middle" class="slr-l-s" font-size="10.2" font-weight="600" fill="#4A443A">下一条</text>
+
+      <!-- 精选通过：绿圆主控钮（原生 check.svg） -->
+      <g class="slr-l-ok-btn">
+        <circle cx="284" cy="616" r="25" fill="#2E8B57" fill-opacity="0.14" stroke="#2E8B57" stroke-opacity="0.85" stroke-width="1.6"/>
+        <g transform="translate(273, 605) scale(0.92)" fill="none" stroke="#1E6B42" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 6 9 17l-5-5"/>
+        </g>
+      </g>
+      <text x="284" y="657" text-anchor="middle" class="slr-l-s" font-size="9.8" font-weight="600" fill="#1E6B42">精选通过</text>
+    </g>
+
+    <rect x="132" y="726" width="96" height="4" rx="2" fill="#8B8374" fill-opacity="0.65"/>
+  </g>
+</svg>

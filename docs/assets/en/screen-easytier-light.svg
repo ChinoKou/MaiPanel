@@ -1,0 +1,342 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 760" width="360" height="760" role="img" aria-label="EasyTier network status and P2P topology dialog (Light Millennium)">
+  <defs>
+    <pattern id="set-l-speck" width="6" height="6" patternUnits="userSpaceOnUse">
+      <rect x="1" y="1" width="1.1" height="1.1" fill="#5A544A" fill-opacity="0.1"/>
+      <rect x="4" y="4" width="1.1" height="1.1" fill="#FFFFFF" fill-opacity="0.18"/>
+    </pattern>
+    <filter id="set-l-sh" x="-10%" y="-6%" width="120%" height="114%">
+      <feDropShadow dx="0" dy="10" stdDeviation="9" flood-color="#3A3833" flood-opacity="0.22"/>
+    </filter>
+    <clipPath id="set-l-scr"><rect x="20" y="18" width="320" height="720" rx="28"/></clipPath>
+    <clipPath id="set-l-topo-clip"><rect x="59" y="296" width="242" height="202"/></clipPath>
+    <style>
+      .set-l-s { font-family: "Segoe UI", "Inter", system-ui, sans-serif; }
+      .set-l-m { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; }
+
+      /* MaiStatusLed breathing pulse */
+      .set-l-led-halo {
+        transform-box: fill-box;
+        transform-origin: center center;
+        animation: setLLedHalo 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite alternate;
+      }
+      @keyframes setLLedHalo {
+        0% { transform: scale(0.8); opacity: 0.28; }
+        100% { transform: scale(1.28); opacity: 0.65; }
+      }
+
+      /* 6.0s cycle: 0-50% All links + refresh spin -> 54-90% Active path focusing on P2P */
+      .set-l-refresh {
+        transform-box: fill-box;
+        transform-origin: center center;
+        animation: setLRefresh 6.0s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+      }
+      @keyframes setLRefresh {
+        0%, 34% { transform: rotate(0deg); }
+        43%, 100% { transform: rotate(360deg); }
+      }
+
+      /* Metrics and traffic update with refresh (16 ms -> 14 ms; 128.4 KB -> 134.2 KB) */
+      .set-l-v1 { animation: setLV1 6.0s steps(1, end) infinite; }
+      .set-l-v2 { opacity: 0; animation: setLV2 6.0s steps(1, end) infinite; }
+      @keyframes setLV1 { 0%, 41%, 94%, 100% { opacity: 1; } 42%, 93% { opacity: 0; } }
+      @keyframes setLV2 { 0%, 41%, 94%, 100% { opacity: 0; } 42%, 93% { opacity: 1; } }
+
+      /* All links / Active path segmented toggle animation */
+      .set-l-toggle-pill {
+        animation: setLTogglePill 6.0s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+      }
+      .set-l-tab-all { animation: setLTabAll 6.0s ease-in-out infinite; }
+      .set-l-tab-main { animation: setLTabMain 6.0s ease-in-out infinite; }
+      @keyframes setLTogglePill {
+        0%, 49% { transform: translateX(0px); }
+        55%, 90% { transform: translateX(63px); }
+        96%, 100% { transform: translateX(0px); }
+      }
+      @keyframes setLTabAll {
+        0%, 49%, 96%, 100% { fill: #3B352D; font-weight: 700; }
+        55%, 90% { fill: #5F5849; font-weight: 500; }
+      }
+      @keyframes setLTabMain {
+        0%, 49%, 96%, 100% { fill: #5F5849; font-weight: 500; }
+        55%, 90% { fill: #3B352D; font-weight: 700; }
+      }
+
+      /* Auxiliary relay links and nodes fade out in Active path mode */
+      .set-l-aux-group { animation: setLAuxGroup 6.0s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+      @keyframes setLAuxGroup {
+        0%, 49% { opacity: 1; }
+        55%, 90% { opacity: 0.12; }
+        96%, 100% { opacity: 1; }
+      }
+
+      /* Active P2P path soft outer halo pulse + flowing dashes */
+      .set-l-p2p-halo { animation: setLP2pHalo 2.2s ease-in-out infinite; }
+      .set-l-flow { stroke-dasharray: 5 9; animation: setLFlow 1.6s linear infinite; }
+      @keyframes setLP2pHalo {
+        0%, 100% { stroke-opacity: 0.18; stroke-width: 6; }
+        50% { stroke-opacity: 0.38; stroke-width: 8.5; }
+      }
+      @keyframes setLFlow {
+        from { stroke-dashoffset: 28; }
+        to { stroke-dashoffset: 0; }
+      }
+
+      /* EasyTierTopologyCard.kt:607-619 staggered dual packet dots along P2P path (1.9s loop) */
+      .set-l-pkt1 { animation: setLPkt 1.9s linear infinite; }
+      .set-l-pkt2 { animation: setLPkt 1.9s linear -0.95s infinite; }
+      @keyframes setLPkt {
+        0% { transform: translateX(0px); opacity: 0; }
+        12%, 88% { opacity: 1; }
+        100% { transform: translateX(132px); opacity: 0; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .set-l-led-halo, .set-l-refresh, .set-l-v1, .set-l-v2,
+        .set-l-toggle-pill, .set-l-tab-all, .set-l-tab-main,
+        .set-l-aux-group, .set-l-p2p-halo, .set-l-flow,
+        .set-l-pkt1, .set-l-pkt2 { animation: none; }
+      }
+    </style>
+  </defs>
+
+  <g filter="url(#set-l-sh)">
+    <rect x="13" y="11" width="334" height="734" rx="34" fill="#23201C"/>
+    <rect x="15" y="13" width="330" height="730" rx="32" fill="none" stroke="#756E61" stroke-opacity="0.5" stroke-width="1.2"/>
+  </g>
+
+  <g clip-path="url(#set-l-scr)">
+    <rect x="20" y="18" width="320" height="720" fill="#DDD4BF"/>
+    <rect x="20" y="18" width="320" height="720" fill="url(#set-l-speck)"/>
+
+    <text x="38" y="38" class="set-l-m" font-size="10.5" font-weight="600" fill="#4A443A">19:42</text>
+    <circle cx="180" cy="34" r="4.5" fill="#181614"/>
+    <rect x="298" y="30" width="22" height="10" fill="none" stroke="#4A443A" stroke-width="1.2"/>
+    <rect x="300" y="32" width="14" height="6" fill="#3FAE72"/>
+
+    <!-- Background top bar (EasyTierTopBarPill) -->
+    <g>
+      <rect x="32" y="54" width="30" height="30" fill="#F3EEE1"/>
+      <rect x="32" y="79" width="30" height="5" fill="#C2B8A1"/>
+      <rect x="32" y="54" width="30" height="30" fill="none" stroke="#5A544A" stroke-width="1.8"/>
+      <g transform="translate(39, 59.5) scale(0.67)" fill="none" stroke="#4A443A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/>
+      </g>
+
+      <text x="72" y="74.5" class="set-l-s" font-size="14.5" font-weight="700" fill="#4A443A">Home</text>
+      <rect x="122" y="58" width="124" height="22" fill="#E6EFE8" stroke="#9AA89B" stroke-width="1.2"/>
+      <rect x="130" y="65.5" width="7" height="7" fill="#3FAE72"/>
+      <text x="142" y="73" class="set-l-s set-l-v1" font-size="9.4" font-weight="600" fill="#236E47">P2P Direct <tspan class="set-l-m">16ms</tspan></text>
+      <text x="142" y="73" class="set-l-s set-l-v2" font-size="9.4" font-weight="600" fill="#236E47">P2P Direct <tspan class="set-l-m">14ms</tspan></text>
+
+      <rect x="256" y="54" width="30" height="30" fill="#F3EEE1"/>
+      <rect x="256" y="79" width="30" height="5" fill="#C2B8A1"/>
+      <rect x="256" y="54" width="30" height="30" fill="none" stroke="#5A544A" stroke-width="1.8"/>
+      <g transform="translate(263, 59.5) scale(0.67)" fill="none" stroke="#4A443A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m21 21-4.34-4.34"/><path d="M 3 11 a 8 8 0 1 0 16 0 a 8 8 0 1 0 -16 0 Z"/>
+      </g>
+
+      <rect x="296" y="54" width="30" height="30" fill="#F3EEE1"/>
+      <rect x="296" y="79" width="30" height="5" fill="#C2B8A1"/>
+      <rect x="296" y="54" width="30" height="30" fill="none" stroke="#5A544A" stroke-width="1.8"/>
+      <g transform="translate(303, 59.5) scale(0.67)" fill="none" stroke="#4A443A" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M10.268 21a2 2 0 0 0 3.464 0"/>
+        <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/>
+      </g>
+    </g>
+
+    <!-- Background bottom navigation bar -->
+    <g>
+      <rect x="20" y="654" width="320" height="84" fill="#D8CEB9"/>
+      <line x1="20" y1="654" x2="340" y2="654" stroke="#5A544A" stroke-width="2"/>
+      <rect x="28" y="664" width="96" height="54" fill="#8CD7A4"/>
+      <rect x="28" y="712" width="96" height="6" fill="#5FA873"/>
+      <rect x="28" y="664" width="96" height="54" fill="none" stroke="#4A443A" stroke-width="2"/>
+      <g transform="translate(68, 673) scale(0.67)" fill="none" stroke="#1E3A2A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/>
+        <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+      </g>
+      <text x="76" y="704" text-anchor="middle" class="set-l-s" font-size="10" font-weight="700" fill="#1E3A2A">Home</text>
+
+      <rect x="132" y="664" width="96" height="54" fill="#F3EEE1"/>
+      <rect x="132" y="712" width="96" height="6" fill="#C2B8A1"/>
+      <rect x="132" y="664" width="96" height="54" fill="none" stroke="#4A443A" stroke-width="2"/>
+      <g transform="translate(172, 673) scale(0.67)" fill="none" stroke="#4A443A" stroke-width="2.3" stroke-linecap="square" stroke-linejoin="miter">
+        <path d="M 8.0 7.5 V 4.8 A 1.8 1.8 0 0 1 9.8 3.0 H 19.7 A 1.8 1.8 0 0 1 21.5 4.8 V 11.7 A 1.8 1.8 0 0 1 19.7 13.5 H 16.5"/>
+        <path d="M 4.3 7.5 H 14.7 A 1.8 1.8 0 0 1 16.5 9.3 V 15.7 A 1.8 1.8 0 0 1 14.7 17.5 H 7.0 L 2.5 21.0 V 9.3 A 1.8 1.8 0 0 1 4.3 7.5 Z"/>
+        <path d="M 6.5 12.5 H 12.5"/>
+      </g>
+      <text x="180" y="704" text-anchor="middle" class="set-l-s" font-size="9.8" font-weight="600" fill="#4A443A">MaiBot Chat</text>
+
+      <rect x="236" y="664" width="96" height="54" fill="#F3EEE1"/>
+      <rect x="236" y="712" width="96" height="6" fill="#C2B8A1"/>
+      <rect x="236" y="664" width="96" height="54" fill="none" stroke="#4A443A" stroke-width="2"/>
+      <g transform="translate(276, 673) scale(0.67)" fill="none" stroke="#4A443A" stroke-width="2.3" stroke-linecap="square" stroke-linejoin="miter">
+        <path d="M 4.5 3.5 H 19.5 A 2 2 0 0 1 21.5 5.5 V 18.5 A 2 2 0 0 1 19.5 20.5 H 4.5 A 2 2 0 0 1 2.5 18.5 V 5.5 A 2 2 0 0 1 4.5 3.5 Z"/>
+        <path d="M 6.0 12.0 H 8.2 L 10.2 8.2 H 10.8 L 13.2 15.8 H 13.8 L 15.8 12.0 H 18.0"/>
+      </g>
+      <text x="284" y="704" text-anchor="middle" class="set-l-s" font-size="9.8" font-weight="600" fill="#4A443A">MaiBot Logs</text>
+    </g>
+
+    <!-- Translucent dialog scrim -->
+    <rect x="20" y="18" width="320" height="720" fill="#2A2621" fill-opacity="0.56"/>
+
+    <!-- Foreground EasyTier Network dialog -->
+    <g>
+      <rect x="34" y="102" width="292" height="542" fill="#423D36"/>
+      <rect x="34" y="96" width="292" height="542" fill="#EDE7D7"/>
+      <rect x="34" y="96" width="292" height="542" fill="url(#set-l-speck)"/>
+      <rect x="34" y="96" width="292" height="542" fill="none" stroke="#5A544A" stroke-width="2"/>
+      <path d="M36 108 V98 H324" fill="none" stroke="#FFFDF5" stroke-width="1.6"/>
+
+      <text x="50" y="132" class="set-l-s" font-size="12.8" font-weight="700" fill="#4A443A">EasyTier Network</text>
+
+      <!-- EasyTierDialogStatusCapsule: pulsing green LED + P2P Direct | rotating refresh.svg -->
+      <rect x="192" y="114" width="118" height="27" fill="#FBF9F0" stroke="#9B9382" stroke-width="1.4"/>
+      <circle cx="204" cy="127.5" r="5.5" fill="#9EDBA9" class="set-l-led-halo"/>
+      <circle cx="204" cy="127.5" r="2.8" fill="#2E8B57"/>
+      <text x="215" y="131.5" class="set-l-s" font-size="9.4" font-weight="700" fill="#1F6A43">P2P Direct</text>
+      <line x1="281" y1="120" x2="281" y2="135" stroke="#D5CCB8" stroke-width="1.2"/>
+      <g transform="translate(295.5, 127.5)">
+        <g class="set-l-refresh">
+          <g transform="translate(-6.5, -6.5) scale(0.54)" fill="none" stroke="#4A443A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>
+            <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>
+          </g>
+        </g>
+      </g>
+
+      <!-- Card 1: Core link metrics and traffic (updates on refresh) -->
+      <rect x="48" y="152" width="264" height="96" fill="#FBF9F0" stroke="#B7AF9C" stroke-width="1.2"/>
+      <text x="92" y="172" text-anchor="middle" class="set-l-s" font-size="9.5" fill="#6D6659">Latency</text>
+      <rect x="65" y="187" width="3" height="6" fill="#3FAE72"/>
+      <rect x="70" y="183" width="3" height="10" fill="#3FAE72"/>
+      <rect x="75" y="179" width="3" height="14" fill="#3FAE72"/>
+      <text x="84" y="192" class="set-l-m set-l-v1" font-size="11.5" font-weight="700" fill="#1F6A43">16 ms</text>
+      <text x="84" y="192" class="set-l-m set-l-v2" font-size="11.5" font-weight="700" fill="#1F6A43">14 ms</text>
+
+      <line x1="138" y1="162" x2="138" y2="195" stroke="#DCD4C1" stroke-width="1.2"/>
+      <text x="180" y="172" text-anchor="middle" class="set-l-s" font-size="9.5" fill="#6D6659">Protocol</text>
+      <text x="180" y="192" text-anchor="middle" class="set-l-m" font-size="11.5" font-weight="700" fill="#315F8A">TCP</text>
+
+      <line x1="222" y1="162" x2="222" y2="195" stroke="#DCD4C1" stroke-width="1.2"/>
+      <text x="266" y="172" text-anchor="middle" class="set-l-s" font-size="9.5" fill="#6D6659">Packet loss</text>
+      <text x="266" y="192" text-anchor="middle" class="set-l-m" font-size="11.5" font-weight="700" fill="#5A544A">-</text>
+
+      <line x1="60" y1="205" x2="300" y2="205" stroke="#E5DEC9" stroke-width="1"/>
+      <text x="60" y="230" class="set-l-s" font-size="10" fill="#5A544A">Traffic</text>
+      <g class="set-l-v1">
+        <text x="298" y="222" text-anchor="end" class="set-l-m" font-size="10" fill="#4A443A">↓ 128.4 KB</text>
+        <text x="298" y="238" text-anchor="end" class="set-l-m" font-size="10" fill="#4A443A">↑ 42.8 KB</text>
+      </g>
+      <g class="set-l-v2">
+        <text x="298" y="222" text-anchor="end" class="set-l-m" font-size="10" fill="#4A443A">↓ 134.2 KB</text>
+        <text x="298" y="238" text-anchor="end" class="set-l-m" font-size="10" fill="#4A443A">↑ 45.1 KB</text>
+      </g>
+
+      <!-- Card 2: Interactive network topology canvas (All links / Active path + packet dots) -->
+      <rect x="48" y="258" width="264" height="252" fill="#FBF9F0" stroke="#B7AF9C" stroke-width="1.2"/>
+      <text x="60" y="280" class="set-l-s" font-size="10.8" font-weight="700" fill="#4A443A">Network topology</text>
+      <rect x="174" y="266" width="128" height="21" fill="#E3DAC6" stroke="#5A544A" stroke-width="1.6"/>
+      <rect x="175" y="267" width="63" height="19" fill="#FFFFFF" class="set-l-toggle-pill"/>
+      <text x="206.5" y="279.8" text-anchor="middle" class="set-l-s set-l-tab-all" font-size="8.7">All links</text>
+      <text x="269.5" y="279.8" text-anchor="middle" class="set-l-s set-l-tab-main" font-size="8.7">Active path</text>
+
+      <rect x="58" y="295" width="244" height="204" fill="#EFE9D8" stroke="#5A544A" stroke-width="1.8"/>
+
+      <g clip-path="url(#set-l-topo-clip)">
+        <!-- Auxiliary relay dashed links and node pills (fade out in Active path mode) -->
+        <g class="set-l-aux-group">
+          <g fill="none" stroke-dasharray="3.5 3.5" stroke-width="1.15">
+            <path d="M 88 397 Q 108 354 145 339" stroke="#7E91A3"/>
+            <path d="M 145 339 Q 214 354 272 397" stroke="#7E91A3"/>
+            <path d="M 88 397 Q 152 362 217 339" stroke="#7E91A3"/>
+            <path d="M 217 339 Q 252 354 272 397" stroke="#7E91A3"/>
+            <path d="M 88 397 Q 108 438 145 455" stroke="#B68B78"/>
+            <path d="M 145 455 Q 214 440 272 397" stroke="#7E91A3"/>
+            <path d="M 88 397 Q 152 432 217 455" stroke="#B68B78"/>
+            <path d="M 217 455 Q 252 440 272 397" stroke="#7E91A3"/>
+          </g>
+
+          <rect x="76" y="361" width="60" height="16" rx="8" fill="#EFE9D8" stroke="#78927E" stroke-width="1"/>
+          <text x="106" y="372" text-anchor="middle" class="set-l-m" font-size="8" fill="#2A7A4E">WSS <tspan fill="#486885">62ms</tspan></text>
+
+          <rect x="206" y="361" width="76" height="16" rx="8" fill="#EFE9D8" stroke="#8C7F6B" stroke-width="1"/>
+          <text x="244" y="372" text-anchor="middle" class="set-l-m" font-size="8" fill="#C48A30">TCP <tspan fill="#3B6B92">54.0ms</tspan></text>
+
+          <rect x="64" y="418" width="106" height="16" rx="8" fill="#EFE9D8" stroke="#A68B6B" stroke-width="1"/>
+          <text x="117" y="429" text-anchor="middle" class="set-l-m" font-size="7.8" fill="#B57B2A">HTTPS-TCP 118ms</text>
+
+          <rect x="208" y="418" width="70" height="16" rx="8" fill="#EFE9D8" stroke="#A67A6B" stroke-width="1"/>
+          <text x="243" y="429" text-anchor="middle" class="set-l-m" font-size="8" fill="#C48A30">TCP <tspan fill="#B84B39">142ms</tspan></text>
+
+          <rect x="114" y="328" width="62" height="22" rx="11" fill="#FBF9F0" stroke="#9C927B" stroke-width="1.3"/>
+          <circle cx="123" cy="339" r="2.3" fill="#D49538"/>
+          <text x="149" y="342" text-anchor="middle" class="set-l-m" font-size="8" fill="#4A443A">Relay-A</text>
+
+          <rect x="186" y="328" width="62" height="22" rx="11" fill="#FBF9F0" stroke="#9C927B" stroke-width="1.3"/>
+          <circle cx="195" cy="339" r="2.3" fill="#D49538"/>
+          <text x="221" y="342" text-anchor="middle" class="set-l-m" font-size="8" fill="#4A443A">Relay-B</text>
+
+          <rect x="114" y="444" width="62" height="22" rx="11" fill="#FBF9F0" stroke="#9C927B" stroke-width="1.3"/>
+          <circle cx="123" cy="455" r="2.3" fill="#D49538"/>
+          <text x="149" y="458" text-anchor="middle" class="set-l-m" font-size="8" fill="#4A443A">et-pub</text>
+
+          <rect x="186" y="444" width="62" height="22" rx="11" fill="#FBF9F0" stroke="#9C927B" stroke-width="1.3"/>
+          <circle cx="195" cy="455" r="2.3" fill="#D49538"/>
+          <text x="221" y="458" text-anchor="middle" class="set-l-m" font-size="8" fill="#4A443A">Peer-2</text>
+        </g>
+
+        <!-- Active P2P path soft outer halo + primary line + flowing pulse line -->
+        <line x1="108" y1="397" x2="252" y2="397" stroke="#3FAE72" stroke-linecap="round" class="set-l-p2p-halo"/>
+        <line x1="108" y1="397" x2="252" y2="397" stroke="#3FAE72" stroke-width="2.2" stroke-linecap="round"/>
+        <line x1="108" y1="397" x2="252" y2="397" stroke="#DFFCE8" stroke-width="1.8" class="set-l-flow"/>
+
+        <!-- Dual staggered packet dots (matches EasyTierTopologyCard.kt:607-619) -->
+        <g transform="translate(114, 397)">
+          <g class="set-l-pkt1">
+            <circle cx="0" cy="0" r="3.8" fill="#FBF9F0" fill-opacity="0.96"/>
+            <circle cx="0" cy="0" r="2.3" fill="#1E8B4C"/>
+          </g>
+        </g>
+        <g transform="translate(114, 397)">
+          <g class="set-l-pkt2">
+            <circle cx="0" cy="0" r="3.8" fill="#FBF9F0" fill-opacity="0.96"/>
+            <circle cx="0" cy="0" r="2.3" fill="#1E8B4C"/>
+          </g>
+        </g>
+
+        <!-- Left and right endpoint nodes (keep visible 22px corridor on each side) -->
+        <rect x="63" y="385" width="49" height="24" rx="12" fill="#D5EFDB" stroke="#3FAE72" stroke-width="1.5"/>
+        <circle cx="71" cy="397" r="2.4" fill="#2E8B57"/>
+        <text x="92" y="400.5" text-anchor="middle" class="set-l-s" font-size="8.2" font-weight="700" fill="#1F593A">Local</text>
+
+        <rect x="246" y="385" width="52" height="24" rx="12" fill="#D5EFDB" stroke="#3FAE72" stroke-width="1.5"/>
+        <circle cx="254" cy="397" r="2.4" fill="#2E8B57"/>
+        <text x="276" y="400.5" text-anchor="middle" class="set-l-m" font-size="8.1" font-weight="700" fill="#1F593A">MaiBot</text>
+
+        <!-- Center compact badge group (updates 12.6ms -> 11.4ms with latency) -->
+        <rect x="135" y="387.5" width="90" height="19" rx="9.5" fill="#FBF9F0" fill-opacity="0.96" stroke="#3FAE72" stroke-width="1.15"/>
+        <rect x="139" y="390.5" width="21" height="13" rx="6.5" fill="#DCECE0"/>
+        <text x="149.5" y="400" text-anchor="middle" class="set-l-m" font-size="7.2" font-weight="700" fill="#1E6B42">P2P</text>
+        <rect x="162" y="390.5" width="21" height="13" rx="6.5" fill="#F6EED5"/>
+        <text x="172.5" y="400" text-anchor="middle" class="set-l-m" font-size="7.2" font-weight="700" fill="#B57B2A">TCP</text>
+        <text x="204" y="400" text-anchor="middle" class="set-l-m set-l-v1" font-size="7.6" font-weight="700" fill="#1E6B42">12.6ms</text>
+        <text x="204" y="400" text-anchor="middle" class="set-l-m set-l-v2" font-size="7.6" font-weight="700" fill="#1E6B42">11.4ms</text>
+      </g>
+
+      <!-- Card 3: Local node details (matches EndpointsDetailCard) -->
+      <rect x="48" y="520" width="264" height="104" fill="#FBF9F0" stroke="#B7AF9C" stroke-width="1.2"/>
+      <text x="60" y="544" class="set-l-s" font-size="10.5" font-weight="700" fill="#4A443A">Local node</text>
+      <text x="298" y="544" text-anchor="end" class="set-l-m" font-size="10" fill="#5A544A">EasyTier 2.7.1</text>
+
+      <text x="60" y="574" class="set-l-s" font-size="10.5" fill="#5A544A">Virtual IP</text>
+      <text x="298" y="574" text-anchor="end" class="set-l-m" font-size="10.5" font-weight="600" fill="#4A443A">10.144.0.18</text>
+
+      <text x="60" y="605" class="set-l-s" font-size="10.5" fill="#5A544A">UDP NAT</text>
+      <rect x="226" y="590" width="72" height="22" fill="#F6EED5" stroke="#D1B26D" stroke-width="1.2"/>
+      <text x="262" y="604.5" text-anchor="middle" class="set-l-m" font-size="9.5" font-weight="700" fill="#8B6318">Symmetric</text>
+    </g>
+
+    <rect x="130" y="727" width="100" height="4.5" rx="2.25" fill="#B5AD9E" fill-opacity="0.72"/>
+  </g>
+</svg>

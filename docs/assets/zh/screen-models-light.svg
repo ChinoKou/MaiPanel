@@ -1,0 +1,229 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 760" width="360" height="760" role="img" aria-label="模型管理主页面与功能分配（浅色千禧）">
+  <defs>
+    <pattern id="smd-l-grid" width="8" height="8" patternUnits="userSpaceOnUse">
+      <path d="M 8 0 L 0 0 0 8" fill="none" stroke="#5A544A" stroke-opacity="0.08" stroke-width="0.7"/>
+    </pattern>
+    <pattern id="smd-l-speck" width="6" height="6" patternUnits="userSpaceOnUse">
+      <rect x="1" y="1" width="1.1" height="1.1" fill="#5A544A" fill-opacity="0.1"/>
+      <rect x="4" y="4" width="1.1" height="1.1" fill="#FFFFFF" fill-opacity="0.18"/>
+    </pattern>
+    <filter id="smd-l-sh" x="-10%" y="-6%" width="120%" height="114%">
+      <feDropShadow dx="0" dy="10" stdDeviation="9" flood-color="#3A3833" flood-opacity="0.22"/>
+    </filter>
+    <clipPath id="smd-l-scr"><rect x="20" y="18" width="320" height="720" rx="28"/></clipPath>
+    <style>
+      .smd-l-s { font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif; }
+      .smd-l-m { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; }
+      .smd-l-pulse { animation: smdLPulse 3.6s ease-in-out infinite; }
+      @keyframes smdLPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.52; } }
+      @media (prefers-reduced-motion: reduce) { .smd-l-pulse { animation: none; } }
+    </style>
+  </defs>
+
+  <g filter="url(#smd-l-sh)">
+    <rect x="13" y="11" width="334" height="734" rx="34" fill="#23201C"/>
+    <rect x="15" y="13" width="330" height="730" rx="32" fill="none" stroke="#756E61" stroke-opacity="0.5" stroke-width="1.2"/>
+  </g>
+
+  <g clip-path="url(#smd-l-scr)">
+    <rect x="20" y="18" width="320" height="720" fill="#DDD4BF"/>
+    <rect x="20" y="18" width="320" height="720" fill="url(#smd-l-speck)"/>
+
+    <text x="38" y="38" class="smd-l-m" font-size="10.5" font-weight="600" fill="#4A443A">19:38</text>
+    <circle cx="180" cy="34" r="4.5" fill="#181614"/>
+    <rect x="298" y="30" width="22" height="10" fill="none" stroke="#4A443A" stroke-width="1.2"/>
+    <rect x="300" y="32" width="15" height="6" fill="#3FAE72"/>
+
+    <!-- 顶栏（原生 back.svg + refresh.svg） -->
+    <g>
+      <rect x="32" y="54" width="32" height="32" fill="#F3EEE1"/>
+      <path d="M34 65 V56 H62" fill="none" stroke="#FFFDF5" stroke-width="1.8"/>
+      <rect x="32" y="81" width="32" height="5" fill="#C2B8A1"/>
+      <rect x="32" y="54" width="32" height="32" fill="none" stroke="#5A544A" stroke-width="1.8"/>
+      <g transform="translate(39.5, 60) scale(0.71)" fill="none" stroke="#4A443A" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>
+      </g>
+
+      <text x="74" y="76" class="smd-l-s" font-size="16.5" font-weight="700" fill="#4A443A">模型管理</text>
+
+      <rect x="188" y="57" width="100" height="26" fill="#EBE4D2" stroke="#C2B8A1" stroke-width="1.4"/>
+      <rect x="197" y="67" width="6" height="6" fill="#7D7567"/>
+      <text x="209" y="74" class="smd-l-s" font-size="9.5" fill="#5F5849">已同步</text>
+      <line x1="248" y1="62" x2="248" y2="78" stroke="#C2B8A1" stroke-width="1.1"/>
+      <text x="268" y="74" text-anchor="middle" class="smd-l-s" font-size="9.5" fill="#5F5849">保存</text>
+
+      <rect x="296" y="54" width="32" height="32" fill="#F3EEE1"/>
+      <path d="M298 65 V56 H326" fill="none" stroke="#FFFDF5" stroke-width="1.8"/>
+      <rect x="296" y="81" width="32" height="5" fill="#C2B8A1"/>
+      <rect x="296" y="54" width="32" height="32" fill="none" stroke="#5A544A" stroke-width="1.8"/>
+      <g transform="translate(303.5, 60) scale(0.71)" fill="none" stroke="#4A443A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>
+        <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>
+      </g>
+    </g>
+
+    <!-- 卡片 1：厂商与模型概览卡（100% 原创示例数字 + 原生 models.svg） -->
+    <g>
+      <rect x="32" y="108" width="296" height="122" fill="#9C927B"/>
+      <rect x="32" y="103" width="296" height="122" fill="#EBE4D2" stroke="#5A544A" stroke-width="2"/>
+      <rect x="46" y="116" width="24" height="24" fill="#DCECE0" stroke="#9BC4A6" stroke-width="1.3"/>
+      <g transform="translate(50.2, 120.2) scale(0.65)" fill="none" stroke="#1E6B42" stroke-width="2.3" stroke-linecap="square" stroke-linejoin="miter">
+        <path d="M 6.5 5.0 H 17.5 A 1.5 1.5 0 0 1 19.0 6.5 V 17.5 A 1.5 1.5 0 0 1 17.5 19.0 H 6.5 A 1.5 1.5 0 0 1 5.0 17.5 V 6.5 A 1.5 1.5 0 0 1 6.5 5.0 Z"/>
+        <path d="M 9.5 9.5 H 14.5 V 14.5 H 9.5 Z"/>
+        <path d="M 9.0 2.5 V 5.0 M 15.0 2.5 V 5.0 M 9.0 19.0 V 21.5 M 15.0 19.0 V 21.5 M 2.5 9.0 H 5.0 M 2.5 15.0 H 5.0 M 19.0 9.0 H 21.5 M 19.0 15.0 H 21.5"/>
+      </g>
+      <text x="78" y="133" class="smd-l-s" font-size="13" font-weight="700" fill="#4A443A">厂商与模型</text>
+      <text x="314" y="133" text-anchor="end" class="smd-l-s smd-l-pulse" font-size="11" font-weight="700" fill="#1E6B42">进入管理 ›</text>
+
+      <rect x="46" y="150" width="268" height="60" fill="#FBF9F0" stroke="#5A544A" stroke-width="1.8"/>
+      <rect x="47" y="151" width="266" height="58" fill="url(#smd-l-grid)"/>
+
+      <text x="64" y="172" class="smd-l-s" font-size="9.5" fill="#66625A">模型厂商</text>
+      <text x="64" y="196" class="smd-l-m" font-size="14" font-weight="700" fill="#3A3833">4 <tspan class="smd-l-s" font-size="11" font-weight="600">家</tspan></text>
+
+      <line x1="136" y1="162" x2="136" y2="198" stroke="#D5CCB8" stroke-width="1.2"/>
+      <text x="150" y="172" class="smd-l-s" font-size="9.5" fill="#66625A">模型总数</text>
+      <text x="150" y="196" class="smd-l-m" font-size="14" font-weight="700" fill="#1E6B42">12 <tspan class="smd-l-s" font-size="11" font-weight="600">个</tspan></text>
+
+      <line x1="224" y1="162" x2="224" y2="198" stroke="#D5CCB8" stroke-width="1.2"/>
+      <text x="236" y="172" class="smd-l-s" font-size="9.5" fill="#66625A">联网服务</text>
+      <text x="236" y="196" class="smd-l-m" font-size="14" font-weight="700" fill="#3A3833">2 <tspan class="smd-l-s" font-size="11" font-weight="600">项</tspan></text>
+    </g>
+
+    <!-- 卡片 2：功能分配总控卡 -->
+    <g>
+      <rect x="32" y="245" width="296" height="112" fill="#9C927B"/>
+      <rect x="32" y="240" width="296" height="112" fill="#EBE4D2" stroke="#5A544A" stroke-width="2"/>
+      <g transform="translate(138, 250.5) scale(0.62)" fill="none" stroke="#1E6B42" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M 10 8.5 H 14 C 14.83 8.5 15.5 9.17 15.5 10 V 14 C 15.5 14.83 14.83 15.5 14 15.5 H 10 C 9.17 15.5 8.5 14.83 8.5 14 V 10 C 8.5 9.17 9.17 8.5 10 8.5 Z"/>
+        <path d="M 12 10.75 A 1.25 1.25 0 1 1 11.999 10.75 Z" fill="#1E6B42" stroke="none"/>
+        <path d="M 8.8 8.8 L 5.8 5.8"/><path d="M 15.2 8.8 L 18.2 5.8"/>
+        <path d="M 8.8 15.2 L 5.8 18.2"/><path d="M 15.2 15.2 L 18.2 18.2"/>
+        <path d="M 4.6 3.15 A 1.45 1.45 0 1 1 4.599 3.15 Z" fill="#1E6B42" stroke="none"/>
+        <path d="M 19.4 3.15 A 1.45 1.45 0 1 1 19.399 3.15 Z" fill="#1E6B42" stroke="none"/>
+        <path d="M 4.6 17.95 A 1.45 1.45 0 1 1 4.599 17.95 Z" fill="#1E6B42" stroke="none"/>
+        <path d="M 19.4 17.95 A 1.45 1.45 0 1 1 19.399 17.95 Z" fill="#1E6B42" stroke="none"/>
+      </g>
+      <text x="184" y="263" text-anchor="middle" class="smd-l-s" font-size="12.5" font-weight="700" fill="#4A443A">功能分配</text>
+      <text x="180" y="282" text-anchor="middle" class="smd-l-s" font-size="8.6" fill="#5F5849">展开功能可调整模型顺序与移除，点右侧查看参数</text>
+      <line x1="34" y1="302" x2="326" y2="302" stroke="#F6F1E3" stroke-width="1.4"/>
+      <line x1="34" y1="303.5" x2="326" y2="303.5" stroke="#C8BFA9" stroke-width="1"/>
+
+      <rect x="48" y="314" width="44" height="27" fill="#F3EEE1"/>
+      <path d="M50 323 V316 H90" fill="none" stroke="#FFFDF5" stroke-width="1.5"/>
+      <rect x="48" y="337" width="44" height="4" fill="#C2B8A1"/>
+      <rect x="48" y="314" width="44" height="27" fill="none" stroke="#5A544A" stroke-width="1.6"/>
+      <text x="70" y="330.5" text-anchor="middle" class="smd-l-s" font-size="10" font-weight="600" fill="#4A443A">多选</text>
+
+      <rect x="242" y="317" width="36" height="20" fill="#FBF9F0" stroke="#5A544A" stroke-width="1.8"/>
+      <rect x="245" y="320" width="14" height="14" fill="#EBE4D2" stroke="#5A544A" stroke-width="1.4"/>
+      <text x="286" y="331.5" class="smd-l-s" font-size="10.5" fill="#4A443A">高级</text>
+    </g>
+
+    <!-- 任务卡 1：回复模型 -->
+    <g>
+      <rect x="32" y="372" width="296" height="90" fill="#9C927B"/>
+      <rect x="32" y="367" width="296" height="90" fill="#EBE4D2" stroke="#5A544A" stroke-width="2"/>
+      <text x="46" y="391" class="smd-l-s" font-size="12.5" font-weight="700" fill="#4A443A">回复模型</text>
+      <rect x="104" y="377" width="52" height="19" fill="#FBF9F0" stroke="#5A544A" stroke-width="1.3"/>
+      <text x="130" y="390" text-anchor="middle" class="smd-l-m" font-size="9" fill="#4A443A">replyer</text>
+      <rect x="162" y="377" width="20" height="19" fill="#D5EAD9" stroke="#9BC4A6" stroke-width="1.2"/>
+      <text x="172" y="390" text-anchor="middle" class="smd-l-m" font-size="9.5" font-weight="700" fill="#1E6B42">2</text>
+
+      <rect x="46" y="404" width="54" height="19" fill="#DCECE0"/>
+      <text x="73" y="416.8" text-anchor="middle" class="smd-l-s" font-size="8.8" font-weight="600" fill="#1E6B42">随机选择</text>
+      <rect x="106" y="404" width="60" height="19" fill="#FBF9F0" stroke="#5A544A" stroke-width="1.2"/>
+      <text x="136" y="416.8" text-anchor="middle" class="smd-l-m" font-size="8.6" fill="#4A443A">超时 180s</text>
+
+      <rect x="46" y="428" width="52" height="19" fill="#FBF9F0" stroke="#5A544A" stroke-width="1.2"/>
+      <text x="72" y="440.8" text-anchor="middle" class="smd-l-m" font-size="8.6" fill="#4A443A">温度 0.9</text>
+      <rect x="104" y="428" width="66" height="19" fill="#FBF9F0" stroke="#5A544A" stroke-width="1.2"/>
+      <text x="137" y="440.8" text-anchor="middle" class="smd-l-m" font-size="8.6" fill="#4A443A">65536 tok</text>
+
+      <!-- 原生 info.svg + edit.svg + expand.svg -->
+      <rect x="236" y="400" width="28" height="26" fill="#F3EEE1" stroke="#B7AF9C" stroke-width="1.2"/>
+      <g transform="translate(242.5, 405.5) scale(0.625)" fill="none" stroke="#4A443A" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M 2 12 a 10 10 0 1 0 20 0 a 10 10 0 1 0 -20 0 Z"/><path d="M12 16v-4"/><path d="M12 8h.01"/>
+      </g>
+      <rect x="268" y="400" width="28" height="26" fill="#F3EEE1" stroke="#B7AF9C" stroke-width="1.2"/>
+      <g transform="translate(274.5, 405.5) scale(0.625)" fill="none" stroke="#1E6B42" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>
+      </g>
+      <path d="M306 410 L311 415 L316 410" fill="none" stroke="#4A443A" stroke-width="1.6" stroke-linecap="round"/>
+    </g>
+
+    <!-- 任务卡 2：规划模型 -->
+    <g>
+      <rect x="32" y="476" width="296" height="90" fill="#9C927B"/>
+      <rect x="32" y="471" width="296" height="90" fill="#EBE4D2" stroke="#5A544A" stroke-width="2"/>
+      <text x="46" y="495" class="smd-l-s" font-size="12.5" font-weight="700" fill="#4A443A">规划模型</text>
+      <rect x="104" y="481" width="54" height="19" fill="#FBF9F0" stroke="#5A544A" stroke-width="1.3"/>
+      <text x="131" y="494" text-anchor="middle" class="smd-l-m" font-size="9" fill="#4A443A">planner</text>
+      <rect x="164" y="481" width="20" height="19" fill="#D5EAD9" stroke="#9BC4A6" stroke-width="1.2"/>
+      <text x="174" y="494" text-anchor="middle" class="smd-l-m" font-size="9.5" font-weight="700" fill="#1E6B42">1</text>
+
+      <rect x="46" y="508" width="54" height="19" fill="#DCECE0"/>
+      <text x="73" y="520.8" text-anchor="middle" class="smd-l-s" font-size="8.8" font-weight="600" fill="#1E6B42">顺序优先</text>
+      <rect x="106" y="508" width="60" height="19" fill="#FBF9F0" stroke="#5A544A" stroke-width="1.2"/>
+      <text x="136" y="520.8" text-anchor="middle" class="smd-l-m" font-size="8.6" fill="#4A443A">超时 120s</text>
+
+      <rect x="46" y="532" width="52" height="19" fill="#FBF9F0" stroke="#5A544A" stroke-width="1.2"/>
+      <text x="72" y="544.8" text-anchor="middle" class="smd-l-m" font-size="8.6" fill="#4A443A">温度 0.6</text>
+      <rect x="104" y="532" width="66" height="19" fill="#FBF9F0" stroke="#5A544A" stroke-width="1.2"/>
+      <text x="137" y="544.8" text-anchor="middle" class="smd-l-m" font-size="8.6" fill="#4A443A">65536 tok</text>
+
+      <rect x="236" y="504" width="28" height="26" fill="#F3EEE1" stroke="#B7AF9C" stroke-width="1.2"/>
+      <g transform="translate(242.5, 509.5) scale(0.625)" fill="none" stroke="#4A443A" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M 2 12 a 10 10 0 1 0 20 0 a 10 10 0 1 0 -20 0 Z"/><path d="M12 16v-4"/><path d="M12 8h.01"/>
+      </g>
+      <rect x="268" y="504" width="28" height="26" fill="#F3EEE1" stroke="#B7AF9C" stroke-width="1.2"/>
+      <g transform="translate(274.5, 509.5) scale(0.625)" fill="none" stroke="#1E6B42" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>
+      </g>
+      <path d="M306 514 L311 519 L316 514" fill="none" stroke="#4A443A" stroke-width="1.6" stroke-linecap="round"/>
+    </g>
+
+    <!-- 任务卡 3：组件模型 -->
+    <g>
+      <rect x="32" y="580" width="296" height="90" fill="#9C927B"/>
+      <rect x="32" y="575" width="296" height="90" fill="#EBE4D2" stroke="#5A544A" stroke-width="2"/>
+      <text x="46" y="599" class="smd-l-s" font-size="12.5" font-weight="700" fill="#4A443A">组件模型</text>
+      <rect x="104" y="585" width="42" height="19" fill="#FBF9F0" stroke="#5A544A" stroke-width="1.3"/>
+      <text x="125" y="598" text-anchor="middle" class="smd-l-m" font-size="9" fill="#4A443A">utils</text>
+      <rect x="152" y="585" width="20" height="19" fill="#D5EAD9" stroke="#9BC4A6" stroke-width="1.2"/>
+      <text x="162" y="598" text-anchor="middle" class="smd-l-m" font-size="9.5" font-weight="700" fill="#1E6B42">2</text>
+
+      <rect x="46" y="612" width="54" height="19" fill="#DCECE0"/>
+      <text x="73" y="624.8" text-anchor="middle" class="smd-l-s" font-size="8.8" font-weight="600" fill="#1E6B42">顺序优先</text>
+      <rect x="106" y="612" width="56" height="19" fill="#FBF9F0" stroke="#5A544A" stroke-width="1.2"/>
+      <text x="134" y="624.8" text-anchor="middle" class="smd-l-m" font-size="8.6" fill="#4A443A">超时 45s</text>
+
+      <rect x="46" y="636" width="52" height="19" fill="#FBF9F0" stroke="#5A544A" stroke-width="1.2"/>
+      <text x="72" y="648.8" text-anchor="middle" class="smd-l-m" font-size="8.6" fill="#4A443A">温度 0.4</text>
+      <rect x="104" y="636" width="66" height="19" fill="#FBF9F0" stroke="#5A544A" stroke-width="1.2"/>
+      <text x="137" y="648.8" text-anchor="middle" class="smd-l-m" font-size="8.6" fill="#4A443A">32768 tok</text>
+
+      <rect x="236" y="608" width="28" height="26" fill="#F3EEE1" stroke="#B7AF9C" stroke-width="1.2"/>
+      <g transform="translate(242.5, 613.5) scale(0.625)" fill="none" stroke="#4A443A" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M 2 12 a 10 10 0 1 0 20 0 a 10 10 0 1 0 -20 0 Z"/><path d="M12 16v-4"/><path d="M12 8h.01"/>
+      </g>
+      <rect x="268" y="608" width="28" height="26" fill="#F3EEE1" stroke="#B7AF9C" stroke-width="1.2"/>
+      <g transform="translate(274.5, 613.5) scale(0.625)" fill="none" stroke="#1E6B42" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>
+      </g>
+      <path d="M306 618 L311 623 L316 618" fill="none" stroke="#4A443A" stroke-width="1.6" stroke-linecap="round"/>
+    </g>
+
+    <!-- 任务卡 4：图像识别模型 -->
+    <g>
+      <rect x="32" y="679" width="296" height="58" fill="#EBE4D2" stroke="#5A544A" stroke-width="2"/>
+      <text x="46" y="704" class="smd-l-s" font-size="12.5" font-weight="700" fill="#4A443A">图像识别模型</text>
+      <rect x="128" y="690" width="34" height="19" fill="#FBF9F0" stroke="#5A544A" stroke-width="1.3"/>
+      <text x="145" y="703" text-anchor="middle" class="smd-l-m" font-size="9" fill="#4A443A">vlm</text>
+      <rect x="168" y="690" width="20" height="19" fill="#D5EAD9" stroke="#9BC4A6" stroke-width="1.2"/>
+      <text x="178" y="703" text-anchor="middle" class="smd-l-m" font-size="9.5" font-weight="700" fill="#1E6B42">1</text>
+    </g>
+
+    <rect x="130" y="727" width="100" height="4.5" rx="2.25" fill="#4A443A" fill-opacity="0.32"/>
+  </g>
+</svg>

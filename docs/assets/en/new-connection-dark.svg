@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 376 414" width="376" height="414" role="img" aria-labelledby="title description">
+  <title id="title">New connection · Direct</title>
+  <desc id="description">Switch between Direct and Tunnel bridge at the top. The direct form includes display name, instance address, and access token, with Save and Save &amp; Log in at the bottom.</desc>
+  <defs>
+    <style>
+      text { font: 14px "Segoe UI", "Inter", "Noto Sans", sans-serif; fill: #ebe4d2; }
+      .name { font-size: 17px; font-weight: bold; }
+      .label { font-size: 13px; font-weight: 600; }
+      .hint { font-size: 11px; fill: #b5ad9a; }
+      .value { fill: #e8e2cf; }
+      .button { font-size: 13px; font-weight: 600; text-anchor: middle; }
+      @media (prefers-reduced-motion: no-preference) {
+        .cursor { animation: cursor 1.2s steps(2,end) infinite; }
+        @keyframes cursor { 50% { opacity: 0; } }
+      }
+    </style>
+    <filter id="shadow" x="-15%" y="-15%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="5" stdDeviation="6" flood-color="#000000" flood-opacity=".5"/>
+    </filter>
+    <pattern id="grid" width="4" height="4" patternUnits="userSpaceOnUse">
+      <rect width="4" height="4" fill="#1e221e"/>
+      <path d="M4 0H0V4" fill="none" stroke="#b8d4b8" stroke-opacity=".06"/>
+    </pattern>
+    <g id="input">
+      <rect width="292" height="43" stroke="#171513" stroke-width="1.8" fill="url(#grid)"/>
+      <path d="M1 42V1H291L288 5H5V39Z" fill="#121412" fill-opacity=".6"/>
+      <path d="M2 41H290V2" fill="none" stroke="#3c423b" stroke-width="1.6"/>
+    </g>
+  </defs>
+  <!-- Field order of the New connection dialog from CreateDirectFormBody in LoginScreen.kt (Millennium dark). -->
+  <g filter="url(#shadow)">
+    <rect x="16" y="17" width="344" height="382" fill="#1d1b18"/>
+    <rect x="17" y="12" width="342" height="380" fill="#3a3631" stroke="#171513" stroke-width="2"/>
+    <path d="M19 390V14H357" fill="none" stroke="#5d574f" stroke-width="2"/>
+  </g>
+  <g transform="translate(42 0)">
+    <text class="name" y="49">New connection</text>
+    <rect y="62" width="292" height="38" fill="#1e221e" stroke="#171513" stroke-width="2"/>
+    <rect x="3" y="65" width="143" height="32" fill="#8fd6a0" stroke="#5fa873"/>
+    <text x="74" y="86" class="button" style="fill:#1f2a20">Direct</text>
+    <text x="218" y="86" text-anchor="middle" fill="#b5ad9a">Tunnel bridge</text>
+    <text y="123" class="label">Display name</text>
+    <use href="#input" y="131"/>
+    <text x="15" y="159" class="value">Home MaiBot</text>
+    <text y="190" class="hint">Defaults to the host name, at most 40 characters</text>
+    <text y="213" class="label">Instance address</text>
+    <use href="#input" y="221"/>
+    <text x="15" y="248" class="value">https://maibot.example.com</text>
+    <text y="287" class="label">Access token</text>
+    <use href="#input" y="295"/>
+    <rect x="-1" y="294" width="294" height="45" fill="none" stroke="#9fe8b0" stroke-width="2"/>
+    <path d="M18 318H131" stroke="#e8e2cf" stroke-width="4.5" stroke-dasharray=".1 8" stroke-linecap="round"/>
+    <path class="cursor" d="M137 309v18" stroke="#9fe8b0" stroke-width="1.5"/>
+    <g transform="translate(260 307) scale(.85)" fill="none" stroke="#b5ad9a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M2 12Q12-4 22 12Q12 28 2 12Z"/>
+      <circle cx="12" cy="12" r="3"/>
+    </g>
+    <rect x="108" y="353" width="62" height="31" fill="#2e2b27" stroke="#171513" stroke-width="1.6"/>
+    <rect x="109" y="354" width="60" height="25" fill="#4d4841"/>
+    <text class="button" x="139" y="371">Save</text>
+    <rect x="178" y="353" width="114" height="31" fill="#c2643c" stroke="#171513" stroke-width="1.6"/>
+    <rect x="179" y="354" width="112" height="25" fill="#f08a5d"/>
+    <text class="button" style="fill:#2a1c14" x="235" y="371">Save &amp; Log in</text>
+  </g>
+</svg>

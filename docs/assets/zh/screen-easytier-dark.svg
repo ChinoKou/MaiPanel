@@ -1,0 +1,341 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 760" width="360" height="760" role="img" aria-label="EasyTier 网络状态与 P2P 拓扑弹窗（深色千禧）">
+  <defs>
+    <pattern id="set-d-speck" width="6" height="6" patternUnits="userSpaceOnUse">
+      <rect x="1" y="1" width="1.1" height="1.1" fill="#000000" fill-opacity="0.22"/>
+      <rect x="4" y="4" width="1.1" height="1.1" fill="#FFFFFF" fill-opacity="0.04"/>
+    </pattern>
+    <filter id="set-d-sh" x="-10%" y="-6%" width="120%" height="114%">
+      <feDropShadow dx="0" dy="10" stdDeviation="9" flood-color="#000000" flood-opacity="0.5"/>
+    </filter>
+    <clipPath id="set-d-scr"><rect x="20" y="18" width="320" height="720" rx="28"/></clipPath>
+    <clipPath id="set-d-topo-clip"><rect x="59" y="296" width="242" height="202"/></clipPath>
+    <style>
+      .set-d-s { font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif; }
+      .set-d-m { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; }
+
+      /* MaiStatusLed 呼吸脉冲 */
+      .set-d-led-halo {
+        transform-box: fill-box;
+        transform-origin: center center;
+        animation: setDLedHalo 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite alternate;
+      }
+      @keyframes setDLedHalo {
+        0% { transform: scale(0.8); opacity: 0.28; }
+        100% { transform: scale(1.28); opacity: 0.65; }
+      }
+
+      /* 6.0s 全周期：0-50% 全部直连 + 刷新图标旋转采样 -> 54-90% 仅主路径切换聚焦 P2P */
+      .set-d-refresh {
+        transform-box: fill-box;
+        transform-origin: center center;
+        animation: setDRefresh 6.0s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+      }
+      @keyframes setDRefresh {
+        0%, 34% { transform: rotate(0deg); }
+        43%, 100% { transform: rotate(360deg); }
+      }
+
+      /* 指标与流量随刷新联动切换（16 ms -> 14 ms；128.4 KB -> 134.2 KB） */
+      .set-d-v1 { animation: setDV1 6.0s steps(1, end) infinite; }
+      .set-d-v2 { opacity: 0; animation: setDV2 6.0s steps(1, end) infinite; }
+      @keyframes setDV1 { 0%, 41%, 94%, 100% { opacity: 1; } 42%, 93% { opacity: 0; } }
+      @keyframes setDV2 { 0%, 41%, 94%, 100% { opacity: 0; } 42%, 93% { opacity: 1; } }
+
+      /* 全部直连与仅主路径分段滑块动画 */
+      .set-d-toggle-pill {
+        animation: setDTogglePill 6.0s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+      }
+      .set-d-tab-all { animation: setDTabAll 6.0s ease-in-out infinite; }
+      .set-d-tab-main { animation: setDTabMain 6.0s ease-in-out infinite; }
+      @keyframes setDTogglePill {
+        0%, 49% { transform: translateX(0px); }
+        55%, 90% { transform: translateX(57px); }
+        96%, 100% { transform: translateX(0px); }
+      }
+      @keyframes setDTabAll {
+        0%, 49%, 96%, 100% { fill: #1F2A20; font-weight: 700; }
+        55%, 90% { fill: #B5AD9A; font-weight: 500; }
+      }
+      @keyframes setDTabMain {
+        0%, 49%, 96%, 100% { fill: #B5AD9A; font-weight: 500; }
+        55%, 90% { fill: #1F2A20; font-weight: 700; }
+      }
+
+      /* 辅助中转链路与节点在「仅主路径」时淡出收起 */
+      .set-d-aux-group { animation: setDAuxGroup 6.0s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+      @keyframes setDAuxGroup {
+        0%, 49% { opacity: 1; }
+        55%, 90% { opacity: 0.14; }
+        96%, 100% { opacity: 1; }
+      }
+
+      /* 主路径 P2P 柔和外晕脉冲 + 点划段流动 */
+      .set-d-p2p-halo { animation: setDP2pHalo 2.2s ease-in-out infinite; }
+      .set-d-flow { stroke-dasharray: 5 9; animation: setDFlow 1.6s linear infinite; }
+      @keyframes setDP2pHalo {
+        0%, 100% { stroke-opacity: 0.2; stroke-width: 6; }
+        50% { stroke-opacity: 0.42; stroke-width: 8.5; }
+      }
+      @keyframes setDFlow {
+        from { stroke-dashoffset: 28; }
+        to { stroke-dashoffset: 0; }
+      }
+
+      /* EasyTierTopologyCard.kt:607-619 双错峰光点沿 P2P 主路径穿梭（1.9s 循环） */
+      .set-d-pkt1 { animation: setDPkt 1.9s linear infinite; }
+      .set-d-pkt2 { animation: setDPkt 1.9s linear -0.95s infinite; }
+      @keyframes setDPkt {
+        0% { transform: translateX(0px); opacity: 0; }
+        12%, 88% { opacity: 1; }
+        100% { transform: translateX(132px); opacity: 0; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .set-d-led-halo, .set-d-refresh, .set-d-v1, .set-d-v2,
+        .set-d-toggle-pill, .set-d-tab-all, .set-d-tab-main,
+        .set-d-aux-group, .set-d-p2p-halo, .set-d-flow,
+        .set-d-pkt1, .set-d-pkt2 { animation: none; }
+      }
+    </style>
+  </defs>
+
+  <g filter="url(#set-d-sh)">
+    <rect x="13" y="11" width="334" height="734" rx="34" fill="#181614"/>
+    <rect x="15" y="13" width="330" height="730" rx="32" fill="none" stroke="#625C53" stroke-opacity="0.55" stroke-width="1.2"/>
+  </g>
+
+  <g clip-path="url(#set-d-scr)">
+    <rect x="20" y="18" width="320" height="720" fill="#2A2723"/>
+    <rect x="20" y="18" width="320" height="720" fill="url(#set-d-speck)"/>
+
+    <text x="38" y="38" class="set-d-m" font-size="10.5" font-weight="600" fill="#EBE4D2">19:42</text>
+    <circle cx="180" cy="34" r="4.5" fill="#0E0D0C"/>
+    <rect x="298" y="30" width="22" height="10" fill="none" stroke="#EBE4D2" stroke-width="1.2"/>
+    <rect x="300" y="32" width="14" height="6" fill="#8FD6A0"/>
+
+    <!-- 顶栏背景（EasyTierTopBarPill） -->
+    <g>
+      <rect x="32" y="54" width="30" height="30" fill="#4D4841"/>
+      <rect x="32" y="79" width="30" height="5" fill="#2E2B27"/>
+      <rect x="32" y="54" width="30" height="30" fill="none" stroke="#171513" stroke-width="1.8"/>
+      <g transform="translate(39, 59.5) scale(0.67)" fill="none" stroke="#EBE4D2" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/>
+      </g>
+
+      <text x="72" y="74.5" class="set-d-s" font-size="15.5" font-weight="700" fill="#EBE4D2">首页</text>
+      <rect x="114" y="58" width="114" height="22" fill="#243528" stroke="#5FA873" stroke-width="1.2"/>
+      <rect x="122" y="65.5" width="7" height="7" fill="#8FD6A0"/>
+      <text x="134" y="73" class="set-d-s set-d-v1" font-size="10" font-weight="600" fill="#9FE8B0">P2P 直连 <tspan class="set-d-m">16ms</tspan></text>
+      <text x="134" y="73" class="set-d-s set-d-v2" font-size="10" font-weight="600" fill="#9FE8B0">P2P 直连 <tspan class="set-d-m">14ms</tspan></text>
+
+      <rect x="256" y="54" width="30" height="30" fill="#4D4841"/>
+      <rect x="256" y="79" width="30" height="5" fill="#2E2B27"/>
+      <rect x="256" y="54" width="30" height="30" fill="none" stroke="#171513" stroke-width="1.8"/>
+      <g transform="translate(263, 59.5) scale(0.67)" fill="none" stroke="#EBE4D2" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m21 21-4.34-4.34"/><path d="M 3 11 a 8 8 0 1 0 16 0 a 8 8 0 1 0 -16 0 Z"/>
+      </g>
+
+      <rect x="296" y="54" width="30" height="30" fill="#4D4841"/>
+      <rect x="296" y="79" width="30" height="5" fill="#2E2B27"/>
+      <rect x="296" y="54" width="30" height="30" fill="none" stroke="#171513" stroke-width="1.8"/>
+      <g transform="translate(303, 59.5) scale(0.67)" fill="none" stroke="#EBE4D2" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M10.268 21a2 2 0 0 0 3.464 0"/>
+        <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/>
+      </g>
+    </g>
+
+    <!-- 底部导航栏背景 -->
+    <g>
+      <rect x="20" y="654" width="320" height="84" fill="#35312C"/>
+      <line x1="20" y1="654" x2="340" y2="654" stroke="#171513" stroke-width="2"/>
+      <rect x="28" y="664" width="96" height="54" fill="#8FD6A0"/>
+      <rect x="28" y="712" width="96" height="6" fill="#5FA873"/>
+      <rect x="28" y="664" width="96" height="54" fill="none" stroke="#171513" stroke-width="2"/>
+      <g transform="translate(68, 673) scale(0.67)" fill="none" stroke="#1F2A20" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/>
+        <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+      </g>
+      <text x="76" y="704" text-anchor="middle" class="set-d-s" font-size="10.5" font-weight="700" fill="#1F2A20">首页</text>
+
+      <rect x="132" y="664" width="96" height="54" fill="#4D4841"/>
+      <rect x="132" y="712" width="96" height="6" fill="#2E2B27"/>
+      <rect x="132" y="664" width="96" height="54" fill="none" stroke="#171513" stroke-width="2"/>
+      <g transform="translate(172, 673) scale(0.67)" fill="none" stroke="#EBE4D2" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/>
+      </g>
+      <text x="180" y="704" text-anchor="middle" class="set-d-s" font-size="10.5" font-weight="600" fill="#EBE4D2">麦麦聊天</text>
+
+      <rect x="236" y="664" width="96" height="54" fill="#4D4841"/>
+      <rect x="236" y="712" width="96" height="6" fill="#2E2B27"/>
+      <rect x="236" y="664" width="96" height="54" fill="none" stroke="#171513" stroke-width="2"/>
+      <g transform="translate(276, 673) scale(0.67)" fill="none" stroke="#EBE4D2" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M2 6h4"/><path d="M2 10h4"/><path d="M2 14h4"/><path d="M2 18h4"/>
+        <path d="M 6 2 H 18 A 2 2 0 0 1 20 4 V 20 A 2 2 0 0 1 18 22 H 6 A 2 2 0 0 1 4 20 V 4 A 2 2 0 0 1 6 2 Z"/>
+        <path d="M9.5 8h5"/><path d="M9.5 12H16"/><path d="M9.5 16H14"/>
+      </g>
+      <text x="284" y="704" text-anchor="middle" class="set-d-s" font-size="10.5" font-weight="600" fill="#EBE4D2">麦麦日志</text>
+    </g>
+
+    <!-- 弹窗半透明遮罩 -->
+    <rect x="20" y="18" width="320" height="720" fill="#000000" fill-opacity="0.58"/>
+
+    <!-- 前景 EasyTier 网络状态面板 -->
+    <g>
+      <rect x="34" y="102" width="292" height="542" fill="#171513"/>
+      <rect x="34" y="96" width="292" height="542" fill="#3A3631"/>
+      <rect x="34" y="96" width="292" height="542" fill="url(#set-d-speck)"/>
+      <rect x="34" y="96" width="292" height="542" fill="none" stroke="#171513" stroke-width="2"/>
+      <path d="M36 108 V98 H324" fill="none" stroke="#5D574F" stroke-width="1.6"/>
+
+      <text x="50" y="132" class="set-d-s" font-size="13.5" font-weight="700" fill="#EBE4D2">EasyTier 网络状态</text>
+
+      <!-- EasyTierDialogStatusCapsule：脉冲绿灯 + P2P 直连 | 周期旋转 refresh.svg -->
+      <rect x="196" y="114" width="114" height="27" fill="#1E221E" stroke="#3C423B" stroke-width="1.4"/>
+      <circle cx="210" cy="127.5" r="5.5" fill="#5FA873" class="set-d-led-halo"/>
+      <circle cx="210" cy="127.5" r="2.8" fill="#8FD6A0"/>
+      <text x="221" y="131.5" class="set-d-s" font-size="10" font-weight="700" fill="#9FE8B0">P2P 直连</text>
+      <line x1="281" y1="120" x2="281" y2="135" stroke="#3C423B" stroke-width="1.2"/>
+      <g transform="translate(295.5, 127.5)">
+        <g class="set-d-refresh">
+          <g transform="translate(-6.5, -6.5) scale(0.54)" fill="none" stroke="#EBE4D2" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>
+            <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>
+          </g>
+        </g>
+      </g>
+
+      <!-- 卡片 1：核心链路指标与累计流量 -->
+      <rect x="48" y="152" width="264" height="96" fill="#1E221E" stroke="#3C423B" stroke-width="1.2"/>
+      <text x="92" y="172" text-anchor="middle" class="set-d-s" font-size="9.5" fill="#A8A290">往返延迟</text>
+      <rect x="65" y="187" width="3" height="6" fill="#8FD6A0"/>
+      <rect x="70" y="183" width="3" height="10" fill="#8FD6A0"/>
+      <rect x="75" y="179" width="3" height="14" fill="#8FD6A0"/>
+      <text x="84" y="192" class="set-d-m set-d-v1" font-size="11.5" font-weight="700" fill="#9FE8B0">16 ms</text>
+      <text x="84" y="192" class="set-d-m set-d-v2" font-size="11.5" font-weight="700" fill="#9FE8B0">14 ms</text>
+
+      <line x1="138" y1="162" x2="138" y2="195" stroke="#3C423B" stroke-width="1.2"/>
+      <text x="180" y="172" text-anchor="middle" class="set-d-s" font-size="9.5" fill="#A8A290">传输协议</text>
+      <text x="180" y="192" text-anchor="middle" class="set-d-m" font-size="11.5" font-weight="700" fill="#8FB4D9">TCP</text>
+
+      <line x1="222" y1="162" x2="222" y2="195" stroke="#3C423B" stroke-width="1.2"/>
+      <text x="266" y="172" text-anchor="middle" class="set-d-s" font-size="9.5" fill="#A8A290">丢包率</text>
+      <text x="266" y="192" text-anchor="middle" class="set-d-m" font-size="11.5" font-weight="700" fill="#B5AD9A">-</text>
+
+      <line x1="60" y1="205" x2="300" y2="205" stroke="#363C35" stroke-width="1"/>
+      <text x="60" y="230" class="set-d-s" font-size="10" fill="#B5AD9A">累计流量</text>
+      <g class="set-d-v1">
+        <text x="298" y="222" text-anchor="end" class="set-d-m" font-size="10" fill="#E8E2CF">↓ 128.4 KB</text>
+        <text x="298" y="238" text-anchor="end" class="set-d-m" font-size="10" fill="#E8E2CF">↑ 42.8 KB</text>
+      </g>
+      <g class="set-d-v2">
+        <text x="298" y="222" text-anchor="end" class="set-d-m" font-size="10" fill="#E8E2CF">↓ 134.2 KB</text>
+        <text x="298" y="238" text-anchor="end" class="set-d-m" font-size="10" fill="#E8E2CF">↑ 45.1 KB</text>
+      </g>
+
+      <!-- 卡片 2：交互式网络拓扑画布 -->
+      <rect x="48" y="258" width="264" height="252" fill="#1E221E" stroke="#3C423B" stroke-width="1.2"/>
+      <text x="60" y="280" class="set-d-s" font-size="11.5" font-weight="700" fill="#EBE4D2">网络拓扑</text>
+      <rect x="184" y="266" width="116" height="21" fill="#2A2723" stroke="#171513" stroke-width="1.6"/>
+      <rect x="185" y="267" width="57" height="19" fill="#8FD6A0" class="set-d-toggle-pill"/>
+      <text x="213.5" y="280" text-anchor="middle" class="set-d-s set-d-tab-all" font-size="9.2">全部直连</text>
+      <text x="271.5" y="280" text-anchor="middle" class="set-d-s set-d-tab-main" font-size="9.2">仅主路径</text>
+
+      <rect x="58" y="295" width="244" height="204" fill="#181C18" stroke="#171513" stroke-width="1.8"/>
+
+      <g clip-path="url(#set-d-topo-clip)">
+        <!-- 辅助中转点划线与中转胶囊 -->
+        <g class="set-d-aux-group">
+          <g fill="none" stroke-dasharray="3.5 3.5" stroke-width="1.15">
+            <path d="M 88 397 Q 108 354 145 339" stroke="#5A728A"/>
+            <path d="M 145 339 Q 214 354 272 397" stroke="#5A728A"/>
+            <path d="M 88 397 Q 152 362 217 339" stroke="#5A728A"/>
+            <path d="M 217 339 Q 252 354 272 397" stroke="#5A728A"/>
+            <path d="M 88 397 Q 108 438 145 455" stroke="#8C6250"/>
+            <path d="M 145 455 Q 214 440 272 397" stroke="#5A728A"/>
+            <path d="M 88 397 Q 152 432 217 455" stroke="#8C6250"/>
+            <path d="M 217 455 Q 252 440 272 397" stroke="#5A728A"/>
+          </g>
+
+          <rect x="76" y="361" width="60" height="16" rx="8" fill="#1E221E" stroke="#4F7058" stroke-width="1"/>
+          <text x="106" y="372" text-anchor="middle" class="set-d-m" font-size="8" fill="#8FD6A0">WSS <tspan fill="#8FB4D9">62ms</tspan></text>
+
+          <rect x="206" y="361" width="76" height="16" rx="8" fill="#1E221E" stroke="#6E5F47" stroke-width="1"/>
+          <text x="244" y="372" text-anchor="middle" class="set-d-m" font-size="8" fill="#E8C36A">TCP <tspan fill="#8FB4D9">54.0ms</tspan></text>
+
+          <rect x="64" y="418" width="106" height="16" rx="8" fill="#1E221E" stroke="#7A6248" stroke-width="1"/>
+          <text x="117" y="429" text-anchor="middle" class="set-d-m" font-size="7.8" fill="#E8C36A">HTTPS-TCP 118ms</text>
+
+          <rect x="208" y="418" width="70" height="16" rx="8" fill="#1E221E" stroke="#7A5248" stroke-width="1"/>
+          <text x="243" y="429" text-anchor="middle" class="set-d-m" font-size="8" fill="#E8C36A">TCP <tspan fill="#F08A7A">142ms</tspan></text>
+
+          <rect x="114" y="328" width="62" height="22" rx="11" fill="#2A2723" stroke="#625C53" stroke-width="1.3"/>
+          <circle cx="123" cy="339" r="2.3" fill="#E8C36A"/>
+          <text x="149" y="342" text-anchor="middle" class="set-d-m" font-size="8" fill="#E8E2CF">Relay-A</text>
+
+          <rect x="186" y="328" width="62" height="22" rx="11" fill="#2A2723" stroke="#625C53" stroke-width="1.3"/>
+          <circle cx="195" cy="339" r="2.3" fill="#E8C36A"/>
+          <text x="221" y="342" text-anchor="middle" class="set-d-m" font-size="8" fill="#E8E2CF">Relay-B</text>
+
+          <rect x="114" y="444" width="62" height="22" rx="11" fill="#2A2723" stroke="#625C53" stroke-width="1.3"/>
+          <circle cx="123" cy="455" r="2.3" fill="#E8C36A"/>
+          <text x="149" y="458" text-anchor="middle" class="set-d-m" font-size="8" fill="#E8E2CF">et-pub</text>
+
+          <rect x="186" y="444" width="62" height="22" rx="11" fill="#2A2723" stroke="#625C53" stroke-width="1.3"/>
+          <circle cx="195" cy="455" r="2.3" fill="#E8C36A"/>
+          <text x="221" y="458" text-anchor="middle" class="set-d-m" font-size="8" fill="#E8E2CF">Peer-2</text>
+        </g>
+
+        <!-- 主路径 P2P 柔和外晕 + 主线 + 流动脉冲线 -->
+        <line x1="108" y1="397" x2="252" y2="397" stroke="#8FD6A0" stroke-linecap="round" class="set-d-p2p-halo"/>
+        <line x1="108" y1="397" x2="252" y2="397" stroke="#8FD6A0" stroke-width="2.2" stroke-linecap="round"/>
+        <line x1="108" y1="397" x2="252" y2="397" stroke="#C9F7D4" stroke-width="1.8" class="set-d-flow"/>
+
+        <!-- 双错峰移动数据包光点 -->
+        <g transform="translate(114, 397)">
+          <g class="set-d-pkt1">
+            <circle cx="0" cy="0" r="3.8" fill="#181C18" fill-opacity="0.96"/>
+            <circle cx="0" cy="0" r="2.3" fill="#9FE8B0"/>
+          </g>
+        </g>
+        <g transform="translate(114, 397)">
+          <g class="set-d-pkt2">
+            <circle cx="0" cy="0" r="3.8" fill="#181C18" fill-opacity="0.96"/>
+            <circle cx="0" cy="0" r="2.3" fill="#9FE8B0"/>
+          </g>
+        </g>
+
+        <!-- 左右端节点 -->
+        <rect x="63" y="385" width="49" height="24" rx="12" fill="#243528" stroke="#8FD6A0" stroke-width="1.5"/>
+        <circle cx="71" cy="397" r="2.4" fill="#9FE8B0"/>
+        <text x="92" y="400.5" text-anchor="middle" class="set-d-s" font-size="8.4" font-weight="700" fill="#9FE8B0">本机</text>
+
+        <rect x="246" y="385" width="52" height="24" rx="12" fill="#243528" stroke="#8FD6A0" stroke-width="1.5"/>
+        <circle cx="254" cy="397" r="2.4" fill="#9FE8B0"/>
+        <text x="276" y="400.5" text-anchor="middle" class="set-d-m" font-size="8.1" font-weight="700" fill="#9FE8B0">MaiBot</text>
+
+        <!-- 中央精简分段徽标组 -->
+        <rect x="135" y="387.5" width="90" height="19" rx="9.5" fill="#1E221E" fill-opacity="0.96" stroke="#8FD6A0" stroke-width="1.15"/>
+        <rect x="139" y="390.5" width="21" height="13" rx="6.5" fill="#243528"/>
+        <text x="149.5" y="400" text-anchor="middle" class="set-d-m" font-size="7.2" font-weight="700" fill="#9FE8B0">P2P</text>
+        <rect x="162" y="390.5" width="21" height="13" rx="6.5" fill="#423A24"/>
+        <text x="172.5" y="400" text-anchor="middle" class="set-d-m" font-size="7.2" font-weight="700" fill="#F0D38A">TCP</text>
+        <text x="204" y="400" text-anchor="middle" class="set-d-m set-d-v1" font-size="7.6" font-weight="700" fill="#9FE8B0">12.6ms</text>
+        <text x="204" y="400" text-anchor="middle" class="set-d-m set-d-v2" font-size="7.6" font-weight="700" fill="#9FE8B0">11.4ms</text>
+      </g>
+
+      <!-- 卡片 3：本机节点信息 -->
+      <rect x="48" y="520" width="264" height="104" fill="#1E221E" stroke="#3C423B" stroke-width="1.2"/>
+      <text x="60" y="544" class="set-d-s" font-size="10.5" font-weight="700" fill="#E8E2CF">本机节点</text>
+      <text x="298" y="544" text-anchor="end" class="set-d-m" font-size="10" fill="#B5AD9A">EasyTier 2.7.1</text>
+
+      <text x="60" y="574" class="set-d-s" font-size="10.5" fill="#B5AD9A">虚拟 IP</text>
+      <text x="298" y="574" text-anchor="end" class="set-d-m" font-size="10.5" font-weight="600" fill="#E8E2CF">10.144.0.18</text>
+
+      <text x="60" y="605" class="set-d-s" font-size="10.5" fill="#B5AD9A">UDP NAT</text>
+      <rect x="226" y="590" width="72" height="22" fill="#423A24" stroke="#E8C36A" stroke-width="1.2"/>
+      <text x="262" y="604.5" text-anchor="middle" class="set-d-m" font-size="9.5" font-weight="700" fill="#F0D38A">Symmetric</text>
+    </g>
+
+    <rect x="130" y="727" width="100" height="4.5" rx="2.25" fill="#6E675C" fill-opacity="0.72"/>
+  </g>
+</svg>

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="144" height="84" viewBox="0 0 144 84" role="img" aria-label="切换至简体中文">
+  <title>切换至简体中文</title>
+  <defs>
+    <pattern id="paper" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="1" fill="#796e51" fill-opacity=".15"/></pattern>
+    <style>
+      text { font: 700 15.5px "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif; fill: #20492f; }
+      @media (max-width: 96px) {
+        .icon { display: none; }
+        .label { transform: translate(-18px, 0); }
+      }
+    </style>
+  </defs>
+  <path d="M0 0H128Q144 0 144 16V68Q144 84 128 84H0Z" fill="#c4e5cd"/>
+  <path d="M40 0H128Q144 0 144 16V68Q144 84 128 84H0Z" fill="#a4d6b4"/>
+  <path d="M0 0H128Q144 0 144 16V68Q144 84 128 84H0Z" fill="url(#paper)"/>
+  <g transform="translate(8 18)">
+    <rect width="122" height="48" fill="#5fa873"/>
+    <rect width="122" height="42" fill="#e6f4ea"/>
+    <path d="M3 40V3H119" stroke="#f6fcf7" stroke-width="2" fill="none"/>
+    <rect width="122" height="48" stroke="#47594b" stroke-width="2.2" fill="none"/>
+    <path d="M0 42H122" stroke="#47594b" stroke-width="1.6"/>
+    <!-- Globe icon drawn with basic primitives -->
+    <g class="icon" transform="translate(13 11) scale(.82)" fill="none" stroke="#246e42" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="9.5"/>
+      <ellipse cx="12" cy="12" rx="4.2" ry="9.5"/>
+      <path d="M2.8 12h18.4"/>
+    </g>
+    <text class="label" x="40" y="27">简体中文</text>
+  </g>
+</svg>

@@ -1,0 +1,328 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 760" width="360" height="760" role="img" aria-label="麦麦聊天频道流与阶段流转（深色千禧）">
+  <defs>
+    <pattern id="sct-d-speck" width="6" height="6" patternUnits="userSpaceOnUse">
+      <rect x="1" y="1" width="1.1" height="1.1" fill="#000000" fill-opacity="0.22"/>
+      <rect x="4" y="4" width="1.1" height="1.1" fill="#FFFFFF" fill-opacity="0.04"/>
+    </pattern>
+    <filter id="sct-d-sh" x="-10%" y="-6%" width="120%" height="114%">
+      <feDropShadow dx="0" dy="10" stdDeviation="9" flood-color="#000000" flood-opacity="0.5"/>
+    </filter>
+    <clipPath id="sct-d-scr"><rect x="20" y="18" width="320" height="720" rx="28"/></clipPath>
+    <style>
+      .sct-d-s { font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif; }
+      .sct-d-m { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; }
+
+      /* MaiStatusLed 呼吸光环 */
+      .sct-d-led-halo {
+        transform-box: fill-box;
+        transform-origin: center center;
+        animation: sctDLedHalo 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite alternate;
+      }
+      @keyframes sctDLedHalo {
+        0% { transform: scale(0.82); opacity: 0.22; }
+        100% { transform: scale(1.22); opacity: 0.56; }
+      }
+
+      /* 顶部刷新脉冲 */
+      .sct-d-spin {
+        transform-box: fill-box;
+        transform-origin: center center;
+        animation: sctDSpin 12s linear infinite;
+      }
+      @keyframes sctDSpin {
+        0%, 60% { transform: rotate(0deg); }
+        76%, 100% { transform: rotate(360deg); }
+      }
+
+      /* 频道 1（灰的|MaiBot）同步 12s 周期 */
+      .sct-d-r1-idle { opacity: 0; animation: sctDR1Idle 12s steps(1, end) infinite; }
+      .sct-d-r1-think { animation: sctDR1Think 12s steps(1, end) infinite; }
+      .sct-d-r1-tool { opacity: 0; animation: sctDR1Tool 12s steps(1, end) infinite; }
+      .sct-d-r1-reply { opacity: 0; animation: sctDR1Reply 12s steps(1, end) infinite; }
+      .sct-d-r1-avled { animation: sctDR1AvLed 12s steps(1, end) infinite; }
+      .sct-d-r1-msg1 { animation: sctDR1Msg1 12s ease-in-out infinite; }
+      .sct-d-r1-msg2 { opacity: 0; animation: sctDR1Msg2 12s ease-in-out infinite; }
+      .sct-d-r1-msg3 { opacity: 0; animation: sctDR1Msg3 12s ease-in-out infinite; }
+
+      /* 频道 2 错峰唤醒 */
+      .sct-d-r2-idle { animation: sctDR2Idle 12s steps(1, end) infinite; }
+      .sct-d-r2-think { opacity: 0; animation: sctDR2Think 12s steps(1, end) infinite; }
+      .sct-d-r2-avled { opacity: 0; animation: sctDR2Think 12s steps(1, end) infinite; }
+
+      @keyframes sctDR1Think { 0%, 13%, 29%, 40%, 85%, 100% { opacity: 1; } 14%, 28%, 41%, 84% { opacity: 0; } }
+      @keyframes sctDR1Tool { 0%, 13%, 29%, 100% { opacity: 0; } 14%, 28% { opacity: 1; } }
+      @keyframes sctDR1Reply { 0%, 40%, 56%, 100% { opacity: 0; } 41%, 55% { opacity: 1; } }
+      @keyframes sctDR1Idle { 0%, 55%, 85%, 100% { opacity: 0; } 56%, 84% { opacity: 1; } }
+      @keyframes sctDR1AvLed { 0%, 55%, 85%, 100% { opacity: 1; } 56%, 84% { opacity: 0; } }
+      @keyframes sctDR1Msg1 {
+        0%, 54% { opacity: 1; transform: translateY(0px); }
+        58%, 97% { opacity: 0; transform: translateY(-4px); }
+        100% { opacity: 1; transform: translateY(0px); }
+      }
+      @keyframes sctDR1Msg2 {
+        0%, 55%, 72%, 100% { opacity: 0; transform: translateY(4px); }
+        59%, 70% { opacity: 1; transform: translateY(0px); }
+      }
+      @keyframes sctDR1Msg3 {
+        0%, 71% { opacity: 0; transform: translateY(4px); }
+        75%, 97% { opacity: 1; transform: translateY(0px); }
+        100% { opacity: 0; transform: translateY(-4px); }
+      }
+
+      @keyframes sctDR2Idle { 0%, 44%, 84%, 100% { opacity: 1; } 45%, 83% { opacity: 0; } }
+      @keyframes sctDR2Think { 0%, 44%, 84%, 100% { opacity: 0; } 45%, 83% { opacity: 1; } }
+
+      @media (prefers-reduced-motion: reduce) {
+        .sct-d-led-halo, .sct-d-spin,
+        .sct-d-r1-idle, .sct-d-r1-think, .sct-d-r1-tool, .sct-d-r1-reply, .sct-d-r1-avled,
+        .sct-d-r1-msg1, .sct-d-r1-msg2, .sct-d-r1-msg3,
+        .sct-d-r2-idle, .sct-d-r2-think, .sct-d-r2-avled { animation: none; }
+      }
+    </style>
+  </defs>
+
+  <g filter="url(#sct-d-sh)">
+    <rect x="13" y="11" width="334" height="734" rx="34" fill="#181614"/>
+    <rect x="15" y="13" width="330" height="730" rx="32" fill="none" stroke="#625C53" stroke-opacity="0.55" stroke-width="1.2"/>
+  </g>
+
+  <g clip-path="url(#sct-d-scr)">
+    <rect x="20" y="18" width="320" height="720" fill="#2A2723"/>
+    <rect x="20" y="18" width="320" height="720" fill="url(#sct-d-speck)"/>
+
+    <text x="38" y="38" class="sct-d-m" font-size="10.5" font-weight="600" fill="#EBE4D2">19:39</text>
+    <circle cx="180" cy="34" r="4.5" fill="#0E0D0C"/>
+    <rect x="298" y="30" width="22" height="10" fill="none" stroke="#EBE4D2" stroke-width="1.2"/>
+    <rect x="300" y="32" width="15" height="6" fill="#8FD6A0"/>
+
+    <!-- 顶栏 -->
+    <text x="34" y="76" class="sct-d-s" font-size="17" font-weight="700" fill="#EBE4D2">麦麦聊天</text>
+
+    <rect x="154" y="56" width="94" height="28" fill="#3A3631" stroke="#3C423B" stroke-width="1.5"/>
+    <circle cx="167.5" cy="70" r="6" fill="#8FD6A0" class="sct-d-led-halo"/>
+    <circle cx="167.5" cy="70" r="3.2" fill="#8FD6A0"/>
+    <text x="180" y="74" class="sct-d-s" font-size="10.5" font-weight="600" fill="#9FE8B0">在线</text>
+    <line x1="214" y1="61" x2="214" y2="79" stroke="#4D4841" stroke-width="1.2"/>
+    <g class="sct-d-spin">
+      <g transform="translate(224, 62.5) scale(0.625)" fill="none" stroke="#EBE4D2" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>
+        <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>
+      </g>
+    </g>
+
+    <rect x="256" y="54" width="32" height="32" fill="#4D4841"/>
+    <path d="M258 65 V56 H286" fill="none" stroke="#625C53" stroke-width="1.8"/>
+    <rect x="256" y="81" width="32" height="5" fill="#2E2B27"/>
+    <rect x="256" y="54" width="32" height="32" fill="none" stroke="#171513" stroke-width="1.8"/>
+    <g transform="translate(263.5, 60.5) scale(0.71)" fill="none" stroke="#EBE4D2" stroke-width="2.3" stroke-linecap="round">
+      <path d="M5 12h14"/><path d="M12 5v14"/>
+    </g>
+
+    <rect x="296" y="54" width="32" height="32" fill="#4D4841"/>
+    <path d="M298 65 V56 H326" fill="none" stroke="#625C53" stroke-width="1.8"/>
+    <rect x="296" y="81" width="32" height="5" fill="#2E2B27"/>
+    <rect x="296" y="54" width="32" height="32" fill="none" stroke="#171513" stroke-width="1.8"/>
+    <circle cx="306" cy="68.5" r="1.6" fill="#EBE4D2"/>
+    <circle cx="312" cy="68.5" r="1.6" fill="#EBE4D2"/>
+    <circle cx="318" cy="68.5" r="1.6" fill="#EBE4D2"/>
+    <line x1="20" y1="96" x2="340" y2="96" stroke="#4D4841" stroke-width="1"/>
+
+    <!-- 与麦麦聊天 -->
+    <text x="34" y="118" class="sct-d-s" font-size="10.8" font-weight="600" fill="#B5AD9A">与麦麦聊天</text>
+    <rect x="32" y="128" width="296" height="66" fill="#3A3631" stroke="#171513" stroke-width="1.6"/>
+    <rect x="43" y="139" width="44" height="44" fill="#423A24" stroke="#171513" stroke-width="1.4"/>
+    <g transform="translate(65, 161) scale(0.037) translate(-574, -426)">
+      <path d="M770 274C766 235 768 191 773 158L794 147C798 188 797 235 809 274Z" fill="#83C83E" stroke="#18241B" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M792 143C788 119 759 93 727 86C694 78 663 85 641 99C615 115 613 135 628 153C650 179 696 185 730 180C756 178 782 167 792 153Z" fill="#83C83E" stroke="#18241B" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M794 143C799 117 831 101 864 101C900 98 930 111 950 130C970 148 971 168 950 183C929 198 894 200 864 195C829 190 797 174 794 151Z" fill="#83C83E" stroke="#18241B" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M328 394C330 351 309 319 282 319C268 319 258 325 250 336C233 318 215 318 201 329C169 353 165 392 177 427C185 449 200 467 212 480C180 458 147 447 124 453C95 459 81 480 89 509L101 527C81 542 79 567 94 585C117 613 166 605 209 585C189 605 171 631 171 659C170 690 184 716 204 722C220 727 237 718 249 708C262 730 285 733 302 719C320 705 327 680 327 651Z" fill="#80C440" stroke="#18201A" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M258 555C243 493 264 442 315 400C409 323 585 273 735 270C839 265 922 287 981 341C1041 395 1074 479 1062 555L1059 570C800 590 500 580 258 555Z" fill="#F68E2C"/>
+      <path d="M258 555C500 580 800 590 1059 570C1048 637 1007 690 943 729C889 763 817 770 739 769C614 770 486 742 391 701C311 666 268 616 258 555Z" fill="#F3DDC4"/>
+      <path d="M258 555C243 493 264 442 315 400C409 323 585 273 735 270C839 265 922 287 981 341C1041 395 1074 479 1062 555C1053 628 1007 690 943 729C889 763 817 770 739 769C614 770 486 742 391 701C311 666 268 616 258 555Z" fill="none" stroke="#18201A" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+      <ellipse cx="736" cy="484" rx="44" ry="45" fill="#FFFFFF" stroke="#141413" stroke-width="18"/>
+      <ellipse cx="948" cy="485" rx="43" ry="44" fill="#FFFFFF" stroke="#141413" stroke-width="18"/>
+      <ellipse cx="737" cy="485" rx="25" ry="26" fill="#080909"/>
+      <ellipse cx="948" cy="485" rx="25" ry="26" fill="#080909"/>
+      <path d="M801 588H894C880 611 864 633 849 643C834 639 815 613 801 588Z" fill="#080909"/>
+    </g>
+    <rect x="81" y="177" width="6.5" height="6.5" rx="1.2" fill="#8FD6A0" stroke="#3A3631" stroke-width="1"/>
+    <text x="98" y="155" class="sct-d-s" font-size="12.5" font-weight="700" fill="#EBE4D2">麦麦</text>
+    <text x="316" y="155" text-anchor="end" class="sct-d-m" font-size="10" fill="#A8A290">19:38</text>
+    <text x="98" y="175" class="sct-d-s" font-size="9.5" fill="#B5AD9A">已连接到本地聊天室，可以开始对话了！</text>
+
+    <!-- 麦麦的聊天流 -->
+    <text x="34" y="218" class="sct-d-s" font-size="10.8" font-weight="600" fill="#B5AD9A">麦麦的聊天流 (12)</text>
+
+    <!-- 流 1：灰的|MaiBot 麦麦开发/插件 交流群 -->
+    <rect x="32" y="228" width="296" height="78" fill="#3A3631" stroke="#171513" stroke-width="1.6"/>
+    <rect x="43" y="241" width="44" height="44" fill="#243528" stroke="#8FD6A0" stroke-width="1.4"/>
+    <text x="65" y="269" text-anchor="middle" class="sct-d-s" font-size="15" font-weight="700" fill="#9FE8B0">灰</text>
+    <g class="sct-d-r1-avled">
+      <circle cx="85" cy="283" r="6" fill="#8FB4D9" class="sct-d-led-halo"/>
+      <circle cx="85" cy="283" r="3.4" fill="#8FB4D9"/>
+    </g>
+    <text x="98" y="248" class="sct-d-s" font-size="10.5" font-weight="700" fill="#EBE4D2">灰的|MaiBot 麦麦开发/插件…</text>
+    <text x="316" y="248" text-anchor="end" class="sct-d-m" font-size="9.5" fill="#A8A290">00:14</text>
+    <rect x="98" y="256" width="26" height="17" fill="#1E221E" stroke="#171513" stroke-width="1.1"/>
+    <text x="111" y="268" text-anchor="middle" class="sct-d-m" font-size="8.6" fill="#E8E2CF">qq</text>
+    <rect x="129" y="256" width="34" height="17" fill="#1E221E" stroke="#171513" stroke-width="1.1"/>
+    <text x="146" y="268" text-anchor="middle" class="sct-d-s" font-size="8.6" fill="#E8E2CF">群聊</text>
+
+    <g class="sct-d-r1-idle">
+      <rect x="168" y="256" width="48" height="17" fill="#243528" stroke="#5FA873" stroke-width="1.1"/>
+      <circle cx="178" cy="264.5" r="2.6" fill="#8FD6A0"/>
+      <text x="185" y="268" class="sct-d-s" font-size="8.6" font-weight="600" fill="#9FE8B0">空闲</text>
+    </g>
+    <g class="sct-d-r1-think">
+      <rect x="168" y="256" width="48" height="17" fill="#243647" stroke="#8FB4D9" stroke-width="1.1"/>
+      <circle cx="178" cy="264.5" r="4.6" fill="#8FB4D9" class="sct-d-led-halo"/>
+      <circle cx="178" cy="264.5" r="2.6" fill="#8FB4D9"/>
+      <text x="185" y="268" class="sct-d-s" font-size="8.6" font-weight="700" fill="#B7D4F0">思考</text>
+    </g>
+    <g class="sct-d-r1-tool">
+      <rect x="168" y="256" width="48" height="17" fill="#243647" stroke="#8FB4D9" stroke-width="1.1"/>
+      <circle cx="178" cy="264.5" r="4.6" fill="#8FB4D9" class="sct-d-led-halo"/>
+      <circle cx="178" cy="264.5" r="2.6" fill="#8FB4D9"/>
+      <text x="185" y="268" class="sct-d-s" font-size="8.6" font-weight="700" fill="#B7D4F0">工具</text>
+    </g>
+    <g class="sct-d-r1-reply">
+      <rect x="168" y="256" width="48" height="17" fill="#243647" stroke="#8FB4D9" stroke-width="1.1"/>
+      <circle cx="178" cy="264.5" r="4.6" fill="#8FB4D9" class="sct-d-led-halo"/>
+      <circle cx="178" cy="264.5" r="2.6" fill="#8FB4D9"/>
+      <text x="185" y="268" class="sct-d-s" font-size="8.6" font-weight="700" fill="#B7D4F0">回复</text>
+    </g>
+
+    <text x="98" y="292" class="sct-d-s sct-d-r1-msg1" font-size="9.5" fill="#B5AD9A">麦麦: 要啥图</text>
+    <text x="98" y="292" class="sct-d-s sct-d-r1-msg2" font-size="9.5" fill="#B5AD9A">麦麦: [图片]</text>
+    <text x="98" y="292" class="sct-d-s sct-d-r1-msg3" font-size="9.5" fill="#B5AD9A">牛牛: 看看不能发的</text>
+    <rect x="292" y="262" width="26" height="26" fill="#4D4841" stroke="#2E2B27" stroke-width="1.2"/>
+    <g transform="translate(297.5, 267.5) scale(0.625)" fill="none" stroke="#EBE4D2" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/>
+      <path d="M 9 12 a 3 3 0 1 0 6 0 a 3 3 0 1 0 -6 0 Z"/>
+    </g>
+
+    <!-- 流 2：麦麦脑电图｜技术交流群｜部署/配置 -->
+    <rect x="32" y="316" width="296" height="78" fill="#3A3631" stroke="#171513" stroke-width="1.6"/>
+    <rect x="43" y="329" width="44" height="44" fill="#223A3A" stroke="#6AC7C7" stroke-width="1.4"/>
+    <text x="65" y="357" text-anchor="middle" class="sct-d-s" font-size="15" font-weight="700" fill="#6AC7C7">脑</text>
+    <g class="sct-d-r2-avled">
+      <circle cx="85" cy="371" r="6" fill="#8FB4D9" class="sct-d-led-halo"/>
+      <circle cx="85" cy="371" r="3.4" fill="#8FB4D9"/>
+    </g>
+    <text x="98" y="336" class="sct-d-s" font-size="10.5" font-weight="700" fill="#EBE4D2">麦麦脑电图｜技术交流群｜…</text>
+    <text x="316" y="336" text-anchor="end" class="sct-d-m" font-size="9.5" fill="#A8A290">19:35</text>
+    <rect x="98" y="344" width="26" height="17" fill="#1E221E" stroke="#171513" stroke-width="1.1"/>
+    <text x="111" y="356" text-anchor="middle" class="sct-d-m" font-size="8.6" fill="#E8E2CF">qq</text>
+    <rect x="129" y="344" width="34" height="17" fill="#1E221E" stroke="#171513" stroke-width="1.1"/>
+    <text x="146" y="356" text-anchor="middle" class="sct-d-s" font-size="8.6" fill="#E8E2CF">群聊</text>
+    <g class="sct-d-r2-idle">
+      <rect x="168" y="344" width="48" height="17" fill="#243528" stroke="#5FA873" stroke-width="1.1"/>
+      <circle cx="178" cy="352.5" r="2.6" fill="#8FD6A0"/>
+      <text x="185" y="356" class="sct-d-s" font-size="8.6" font-weight="600" fill="#9FE8B0">空闲</text>
+    </g>
+    <g class="sct-d-r2-think">
+      <rect x="168" y="344" width="48" height="17" fill="#243647" stroke="#8FB4D9" stroke-width="1.1"/>
+      <circle cx="178" cy="352.5" r="4.6" fill="#8FB4D9" class="sct-d-led-halo"/>
+      <circle cx="178" cy="352.5" r="2.6" fill="#8FB4D9"/>
+      <text x="185" y="356" class="sct-d-s" font-size="8.6" font-weight="700" fill="#B7D4F0">思考</text>
+    </g>
+    <text x="98" y="380" class="sct-d-s" font-size="9.5" fill="#EBE4D2">牛牛: 刚切完回复模型温度参数</text>
+    <rect x="292" y="350" width="26" height="26" fill="#4D4841" stroke="#2E2B27" stroke-width="1.2"/>
+    <g transform="translate(297.5, 355.5) scale(0.625)" fill="none" stroke="#EBE4D2" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/>
+      <path d="M 9 12 a 3 3 0 1 0 6 0 a 3 3 0 1 0 -6 0 Z"/>
+    </g>
+
+    <!-- 流 3：麦麦7群之青春麦麦不会得玉米症 -->
+    <rect x="32" y="404" width="296" height="78" fill="#3A3631" stroke="#171513" stroke-width="1.6"/>
+    <rect x="43" y="417" width="44" height="44" fill="#423A24" stroke="#E8C36A" stroke-width="1.4"/>
+    <text x="65" y="445" text-anchor="middle" class="sct-d-s" font-size="15" font-weight="700" fill="#E8C36A">麦</text>
+    <text x="98" y="424" class="sct-d-s" font-size="10.5" font-weight="700" fill="#EBE4D2">麦麦7群之青春麦麦不会得…</text>
+    <text x="316" y="424" text-anchor="end" class="sct-d-m" font-size="9.5" fill="#A8A290">19:18</text>
+    <rect x="98" y="432" width="26" height="17" fill="#1E221E" stroke="#171513" stroke-width="1.1"/>
+    <text x="111" y="444" text-anchor="middle" class="sct-d-m" font-size="8.6" fill="#E8E2CF">qq</text>
+    <rect x="129" y="432" width="34" height="17" fill="#1E221E" stroke="#171513" stroke-width="1.1"/>
+    <text x="146" y="444" text-anchor="middle" class="sct-d-s" font-size="8.6" fill="#E8E2CF">群聊</text>
+    <rect x="168" y="432" width="48" height="17" fill="#243528" stroke="#5FA873" stroke-width="1.1"/>
+    <circle cx="178" cy="440.5" r="2.6" fill="#8FD6A0"/>
+    <text x="185" y="444" class="sct-d-s" font-size="8.6" font-weight="600" fill="#9FE8B0">空闲</text>
+    <text x="98" y="468" class="sct-d-s" font-size="9.5" fill="#EBE4D2">麦哲伦: 谁又把玉米表情包刷屏了</text>
+    <rect x="292" y="438" width="26" height="26" fill="#4D4841" stroke="#2E2B27" stroke-width="1.2"/>
+    <g transform="translate(297.5, 443.5) scale(0.625)" fill="none" stroke="#EBE4D2" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/>
+      <path d="M 9 12 a 3 3 0 1 0 6 0 a 3 3 0 1 0 -6 0 Z"/>
+    </g>
+
+    <!-- 流 4：千石可乐 -->
+    <rect x="32" y="492" width="296" height="78" fill="#3A3631" stroke="#171513" stroke-width="1.6"/>
+    <rect x="43" y="505" width="44" height="44" fill="#473026" stroke="#F08A5D" stroke-width="1.4"/>
+    <text x="65" y="533" text-anchor="middle" class="sct-d-s" font-size="15" font-weight="700" fill="#F08A5D">千</text>
+    <text x="98" y="512" class="sct-d-s" font-size="12" font-weight="700" fill="#EBE4D2">千石可乐</text>
+    <text x="316" y="512" text-anchor="end" class="sct-d-m" font-size="9.5" fill="#A8A290">18:42</text>
+    <rect x="98" y="520" width="26" height="17" fill="#1E221E" stroke="#171513" stroke-width="1.1"/>
+    <text x="111" y="532" text-anchor="middle" class="sct-d-m" font-size="8.6" fill="#E8E2CF">qq</text>
+    <rect x="129" y="520" width="34" height="17" fill="#1E221E" stroke="#171513" stroke-width="1.1"/>
+    <text x="146" y="532" text-anchor="middle" class="sct-d-s" font-size="8.6" fill="#E8E2CF">私聊</text>
+    <rect x="168" y="520" width="48" height="17" fill="#243528" stroke="#5FA873" stroke-width="1.1"/>
+    <circle cx="178" cy="528.5" r="2.6" fill="#8FD6A0"/>
+    <text x="185" y="532" class="sct-d-s" font-size="8.6" font-weight="600" fill="#9FE8B0">空闲</text>
+    <text x="98" y="556" class="sct-d-s" font-size="9.5" fill="#EBE4D2">千石可乐: 晚上看下新版推理日志</text>
+    <rect x="292" y="526" width="26" height="26" fill="#4D4841" stroke="#2E2B27" stroke-width="1.2"/>
+    <g transform="translate(297.5, 531.5) scale(0.625)" fill="none" stroke="#EBE4D2" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/>
+      <path d="M 9 12 a 3 3 0 1 0 6 0 a 3 3 0 1 0 -6 0 Z"/>
+    </g>
+
+    <!-- 流 5：牛牛 -->
+    <rect x="32" y="580" width="296" height="64" fill="#3A3631" stroke="#171513" stroke-width="1.6"/>
+    <rect x="43" y="592" width="44" height="40" fill="#3A2F45" stroke="#B99AD8" stroke-width="1.4"/>
+    <text x="65" y="618" text-anchor="middle" class="sct-d-s" font-size="14" font-weight="700" fill="#B99AD8">牛</text>
+    <text x="98" y="601" class="sct-d-s" font-size="12" font-weight="700" fill="#EBE4D2">牛牛</text>
+    <text x="316" y="601" text-anchor="end" class="sct-d-m" font-size="9.5" fill="#A8A290">17:20</text>
+    <text x="98" y="624" class="sct-d-s" font-size="9.5" fill="#B5AD9A">牛牛: 收到，配置测试全部绿灯</text>
+
+    <!-- 底部导航栏（麦麦聊天选中） -->
+    <rect x="20" y="654" width="320" height="84" fill="#35312C"/>
+    <rect x="20" y="654" width="320" height="84" fill="url(#sct-d-speck)"/>
+    <line x1="20" y1="654.5" x2="340" y2="654.5" stroke="#171513" stroke-width="2"/>
+    <line x1="20" y1="656.5" x2="340" y2="656.5" stroke="#4A453F" stroke-width="1.5"/>
+
+    <g>
+      <rect x="29" y="663" width="96" height="54" fill="#4D4841"/>
+      <path d="M31.5 679 V665.5 H122.5" fill="none" stroke="#625C53" stroke-width="2"/>
+      <rect x="29" y="712" width="96" height="5" fill="#2E2B27"/>
+      <rect x="29" y="663" width="96" height="54" fill="none" stroke="#171513" stroke-width="2"/>
+      <g transform="translate(69, 671) scale(0.67)" fill="none" stroke="#EBE4D2" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/>
+        <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+      </g>
+      <text x="77" y="704" text-anchor="middle" class="sct-d-s" font-size="11" fill="#EBE4D2">首页</text>
+    </g>
+
+    <g>
+      <rect x="132" y="663" width="96" height="54" fill="#8FD6A0"/>
+      <path d="M134.5 679 V665.5 H225.5" fill="none" stroke="#B6E6C2" stroke-width="2"/>
+      <rect x="132" y="712" width="96" height="5" fill="#5FA873"/>
+      <rect x="132" y="663" width="96" height="54" fill="none" stroke="#171513" stroke-width="2"/>
+      <g transform="translate(172, 671) scale(0.67)" fill="none" stroke="#1F2A20" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/>
+      </g>
+      <text x="180" y="704" text-anchor="middle" class="sct-d-s" font-size="11" font-weight="700" fill="#1F2A20">麦麦聊天</text>
+    </g>
+
+    <g>
+      <rect x="235" y="663" width="96" height="54" fill="#4D4841"/>
+      <path d="M237.5 679 V665.5 H328.5" fill="none" stroke="#625C53" stroke-width="2"/>
+      <rect x="235" y="712" width="96" height="5" fill="#2E2B27"/>
+      <rect x="235" y="663" width="96" height="54" fill="none" stroke="#171513" stroke-width="2"/>
+      <g transform="translate(275, 671) scale(0.67)" fill="none" stroke="#EBE4D2" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M2 6h4"/><path d="M2 10h4"/><path d="M2 14h4"/><path d="M2 18h4"/>
+        <path d="M 6 2 H 18 A 2 2 0 0 1 20 4 V 20 A 2 2 0 0 1 18 22 H 6 A 2 2 0 0 1 4 20 V 4 A 2 2 0 0 1 6 2 Z"/>
+        <path d="M9.5 8h5"/><path d="M9.5 12H16"/><path d="M9.5 16H14"/>
+      </g>
+      <text x="283" y="704" text-anchor="middle" class="sct-d-s" font-size="11" fill="#EBE4D2">麦麦日志</text>
+    </g>
+
+    <rect x="130" y="727" width="100" height="4.5" rx="2.25" fill="#6E675C"/>
+  </g>
+</svg>

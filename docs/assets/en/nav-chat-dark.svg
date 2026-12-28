@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="42" height="42" viewBox="13 1 42 42" role="img" aria-label="MaiBot Chat">
+  <title>MaiBot Chat</title>
+  <!-- Icon from core/designsystem chat.svg -->
+  <rect x="15" y="3" width="38" height="38" fill="#243528" stroke="#5fa873" stroke-width="1.6"/>
+  <g transform="translate(22.6 10.6) scale(0.95)" fill="none" stroke="#8fd6a0" stroke-width="2.3" stroke-linecap="square" stroke-linejoin="miter">
+    <path d="M 8.0 7.5 V 4.8 A 1.8 1.8 0 0 1 9.8 3.0 H 19.7 A 1.8 1.8 0 0 1 21.5 4.8 V 11.7 A 1.8 1.8 0 0 1 19.7 13.5 H 16.5"/>
+    <path d="M 4.3 7.5 H 14.7 A 1.8 1.8 0 0 1 16.5 9.3 V 15.7 A 1.8 1.8 0 0 1 14.7 17.5 H 7.0 L 2.5 21.0 V 9.3 A 1.8 1.8 0 0 1 4.3 7.5 Z"/>
+    <path d="M 6.5 12.5 H 12.5"/>
+  </g>
+</svg>

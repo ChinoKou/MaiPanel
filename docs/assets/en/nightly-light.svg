@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="138" height="54" viewBox="0 0 138 54" role="img" aria-label="Download Nightly build">
+  <title>Download Nightly</title>
+  <!-- MaiButton secondary action keycap. Download icon from Lucide; license in app/config/aboutlibraries/licenses/lucide-isc.json. -->
+  <rect x="1" y="1" width="136" height="52" fill="#c2b8a1" stroke="#5a544a" stroke-width="2"/>
+  <path d="M2 2H136V47H2Z" fill="#f3eee1"/>
+  <path d="M2 48H136" stroke="#5a544a" stroke-width="2"/>
+  <path d="M3 46V3H135" stroke="#fffaf0" stroke-width="2" fill="none"/>
+  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" transform="translate(22 14) scale(.833)" stroke="#4a443a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <text x="51" y="30" fill="#4a443a" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="16" font-weight="700">Nightly</text>
+</svg>

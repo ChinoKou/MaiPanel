@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 376 414" width="376" height="414" role="img" aria-labelledby="title description">
+  <title id="title">新建连接 · 地址直连</title>
+  <desc id="description">顶部在地址直连和隧道桥接之间切换。直连表单包含显示名称、实例地址和访问令牌，底部提供保存与保存并登录。</desc>
+  <defs>
+    <style>
+      text { font: 14px "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif; fill: #4a443a; }
+      .name { font-size: 17px; font-weight: bold; }
+      .label { font-size: 13px; font-weight: 600; }
+      .hint { font-size: 11px; fill: #5f5849; }
+      .value { fill: #3a3833; }
+      .button { font-size: 13px; font-weight: 600; text-anchor: middle; }
+      @media (prefers-reduced-motion: no-preference) {
+        .cursor { animation: cursor 1.2s steps(2,end) infinite; }
+        @keyframes cursor { 50% { opacity: 0; } }
+      }
+    </style>
+    <filter id="shadow" x="-15%" y="-15%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="5" stdDeviation="6" flood-color="#494134" flood-opacity=".23"/>
+    </filter>
+    <pattern id="grid" width="4" height="4" patternUnits="userSpaceOnUse">
+      <rect width="4" height="4" fill="#fbf9f0"/>
+      <path d="M4 0H0V4" fill="none" stroke="#5a544a" stroke-opacity=".065"/>
+    </pattern>
+    <g id="input">
+      <rect width="292" height="43" stroke="#5a544a" stroke-width="1.8" fill="url(#grid)"/>
+      <path d="M1 42V1H291L288 5H5V39Z" fill="#9c927b" fill-opacity=".43"/>
+      <path d="M2 41H290V2" fill="none" stroke="#fffef9" stroke-width="2"/>
+    </g>
+  </defs>
+  <!-- 新建连接弹窗的字段顺序见 LoginScreen.kt 的 CreateDirectFormBody。 -->
+  <g filter="url(#shadow)">
+    <rect x="16" y="17" width="344" height="382" fill="#9c927b"/>
+    <rect x="17" y="12" width="342" height="380" fill="#ebe4d2" stroke="#5a544a" stroke-width="2"/>
+    <path d="M19 390V14H357" fill="none" stroke="#f6f1e3" stroke-width="2"/>
+  </g>
+  <g transform="translate(42 0)">
+    <text class="name" y="49">新建连接</text>
+    <rect y="62" width="292" height="38" fill="#d6ccb7" stroke="#5a544a" stroke-width="2"/>
+    <rect x="3" y="65" width="143" height="32" fill="#8fd6a0" stroke="#5fa873"/>
+    <text x="74" y="86" class="button" style="fill:#2f3a2b">地址直连</text>
+    <text x="218" y="86" text-anchor="middle">隧道桥接</text>
+    <text y="123" class="label">显示名称</text>
+    <use href="#input" y="131"/>
+    <text x="15" y="159" class="value">家里的 MaiBot</text>
+    <text y="190" class="hint">留空时使用主机名，最多 40 个字符</text>
+    <text y="213" class="label">实例地址</text>
+    <use href="#input" y="221"/>
+    <text x="15" y="248" class="value">https://maibot.example.com</text>
+    <text y="287" class="label">访问令牌</text>
+    <use href="#input" y="295"/>
+    <rect x="-1" y="294" width="294" height="45" fill="none" stroke="#175a37" stroke-width="2"/>
+    <path d="M18 318H131" stroke="#3a3833" stroke-width="4.5" stroke-dasharray=".1 8" stroke-linecap="round"/>
+    <path class="cursor" d="M137 309v18" stroke="#175a37" stroke-width="1.5"/>
+    <g transform="translate(260 307) scale(.85)" fill="none" stroke="#5f5849" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M2 12Q12-4 22 12Q12 28 2 12Z"/>
+      <circle cx="12" cy="12" r="3"/>
+    </g>
+    <rect x="119" y="353" width="62" height="31" fill="#c2b8a1" stroke="#5a544a" stroke-width="1.6"/>
+    <rect x="120" y="354" width="60" height="25" fill="#f3eee1"/>
+    <text class="button" x="150" y="371">保存</text>
+    <rect x="190" y="353" width="102" height="31" fill="#c2643c" stroke="#5a544a" stroke-width="1.6"/>
+    <rect x="191" y="354" width="100" height="25" fill="#f08a5d"/>
+    <text class="button" style="fill:#3a2a22" x="241" y="371">保存并登录</text>
+  </g>
+</svg>

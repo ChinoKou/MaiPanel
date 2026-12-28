@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="528" height="84" viewBox="0 0 528 84" role="img" aria-labelledby="title desc" lang="zh-CN">
+  <title id="title">早期开发阶段 · 欢迎反馈与共建</title>
+  <desc id="desc">MaiPanel 正处于早期开发阶段，欢迎积极反馈问题，也欢迎一起参与开发。</desc>
+  <defs>
+    <pattern id="paper" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="1" fill="#796e51" fill-opacity=".15"/></pattern>
+    <style>
+      .heading { font: 700 18px "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif; fill: #2d302a; }
+      .sub { font: 500 13.5px "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif; fill: #5f5849; }
+      @media (max-width: 310px) {
+        .sub { display: none; }
+        .heading { transform: translateY(10px) scale(1.12); transform-origin: 76px 36px; }
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .pulse { animation: breathe 2.8s ease-in-out infinite; }
+        @keyframes breathe { 0%, 100% { opacity: .24; } 50% { opacity: .62; } }
+      }
+    </style>
+  </defs>
+  <path d="M16 0H528V84H16Q0 84 0 68V16Q0 0 16 0" fill="#fbf9f0"/>
+  <path d="M500 0H528V84H460Z" fill="#e2efdf"/>
+  <path d="M528 0V84H488Z" fill="#c4e5cd"/>
+  <path d="M16 0H528V84H16Q0 84 0 68V16Q0 0 16 0" fill="url(#paper)"/>
+  <!-- 状态指示徽章 -->
+  <g transform="translate(24 23)">
+    <rect width="38" height="38" rx="9" fill="#d9a441" fill-opacity=".16" stroke="#d9a441" stroke-opacity=".46" stroke-width="1.8"/>
+    <circle class="pulse" cx="19" cy="19" r="9.5" fill="#e09a2b" opacity=".32"/>
+    <circle cx="19" cy="19" r="4.8" fill="#d9891e"/>
+    <circle cx="17.5" cy="17.5" r="1.4" fill="#fff7e2" opacity=".85"/>
+  </g>
+  <text class="heading" x="76" y="37">早期开发阶段 · 欢迎反馈与共建</text>
+  <text class="sub" x="76" y="60">发现问题请随时提出，也欢迎提交 PR 一起参与开发</text>
+</svg>
