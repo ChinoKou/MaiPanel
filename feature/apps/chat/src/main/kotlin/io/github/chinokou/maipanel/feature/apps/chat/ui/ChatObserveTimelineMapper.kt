@@ -102,7 +102,7 @@ internal fun resolveObserveStageDisplay(
     }
 
     if (stage == null) {
-        return idleStageDisplay()
+        return inactiveStageDisplay()
     }
 
     val rawStage: String = stage.stage.trim()
@@ -146,10 +146,10 @@ internal fun resolveObserveStageDisplay(
             0L
         }
 
-    return when (stageLower) {
-        "thinking", "planning", "planner", "思考" -> {
+    return when {
+        stageLower == "planner" || stageLower == "planning" || stageLower == "thinking" || stageLower == "思考" -> {
             ObserveStageDisplayUi(
-                shortLabel = "思考 ${elapsedSec}s",
+                shortLabel = "Planner ${elapsedSec}s",
                 fullDetail = detail.ifBlank { rawStage },
                 isActive = true,
                 isIdle = false,
@@ -159,9 +159,21 @@ internal fun resolveObserveStageDisplay(
             )
         }
 
-        "replying", "responding", "replyer", "回复" -> {
+        rawStage == "Planner 已打断" -> {
             ObserveStageDisplayUi(
-                shortLabel = "回复 ${elapsedSec}s",
+                shortLabel = "Planner 已打断",
+                fullDetail = detail.ifBlank { rawStage },
+                isActive = false,
+                isIdle = false,
+                isError = false,
+                isWarning = true,
+                needsSecondTicker = false,
+            )
+        }
+
+        stageLower == "replyer" || stageLower == "replying" || stageLower == "responding" || stageLower == "回复" -> {
+            ObserveStageDisplayUi(
+                shortLabel = "Replyer ${elapsedSec}s",
                 fullDetail = detail.ifBlank { rawStage },
                 isActive = true,
                 isIdle = false,
@@ -171,10 +183,14 @@ internal fun resolveObserveStageDisplay(
             )
         }
 
-        "tool", "tool_calling", "executing_tool", "工具" -> {
+        rawStage.startsWith("工具执行") ||
+            stageLower == "tool" ||
+            stageLower == "tool_calling" ||
+            stageLower == "executing_tool" ||
+            stageLower == "工具" -> {
             ObserveStageDisplayUi(
-                shortLabel = "工具 ${elapsedSec}s",
-                fullDetail = detail.ifBlank { rawStage },
+                shortLabel = "工具执行 ${elapsedSec}s",
+                fullDetail = if (detail.isNotBlank()) "$rawStage · $detail" else rawStage,
                 isActive = true,
                 isIdle = false,
                 isError = false,
@@ -183,9 +199,22 @@ internal fun resolveObserveStageDisplay(
             )
         }
 
-        "组织上下文", "启动循环" -> {
+        rawStage.startsWith("工具结果整理") -> {
             ObserveStageDisplayUi(
-                shortLabel = "准备中",
+                shortLabel = "工具结果整理",
+                fullDetail = if (detail.isNotBlank()) "$rawStage · $detail" else rawStage,
+                isActive = true,
+                isIdle = false,
+                isError = false,
+                isWarning = false,
+                needsSecondTicker = false,
+            )
+        }
+
+        rawStage == "组织上下文" || rawStage == "启动循环" || rawStage == "消息整理" -> {
+            val suffix: String = if (rawStage == "启动循环" && stage.roundText.isNotBlank()) " ${stage.roundText}" else ""
+            ObserveStageDisplayUi(
+                shortLabel = "$rawStage$suffix",
                 fullDetail = detail.ifBlank { rawStage },
                 isActive = true,
                 isIdle = false,
@@ -195,7 +224,7 @@ internal fun resolveObserveStageDisplay(
             )
         }
 
-        "retrying", "重试" -> {
+        stageLower == "retrying" || rawStage == "重试" -> {
             val label: String =
                 if (stage.roundText.isNotBlank()) "重试 ${stage.roundText}" else "重试中"
             ObserveStageDisplayUi(
@@ -209,9 +238,9 @@ internal fun resolveObserveStageDisplay(
             )
         }
 
-        "error", "错误" -> {
+        stageLower == "error" || rawStage == "错误" || stageLower == "failed" || rawStage == "失败" -> {
             ObserveStageDisplayUi(
-                shortLabel = "异常",
+                shortLabel = if (rawStage == "失败" || stageLower == "failed") "失败" else "错误",
                 fullDetail = detail.ifBlank { rawStage },
                 isActive = false,
                 isIdle = false,
@@ -221,22 +250,21 @@ internal fun resolveObserveStageDisplay(
             )
         }
 
-        "waiting", "等待", "等待已打断" -> {
+        stageLower == "waiting" || rawStage == "等待" || rawStage == "等待已打断" -> {
             ObserveStageDisplayUi(
-                shortLabel = if (stageLower == "等待已打断") "已打断" else "等待 ${elapsedSec}s",
+                shortLabel = if (rawStage == "等待已打断") "等待已打断" else "等待 ${elapsedSec}s",
                 fullDetail = detail.ifBlank { rawStage },
-                isActive = stageLower != "等待已打断",
+                isActive = rawStage != "等待已打断",
                 isIdle = false,
                 isError = false,
                 isWarning = true,
-                needsSecondTicker = stageLower != "等待已打断",
+                needsSecondTicker = rawStage != "等待已打断",
             )
         }
 
         else -> {
-            val concise: String = if (rawStage.length > 4) rawStage.take(4) else rawStage
             ObserveStageDisplayUi(
-                shortLabel = "$concise ${elapsedSec}s",
+                shortLabel = "$rawStage ${elapsedSec}s",
                 fullDetail = detail.ifBlank { rawStage },
                 isActive = true,
                 isIdle = false,
@@ -247,6 +275,17 @@ internal fun resolveObserveStageDisplay(
         }
     }
 }
+
+private fun inactiveStageDisplay(): ObserveStageDisplayUi =
+    ObserveStageDisplayUi(
+        shortLabel = "未运行",
+        fullDetail = "暂无运行状态",
+        isActive = false,
+        isIdle = false,
+        isError = false,
+        isWarning = false,
+        needsSecondTicker = false,
+    )
 
 private fun idleStageDisplay(fullDetail: String = ""): ObserveStageDisplayUi =
     ObserveStageDisplayUi(
@@ -273,13 +312,13 @@ internal fun isObserveStageRunning(stage: ChatObserveStageStatus?): Boolean {
 }
 
 /**
- * 将实时阶段提取为会话列表紧凑状态徽标（包含 `空闲`、活跃阶段与异常状态）。
+ * 将实时阶段提取为会话列表紧凑状态徽标（包含灰色未运行、绿色空闲、上游原始活跃阶段与异常状态）。
  */
 internal fun resolveRuntimeStageBadge(
     stage: ChatObserveStageStatus?,
     nowMillis: Long,
 ): Pair<String, ObservedStageBadgeTone>? {
-    if (stage == null) return null
+    if (stage == null) return "未运行" to ObservedStageBadgeTone.Inactive
     val display: ObserveStageDisplayUi =
         resolveObserveStageDisplay(
             stage = stage,
@@ -292,15 +331,21 @@ internal fun resolveRuntimeStageBadge(
             display.isError -> ObservedStageBadgeTone.Error
             display.isWarning -> ObservedStageBadgeTone.Warning
             display.isActive -> ObservedStageBadgeTone.Active
-            else -> ObservedStageBadgeTone.Idle
+            display.isIdle -> ObservedStageBadgeTone.Idle
+            else -> ObservedStageBadgeTone.Inactive
         }
     val rawShort: String = display.shortLabel.trim()
     val concise: String =
         when {
+            rawShort == "Planner 已打断" || rawShort == "等待已打断" -> rawShort
             rawShort.startsWith("等待") -> "等待"
-            rawShort.startsWith("思考") -> "思考"
-            rawShort.startsWith("回复") -> "回复"
-            rawShort.startsWith("工具") -> "工具"
+            rawShort.startsWith("Planner") -> "Planner"
+            rawShort.startsWith("Replyer") -> "Replyer"
+            rawShort.startsWith("工具执行") -> "工具执行"
+            rawShort.startsWith("工具结果整理") -> "结果整理"
+            rawShort.startsWith("启动循环") -> "启动循环"
+            rawShort.startsWith("组织上下文") -> "组织上下文"
+            rawShort.startsWith("消息整理") -> "消息整理"
             rawShort.startsWith("重试") -> "重试"
             else -> rawShort.substringBefore(' ').ifBlank { rawShort }
         }

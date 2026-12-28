@@ -3,9 +3,12 @@ package io.github.chinokou.maipanel.feature.apps.chat.ui
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,6 +20,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -28,6 +32,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import io.github.chinokou.maipanel.core.designsystem.component.MaiBanner
 import io.github.chinokou.maipanel.core.designsystem.component.MaiButton
@@ -40,7 +45,9 @@ import io.github.chinokou.maipanel.core.designsystem.component.MaiCompactMetricS
 import io.github.chinokou.maipanel.core.designsystem.component.MaiDialogContent
 import io.github.chinokou.maipanel.core.designsystem.component.MaiDivider
 import io.github.chinokou.maipanel.core.designsystem.component.MaiEmptyState
+import io.github.chinokou.maipanel.core.designsystem.component.MaiFilterChip
 import io.github.chinokou.maipanel.core.designsystem.component.MaiFoldCard
+import io.github.chinokou.maipanel.core.designsystem.component.MaiInlineFeedbackStrip
 import io.github.chinokou.maipanel.core.designsystem.component.MaiKeyValueRow
 import io.github.chinokou.maipanel.core.designsystem.component.MaiRecessedCard
 import io.github.chinokou.maipanel.core.designsystem.component.MaiScaffold
@@ -68,7 +75,6 @@ import io.github.chinokou.maipanel.feature.apps.chat.domain.ChatAdapterOverrideA
 import io.github.chinokou.maipanel.feature.apps.chat.domain.ChatStreamDetail
 import io.github.chinokou.maipanel.feature.apps.chat.domain.ChatTalkFrequencyRule
 import io.github.chinokou.maipanel.feature.apps.chat.domain.TalkFrequencyTimeUtils
-import kotlin.math.roundToInt
 
 /** 单条聊天流的完整管理页面（基础信息、适配器规则、私聊暂停/群聊调频、Prompt、学习与删除）。 */
 @Composable
@@ -363,6 +369,10 @@ internal fun ChatStreamSettingsScreen(
     }
 }
 
+private data class TalkFrequencyRuleEditorState(
+    val editingRule: ChatTalkFrequencyRule?,
+)
+
 @Composable
 private fun TalkFrequencySettingsCard(
     detail: ChatStreamDetail,
@@ -371,13 +381,8 @@ private fun TalkFrequencySettingsCard(
     onDeleteRule: (String?) -> Unit,
 ) {
     val tf = detail.talkFrequency
-    val exactRules: List<ChatTalkFrequencyRule> = remember(tf.matchedRules) { tf.matchedRules.filter { it.isExactTarget } }
-    var editMode by rememberSaveable { mutableStateOf("timeline") }
-    var newTimeText by rememberSaveable(detail.sessionId) { mutableStateOf("*") }
-    var newValueSlider by remember(detail.sessionId) { mutableFloatStateOf(tf.baseValue.toFloat().coerceIn(0f, 1f)) }
-    var newValueText by rememberSaveable(detail.sessionId) { mutableStateOf("%.2f".format(tf.baseValue.coerceIn(0.0, 1.0))) }
-    var startHour by remember(detail.sessionId) { mutableFloatStateOf(9f) }
-    var endHour by remember(detail.sessionId) { mutableFloatStateOf(23f) }
+    val currentClockMinute: Int? = remember(tf.currentTime) { TalkFrequencyTimeUtils.parseClockMinute(tf.currentTime) }
+    var editorState by remember(detail.sessionId) { mutableStateOf<TalkFrequencyRuleEditorState?>(null) }
 
     MaiCard(
         title = stringResource(R.string.chat_settings_talk_freq_title),
@@ -386,10 +391,13 @@ private fun TalkFrequencySettingsCard(
         MaiCompactMetricStrip(
             items =
                 listOf(
-                    MaiCompactMetricItem(label = stringResource(R.string.chat_freq_base), value = tf.baseValueLabel),
+                    MaiCompactMetricItem(
+                        label = stringResource(R.string.chat_freq_base),
+                        value = TalkFrequencyTimeUtils.formatCleanFrequency(tf.baseValue),
+                    ),
                     MaiCompactMetricItem(
                         label = stringResource(R.string.chat_freq_effective),
-                        value = tf.effectiveValueLabel,
+                        value = TalkFrequencyTimeUtils.formatCleanFrequency(tf.effectiveValue),
                         accentColor = MaiColor.accent,
                     ),
                     MaiCompactMetricItem(
@@ -399,10 +407,20 @@ private fun TalkFrequencySettingsCard(
                 ),
         )
 
-        // 24 小时分段轨道可视化
-        TalkFrequencyTimelineTrack(rules = tf.matchedRules, baseValue = tf.baseValue)
+        // 24 小时分段轨道可视化（含当前服务端时刻竖标）
+        TalkFrequencyTimelineTrack(
+            rules = tf.matchedRules,
+            baseValue = tf.baseValue,
+            currentClockMinute = currentClockMinute,
+        )
 
-        if (tf.matchedRules.isNotEmpty()) {
+        if (tf.matchedRules.isEmpty()) {
+            MaiText(
+                text = stringResource(R.string.chat_freq_empty_hint),
+                role = MaiTextRole.Caption,
+                tone = MaiTextTone.Secondary,
+            )
+        } else {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 MaiText(
                     text = stringResource(R.string.chat_freq_matched_rules),
@@ -410,135 +428,513 @@ private fun TalkFrequencySettingsCard(
                     tone = MaiTextTone.Secondary,
                 )
                 tf.matchedRules.forEach { rule ->
-                    MaiRecessedCard {
+                    TalkFrequencyRuleRow(
+                        rule = rule,
+                        mutating = mutating,
+                        onEdit = {
+                            if (rule.isExactTarget) {
+                                editorState = TalkFrequencyRuleEditorState(editingRule = rule)
+                            }
+                        },
+                        onDelete = { onDeleteRule(rule.timeRange) },
+                    )
+                }
+            }
+        }
+
+        MaiButton(
+            text = stringResource(R.string.chat_freq_add_rule),
+            onClick = { editorState = TalkFrequencyRuleEditorState(editingRule = null) },
+            icon = MaiIcons.Action.add,
+            style = MaiButtonStyle.Secondary,
+            size = MaiButtonSize.Small,
+            enabled = !mutating,
+        )
+    }
+
+    editorState?.let { activeEditor ->
+        TalkFrequencyRuleEditorDialog(
+            editingRule = activeEditor.editingRule,
+            baseValue = tf.baseValue,
+            existingRules = tf.matchedRules,
+            currentClockMinute = currentClockMinute,
+            mutating = mutating,
+            onDismiss = { editorState = null },
+            onConfirm = { previousTime, nextTime, nextValue ->
+                editorState = null
+                onSaveRule(previousTime, nextTime, nextValue)
+            },
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TalkFrequencyRuleRow(
+    rule: ChatTalkFrequencyRule,
+    mutating: Boolean,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val parsedRange = remember(rule.timeRange) { TalkFrequencyTimeUtils.parseRange(rule.timeRange) }
+    val trimmedRange: String = rule.timeRange.trim()
+    val rangeTitle: String =
+        when (trimmedRange) {
+            "*" -> stringResource(R.string.chat_freq_all_day_label)
+            "" -> stringResource(R.string.chat_freq_fallback_label)
+            else -> trimmedRange
+        }
+    val scopeTarget: String =
+        listOf(rule.platform, rule.itemId)
+            .filter(String::isNotBlank)
+            .joinToString(":")
+            .ifBlank { "*" }
+
+    MaiRecessedCard(
+        modifier =
+            if (rule.isExactTarget && !mutating) {
+                Modifier.clickable(role = Role.Button, onClick = onEdit)
+            } else {
+                Modifier
+            },
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
+        ) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                ) {
+                    MaiText(text = rangeTitle, role = MaiTextRole.Code)
+                    MaiTag(
+                        text = TalkFrequencyTimeUtils.formatCleanFrequency(rule.value),
+                        tone = if (rule.isEffective) MaiTagTone.Accent else MaiTagTone.Neutral,
+                    )
+                    if (parsedRange?.isCrossMidnight == true) {
+                        MaiTag(text = stringResource(R.string.chat_freq_cross_midnight_tag), tone = MaiTagTone.Neutral)
+                    }
+                    if (!rule.isEffective && !rule.timeActive) {
+                        MaiTag(text = stringResource(R.string.chat_freq_inactive), tone = MaiTagTone.Muted)
+                    }
+                }
+                MaiText(
+                    text =
+                        if (rule.isExactTarget) {
+                            stringResource(R.string.chat_freq_scope_exact)
+                        } else {
+                            stringResource(R.string.chat_freq_scope_inherited, scopeTarget)
+                        },
+                    role = MaiTextRole.Caption,
+                    tone = MaiTextTone.Secondary,
+                )
+            }
+            if (rule.isExactTarget) {
+                MaiCompactActionButton(
+                    icon = MaiIcons.Action.edit,
+                    contentDescription = stringResource(R.string.chat_freq_edit_rule),
+                    onClick = onEdit,
+                    enabled = !mutating,
+                )
+                MaiCompactActionButton(
+                    icon = MaiIcons.Action.delete,
+                    contentDescription = stringResource(R.string.chat_action_delete_rule),
+                    onClick = onDelete,
+                    enabled = !mutating,
+                    tint = MaiColor.danger,
+                )
+            }
+        }
+    }
+}
+
+private enum class TalkRuleKind(
+    val id: String,
+) {
+    Range("range"),
+    AllDay("all_day"),
+    Fallback("fallback"),
+}
+
+private data class TalkTimePreset(
+    val labelRes: Int,
+    val startMinute: Int,
+    val endMinute: Int,
+)
+
+private val TALK_TIME_PRESETS: List<TalkTimePreset> =
+    listOf(
+        TalkTimePreset(R.string.chat_freq_preset_full_day, 0, 23 * 60 + 59),
+        TalkTimePreset(R.string.chat_freq_preset_daytime, 8 * 60, 22 * 60),
+        TalkTimePreset(R.string.chat_freq_preset_night, 22 * 60, 8 * 60),
+        TalkTimePreset(R.string.chat_freq_preset_morning, 6 * 60, 12 * 60),
+        TalkTimePreset(R.string.chat_freq_preset_evening, 18 * 60, 23 * 60 + 59),
+    )
+
+private val TALK_VALUE_PRESETS: List<Double> = listOf(0.0, 0.05, 0.2, 0.5, 0.8, 1.0)
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TalkFrequencyRuleEditorDialog(
+    editingRule: ChatTalkFrequencyRule?,
+    baseValue: Double,
+    existingRules: List<ChatTalkFrequencyRule>,
+    currentClockMinute: Int?,
+    mutating: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: (previousTime: String?, nextTime: String, nextValue: Double) -> Unit,
+) {
+    val initialRaw: String = editingRule?.timeRange?.trim() ?: "00:00-23:59"
+    val initialKind: TalkRuleKind =
+        when {
+            editingRule == null -> TalkRuleKind.Range
+            initialRaw == "*" -> TalkRuleKind.AllDay
+            initialRaw.isEmpty() -> TalkRuleKind.Fallback
+            else -> TalkRuleKind.Range
+        }
+    val initialParsed = remember(initialRaw) { TalkFrequencyTimeUtils.parseRange(initialRaw) }
+    val initialStartMinute: Int =
+        if (initialParsed != null && !initialParsed.isAllDay) initialParsed.startMinute else 0
+    val initialEndMinute: Int =
+        if (initialParsed != null && !initialParsed.isAllDay) initialParsed.endMinute.coerceAtMost(23 * 60 + 59) else 23 * 60 + 59
+    val initialValue: Double = (editingRule?.value ?: baseValue).coerceIn(0.0, 1.0)
+
+    var ruleKind by remember(editingRule) { mutableStateOf(initialKind) }
+    var startMinute by remember(editingRule) { mutableIntStateOf(initialStartMinute) }
+    var endMinute by remember(editingRule) { mutableIntStateOf(initialEndMinute) }
+    var manualInput by remember(editingRule) { mutableStateOf(false) }
+    var manualTimeText by remember(editingRule) { mutableStateOf(initialRaw) }
+    var sliderValue by remember(editingRule) { mutableFloatStateOf(initialValue.toFloat()) }
+
+    val cleanFrequency: Double = TalkFrequencyTimeUtils.roundFrequency(sliderValue)
+    val composedRange: String =
+        when (ruleKind) {
+            TalkRuleKind.AllDay -> {
+                "*"
+            }
+
+            TalkRuleKind.Fallback -> {
+                ""
+            }
+
+            TalkRuleKind.Range -> {
+                if (manualInput) {
+                    manualTimeText.trim()
+                } else {
+                    "${TalkFrequencyTimeUtils.formatMinute(startMinute)}-${TalkFrequencyTimeUtils.formatMinute(endMinute)}"
+                }
+            }
+        }
+    val rangeValid: Boolean =
+        when (ruleKind) {
+            TalkRuleKind.AllDay, TalkRuleKind.Fallback -> true
+            TalkRuleKind.Range -> !manualInput || TalkFrequencyTimeUtils.isValidTimeRange(manualTimeText)
+        }
+    val previewRule =
+        remember(composedRange, cleanFrequency, rangeValid) {
+            if (!rangeValid) {
+                null
+            } else {
+                ChatTalkFrequencyRule(
+                    platform = "",
+                    itemId = "",
+                    timeRange = composedRange,
+                    value = cleanFrequency,
+                    valueLabel = TalkFrequencyTimeUtils.formatCleanFrequency(cleanFrequency),
+                    targetPriority = 5,
+                    timeActive = true,
+                    isEffective = true,
+                    isExactTarget = true,
+                )
+            }
+        }
+    val previewRules: List<ChatTalkFrequencyRule> =
+        remember(existingRules, editingRule, previewRule) {
+            val base =
+                if (editingRule != null) {
+                    existingRules.filterNot { it.isExactTarget && it.timeRange == editingRule.timeRange }
+                } else {
+                    existingRules
+                }
+            if (previewRule != null) base + previewRule else base
+        }
+
+    MaiDialogContent(
+        title =
+            stringResource(
+                if (editingRule == null) R.string.chat_freq_dialog_add_title else R.string.chat_freq_dialog_edit_title,
+            ),
+        onDismiss = onDismiss,
+        body = {
+            Column(
+                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(MaiSpacing.field),
+            ) {
+                TalkFrequencyTimelineTrack(
+                    rules = previewRules,
+                    baseValue = baseValue,
+                    currentClockMinute = currentClockMinute,
+                    highlightRange = previewRule?.timeRange,
+                )
+
+                MaiSegmentedBar(
+                    options =
+                        listOf(
+                            MaiSegmentedOption(TalkRuleKind.Range.id, stringResource(R.string.chat_freq_type_range)),
+                            MaiSegmentedOption(TalkRuleKind.AllDay.id, stringResource(R.string.chat_freq_type_all_day)),
+                            MaiSegmentedOption(TalkRuleKind.Fallback.id, stringResource(R.string.chat_freq_type_fallback)),
+                        ),
+                    selectedId = ruleKind.id,
+                    onSelect = { selected ->
+                        ruleKind = TalkRuleKind.entries.firstOrNull { it.id == selected } ?: TalkRuleKind.Range
+                    },
+                    compact = true,
+                )
+
+                when (ruleKind) {
+                    TalkRuleKind.AllDay -> {
+                        MaiInlineFeedbackStrip(
+                            text = stringResource(R.string.chat_freq_all_day_desc),
+                            status = MaiStatus.Info,
+                        )
+                    }
+
+                    TalkRuleKind.Fallback -> {
+                        MaiInlineFeedbackStrip(
+                            text = stringResource(R.string.chat_freq_fallback_desc),
+                            status = MaiStatus.Neutral,
+                        )
+                    }
+
+                    TalkRuleKind.Range -> {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
-                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    MaiText(text = rule.timeRange.ifBlank { "*" }, role = MaiTextRole.Code)
-                                    MaiTag(
-                                        text = rule.valueLabel,
-                                        tone = if (rule.isEffective) MaiTagTone.Accent else MaiTagTone.Neutral,
-                                    )
-                                    if (!rule.isEffective && !rule.timeActive) {
-                                        MaiTag(text = stringResource(R.string.chat_freq_inactive), tone = MaiTagTone.Muted)
+                            MaiText(
+                                text = stringResource(R.string.chat_freq_presets_label),
+                                role = MaiTextRole.Caption,
+                                tone = MaiTextTone.Secondary,
+                            )
+                            MaiButton(
+                                text =
+                                    stringResource(
+                                        if (manualInput) R.string.chat_freq_picker_input else R.string.chat_freq_manual_input,
+                                    ),
+                                onClick = {
+                                    if (!manualInput) {
+                                        manualTimeText =
+                                            "${TalkFrequencyTimeUtils.formatMinute(startMinute)}-${
+                                                TalkFrequencyTimeUtils.formatMinute(endMinute)
+                                            }"
+                                    } else {
+                                        val parsed = TalkFrequencyTimeUtils.parseRange(manualTimeText)
+                                        if (parsed != null && !parsed.isAllDay) {
+                                            startMinute = parsed.startMinute
+                                            endMinute = parsed.endMinute.coerceAtMost(23 * 60 + 59)
+                                        }
                                     }
-                                }
-                                MaiText(
-                                    text = "${rule.platform}:${rule.itemId}",
-                                    role = MaiTextRole.Caption,
-                                    tone = MaiTextTone.Secondary,
+                                    manualInput = !manualInput
+                                },
+                                style = MaiButtonStyle.Text,
+                                size = MaiButtonSize.Small,
+                            )
+                        }
+
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            TALK_TIME_PRESETS.forEach { preset ->
+                                val selected: Boolean =
+                                    !manualInput &&
+                                        startMinute == preset.startMinute &&
+                                        endMinute == preset.endMinute
+                                MaiFilterChip(
+                                    label = stringResource(preset.labelRes),
+                                    selected = selected,
+                                    onClick = {
+                                        manualInput = false
+                                        startMinute = preset.startMinute
+                                        endMinute = preset.endMinute
+                                        manualTimeText =
+                                            "${TalkFrequencyTimeUtils.formatMinute(preset.startMinute)}-${
+                                                TalkFrequencyTimeUtils.formatMinute(preset.endMinute)
+                                            }"
+                                    },
                                 )
                             }
-                            if (rule.isExactTarget) {
-                                MaiCompactActionButton(
-                                    icon = MaiIcons.Action.delete,
-                                    contentDescription = stringResource(R.string.chat_action_delete_rule),
-                                    onClick = { onDeleteRule(rule.timeRange) },
-                                    enabled = !mutating,
-                                    tint = MaiColor.danger,
+                        }
+
+                        if (manualInput) {
+                            MaiTextField(
+                                value = manualTimeText,
+                                onValueChange = { manualTimeText = it },
+                                label = stringResource(R.string.chat_freq_time_range_label),
+                                placeholder = "08:00-22:00",
+                                errorText = if (!rangeValid) stringResource(R.string.chat_freq_time_invalid) else null,
+                            )
+                        } else {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
+                            ) {
+                                ClockMinuteStepperCard(
+                                    label = stringResource(R.string.chat_freq_start_hour),
+                                    minute = startMinute,
+                                    onMinuteChange = { startMinute = it },
+                                    modifier = Modifier.weight(1f),
+                                )
+                                ClockMinuteStepperCard(
+                                    label = stringResource(R.string.chat_freq_end_hour),
+                                    minute = endMinute,
+                                    onMinuteChange = { endMinute = it },
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                            if (startMinute > endMinute) {
+                                MaiInlineFeedbackStrip(
+                                    text =
+                                        stringResource(
+                                            R.string.chat_freq_cross_midnight_hint,
+                                            TalkFrequencyTimeUtils.formatMinute(startMinute),
+                                            TalkFrequencyTimeUtils.formatMinute(endMinute),
+                                        ),
+                                    status = MaiStatus.Info,
                                 )
                             }
                         }
                     }
                 }
-            }
-        }
 
-        MaiDivider()
-
-        MaiSegmentedBar(
-            options =
-                listOf(
-                    MaiSegmentedOption("timeline", stringResource(R.string.chat_freq_mode_timeline)),
-                    MaiSegmentedOption("input", stringResource(R.string.chat_freq_mode_input)),
-                ),
-            selectedId = editMode,
-            onSelect = { editMode = it },
-            compact = true,
-        )
-
-        if (editMode == "timeline") {
-            val rangeStr: String =
-                "${TalkFrequencyTimeUtils.formatMinute(
-                    startHour.roundToInt() * 60,
-                )}-${TalkFrequencyTimeUtils.formatMinute(endHour.roundToInt() * 60)}"
-            MaiSlider(
-                value = startHour,
-                onValueChange = { next ->
-                    startHour = next
-                    if (endHour <= next) endHour = (next + 1f).coerceAtMost(24f)
-                },
-                range = 0f..23f,
-                steps = 22,
-                label = stringResource(R.string.chat_freq_start_hour),
-                valueText = TalkFrequencyTimeUtils.formatMinute(startHour.roundToInt() * 60),
-                framed = false,
-            )
-            MaiSlider(
-                value = endHour,
-                onValueChange = { next -> endHour = next.coerceAtLeast(startHour + 1f) },
-                range = 1f..24f,
-                steps = 22,
-                label = stringResource(R.string.chat_freq_end_hour),
-                valueText = TalkFrequencyTimeUtils.formatMinute(endHour.roundToInt() * 60),
-                framed = false,
-            )
-            MaiSlider(
-                value = newValueSlider,
-                onValueChange = { newValueSlider = it },
-                range = 0f..1f,
-                steps = 19,
-                label = stringResource(R.string.chat_freq_value_label),
-                valueText = "%.2f".format(newValueSlider),
-                framed = false,
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(MaiSpacing.inline)) {
-                MaiButton(
-                    text = stringResource(R.string.chat_freq_save_segment, rangeStr),
-                    onClick = { onSaveRule(null, rangeStr, newValueSlider.toDouble()) },
-                    size = MaiButtonSize.Small,
-                    enabled = !mutating,
+                MaiSlider(
+                    value = sliderValue,
+                    onValueChange = { sliderValue = it },
+                    range = 0f..1f,
+                    steps = 99,
+                    label = stringResource(R.string.chat_freq_value_label),
+                    valueText = TalkFrequencyTimeUtils.formatCleanFrequency(cleanFrequency),
+                    minLabel = "0",
+                    maxLabel = "1",
                 )
-                MaiButton(
-                    text = stringResource(R.string.chat_freq_add_all_day),
-                    onClick = { onSaveRule(null, "*", newValueSlider.toDouble()) },
-                    style = MaiButtonStyle.Secondary,
-                    size = MaiButtonSize.Small,
-                    enabled = !mutating && exactRules.none { it.timeRange == "*" || it.timeRange.isBlank() },
-                )
+
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    TALK_VALUE_PRESETS.forEach { presetValue ->
+                        MaiFilterChip(
+                            label = TalkFrequencyTimeUtils.formatCleanFrequency(presetValue),
+                            selected = cleanFrequency == presetValue,
+                            onClick = { sliderValue = presetValue.toFloat() },
+                        )
+                    }
+                }
             }
-        } else {
-            val timeValid: Boolean = TalkFrequencyTimeUtils.isValidTimeRange(newTimeText)
-            val parsedVal: Double? = newValueText.toDoubleOrNull()?.takeIf { it in 0.0..1.0 }
-            MaiTextField(
-                value = newTimeText,
-                onValueChange = { newTimeText = it },
-                label = stringResource(R.string.chat_freq_time_range_label),
-                placeholder = "* 或 09:00-23:00",
-                errorText = if (!timeValid) stringResource(R.string.chat_freq_time_invalid) else null,
-            )
-            MaiTextField(
-                value = newValueText,
-                onValueChange = { newValueText = it },
-                label = stringResource(R.string.chat_freq_value_label),
-                placeholder = "0.00 - 1.00",
-                errorText = if (parsedVal == null) stringResource(R.string.chat_freq_value_invalid) else null,
+        },
+        buttons = {
+            MaiButton(
+                text = stringResource(R.string.chat_action_cancel),
+                onClick = onDismiss,
+                style = MaiButtonStyle.Text,
             )
             MaiButton(
                 text = stringResource(R.string.chat_freq_save_rule),
                 onClick = {
-                    if (timeValid && parsedVal != null) {
-                        onSaveRule(null, newTimeText.trim(), parsedVal)
+                    if (rangeValid) {
+                        onConfirm(editingRule?.timeRange, composedRange, cleanFrequency)
                     }
                 },
-                size = MaiButtonSize.Small,
-                enabled = !mutating && timeValid && parsedVal != null,
+                style = MaiButtonStyle.Primary,
+                enabled = !mutating && rangeValid,
             )
+        },
+    )
+}
+
+/** 面向手机触控的单时刻调节格：清晰显示 `HH:MM`，支持 ±30m 与 ±5m 点按步进。 */
+@Composable
+private fun ClockMinuteStepperCard(
+    label: String,
+    minute: Int,
+    onMinuteChange: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    MaiRecessedCard(modifier = modifier) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            MaiText(
+                text = label,
+                role = MaiTextRole.Caption,
+                tone = MaiTextTone.Secondary,
+            )
+            MaiText(
+                text = TalkFrequencyTimeUtils.formatMinute(minute),
+                role = MaiTextRole.Number,
+                tone = MaiTextTone.AccentText,
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                ClockStepChip(
+                    text = "-30m",
+                    onClick = { onMinuteChange(TalkFrequencyTimeUtils.shiftClockMinute(minute, -30)) },
+                    modifier = Modifier.weight(1f),
+                )
+                ClockStepChip(
+                    text = "+30m",
+                    onClick = { onMinuteChange(TalkFrequencyTimeUtils.shiftClockMinute(minute, 30)) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                ClockStepChip(
+                    text = "-5m",
+                    onClick = { onMinuteChange(TalkFrequencyTimeUtils.shiftClockMinute(minute, -5)) },
+                    modifier = Modifier.weight(1f),
+                )
+                ClockStepChip(
+                    text = "+5m",
+                    onClick = { onMinuteChange(TalkFrequencyTimeUtils.shiftClockMinute(minute, 5)) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
+    }
+}
+
+@Composable
+private fun ClockStepChip(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier =
+            modifier
+                .clip(MaiShape.field)
+                .background(MaiColor.surface)
+                .border(1.dp, MaiColor.border.copy(alpha = 0.7f), MaiShape.field)
+                .clickable(role = Role.Button, onClick = onClick)
+                .padding(vertical = 5.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        MaiText(
+            text = text,
+            role = MaiTextRole.Caption,
+            tone = MaiTextTone.Content,
+        )
     }
 }
 
@@ -546,19 +942,23 @@ private fun TalkFrequencySettingsCard(
 private fun TalkFrequencyTimelineTrack(
     rules: List<ChatTalkFrequencyRule>,
     baseValue: Double,
+    currentClockMinute: Int? = null,
+    highlightRange: String? = null,
 ) {
     val highColor: Color = MaiColor.success
     val midColor: Color = MaiColor.warning
     val lowColor: Color = MaiColor.info
     val trackBg: Color = MaiColor.surfaceSunken
     val borderColor: Color = MaiColor.border
+    val markerColor: Color = MaiColor.content
+    val highlightColor: Color = MaiColor.primaryAction
 
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Box(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .height(16.dp)
+                    .height(18.dp)
                     .clip(MaiShape.field)
                     .background(trackBg)
                     .border(1.dp, borderColor, MaiShape.field),
@@ -566,22 +966,30 @@ private fun TalkFrequencyTimelineTrack(
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val baseColor: Color =
                     when {
-                        baseValue >= 0.75 -> highColor.copy(alpha = 0.25f)
-                        baseValue >= 0.45 -> midColor.copy(alpha = 0.25f)
-                        else -> lowColor.copy(alpha = 0.25f)
+                        baseValue >= 0.75 -> highColor.copy(alpha = 0.22f)
+                        baseValue >= 0.45 -> midColor.copy(alpha = 0.22f)
+                        else -> lowColor.copy(alpha = 0.22f)
                     }
                 drawRect(color = baseColor, size = size)
                 val dayMinutes = 24f * 60f
-                rules.forEach { rule ->
+                val ordered = rules.sortedBy { it.isExactTarget }
+                ordered.forEach { rule ->
                     val parsed = TalkFrequencyTimeUtils.parseRange(rule.timeRange) ?: return@forEach
-                    val segColor: Color =
+                    val baseSegColor: Color =
                         when {
                             rule.value >= 0.75 -> highColor
                             rule.value >= 0.45 -> midColor
                             else -> lowColor
                         }
+                    val segAlpha: Float = if (rule.isExactTarget) 0.88f else 0.45f
+                    val segColor: Color =
+                        if (highlightRange != null && rule.isExactTarget && rule.timeRange == highlightRange) {
+                            highlightColor.copy(alpha = 0.92f)
+                        } else {
+                            baseSegColor.copy(alpha = segAlpha)
+                        }
                     if (parsed.isAllDay) {
-                        drawRect(color = segColor.copy(alpha = 0.55f), size = size)
+                        drawRect(color = segColor.copy(alpha = 0.45f), size = size)
                     } else if (parsed.startMinute <= parsed.endMinute) {
                         val x1: Float = (parsed.startMinute / dayMinutes) * size.width
                         val x2: Float = (parsed.endMinute / dayMinutes) * size.width
@@ -592,6 +1000,15 @@ private fun TalkFrequencyTimelineTrack(
                         drawRect(color = segColor, topLeft = Offset(x1, 0f), size = Size((size.width - x1).coerceAtLeast(2f), size.height))
                         drawRect(color = segColor, topLeft = Offset(0f, 0f), size = Size(x2.coerceAtLeast(2f), size.height))
                     }
+                }
+                if (currentClockMinute != null) {
+                    val nowX: Float = (currentClockMinute.coerceIn(0, 24 * 60) / dayMinutes) * size.width
+                    drawLine(
+                        color = markerColor,
+                        start = Offset(nowX, 0f),
+                        end = Offset(nowX, size.height),
+                        strokeWidth = 2.dp.toPx(),
+                    )
                 }
             }
         }

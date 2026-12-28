@@ -119,6 +119,7 @@ class ChatSegmentAndTimeUtilsTest {
 
         val overnight = TalkFrequencyTimeUtils.parseRange("22:00-06:00")
         assertNotNull(overnight)
+        assertTrue(overnight.isCrossMidnight)
         assertEquals(22 * 60, overnight.startMinute)
         assertEquals(6 * 60, overnight.endMinute)
 
@@ -126,5 +127,12 @@ class ChatSegmentAndTimeUtilsTest {
         assertNull(TalkFrequencyTimeUtils.parseRange("09:60-10:00"))
         assertNull(TalkFrequencyTimeUtils.parseRange("not-a-range"))
         assertEquals("08:05", TalkFrequencyTimeUtils.formatMinute(8 * 60 + 5))
+        assertEquals(17 * 60 + 34, TalkFrequencyTimeUtils.parseClockMinute("17:34"))
+        assertEquals(23 * 60 + 55, TalkFrequencyTimeUtils.shiftClockMinute(0, -5))
+        assertEquals(0.03, TalkFrequencyTimeUtils.roundFrequency(0.03f))
+        assertEquals("0.03", TalkFrequencyTimeUtils.formatCleanFrequency(0.03))
+        assertEquals("1", TalkFrequencyTimeUtils.formatCleanFrequency(1.0))
+        assertTrue(ChatCollector.isConnectionWelcomeNotice("已连接到本地聊天室，可以开始与 三月七 对话了！"))
+        assertFalse(ChatCollector.isConnectionWelcomeNotice("在呢在呢，怎么啦？"))
     }
 }

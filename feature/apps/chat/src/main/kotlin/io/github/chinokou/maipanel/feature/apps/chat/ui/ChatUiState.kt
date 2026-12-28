@@ -77,8 +77,9 @@ public data class ChatTabSummaryUi(
     public val virtualTab: AppChatVirtualTab? = null,
 )
 
-/** 外部聊天流运行时阶段徽标配色语义。 */
+/** 外部聊天流运行时阶段徽标配色语义（与上游 WebUI 四态指示一致，补充未运行灰态）。 */
 public enum class ObservedStageBadgeTone {
+    Inactive,
     Idle,
     Active,
     Warning,

@@ -62,7 +62,6 @@ import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
 import io.github.chinokou.maipanel.core.ui.chrome.MaiUtilityDrawer
 import io.github.chinokou.maipanel.core.ui.list.rememberScrollToBottomMetrics
-import io.github.chinokou.maipanel.core.ui.platform.BackgroundGapCard
 import io.github.chinokou.maipanel.core.ui.template.MaiWidthClass
 import io.github.chinokou.maipanel.core.ui.template.currentMaiWindowClass
 import io.github.chinokou.maipanel.feature.apps.chat.R
@@ -687,30 +686,17 @@ private fun ObserveTimelineColumn(
             callbacks = callbacks,
         )
 
-        if (feedback != null || observe.showObserveGapBanner) {
+        feedback?.let { fb ->
             Column(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = MaiSpacing.page, vertical = MaiSpacing.inline),
                 verticalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
             ) {
-                feedback?.let { fb ->
-                    MaiBanner(
-                        title = fb.message,
-                        status = if (fb.isError) MaiStatus.Danger else MaiStatus.Info,
-                        actionLabel = stringResource(R.string.chat_action_dismiss),
-                        onAction = callbacks.onDismissFeedback,
-                    )
-                }
-                if (observe.showObserveGapBanner) {
-                    BackgroundGapCard(
-                        title = stringResource(R.string.chat_observe_bg_gap_title),
-                        message = stringResource(R.string.chat_observe_bg_gap_message),
-                        primaryActionText = stringResource(R.string.chat_observe_bg_gap_refresh),
-                        onPrimaryAction = { callbacks.onRefreshObserveAfterGap(sessionId) },
-                        onEnableKeepAlive = callbacks.onOpenKeepAliveSettings,
-                        onDismissForSession = callbacks.onDismissObserveGapForSession,
-                        onDismissForever = callbacks.onDismissObserveGapForever,
-                    )
-                }
+                MaiBanner(
+                    title = fb.message,
+                    status = if (fb.isError) MaiStatus.Danger else MaiStatus.Info,
+                    actionLabel = stringResource(R.string.chat_action_dismiss),
+                    onAction = callbacks.onDismissFeedback,
+                )
             }
         }
 

@@ -329,6 +329,20 @@ public class ChatViewModel
                     }
                 }
             }
+            viewModelScope.launch(dispatchers.io) {
+                chatCollector.backgroundGapOccurred.collect { gap ->
+                    if (!gap) return@collect
+                    chatCollector.dismissBackgroundGap()
+                    pullActiveTabHistorySilently()
+                }
+            }
+            viewModelScope.launch(dispatchers.io) {
+                chatObserveCollector.backgroundGapOccurred.collect { gap ->
+                    if (!gap) return@collect
+                    chatObserveCollector.dismissBackgroundGap()
+                    refreshObservedStreamsNow(silent = true)
+                }
+            }
         }
 
         /** 处理外部直达参数（支持 `tabId`、`sessionId` 与 `panel`）。 */
@@ -410,6 +424,7 @@ public class ChatViewModel
             activeSelectionFlow.value = ChatActiveSelection.InteractiveTab(tabId)
             subPageFlow.value = ChatSubPage.Conversation
             observeAuxPanelFlow.value = ChatObserveAuxPanel.None
+            chatObserveCollector.setActiveObservedSession(null)
             stopActiveContextPolling()
             syncVisibleTab()
         }
@@ -418,6 +433,7 @@ public class ChatViewModel
             activeSelectionFlow.value = ChatActiveSelection.ObservedStream(sessionId)
             subPageFlow.value = ChatSubPage.Conversation
             observeAuxPanelFlow.value = ChatObserveAuxPanel.None
+            chatObserveCollector.setActiveObservedSession(sessionId)
             stopActiveContextPolling()
             syncVisibleTab()
             ensureObserveHistoryLoaded(sessionId)
@@ -433,6 +449,7 @@ public class ChatViewModel
                 ChatSubPage.Conversation -> {
                     subPageFlow.value = ChatSubPage.SessionList
                     observeAuxPanelFlow.value = ChatObserveAuxPanel.None
+                    chatObserveCollector.setActiveObservedSession(null)
                     stopActiveContextPolling()
                     chatCollector.setVisibleTab(null, null)
                     true
@@ -592,9 +609,11 @@ public class ChatViewModel
                 }
         }
 
-        private suspend fun refreshObservedStreamsNow() {
+        private suspend fun refreshObservedStreamsNow(silent: Boolean = false) {
             val generation: Long = observedStreamsGeneration.incrementAndGet()
-            loadingObservedFlow.value = true
+            if (!silent) {
+                loadingObservedFlow.value = true
+            }
             try {
                 when (val result = chatRepository.loadObservedStreams()) {
                     is ApiResult.Success -> {
@@ -604,7 +623,7 @@ public class ChatViewModel
                     }
 
                     is ApiResult.Failure -> {
-                        if (observedStreamsGeneration.get() == generation) {
+                        if (!silent && observedStreamsGeneration.get() == generation) {
                             showError(result.error)
                         }
                     }
@@ -613,6 +632,35 @@ public class ChatViewModel
                 if (observedStreamsGeneration.get() == generation) {
                     loadingObservedFlow.value = false
                 }
+            }
+        }
+
+        /** 后台切回前台后静默增量补拉当前互动会话历史，不打断用户操作也不弹错误横幅。 */
+        private suspend fun pullActiveTabHistorySilently() {
+            val current: ChatUiState = state.value
+            val profileId: ProfileId = current.profileId ?: return
+            val selection = current.activeSelection as? ChatActiveSelection.InteractiveTab ?: return
+            val runtime: ChatTabRuntimeState? = chatCollector.tabRuntimes.value[selection.tabId]
+            val virtualGroupId: String? =
+                current.interactiveTabs
+                    .firstOrNull { it.tabId == selection.tabId }
+                    ?.virtualTab
+                    ?.groupId
+                    ?: runtime?.groupId
+            val res =
+                chatRepository.loadHistory(
+                    profileId = profileId,
+                    tabId = selection.tabId,
+                    groupId = virtualGroupId,
+                    limit = current.config.autoLoadHistoryLimit,
+                )
+            if (res is ApiResult.Success) {
+                val policy =
+                    preferencesStore.preferences.first().policyFor(
+                        ChatConstants.STORAGE_DOMAIN_ID,
+                        ChatConstants.defaultStoragePolicy,
+                    )
+                chatMessageStore.mergeHistory(profileId, selection.tabId, res.value, policy)
             }
         }
 
@@ -1429,10 +1477,19 @@ public class ChatViewModel
                     null
                 }
 
-            val messagesByTab: Map<String, List<AppChatMessageEntry>> = profileData.messages.groupBy { it.tabId }
+            val messagesByTab: Map<String, List<AppChatMessageEntry>> =
+                profileData.messages
+                    .filterNot { entry ->
+                        entry.role.equals(AppChatMessageRoles.SYSTEM, ignoreCase = true) &&
+                            ChatCollector.isConnectionWelcomeNotice(entry.content)
+                    }.groupBy { it.tabId }
             val queryLower: String = nav.searchQuery.trim().lowercase()
 
-            val builtInLast: AppChatMessageEntry? = messagesByTab[ChatConstants.DEFAULT_TAB_ID]?.lastOrNull()
+            val builtInLast: AppChatMessageEntry? =
+                messagesByTab[ChatConstants.DEFAULT_TAB_ID]?.lastOrNull { entry ->
+                    entry.role.equals(AppChatMessageRoles.USER, ignoreCase = true) ||
+                        entry.role.equals(AppChatMessageRoles.BOT, ignoreCase = true)
+                }
             val defaultMatchedObserveId: String? =
                 ChatObserveSessionMatcher.findMatchingSessionId(
                     serverSessionId = defaultRuntime?.serverSessionId,
@@ -1462,7 +1519,11 @@ public class ChatViewModel
             val virtualSummaries: List<ChatTabSummaryUi> =
                 profileData.virtualTabs.map { tab ->
                     val rt: ChatTabRuntimeState? = channel.tabRuntimes[tab.id]
-                    val last: AppChatMessageEntry? = messagesByTab[tab.id]?.lastOrNull()
+                    val last: AppChatMessageEntry? =
+                        messagesByTab[tab.id]?.lastOrNull { entry ->
+                            entry.role.equals(AppChatMessageRoles.USER, ignoreCase = true) ||
+                                entry.role.equals(AppChatMessageRoles.BOT, ignoreCase = true)
+                        }
                     val matchedId: String? =
                         ChatObserveSessionMatcher.findMatchingSessionId(
                             serverSessionId = rt?.serverSessionId,
@@ -1668,8 +1729,7 @@ public class ChatViewModel
                     activeContextLoading = observeControls.activeContext.loading,
                     activeContextError = observeControls.activeContext.error,
                     highlightedObserveMessageId = observeControls.highlightedObserveMessageId,
-                    showObserveGapBanner =
-                        channel.observeBackgroundGap && !channel.config.observeBackgroundGapHintDismissed,
+                    showObserveGapBanner = false,
                     observeReceivingActive = channel.observeReceivingActive,
                 )
 
@@ -1711,7 +1771,7 @@ public class ChatViewModel
                 config = channel.config,
                 connectionStatus = connStatus,
                 receivingActive = channel.receivingActive,
-                showBackgroundGapBanner = channel.backgroundGap && !channel.config.backgroundGapHintDismissed,
+                showBackgroundGapBanner = false,
                 filesFeatureEnabled = composer.filesEnabled,
                 subPage = nav.subPage,
                 activeSelection = nav.selection,

@@ -174,6 +174,7 @@ public class ChatObserveCollector
         private val seqGenerator: AtomicLong = AtomicLong(0L)
         private val activeBinding: AtomicReference<ActiveObserveBinding?> = AtomicReference(null)
         private val pausedInBackground: AtomicBoolean = AtomicBoolean(false)
+        private val activeObservedSessionId: AtomicReference<String?> = AtomicReference(null)
 
         private val mutableReceivingActive: MutableStateFlow<Boolean> = MutableStateFlow(false)
         private val mutableBackgroundGapOccurred: MutableStateFlow<Boolean> = MutableStateFlow(false)
@@ -199,6 +200,11 @@ public class ChatObserveCollector
 
         public fun dismissBackgroundGap() {
             mutableBackgroundGapOccurred.value = false
+        }
+
+        /** 记录当前正在观察的会话，以便切回前台自动静默补拉该会话最新页。 */
+        public fun setActiveObservedSession(sessionId: String?) {
+            activeObservedSessionId.set(sessionId?.trim()?.takeIf(String::isNotEmpty))
         }
 
         /** 仅清空当前屏幕上已展示的实时观察事件，不删除磁盘与服务端历史。 */
@@ -322,10 +328,29 @@ public class ChatObserveCollector
                                 }
                                 return@collectLatest
                             }
-                            if (backgroundPolicy.isForeground.value && pausedInBackground.compareAndSet(true, false)) {
+                            val recoveredFromBackground: Boolean =
+                                backgroundPolicy.isForeground.value && pausedInBackground.compareAndSet(true, false)
+                            if (recoveredFromBackground) {
                                 mutableBackgroundGapOccurred.value = true
                             }
                             mutableReceivingActive.value = true
+                            val autoResyncJob =
+                                if (recoveredFromBackground) {
+                                    val sid: String? = activeObservedSessionId.get()
+                                    if (sid != null) {
+                                        launch(dispatchers.io) {
+                                            loadSessionHistory(
+                                                sessionId = sid,
+                                                loadOlder = false,
+                                                limit = binding.settings.value.config.observeHistoryPageSize,
+                                            )
+                                        }
+                                    } else {
+                                        null
+                                    }
+                                } else {
+                                    null
+                                }
                             val subParams: String =
                                 ContractJson.encodeToString(
                                     MonitorSubscribeRequestDto.serializer(),
@@ -345,6 +370,16 @@ public class ChatObserveCollector
 
                                             RealtimeEvent.Reconnected -> {
                                                 logger.info("聊天流实时观察通道已重连")
+                                                val sid: String? = activeObservedSessionId.get()
+                                                if (sid != null) {
+                                                    launch(dispatchers.io) {
+                                                        loadSessionHistory(
+                                                            sessionId = sid,
+                                                            loadOlder = false,
+                                                            limit = binding.settings.value.config.observeHistoryPageSize,
+                                                        )
+                                                    }
+                                                }
                                             }
 
                                             is RealtimeEvent.Undecodable -> {
@@ -353,6 +388,7 @@ public class ChatObserveCollector
                                         }
                                     }
                             } finally {
+                                autoResyncJob?.cancel()
                                 mutableReceivingActive.value = false
                             }
                         }

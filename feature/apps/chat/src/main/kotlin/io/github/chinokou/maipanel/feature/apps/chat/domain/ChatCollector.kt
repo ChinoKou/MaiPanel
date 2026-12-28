@@ -465,7 +465,7 @@ public class ChatCollector
                             mutableReceivingActive.value = true
                             val openerJob: Job =
                                 launch(dispatchers.io) {
-                                    openAllProfileTabs(binding = binding, restore = recoveredFromBackground)
+                                    openAllProfileTabs(binding = binding, restore = true)
                                 }
                             try {
                                 channel
@@ -646,16 +646,18 @@ public class ChatCollector
                 }
 
                 is ChatSystemEventDto -> {
-                    if (payload.content.isNotBlank()) {
+                    // 连接欢迎语与临时系统状态不落盘，避免每次重连在历史记录里堆积并覆盖会话摘要。
+                    val trimmed: String = payload.content.trim()
+                    if (trimmed.isNotBlank() && !isConnectionWelcomeNotice(trimmed)) {
                         val ts: Long = ChatSegmentCodec.extractEntryTimestampMillis(payload.timestamp, nowMillis)
-                        persistOrBuffer(
-                            binding = binding,
+                        bufferTransientOnly(
+                            profileId = binding.profile.id,
                             entry =
                                 AppChatMessageEntry(
                                     tabId = tabId,
                                     role = AppChatMessageRoles.SYSTEM,
                                     senderName = "系统",
-                                    content = payload.content,
+                                    content = trimmed,
                                     eventTimeEpochMillis = ts,
                                     recordedAtEpochMillis = nowMillis,
                                 ),
@@ -707,6 +709,22 @@ public class ChatCollector
                                 )
                         )
                     }
+                }
+            }
+        }
+
+        private fun bufferTransientOnly(
+            profileId: ProfileId,
+            entry: AppChatMessageEntry,
+        ) {
+            transientMessages.update { current ->
+                val list: List<AppChatMessageEntry> =
+                    if (current?.first == profileId) current.second else emptyList()
+                val key: String = entry.effectiveDedupKey()
+                if (list.any { it.tabId == entry.tabId && it.effectiveDedupKey() == key }) {
+                    current ?: (profileId to list)
+                } else {
+                    profileId to (list + entry).takeLast(ChatConstants.MAX_TRANSIENT_MESSAGES)
                 }
             }
         }
@@ -879,4 +897,15 @@ public class ChatCollector
             val hidePreview: Boolean,
             val flushJob: Job,
         )
+
+        public companion object {
+            /** 识别后端每次建立聊天室连接时下发的瞬态欢迎提示语。 */
+            internal fun isConnectionWelcomeNotice(content: String): Boolean {
+                val trimmed: String = content.trim()
+                if (trimmed.isEmpty()) return false
+                return trimmed.contains("已连接到本地聊天室") ||
+                    trimmed.contains("的身份连接到「") ||
+                    trimmed.contains("Connected to local chat", ignoreCase = true)
+            }
+        }
     }

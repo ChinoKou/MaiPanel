@@ -116,17 +116,22 @@ public data class ChatStreamDeleteItemSummary(
 /** 24 小时时间轴时段解析与合法性校验工具（供发言频率时间轴视图使用）。 */
 public object TalkFrequencyTimeUtils {
     private val RANGE_REGEX: Regex = Regex("^(\\d{2}):(\\d{2})-(\\d{2}):(\\d{2})$")
+    private val CLOCK_REGEX: Regex = Regex("^(\\d{1,2}):(\\d{2})$")
+    private const val MINUTES_PER_DAY: Int = 24 * 60
 
     public data class ParsedRange(
         public val startMinute: Int,
         public val endMinute: Int,
         public val isAllDay: Boolean,
-    )
+    ) {
+        public val isCrossMidnight: Boolean
+            get() = !isAllDay && startMinute > endMinute
+    }
 
     public fun parseRange(raw: String): ParsedRange? {
         val trimmed: String = raw.trim()
         if (trimmed.isEmpty() || trimmed == "*") {
-            return ParsedRange(startMinute = 0, endMinute = 24 * 60, isAllDay = true)
+            return ParsedRange(startMinute = 0, endMinute = MINUTES_PER_DAY, isAllDay = true)
         }
         val match: MatchResult = RANGE_REGEX.matchEntire(trimmed) ?: return null
         val sh: Int = match.groupValues[1].toIntOrNull() ?: return null
@@ -142,12 +147,49 @@ public object TalkFrequencyTimeUtils {
         )
     }
 
+    /** 解析形如 `17:34` 的时刻为当日分钟数（0..1439）。 */
+    public fun parseClockMinute(raw: String): Int? {
+        val match: MatchResult = CLOCK_REGEX.matchEntire(raw.trim()) ?: return null
+        val h: Int = match.groupValues[1].toIntOrNull() ?: return null
+        val m: Int = match.groupValues[2].toIntOrNull() ?: return null
+        if (h !in 0..23 || m !in 0..59) return null
+        return h * 60 + m
+    }
+
     public fun isValidTimeRange(raw: String): Boolean = parseRange(raw) != null
 
     public fun formatMinute(minute: Int): String {
-        val clamped: Int = minute.coerceIn(0, 24 * 60)
+        val clamped: Int = minute.coerceIn(0, MINUTES_PER_DAY)
         val h: Int = clamped / 60
         val m: Int = clamped % 60
         return "${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}"
+    }
+
+    /** 按步长循环调整时刻分钟（00:00..23:59）。 */
+    public fun shiftClockMinute(
+        minute: Int,
+        deltaMinutes: Int,
+    ): Int = ((minute + deltaMinutes) % MINUTES_PER_DAY + MINUTES_PER_DAY) % MINUTES_PER_DAY
+
+    /** 将单精度频率值规整为两位小数的干净十进制双精度值，避免浮点尾数污染。 */
+    public fun roundFrequency(value: Float): Double {
+        if (!value.isFinite()) return 0.0
+        val scaled: Int = kotlin.math.round(value.coerceIn(0f, 1f) * 100f).toInt()
+        return java.math.BigDecimal
+            .valueOf(scaled.toLong(), 2)
+            .toDouble()
+    }
+
+    /** 格式化频率短值（例如 `0.03`、`0.5`、`1`），避免窄卡片中出现省略号截断。 */
+    public fun formatCleanFrequency(value: Double): String {
+        if (!value.isFinite()) return "0"
+        val clamped: Double = value.coerceIn(0.0, 1.0)
+        val scaled: Int = kotlin.math.round(clamped * 100.0).toInt()
+        if (scaled == 0) return "0"
+        if (scaled == 100) return "1"
+        return java.math.BigDecimal
+            .valueOf(scaled.toLong(), 2)
+            .stripTrailingZeros()
+            .toPlainString()
     }
 }

@@ -56,7 +56,6 @@ import io.github.chinokou.maipanel.core.designsystem.token.MaiSpacing
 import io.github.chinokou.maipanel.core.designsystem.token.MaiTextRole
 import io.github.chinokou.maipanel.core.ui.chrome.MaiUtilityDrawer
 import io.github.chinokou.maipanel.core.ui.media.MaiAvatarImage
-import io.github.chinokou.maipanel.core.ui.platform.BackgroundGapCard
 import io.github.chinokou.maipanel.core.ui.template.MaiMonitorTemplate
 import io.github.chinokou.maipanel.feature.apps.chat.R
 
@@ -155,30 +154,17 @@ internal fun ChatSidebarPane(
                         )
                     }
                 }
-                if (state.feedback != null || state.showBackgroundGapBanner) {
+                state.feedback?.let { fb ->
                     Column(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = MaiSpacing.page, vertical = MaiSpacing.inline),
                         verticalArrangement = Arrangement.spacedBy(MaiSpacing.inline),
                     ) {
-                        state.feedback?.let { fb ->
-                            MaiBanner(
-                                title = fb.message,
-                                status = if (fb.isError) MaiStatus.Danger else MaiStatus.Info,
-                                actionLabel = stringResource(R.string.chat_action_dismiss),
-                                onAction = callbacks.onDismissFeedback,
-                            )
-                        }
-                        if (state.showBackgroundGapBanner) {
-                            BackgroundGapCard(
-                                title = stringResource(R.string.chat_bg_gap_title),
-                                message = stringResource(R.string.chat_bg_gap_message),
-                                primaryActionText = stringResource(R.string.chat_bg_gap_restore),
-                                onPrimaryAction = callbacks.onRestoreAfterGap,
-                                onEnableKeepAlive = callbacks.onOpenKeepAliveSettings,
-                                onDismissForSession = callbacks.onDismissGapForSession,
-                                onDismissForever = callbacks.onDismissGapForever,
-                            )
-                        }
+                        MaiBanner(
+                            title = fb.message,
+                            status = if (fb.isError) MaiStatus.Danger else MaiStatus.Info,
+                            actionLabel = stringResource(R.string.chat_action_dismiss),
+                            onAction = callbacks.onDismissFeedback,
+                        )
                     }
                 }
             }
@@ -471,6 +457,7 @@ private fun ObservedStreamRow(
                 item.runtimeStageLabel?.let { stageLabel ->
                     val (stageTone, dotColor) =
                         when (item.runtimeStageTone) {
+                            ObservedStageBadgeTone.Inactive -> MaiTagTone.Muted to MaiColor.contentSecondary
                             ObservedStageBadgeTone.Idle -> MaiTagTone.Status(MaiStatus.Success) to MaiColor.success
                             ObservedStageBadgeTone.Active -> MaiTagTone.Status(MaiStatus.Info) to MaiColor.info
                             ObservedStageBadgeTone.Warning -> MaiTagTone.Status(MaiStatus.Warning) to MaiColor.warning

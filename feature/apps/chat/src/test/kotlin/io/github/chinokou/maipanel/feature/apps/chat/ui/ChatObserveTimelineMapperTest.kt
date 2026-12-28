@@ -84,10 +84,29 @@ class ChatObserveTimelineMapperTest {
                 receivingActive = true,
                 nowMillis = 14_200L,
             )
-        assertEquals("思考 4s", thinkUi.shortLabel)
+        assertEquals("Planner 4s", thinkUi.shortLabel)
         assertTrue(thinkUi.isActive)
         assertTrue(thinkUi.needsSecondTicker)
-        assertEquals("思考" to ObservedStageBadgeTone.Active, resolveRuntimeStageBadge(thinkingStage, 14_200L))
+        assertEquals("Planner" to ObservedStageBadgeTone.Active, resolveRuntimeStageBadge(thinkingStage, 14_200L))
+
+        val contextStage =
+            ChatObserveStageStatus(
+                sessionId = "qq_group_1001",
+                stage = "组织上下文",
+                detail = "载入黑话与记忆",
+                agentState = "running",
+            )
+        assertEquals("组织上下文" to ObservedStageBadgeTone.Active, resolveRuntimeStageBadge(contextStage, 14_200L))
+
+        val loopStage =
+            ChatObserveStageStatus(
+                sessionId = "qq_group_1001",
+                stage = "启动循环",
+                roundText = "第 1 轮",
+                agentState = "running",
+            )
+        assertEquals("启动循环" to ObservedStageBadgeTone.Active, resolveRuntimeStageBadge(loopStage, 14_200L))
+        assertEquals("未运行" to ObservedStageBadgeTone.Inactive, resolveRuntimeStageBadge(null, 14_200L))
     }
 
     @Test
